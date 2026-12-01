@@ -10,11 +10,11 @@ export async function renderPortfolioDirections({document,write,content,parts,he
   await write('portfolio-directions.css',css);
   const extraHead=`<meta name="robots" content="noindex,follow"><link rel="stylesheet" href="./portfolio-directions.css?v=${version}">`;
   const files=['direction-01.html','direction-02.html','direction-03.html','direction-04.html','direction-05.html'];
-  const portraitHero=parts.hero.replace(/<figure class="reading-porthole">[\s\S]*?<\/figure>/,`<div class="direction-hero-portrait">${parts.portrait}<a class="reading-text-link" href="./index.html">${icon('wave')}Explore my ocean ${icon('diagonal')}</a></div>`);
+  const portraitHero=parts.hero.replace(/<figure class="reading-porthole">[\s\S]*?<\/figure>/,`<div class="direction-hero-portrait">${parts.portrait}<a class="reading-text-link" href="./ocean.html">${icon('wave')}Explore my ocean ${icon('diagonal')}</a></div>`);
   const textIntro=parts.introduction.replace(parts.portrait,'');
   const textHero=parts.hero.replace(/<figure class="reading-porthole">[\s\S]*?<\/figure>/,'');
   const wordmark=`<a class="reading-wordmark" href="#main"><span class="reading-monogram" aria-hidden="true">a.</span><span>Anshul Ramprasad<small>Product · AI · Experience</small></span></a>`;
-  const ocean=`<a class="reading-dive" href="./index.html">${icon('wave')}<span>Explore the ocean</span>${icon('diagonal')}</a>`;
+  const ocean=`<a class="reading-dive" href="./ocean.html">${icon('wave')}<span>Explore the ocean</span>${icon('diagonal')}</a>`;
   const topNav=(items,cta=ocean)=>`<header class="reading-nav">${wordmark}<nav aria-label="Portfolio"><ul>${items.map(([id,label])=>`<li><a href="#${id}">${label}</a></li>`).join('')}</ul></nav>${cta}</header>`;
   const reviewBar=(i,name)=>`<div class="direction-review-bar"><a href="./directions.html">${icon('arrow')}All five directions</a><span>${String(i+1).padStart(2,'0')} / ${name}</span><nav aria-label="Compare directions">${files.map((file,index)=>`<a href="./${file}"${index===i?' aria-current="page"':''} aria-label="Direction ${index+1}">${index+1}</a>`).join('')}</nav></div>`;
   const email=`<a class="reading-dive" href="mailto:anshulramprasad@gmail.com">${icon('mail')}<span>Say hello</span></a>`;

@@ -36,6 +36,25 @@ async function shot(page, name, fullPage = false) {
   await page.screenshot({path:path.join(out, name + '.png'),fullPage,animations:'disabled'});
 }
 try {
+  await check('phone entry loads the reading page and the ocean is opt-in', async () => {
+    const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
+    const worldRequests = [];
+    page.on('request', request => {
+      if (/\/(world\.js|three\.module\.min\.js)$/.test(new URL(request.url()).pathname)) worldRequests.push(request.url());
+    });
+    try {
+      await page.goto(base);
+      assert.equal(await page.locator('body.reading-page').count(),1);
+      assert.deepEqual(worldRequests,[]);
+      await page.getByRole('link',{name:'Take a dive'}).first().click();
+      await page.locator('#surface-choices').waitFor();
+      assert.equal(await page.locator('#guided-dive').isVisible(),false);
+      await page.locator('#surface-choices').tap();
+      await page.locator('#guided-dive').waitFor({state:'visible'});
+      await page.locator('.mobile-surface-actions a').tap();
+      await page.locator('body.reading-page').waitFor();
+    } finally { await page.close(); }
+  });
   for (const width of [320,390,768,1440]) {
     await check(`reading page ${width}px, both colour schemes`, async () => {
       for (const colorScheme of ['light','dark']) {
@@ -82,7 +101,7 @@ try {
       const page = await browser.newPage({viewport,reducedMotion:'reduce'}), errors = [];
       page.on('pageerror', error => errors.push(error.message));
       try {
-        await page.goto(base);
+        await page.goto(base + 'ocean.html');
         await page.waitForFunction(() => window.oceanArchive && window.oceanPlan && window.oceanProfile && window.oceanDiveSummary, null, {timeout:30000});
         await page.evaluate(() => document.fonts.ready);
         await fit(page); await shot(page, `surface-${viewport.width}`);
@@ -92,7 +111,9 @@ try {
         await shot(page, `settings-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#settings-menu').waitFor({state:'hidden'});
-        await page.locator('#logbook-link').click();
+        const compact = await page.locator('#surface-choices').isVisible();
+        if (compact) await page.evaluate(() => oceanArchive.open('projects'));
+        else await page.locator('#logbook-link').click();
         await page.locator('#landmark-dialog[open]').waitFor();
         await fit(page, '#landmark-dialog');
         // The portfolio sheet is read on the night palette: a deep blue ground with its section's light at the top.
@@ -108,6 +129,7 @@ try {
         await shot(page, `project-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#landmark-dialog').waitFor({state:'hidden'});
+        if (compact) await page.locator('#surface-choices').click();
         await page.locator('#plan-dive').click();
         await page.locator('dialog[open]').waitFor();
         await shot(page, `sites-${viewport.width}`);
@@ -118,6 +140,10 @@ try {
           sites:{about:{t:44,depth:9}},features:{},seen:{anthias:{t:50,depth:9,place:'The Anchor',fresh:true}},photos:[],safetyStop:false,found:2
         }})));
         // The dive log in small (surface-ending.js) stands in for the hero's button and opens the full log.
+        if (compact) {
+          assert.equal(await page.evaluate(() => oceanProfile.isOpen), false);
+          await page.evaluate(() => oceanProfile.open());
+        }
         await page.locator('.surface-ending [data-ending="log"]').click();
         await page.locator('#dive-summary[open]').waitFor();
         await fit(page, '#dive-summary'); await shot(page, `dive-log-${viewport.width}`);

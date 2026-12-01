@@ -1,0 +1,64 @@
+.mobile-surface-actions { display: none; }
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero {
+    top: calc(var(--o-under-bar) + 8px);
+    left: max(20px, var(--o-safe-l));
+    right: max(20px, var(--o-safe-r));
+    width: auto;
+    gap: 0;
+  }
+  .hero .surface-detail { display: none; }
+  html body .hero .surface-copy h1 { font-size: clamp(28px, 7.2vw, 38px); }
+  html body:not([data-submerged="true"]) .hero .surface-copy .lede {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.35;
+    max-width: 33ch;
+  }
+  body:not([data-submerged="true"]):not([data-exploring="true"]) .mobile-surface-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 16px;
+    pointer-events: auto;
+  }
+  .mobile-surface-actions :is(button, a) {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--ui-radius);
+    background: var(--ui-ground);
+    color: var(--ui-ink);
+    font: 500 15px/1.2 var(--o-display);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mobile-surface-actions button { background: var(--ui-ink); color: var(--ui-foam); }
+  .mobile-surface-actions [aria-expanded="true"] span { rotate: 180deg; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero:not([data-choices-open]) :is(.portfolio-actions, .portfolio-links),
+  .hero[data-choices-open] :is(.surface-copy, #logbook-link, .portfolio-links a) { display: none; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero[data-choices-open] .mobile-surface-actions { margin-top: 0; }
+  html body:not([data-submerged="true"]) .hero[data-choices-open] .portfolio-actions { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+  html body:not([data-submerged="true"]) .hero .portfolio-actions :is(.dive-button, .guided-button, .ds-open) {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .hero .portfolio-actions small { display: none; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-links { margin: 0; }
+  html body .hero #plan-dive { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .hero #plan-dive::before { display: none; }
+}
+
+@media (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero { right: 46vw; }
+  body:not([data-submerged="true"]):not([data-exploring="true"]) .mobile-surface-actions { margin-top: 8px; }
+}

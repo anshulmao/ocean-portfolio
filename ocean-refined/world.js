@@ -1,5 +1,6 @@
 import { createExperienceMetrics } from './experience-performance.js';
 import { markerBox } from './look-indicator.js';
+import { icon } from './ui-icons.js';
 import { labelOverlaps } from './label-overlap.js';
 import { createWaterlineSplash } from './waterline-splash.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
@@ -13,7 +14,7 @@ import { createDiver } from './diver.js';
 import { createDiverAnimator } from './diver-animation.js';
 import { createDiverProfile } from './diver-profile.js';
 import { createWristComputer } from './wrist-computer.js';
-import { reefSteps, LANDMARKS, terrainHeightAt } from './reef.js';
+import { reefSteps, LANDMARKS, RESUME_SITE, ARCH, NURSERY_SITE, terrainHeightAt } from './reef.js';
 import { marineLifeSteps } from './marine-life.js';
 import { underwaterLifeSteps } from './underwater-life.js';
 import { createDistantScenery } from './distant-scenery.js';
@@ -74,7 +75,7 @@ const skyClockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpu
 // Formatting in a time zone is the dearest call of a HUD paint; the clock shows minutes, so it is formatted once a minute.
 let skyClockMinute=NaN,skyClockText='';const skyClock=date=>{const minute=Math.floor(date.getTime()/60000);if(minute!==skyClockMinute){skyClockMinute=minute;skyClockText=skyClockFormat.format(date);}return skyClockText;};
 let night=selectedNight?1:0,diveTarget=0,dive=0,frameCount=0,perfDuration=0,perfSamples=0;
-let mobile=innerWidth<600,quality=mobile||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<5)?'economy':'standard';
+let mobile=matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches,quality=mobile||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<5)?'economy':'standard';
 let nextBubble=0,bubbleCursor=0,bubbleClock=-1,exploring=false,mapDestination=null;
 // The look around held on screen without the mouse: while the profile card opened from the crosshair is up, and after an
 // Escape closes it, until the next click on the ocean takes the mouse again or a second Escape ends the look (diver-profile.js).
@@ -679,13 +680,40 @@ function makeWater(){
 }
 // The landmarks' labels and chart markers need only the list of them: they are on the page from the start.
 function makeLandmarkMarks(){
-  for(const [index,landmark] of LANDMARKS.entries()){
+  const symbols = {about:'helmet', experience:'nautilus', projects:'wreck', resume:'resume'};
+  const names = {about:'Helmet', experience:'Nautilus', projects:'Wreck', resume:'Slate'};
+  for(const landmark of [...LANDMARKS, RESUME_SITE]){
     const label=document.createElement('div');label.className='reef-label';label.innerHTML=`${landmark.title}<span>${landmark.description.replace(/\d+(?:\.\d+)? m/, `${Math.round(toDisplayDepth(-landmark.position[1]))} m`)}</span><i></i>`;$('#reef-labels').append(label);label.style.left=label.style.top='0';const item={label,landmark,shift:' translate(-50%,-100%)',rise:44,anchor:new THREE.Vector3(...landmark.position).add(new THREE.Vector3(0,2,0))};reefLabels.push(item);labelItems.set(label,item);labelSizes.observe(label);
-    const marker=document.createElement('button');marker.type='button';marker.textContent=String(index+1);marker.setAttribute('aria-label',`Map marker ${landmark.title}`);marker.title=landmark.title;marker.dataset.landmark=landmark.id;
+    item.siteName=names[landmark.id];
+    item.caption=document.createElement('small');
+    label.append(item.caption);
+    const marker=document.createElement('button');
+    marker.type='button';
+    marker.append(icon(symbols[landmark.id], 'atlas-icon'));
+    marker.title=item.siteName + ' · ' + landmark.title;
+    marker.setAttribute('aria-label','Swim to ' + marker.title);
+    marker.dataset.landmark=landmark.id;
     marker.style.left=`${(landmark.position[0]+62)/124*100}%`;marker.style.top=`${(landmark.position[2]+105)/140*100}%`;
-    const visit=()=>{if(!diagnostic.submerged)return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}. WASD takes control.`;};
+    const visit=()=>{if(!diagnostic.submerged)return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}.`;};
     marker.addEventListener('click',visit);$('#map-chart').append(marker);
-    const legend=document.createElement('button');legend.type='button';legend.setAttribute('aria-label',`Swim to ${landmark.title}`);legend.innerHTML=`<span>0${index+1}</span>${landmark.title}`;legend.addEventListener('click',visit);$('#map-legend').append(legend);
+    const legend=document.createElement('button');
+    legend.type='button';
+    legend.setAttribute('aria-label',marker.getAttribute('aria-label'));
+    const range=document.createElement('small');
+    range.dataset.site=item.siteName;
+    range.textContent=item.siteName;
+    legend.dataset.destination=landmark.id;
+    legend.append(icon(symbols[landmark.id], 'atlas-icon'), document.createTextNode(landmark.title), range);
+    legend.addEventListener('click',visit);
+    $('#map-legend').append(legend);
+  }
+  for(const [name, site] of [['Coral nursery', NURSERY_SITE], ['Limestone arch', ARCH]]){
+    const place=document.createElement('span');
+    place.className='atlas-place';
+    place.textContent=name;
+    place.style.left=((site.x+62)/124*100)+'%';
+    place.style.top=((site.z+105)/140*100)+'%';
+    $('#map-chart').append(place);
   }
 }
 // The chart samples the seabed 160,000 times. The heights are worked out a few rows a step and handed to
@@ -828,6 +856,27 @@ function keptOut(x,y,item){
   if(!marker)return false;
   markerKeepOut.left=marker[0];markerKeepOut.top=marker[1];markerKeepOut.right=marker[2];markerKeepOut.bottom=marker[3];
   return labelOverlaps(x,y,width,height,markerKeepOut);
+}
+// Camera-space projection keeps the bearing stable as a site passes behind the diver.
+function placePhoneBearing(item){
+  const local=relative.copy(item.anchor).applyMatrix4(camera.matrixWorldInverse);
+  const depth=Math.max(.001,Math.abs(local.z));
+  let dx=local.x/depth*camera.projectionMatrix.elements[0]*viewWidth/2;
+  let dy=-local.y/depth*camera.projectionMatrix.elements[5]*viewHeight/2;
+  const limitX=viewWidth/2-14, limitY=viewHeight*.34;
+  const edge=local.z>=0 || Math.abs(dx)>limitX || Math.abs(dy)>limitY;
+  if(edge){
+    if(Math.abs(dx)+Math.abs(dy)<.001)dy=1;
+    const fraction=Math.max(Math.abs(dx)/limitX,Math.abs(dy)/limitY);
+    dx/=fraction;dy/=fraction;
+  }
+  if(item.atEdge!==edge){item.atEdge=edge;item.label.dataset.edge=String(edge);}
+  const x=Math.round(viewWidth/2+dx), y=Math.round(viewHeight/2+dy);
+  if(item.phoneX!==x || item.phoneY!==y){
+    item.phoneX=x;item.phoneY=y;
+    item.label.style.transform='translate('+x+'px,'+y+'px)';
+  }
+  return edge ? Infinity : Math.hypot(dx,dy);
 }
 function labelVisible(worldPosition,item,alpha,padding=35){
   let shown=alpha>0;
@@ -1140,13 +1189,31 @@ function updateWorld(dt,clockDt=dt){
   // Constellation labels cannot show underwater or by day: once hidden, their projection is skipped altogether.
   const skyAlpha=night*(1-underwater)*.7*(1-THREE.MathUtils.smoothstep(weather.intensity.cloud,.08,.55));
   if(skyAlpha>0||skyLabelsLit){skyLabelsLit=skyAlpha>0;for(const item of skyLabels){if(skyLabelsLit)item.anchor.getWorldPosition(relative);labelVisible(relative,item,skyLabelsLit&&relative.y-camera.position.y>20?skyAlpha:0);}}
+  let aimed=null, aimRadius=26;
   for(const item of reefLabels){
     const {anchor}=item;
+    if(phoneLayout.matches){
+      if(underwater>.55){
+        const gap=placePhoneBearing(item);
+        if(gap<aimRadius){aimed=item;aimRadius=gap;}
+      }
+      continue;
+    }
     if(underwater>0&&(!item.checkedAt||elapsed-item.checkedAt>.2||paused)){
       item.checkedAt=elapsed;item.clear=camera.position.distanceTo(anchor)<65;
       for(let t=.08;item.clear&&t<.96;t+=.06){relative.lerpVectors(camera.position,anchor,t);if(relative.y<reef.userData.terrainHeightAt(relative.x,relative.z)+.15)item.clear=false;}
     }
     labelVisible(anchor,item,item.clear?underwater*.85:0);
+  }
+  if(phoneLayout.matches){
+    for(const item of reefLabels){
+      const focused=item===aimed;
+      if(item.focused!==focused){item.focused=focused;item.label.dataset.aimed=String(focused);}
+      if(focused){
+        const metres=Math.round(item.anchor.distanceTo(playerPosition));
+        if(item.captionRange!==metres){item.captionRange=metres;item.caption.textContent=item.landmark.title + ' · ' + metres + ' m';}
+      }
+    }
   }
   const submerged=nav.mode==='transition'||underwater>.55;
   if(diagnostic.submerged!==submerged){diagnostic.submerged=submerged;scaler.state.costs.length=0;document.body.dataset.submerged=String(submerged);$('.deep-copy').setAttribute('aria-hidden',String(!submerged));$('.surface-copy').setAttribute('aria-hidden',String(submerged));$('.reef-map').hidden=!submerged;$('.swim-controls').hidden=!submerged;window.dispatchEvent(new Event('oceanmediumchange'));}
@@ -1287,7 +1354,7 @@ async function boot(){
   let named=null;try{named=await Promise.race([window.oceanGpuProbe,new Promise(resolve=>setTimeout(resolve,300))]);}catch{}
   markAt=performance.now();
   if(typeof named==='string'&&named){gpuTier=classifyGpuName(named);startup.probedEarly=1;}
-  else{const probe=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'});if(probe){gpuTier=classifyGpu(probe);probe.getExtension('WEBGL_lose_context')?.loseContext();}}
+  else if(quality==='standard'){const probe=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'});if(probe){gpuTier=classifyGpu(probe);probe.getExtension('WEBGL_lose_context')?.loseContext();}}
   antialias=chooseAntialias();mark('probe');
   renderer=new THREE.WebGLRenderer({canvas,antialias:antialias==='msaa',alpha:false,powerPreference:'high-performance'});if(gpuTier==='unknown')gpuTier=classifyGpu(renderer.getContext());scaler.state.step=scaler.state.origin=startingScale();diagnostic.gpuTier=gpuTier;diagnostic.antialias=antialias;
   renderer.info.autoReset=false;if(antialias==='smooth')makePost();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.debug.onShaderError=()=>fail(new Error('A scene shader could not compile'));

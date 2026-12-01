@@ -561,6 +561,11 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
    desktops keep the arrangement above. */
 .map-bearing,.settings-quick{display:none}
 @media(max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body .reef-map[data-view="full"]{width:min(340px,calc(100vw - 2*var(--o-pad)));border-radius:12px;background:#072833f5}
+  html body .reef-map[data-view="full"] .map-heading>span{font:600 14px/1.2 var(--o-display)}
+  html body .reef-map[data-view="full"] .map-legend>button{border-radius:6px;font:500 14px/1.2 var(--o-display)}
+  html body .reef-map[data-view="full"] .map-legend small{font:400 11px/1.3 var(--o-display)}
+  html body .reef-map[data-view="full"] .map-player{width:12px;height:16px;background:#fff3ac}
   :root{--map-size:96px}
   .masthead{height:calc(var(--o-top) + var(--o-bar));box-sizing:border-box;padding:var(--o-top) calc(var(--o-pad) + var(--o-safe-r)) 0 calc(var(--o-pad) + var(--o-safe-l));z-index:var(--o-z-hud)}
   body[data-submerged="true"] .masthead{padding-right:calc(var(--o-pad) + var(--o-safe-r))}
@@ -627,3 +632,31 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
 .reef-map .map-coords{display:flex;justify-content:center;gap:10px;margin:8px 0 0;font:500 11px/1 var(--o-display,var(--holo-font));font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--holo-ink);text-shadow:0 0 3px #021d2ad9;white-space:nowrap;pointer-events:none}
 .reef-map .map-coords span{min-width:6ch;text-align:center}
 .reef-map[data-view="full"] .map-coords{justify-content:flex-start;margin-top:10px}
+
+/* The atlas legend doubles as a set of large destination controls. */
+.reef-map[data-view="full"] .map-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+.map-chart .atlas-icon,.map-legend .atlas-icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.map-chart [data-off="true"] .atlas-icon{display:none}
+.atlas-place{display:none}
+.reef-map[data-view="full"] .atlas-place{display:block;position:absolute;transform:translateX(-50%);padding:2px 5px;border-radius:3px;background:#052935bf;color:#d8f1ee;font:500 10px/1.25 var(--o-display);white-space:nowrap;pointer-events:none}
+.reef-map .map-legend>button{position:relative;display:grid;grid-template-columns:20px 1fr;align-content:center;align-items:center;gap:2px 4px;text-align:left;padding:6px;min-height:44px}
+.reef-map .map-legend small{grid-column:2;white-space:nowrap;color:var(--holo-strong);font:500 9px/1.4 var(--holo-mono)}
+.reef-map .map-legend button[data-found="true"]::after{content:"✓";position:absolute;right:5px;top:4px;width:auto;height:auto;margin:0;background:none;color:var(--signal);font:600 11px/1 system-ui}
+.reef-label>small{display:none}
+
+@media(max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body #reef-labels .reef-label{position:absolute;width:0;height:0;font-size:0;opacity:1!important}
+  html body #reef-labels .reef-label :is(i,span){display:none}
+  html body #reef-labels .reef-label::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;box-sizing:border-box;transform:rotate(45deg);border:1.5px solid #dcfffa;background:#093c4cbb;box-shadow:0 0 0 1px #082c3d}
+  html body #reef-labels .reef-label[data-edge="true"]::before{left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;border:0;background:#dcfffa}
+  html body #reef-labels .reef-label[data-aimed="true"]>small{display:block;position:absolute;top:12px;left:0;transform:translateX(-50%);padding:5px 9px;background:#05232ee8;border-radius:5px;font:500 12px/1.3 var(--o-display);white-space:nowrap;color:white;letter-spacing:0}
+  html body:not([data-submerged="true"]) #reef-labels,html body:is([data-tour="starting"],[data-tour="intro"],[data-tour="travel"],[data-tour="dwell"],[data-tour="done"],[data-dialog="open"]) #reef-labels,html body:has(.reef-map[data-view="full"]) #reef-labels{visibility:hidden}
+}
+
+@media (orientation:landscape) and (pointer:coarse) and (max-height:499px){
+  html body:has(.reef-map[data-view="full"]:not([hidden])) .touch-deck{visibility:hidden;pointer-events:none}
+  html body .reef-map[data-view="full"]{display:grid;grid-template-columns:minmax(140px,34dvh) minmax(210px,1fr);gap:6px 14px;width:min(510px,calc(100vw - 32px));align-items:start}
+  html body .reef-map[data-view="full"] .map-heading{grid-column:1/-1}
+  html body .reef-map[data-view="full"] .map-lens{grid-column:1;grid-row:2/7;margin:0}
+  html body .reef-map[data-view="full"] :is(.map-coords,.map-legend,.chart-key,.map-reading,#map-caption,.journey-progress){grid-column:2}
+}

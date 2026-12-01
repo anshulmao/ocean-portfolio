@@ -1,20 +1,24 @@
 // Prepared raster charts are exact exports of the terrain renderer, not a
 // substitute map. Any changed terrain or drawing source restores live drawing.
+import { modelBytes } from './assets.js';
 const images=new Map();
 export const preparedChartsReady=(async()=>{
   try{
     const base=new URL('./assets/prepared/charts/',import.meta.url);
     const response=await fetch(new URL('manifest.json',base));if(!response.ok)return false;
     const manifest=await response.json();
-    const valid=await Promise.all(Object.entries(manifest.sources).map(async([file,expected])=>{
+    if(manifest.verifiedByBuild===false)return false;
+    const valid=manifest.verifiedByBuild===true?[]:await Promise.all(Object.entries(manifest.sources).map(async([file,expected])=>{
       const response=await fetch(new URL(file,import.meta.url));if(!response.ok)return false;
       const digest=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
       return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')===expected;
     }));
     if(valid.some(v=>!v))return false;
     await Promise.all(Object.entries(manifest.charts).map(async([kind,entry])=>{
-      const response=await fetch(new URL(entry.file,base));if(!response.ok)throw new Error('Chart unavailable');
-      const data=new Uint8ClampedArray(await response.arrayBuffer());
+      const url=new URL(entry.file,base);
+      let bytes=await modelBytes(url.href);
+      if(!bytes){const response=await fetch(url);if(!response.ok)throw new Error('Chart unavailable');bytes=await response.arrayBuffer();}
+      const data=new Uint8ClampedArray(bytes);
       images.set(kind,new ImageData(data,entry.width,entry.height));
     }));return true;
   }catch{return false;}

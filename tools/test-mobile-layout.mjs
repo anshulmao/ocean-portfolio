@@ -127,7 +127,7 @@ async function run(profileName) {
     if (problems.length) failures.push(`${profileName}/${label}`);
   };
   const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.log(`FAIL ${profileName}/${label}: could not reach this state (${error.message.split('\n')[0]})`); } };
-  await page.goto(base, {waitUntil: 'domcontentloaded', timeout: 120000});
+  await page.goto(target ? base : new URL('ocean.html', base).href, {waitUntil: 'domcontentloaded', timeout: 120000});
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanArchive, null, {timeout: 180000});
   // A real phone switches the page to touch input on the first touch (touch-controls.js); emulation sends none.
   if (phone) await page.evaluate(() => { document.documentElement.dataset.input = 'touch'; });
@@ -164,6 +164,10 @@ async function run(profileName) {
     await page.evaluate(() => dispatchEvent(new CustomEvent('oceandivelog', {detail: {number: 1, started: Date.now() - 140000, ended: Date.now(), time: 134, maxDepth: 18.4, averageDepth: 9.2,
       profile: [[0, 0], [40, 9], [90, 18.4], [134, 0]], track: [[0, 8], [-8, -6], [-12, -14], [4, -20]], sites: {about: {t: 44, depth: 9}}, features: {}, seen: {anthias: {t: 50, depth: 9, place: 'The Anchor', fresh: true}}, photos: [], safetyStop: false, found: 2}})));
     // The dive log in small (surface-ending.js) comes up in the button's place; its own button opens the full log.
+    if (phone) {
+      if (await page.evaluate(() => oceanProfile.isOpen)) throw Error('The dive log opened automatically');
+      await page.evaluate(() => oceanProfile.open());
+    }
     await page.locator('.surface-ending [data-ending="log"]').waitFor({state: 'visible', timeout: 10000}); await state('surface-ending');
     await press(page.locator('.surface-ending [data-ending="log"]'));
     await page.waitForFunction(() => document.querySelector('#dive-summary').open, null, {timeout: 5000});
@@ -178,6 +182,16 @@ async function run(profileName) {
     await page.waitForFunction(() => oceanDiagnostics.submerged && !oceanControls.getTransition() && oceanControls.getMode() === 'diver', null, {timeout: 120000});
     await state('dive-arrival', true);                                    // the location splash is up now
     await page.waitForTimeout(5000); await state('dive', true);
+  });
+  if (phone) await step('atlas', async () => {
+    await press(page.locator('#map-expand'));
+    await page.waitForFunction(() => {
+      const ranges = [...document.querySelectorAll('#map-legend small')];
+      return ranges.length === 4 && ranges.every(range => /\d+ m$/.test(range.textContent));
+    }, null, {timeout:10000});
+    await state('atlas');
+    await press(page.locator('#map-legend [data-destination="resume"]'));
+    if (await page.locator('.reef-map').getAttribute('data-view') !== 'round') throw Error('Selecting the slate should close the atlas');
   });
   await step('landmark', async () => {
     await page.evaluate(() => { const l = oceanControls.models.landmarks.find(item => item.id === 'experience'), p = l.position; oceanControls.place(l.interactionPosition, [p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]]); });

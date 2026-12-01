@@ -19,6 +19,7 @@ const ZONES = [
   { until: Infinity, title: 'The deep ledge', place: 'Quiet water', range: 'Below 23 m' }
 ];
 const element = (tag, className, html = '') => { const node = document.createElement(tag); node.className = className; node.innerHTML = html; document.body.append(node); return node; };
+const phoneBearings = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
 const waypoint = element('div', 'waypoint', '<i></i><span></span><b></b>');
 const wash = element('div', 'surface-wash');
 for (const node of [waypoint, wash]) node.setAttribute('aria-hidden', 'true');
@@ -194,7 +195,7 @@ function tick(dt) {
   // A short dwell stops the card flickering when the diver hovers on a boundary.
   if (index !== zone && now - zoneSince > 1500) { zone = index; zoneSince = now; showZone(index); }
   if (state.nearbyLandmark) discover(state.nearbyLandmark);
-  if (quiet) showWaypoint(false); else updateWaypoint(controls, player);
+  if (quiet || phoneBearings.matches) showWaypoint(false); else updateWaypoint(controls, player);
 }
 onTick(tick);
 // oceanJourney.tick(dt) advances every interface subscriber, this layer among them.
