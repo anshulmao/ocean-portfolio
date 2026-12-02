@@ -18,7 +18,7 @@
   }
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1fr) minmax(0, 1.05fr);
     gap: 8px;
     align-items: stretch;
     max-width: 420px;
@@ -30,10 +30,11 @@
     justify-content: center;
     width: 100%;
     min-height: 44px;
-    padding: 4px 5px;
+    padding: 4px;
+    gap: 4px;
     border: 1px solid transparent;
     border-radius: 999px;
-    font: 500 clamp(12px, 3.4vw, 15px)/1.2 var(--o-display);
+    font: 500 clamp(11.5px, 3.3vw, 14px)/1.2 var(--o-display);
     white-space: normal;
     text-align: center;
     text-decoration: none;
@@ -43,6 +44,22 @@
     color: var(--ui-ink);
     cursor: pointer;
   }
+  .hero .portfolio-actions > :is(#guided-dive, .mobile-surface-button) > svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  html body:not([data-submerged="true"]) .hero .portfolio-actions #dive .dive-flag {
+    width: 15px;
+    height: 10px;
+    margin: 0;
+  }
+  #surface-choices[aria-expanded="true"] > svg { rotate: 180deg; }
   #surface-choices[aria-expanded="true"] {
     border-color: var(--ui-accent);
     background: var(--ui-foam);
@@ -51,8 +68,8 @@
     outline: 2px solid var(--o-ink);
     outline-offset: 3px;
   }
-  .hero .portfolio-actions #dive :is(.dive-flag, svg),
-  .hero .portfolio-actions #guided-dive :is(svg, small),
+  .hero .portfolio-actions #dive > svg,
+  .hero .portfolio-actions #guided-dive small,
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero :is(.portfolio-links, .ds-open),
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero:not([data-choices-open]) .portfolio-actions > :is(#guided-dive, #surface-map) {
     display: none;
