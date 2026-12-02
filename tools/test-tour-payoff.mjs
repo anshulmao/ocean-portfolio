@@ -23,9 +23,10 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const browser = await launchBrowser({args:['--enable-unsafe-swiftshader']});
-let failed = false;
+let failed = false, page;
 try {
-  const page = await browser.newPage({viewport:{width:1280,height:800}}), errors = [];
+  page = await browser.newPage({viewport:{width:1280,height:800}});
+  const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanTour, null, {timeout:90000});
@@ -57,10 +58,10 @@ try {
   await page.waitForFunction(() => window.oceanTour.status === 'dwell', null, {timeout:150000});
   await hop(); await hop();
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.key), 'projects');
-  await page.waitForFunction(() => window.oceanSiteCard?.shown === 'projects' && document.querySelector('.site-card')?.dataset.show === 'true', null, {timeout:90000});
+  // The card can be marked shown before the draw callback projects it into view.
+  await page.locator('.site-card[data-show="true"][data-work="true"] [data-site="read"]').waitFor({state:'visible', timeout:90000});
   // One Open it on screen: while the site's card is up, the tour's sheet does not offer it again.
   assert.equal(await page.locator('.tour-card [data-tour="read"]').isVisible(), false, 'the sheet leaves Open it to the site’s card');
-  assert.equal(await page.locator('.site-card [data-site="read"]').isVisible(), true);
   const work = await page.evaluate(() => window.oceanSiteCard.work);
   assert.ok(work.length >= 3, 'the wreck has projects to show');
   // Tab turns to the next project while the view has the keyboard, Shift+Tab to the one before.
@@ -93,25 +94,17 @@ try {
   await hop();
   assert.equal(await status(), 'done');
   assert.equal(await page.evaluate(() => window.oceanEnding.shown), false, 'no ending card under water');
+  // Skipping the swims can leave the log too short for an automatic ending on slow renderers.
+  await page.waitForFunction(() => {
+    const dive = window.oceanDiveLog.current;
+    return dive && (dive.time >= 40 || Object.keys(dive.sites).length > 0);
+  }, null, {timeout:90000});
   await page.evaluate(() => window.oceanTour.surface());
-  // The safety stop is offered on the way up (it may be skipped, as Esc does for a visitor).
-  // Escape only while the stop is on offer or being made. Pressed on every pass it also landed just after the card had
-  // opened, on a slow machine, and closed it (Escape closes the diver's card), and at the surface it opened Settings,
-  // which the card waits behind.
-  for (let i = 0; i < 90; i += 1) {
-    const state = await page.evaluate(() => {
-      if (window.oceanEnding.shown) return 'shown';
-      document.querySelector('dialog[open] [data-close]')?.click();
-      // An Escape that arrives after the stop has passed opens Settings, which holds the ascent: the next one closes it.
-      // The card cannot open while Settings is, so that Escape never reaches the card.
-      if (document.body.dataset.menu === 'open') return 'menu';
-      return ['offer', 'stop'].includes(window.oceanControls.nav.returnPhase) ? 'stop' : 'wait';
-    });
-    if (state === 'shown') break;
-    if (state === 'stop' || state === 'menu') await page.keyboard.press('Escape');
-    await page.waitForTimeout(1000);
-  }
-  assert.equal(await page.evaluate(() => window.oceanEnding.shown), true, 'the ending card meets the diver at the surface');
+  // Close only the safety stop on the way up. Escape can also dismiss the ending card as it arrives.
+  await page.waitForFunction(() => {
+    document.querySelector('dialog.safety-feedback[open] [data-close]')?.click();
+    return window.oceanEnding.shown;
+  }, null, {timeout:90000});
   assert.equal(await page.locator('.surface-ending h2').textContent(), 'That’s the whole reef.');
   assert.equal(await page.locator('.surface-ending-tiles div').count(), 4, 'time, depth, sites and species');
   assert.match(await page.locator('.surface-ending-profile .line').getAttribute('d'), /^M[\d.,L-]+$/, 'the depth profile is drawn');
@@ -121,19 +114,13 @@ try {
   // It stands over the diver, not where the diver was while the view was still coming round to the surface.
   await page.waitForFunction(() => { const r = document.querySelector('#diver-profile').getBoundingClientRect(), [x] = window.oceanProfile.screenPoint(1), left = Math.min(Math.max(12, x - r.width / 2), innerWidth - r.width - 12); return Math.abs(r.left - left) < 30; }, null, {timeout:90000});
   // The light or dark switch on the card: a press anywhere on it turns the interface over, and again turns it back.
-  // The card keeps gliding to its resting place while the view settles, on a slow machine for a second or more: press the
-  // switch where it is when it has stopped, not where it was measured.
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme), themeBefore = await theme();
-  const pressSwitch = async () => {
-    const find = () => page.locator('.diver-profile-theme').boundingBox();
-    let box = await find();
-    for (let i = 0; i < 40; i += 1) { await page.waitForTimeout(150); const next = await find(); if (Math.abs(next.y - box.y) < .5 && Math.abs(next.x - box.x) < .5) { box = next; break; } box = next; }
-    await page.mouse.click(box.x + 4, box.y + box.height / 2);
-  };
-  await pressSwitch();
+  const themeSwitch = page.getByRole('switch', {name:'Dark mode'});
+  const switchEdge = {x:4, y:20};
+  await themeSwitch.click({position:switchEdge});
   assert.notEqual(await theme(), themeBefore, 'a press on one end of the switch changes the theme');
   assert.equal(await page.locator('.diver-profile-theme').getAttribute('aria-checked'), String(await theme() === 'night'));
-  await pressSwitch();
+  await themeSwitch.click({position:switchEdge});
   assert.equal(await theme(), themeBefore, 'a press on the same end changes it back');
   assert.equal(await page.evaluate(() => window.oceanProfile.isOpen), true, 'the card stays open through it');
   await page.locator('#diver-profile [role="tab"][data-page="about"]').click();
@@ -149,7 +136,22 @@ try {
   assert.equal(await visible('.portfolio-actions .ds-open'), true, 'afterwards the Dive log button is the way back');
   assert.deepEqual(errors, [], 'no script errors');
   console.log('PASS the dive log comes up in small at the surface and opens the full log');
-} catch (error) { failed = true; console.error('FAIL', error.message); }
+} catch (error) {
+  failed = true;
+  console.error('FAIL', error.stack ?? error.message);
+  if (page) console.error('Tour state:', await page.evaluate(() => {
+    const nav = window.oceanControls?.nav, log = window.oceanDiveLog;
+    const dive = log?.last ?? log?.current;
+    return {
+      tour: window.oceanTour?.status, mode: window.oceanControls?.getMode(),
+      returnPhase: nav?.returnPhase, ascentBlocked: nav?.ascentBlocked, suspended: nav?.suspended,
+      position: window.oceanDiagnostics?.playerPosition, profileAnchor: window.oceanProfile?.screenPoint(1),
+      openDialog: document.querySelector('dialog[open]')?.id, menu: document.body.dataset.menu,
+      log: log?.last ? 'complete' : log?.current ? 'active' : 'missing',
+      time: dive?.time, sites: Object.keys(dive?.sites ?? {}),
+    };
+  }).catch(() => null));
+}
 finally { await browser.close(); server.close(); }
 if (failed) process.exit(1);
 console.log('Tour payoff checks passed.');
