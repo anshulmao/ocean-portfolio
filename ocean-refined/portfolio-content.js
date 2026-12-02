@@ -118,7 +118,7 @@ export const PORTFOLIO_CONTENT = {
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
         ],
         facts: ["16,854 sessions and 219 leads, 18 Aug – 30 Oct 2026", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
-        links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone" }]
+        links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone?utm_source=portfolio&utm_medium=portfolio&utm_campaign=rae-engage" }]
       },
       {
         id: "wattmana",
