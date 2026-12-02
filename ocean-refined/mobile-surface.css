@@ -1,4 +1,4 @@
-.mobile-surface-button { display: none; }
+.mobile-surface-button, .surface-plan-outline { display: none; }
 .surface-plan, .surface-plan-options { display: contents; }
 
 @media (max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
@@ -75,14 +75,14 @@
   }
   #surface-choices > svg { transition: rotate 220ms var(--ui-ease, ease); }
   #surface-choices[aria-expanded="true"] > svg { rotate: 180deg; }
-  #surface-choices[aria-expanded="true"] { box-shadow: 0 0 0 1px #a6e4e79c; }
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions :is(#surface-map, .surface-read).surface-clear-button {
+  .hero .portfolio-actions .surface-read { background: #fff; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions #surface-map {
     background: transparent;
     border-color: currentColor;
     color: var(--ink);
   }
   .hero:not([data-choices-open]) .surface-plan-options { display: none; }
-  .hero[data-choices-open] .portfolio-actions > :is(#dive, .surface-read):not(:focus-visible) {
+  .hero[data-choices-open] .portfolio-actions > #dive:not(:focus-visible) {
     filter: brightness(.72);
     opacity: .76;
   }
@@ -91,37 +91,40 @@
     display: grid;
     grid-template-columns: subgrid;
     row-gap: 0;
-    isolation: isolate;
+    position: relative;
+  }
+  .hero[data-choices-open] .surface-plan-outline {
+    display: block;
+    position: absolute;
+    top: -7px;
+    left: 0;
+    width: 100%;
+    height: calc(100% + 12px);
+    fill: none;
+    stroke: white;
+    stroke-width: 1.5px;
+    pointer-events: none;
+    animation: surface-plan-outline-in 240ms var(--ui-ease, ease) both;
   }
   .hero[data-choices-open] .surface-plan-options {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    width: min(calc(100% - 20px), 300px);
-    justify-self: center;
-    margin-top: -8px;
-    padding: 22px 12px 12px;
-    border: 1px solid #a6e4e79c;
-    border-radius: 20px;
-    background: #0b2639eb;
-    color: var(--ui-foam);
+    padding: 23px 15px 10px;
     animation: surface-plan-reveal 240ms var(--ui-ease, ease) both;
   }
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .surface-plan-options #guided-dive {
     background: #c7f2e5;
     color: #143d46;
   }
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .surface-plan-options #surface-map {
-    color: var(--ui-foam);
-    border-color: #a6e4e799;
-  }
+  @keyframes surface-plan-outline-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes surface-plan-reveal {
     from { opacity: 0; translate: 0 -5px; }
     to { opacity: 1; translate: 0 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero[data-choices-open] .surface-plan-options { animation: none; }
+    .hero[data-choices-open] :is(.surface-plan-options, .surface-plan-outline) { animation: none; }
     .hero .portfolio-actions > :is(#dive, .surface-read),
     #surface-choices > svg { transition: none; }
   }
