@@ -177,10 +177,14 @@
     </div>
     <div class="portfolio-actions">
       <button class="dive-button" id="dive" type="button" disabled><i class="dive-flag" aria-hidden="true"></i><span id="dive-label">Loading the ocean…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
-      <button class="mobile-surface-button" id="surface-choices" disabled type="button" aria-expanded="false" aria-controls="guided-dive surface-map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Plan a Dive</span></button>
-      <a class="mobile-surface-button" href="./profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg><span>Read the Work</span></a>
-      <button class="guided-button" id="guided-dive" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Guided Dive</span><small>4 min</small></button>
-      <button class="mobile-surface-button" id="surface-map" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg><span>Open Map</span></button>
+      <div class="surface-plan">
+        <button class="mobile-surface-button" id="surface-choices" disabled type="button" aria-expanded="false" aria-controls="surface-plan-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Plan a Dive</span></button>
+        <div class="surface-plan-options" id="surface-plan-options">
+          <button class="guided-button" id="guided-dive" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Guided Dive</span><small>4 min</small></button>
+          <button class="mobile-surface-button surface-clear-button" id="surface-map" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg><span>Open Map</span></button>
+        </div>
+      </div>
+      <a class="mobile-surface-button surface-clear-button surface-read" href="./profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg><span>Read the Work</span></a>
       <button class="explore-back" id="explore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Back</button>
     </div>
     <nav id="surface-links" class="portfolio-links" aria-label="Explore the portfolio"><button id="logbook-link" class="hero-link" type="button">View projects</button><button id="plan-dive" class="hero-link" type="button" aria-haspopup="dialog">Choose a dive site</button><a class="hero-link" href="./profile.html">Read portfolio</a></nav>
