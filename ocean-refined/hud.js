@@ -164,10 +164,30 @@ function aim() {
   const state = window.oceanDiagnostics, position = state?.playerPosition;
   if (!tape || !compass || !chart || !position || !state.submerged) return;
   const list = mapMarkers();
+  if (mapFull) {
+    // The scene can be paused when the atlas opens. Position the diver on
+    // the HUD clock as well, so the first full chart already has its arrow.
+    const left=((position[0]-CHART.x)/CHART.width*100).toFixed(2)+'%';
+    const top=((position[2]-CHART.z)/CHART.depth*100).toFixed(2)+'%';
+    if(arrow.style.left!==left)arrow.style.left=left;
+    if(arrow.style.top!==top)arrow.style.top=top;
+    for (const marker of list) {
+      const id = marker.node.dataset.landmark;
+      const site = window.oceanControls?.models?.landmarks?.find(item => item.id === id);
+      marker.range ??= document.querySelector('#map-legend [data-destination="'+id+'"] small');
+      if (!site || !marker.range) continue;
+      const [x,y,z] = site.position;
+      const metres = Math.round(Math.hypot(x-position[0], y-position[1], z-position[2]));
+      if (metres !== marker.metres) {
+        marker.metres = metres;
+        marker.range.textContent = marker.range.dataset.site + ' · ' + metres + ' m';
+      }
+    }
+  }
   let target = null, best = Infinity;
   for (let i = 0; i < list.length; i++) {
     const marker = list[i];
-    if (marker.left === null || marker.node.dataset.found === 'true') continue;
+    if (marker.left === null || marker.node.dataset.landmark === 'resume' || marker.node.dataset.found === 'true') continue;
     const distance = Math.hypot(marker.x - position[0], marker.z - position[2]);
     if (distance < best) { best = distance; target = marker; }
   }

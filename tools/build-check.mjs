@@ -26,7 +26,7 @@ const code=await fs.readFile(path.join(root,'dist/user-creatures.js'),'utf8');co
 assert.ok((await fs.readFile(path.join(root,'dist/school-fish.js'),'utf8')).includes(`assets/models/user-sets/${version}/sets/creature-set/`),'school-fish.js does not point at the versioned creature set');
 // The published page links one bundled stylesheet (print apart) that holds every sheet of the source page, in order, and
 // preloads every module its entry scripts import statically.
-const page=await fs.readFile(path.join(root,'dist/index.html'),'utf8'),source=await fs.readFile(path.join(root,'ocean-refined/index.html'),'utf8');
+const page=await fs.readFile(path.join(root,'dist/ocean.html'),'utf8'),source=await fs.readFile(path.join(root,'ocean-refined/index.html'),'utf8');
 const linked=[...page.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m=>m[1]);assert.equal(linked.length,1,'the page should link exactly one bundled stylesheet');
 const bundle=await fs.readFile(path.join(root,'dist',linked[0]),'utf8'),uncomment=css=>css.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\/\*[\s\S]*?\*\//g,(match,string)=>string||'').replace(/\s+/g,' ').trim();
 let cursor=0;const flat=uncomment(bundle);for(const [,media,href] of source.matchAll(/<link rel="stylesheet"(?: media="(\w+)")? href="\.\/([^"]+\.css)">/g)){if(media==='print'){assert.match(page,new RegExp(`media="print" href="\\./${href}"`));continue;}const at=flat.indexOf(uncomment(await fs.readFile(path.join(root,'ocean-refined',href),'utf8')),cursor);assert.ok(at>=cursor,`${href} missing from the bundle or out of order`);cursor=at;}

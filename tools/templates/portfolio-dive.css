@@ -12,7 +12,7 @@
 /* 1. Tokens ------------------------------------------------------------------------------------------------------- */
 :root{
   --text:#e8f3f7;--text-2:#c6d6e2;--muted:#9fb3c8;--dim:#7d91a8;
-  --sheet:#0b1630;--rule:#c8dcff1f;--ring:#c8dcff26;--ring-hover:#c8dcff40;--card:#ffffff08;--well:#040b16;
+  --sheet:#0a1725;--rule:#c8dcff1f;--ring:#c8dcff26;--ring-hover:#c8dcff40;--card:#ffffff08;--well:#030609;
   --pill:#e0f1e9;--pill-ink:#17434d;--pill-2:#ffffff0e;--pill-2-line:#ffffff24;
   --font:Outfit,system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
   --tint:#7ff0cf;--accent:var(--tint);
@@ -40,7 +40,7 @@ svg{display:block}
 .reading-skip:focus{translate:0 0}
 
 /* 2. The water: fixed behind everything. A column that is lit at the top and darkens with depth. -------------------- */
-.dv-ocean{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 60% at 70% -10%,#1b5675 0%,#123a5c 30%,#0d2546 58%,#0b1630 80%,#070f22 100%)}
+.dv-ocean{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 60% at 70% -10%,#15445a 0%,#102b40 22%,#09192a 48%,#060e18 72%,#04090f 100%)}
 .dv-ocean>i{position:absolute;display:block}
 /* Sunlight: a glow and slow rays from above, fading out as the page goes down. */
 .dv-ocean-light{inset:-10% -20% 30%;background:radial-gradient(50% 40% at 62% 0%,#8ff4ff38,#0000 70%),radial-gradient(30% 30% at 20% 4%,#7ff0cf1f,#0000 70%)}
@@ -48,7 +48,8 @@ svg{display:block}
 /* Marine snow: specks that drift up past the reader. */
 .dv-ocean-snow{inset:0 0 -100%;opacity:.5;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#d8f6ff99 50%,#0000 51%),radial-gradient(1px 1px at 120px 80px,#d8f6ff80 50%,#0000 51%),radial-gradient(1.2px 1.2px at 70px 150px,#d8f6ff66 50%,#0000 51%),radial-gradient(1px 1px at 200px 190px,#d8f6ff59 50%,#0000 51%);background-size:240px 240px}
 /* The deep: a darker water laid over the column, more of it the lower you are. */
-.dv-ocean-deep{inset:0;background:linear-gradient(#040b16 0%,#030814 100%);opacity:0}
+.dv-ocean-deep{inset:0;background:linear-gradient(#050d14,#020305);opacity:var(--dive-darkness,0)}
+.reading-page--home main{background:linear-gradient(180deg,#0000 0%,#02040566 32%,#020405 85%)}
 .dv-bubble{position:absolute;bottom:-40px;left:calc(6% + var(--i) * 11%);width:calc(6px + (var(--i) * 7 % 5) * 3px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffffffb3 0 12%,#c8f4ff26 40%,#0000 70%);box-shadow:inset 0 0 0 1px #ffffff2e;opacity:0}
 
 /* 3. The bar at the top: who, where to go, and the way into the ocean ------------------------------------------------ */
@@ -57,14 +58,17 @@ svg{display:block}
 .dv-wordmark small{display:block;margin-top:3px;font:400 12px/1 var(--font);color:var(--muted)}
 .dv-monogram{display:grid;place-items:center;width:38px;height:38px;padding:0 3px 4px 0;border-radius:50%;background:var(--pill);color:var(--pill-ink);font:300 26px/1 var(--font);letter-spacing:-.07em;transition:rotate var(--settle) var(--spring)}
 .dv-wordmark:hover .dv-monogram{rotate:-12deg}
-.dv-tabs ul{display:flex;gap:2px;padding:4px;border-radius:999px;background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--ring);scroll-target-group:auto}
+.dv-tabs ul{display:flex;gap:2px;padding:4px;border-radius:999px;background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--ring)}
 .dv-tabs a{position:relative;display:flex;align-items:center;min-height:36px;padding:0 15px;border-radius:999px;font:500 13.5px/1 var(--font);color:var(--muted);text-decoration:none;white-space:nowrap;transition:color var(--standard) var(--ease),background-color var(--standard) var(--ease)}
 .dv-tabs a::before{content:"";width:6px;height:6px;margin-right:0;border-radius:50%;background:var(--tint);scale:0;transition:scale var(--settle) var(--spring),margin var(--settle) var(--spring)}
 .dv-tabs a:hover{color:var(--text);background:#ffffff0d}
 .dv-tabs a:hover::before{scale:1;margin-right:8px}
-/* The section being read (Chromium's scroll-target-group): the sheet's tab pill. */
-.dv-tabs a:target-current{background:var(--pill);color:var(--pill-ink);box-shadow:0 6px 18px -8px color-mix(in srgb,var(--tint),transparent 40%)}
-.dv-tabs a:target-current::before{scale:1;margin-right:8px}
+/* Highlight the selected section without marking About active on initial load. */
+body:has(#about:target) .dv-tabs a[href="#about"],
+body:has(#experience:target) .dv-tabs a[href="#experience"],
+body:has(#projects:target) .dv-tabs a[href="#projects"],
+body:has(#resume:target) .dv-tabs a[href="#resume"],
+body:has(#contact:target) .dv-tabs a[href="#contact"]{background:var(--pill);color:var(--pill-ink)}
 
 /* 4. Pills, chips and labels: the sheet's controls ---------------------------------------------------------------- */
 .dv-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
@@ -78,6 +82,7 @@ svg{display:block}
 .dv-pill--small{min-height:38px;padding:0 15px;font-size:13px}
 .dv-pill--dive{min-height:44px;padding:0 18px;--tint:#8ff4ff}
 .dv-pill--dive .reading-icon{color:#8ff4ff}
+.dv-hero .dv-pill,.dv-pill--dive{padding-inline:15px;gap:8px}
 .dv-chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--accent),transparent 84%);color:color-mix(in srgb,var(--accent),#fff 40%);font:500 12px/1 var(--font);text-decoration:none;white-space:nowrap}
 .dv-chip .reading-icon{width:13px;height:13px}
 a.dv-chip:hover .reading-icon{translate:3px 0}
@@ -98,13 +103,12 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 /* 6. The surface: the headline, the way in, and a porthole on the ocean --------------------------------------------- */
 .dv-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:40px 72px;min-height:calc(100svh - 84px);padding:56px var(--band) 96px}
 .dv-hero-copy{container-type:inline-size}
-.dv-hero h1{margin-top:24px;font:300 28px/1 var(--font);font-size:clamp(28px,9.25cqi,104px);letter-spacing:-.05em;color:#fff}
-.dv-word{display:inline-block}
-.dv-hero h1 .dv-word:nth-child(n+3){background:linear-gradient(100deg,#fff 10%,#bff8ec 45%,#8ff4ff 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dv-hero h1{margin-top:24px;font:400 clamp(30px,9.15cqi,104px)/1.12 var(--font);letter-spacing:-.045em;color:#f2faf9;overflow-wrap:anywhere}
 .dv-lead{max-width:34ch;margin-top:26px;font:300 clamp(19px,1.8vw,23px)/1.45 var(--font);color:var(--text-2)}
 .dv-hero .dv-pills{margin-top:34px;gap:12px}
 .dv-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:560px;margin-top:48px;padding-top:22px;border-top:1px solid var(--rule)}
-.dv-proof dt{font:400 12.5px/1.3 var(--font);color:var(--muted)}
+.dv-proof dt{display:flex;align-items:center;gap:6px;font:400 13px/1.3 var(--font);color:var(--muted)}
+.dv-proof dt .reading-icon{width:15px;height:15px;color:var(--tint)}
 .dv-proof dd{margin-top:6px;font:500 15.5px/1.35 var(--font);color:var(--text)}
 .dv-proof dd span{display:block;margin-top:2px;font-weight:400;font-size:13.5px;color:var(--muted)}
 .dv-porthole{position:relative;--tint:#8ff4ff}
@@ -129,7 +133,6 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 .dv-stat{display:grid;justify-items:end;gap:6px;text-align:right}
 .dv-stat b{font:300 clamp(34px,4vw,52px)/1 var(--font);letter-spacing:-.04em;color:var(--tint);font-variant-numeric:tabular-nums}
 .dv-stat span{font:400 14px/1.35 var(--font);color:var(--muted)}
-.dv-count{margin-top:16px;font:400 14px/1.4 var(--font);color:var(--muted)}
 
 /* 8. About: the portrait hero, then the story in three parts with a rail that fills as each is read ---------------- */
 .dv-intro{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:center;gap:32px 56px;margin-top:28px}
@@ -343,7 +346,6 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 .dv-turn .reading-icon{color:var(--accent)}
 
 /* 14. Motion -------------------------------------------------------------------------------------------------- */
-@keyframes dv-word{from{opacity:0;translate:0 .45em;rotate:2deg}to{opacity:1;translate:0 0;rotate:0deg}}
 @keyframes dv-fade-up{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 @keyframes dv-porthole-in{from{opacity:0;scale:.94;translate:0 30px}to{opacity:1;scale:1;translate:0 0}}
 @keyframes dv-sweep{0%{opacity:0;transform:translateX(-60%)}35%{opacity:1}100%{opacity:0;transform:translateX(60%)}}
@@ -356,7 +358,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 /* Scroll-driven */
 @property --depth{syntax:'<integer>';inherits:true;initial-value:0}
 @keyframes dv-depth{to{--depth:40}}
-@keyframes dv-darken{to{opacity:.82}}
+@keyframes dv-darken{0%{opacity:0}30%{opacity:.85}65%,100%{opacity:1}}
 @keyframes dv-sun-out{0%{opacity:1}100%{opacity:0}}
 @keyframes dv-snow-in{from{opacity:.15}to{opacity:.7}}
 @keyframes dv-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -376,7 +378,6 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 @media(prefers-reduced-motion:no-preference){
   /* Arrival at the surface: the headline word by word, then the copy, the porthole and its light. */
   .reading-hero-copy{animation:dv-fade-up 600ms var(--out) both}
-  .dv-word{animation:dv-word 900ms var(--out) both;animation-delay:calc(120ms + var(--i) * 80ms)}
   .dv-lead{animation:dv-fade-up 700ms var(--out) 420ms both}
   .dv-hero .dv-pills{animation:dv-fade-up 700ms var(--out) 520ms both}
   .dv-proof{animation:dv-fade-up 700ms var(--out) 620ms both}
@@ -502,8 +503,9 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-nav{flex-wrap:wrap;row-gap:6px;padding:8px}
   .dv-wordmark{padding-left:6px}
   .dv-tabs{order:3;flex-basis:100%;min-width:0}
-  .dv-tabs ul{justify-content:space-between;overflow-x:auto;scrollbar-width:none}
-  .dv-tabs ul::-webkit-scrollbar{display:none}
+  .dv-tabs ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:0;border-radius:0;background:none;box-shadow:none}
+  .dv-tabs a{justify-content:center;min-height:44px;padding:0 3px}
+  .dv-tabs a::before,.dv-tabs a:hover::before{display:none}
   .dv-hero{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:44px;padding-bottom:110px}
   .dv-porthole{max-width:440px;width:100%;justify-self:center}
   .dv-porthole-glass{aspect-ratio:4/3.4;max-height:none;margin:0}
@@ -527,9 +529,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-wordmark{font-size:14px;gap:10px}
   .dv-monogram{width:34px;height:34px;font-size:23px}
   .dv-pill--dive{min-height:40px;padding:0 14px;font-size:13px}
-  .dv-tabs ul{gap:0;padding:3px}
-  .dv-tabs a{padding:0 8px;font-size:12.5px;min-height:34px}
-  .dv-tabs a::before,.dv-tabs a:hover::before,.dv-tabs a:target-current::before{display:none}
+  .dv-tabs a{font-size:clamp(11.5px,3.35vw,13.5px)}
   .dv-hero{padding-top:32px}
   .dv-hero h1{margin-top:18px}
   .dv-lead{font-size:18px}
@@ -571,9 +571,8 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 }
 @media(max-width:380px){
   .dv-wordmark>span:last-child{font-size:13px}
-  .dv-pill--dive span{display:none}
   .dv-proof{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dv-proof>div:last-child{display:none}
+  .dv-proof>div:last-child{grid-column:1/-1}
 }
 /* Touch: no hover displacement that would stick after a tap. */
 @media(hover:none){
@@ -588,7 +587,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .dv-bubble{display:none}
   :is(.dv-find,.dv-pill,.dv-document,.dv-turn,.dv-ocean-link):hover{translate:none}
-  .dv-ocean-deep{opacity:.35}
+
 }
 
 /* 18. Print -------------------------------------------------------------------------------------------------------- */
@@ -597,7 +596,6 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   html,body{background:#fff!important;color:#000}
   .dv-ocean,.dv-nav,.dv-gauge,.reading-progress,.reading-skip,.reading-aurora,.dv-descend,.dv-porthole{display:none!important}
   .dv-head h2,.dv-intro h2,.dv-contact h2,.dv-hero h1,.dv-chapter-lead,.dv-chapter-title,.dv-focus strong,.dv-role-body h3,.dv-find-text strong,.dv-case-head h1,.dv-block--learning blockquote p{color:#000!important;background:none!important}
-  .dv-hero h1 .dv-word{color:#000;background:none}
   .dv-section{padding:32px 0;break-inside:avoid-page}
   .dv-section::before,.dv-section::after{display:none}
   .dv-track{position:static}

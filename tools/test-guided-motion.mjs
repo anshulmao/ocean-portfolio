@@ -32,7 +32,8 @@ document.body = new Element(); document.documentElement = new Element();
 document.getElementById = () => null; document.querySelector = () => null;
 document.createElement = () => Object.assign(new Element(), { getContext: () => ({ beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, quadraticCurveTo() {} }) });
 canvas.requestPointerLock = () => {}; canvas.setPointerCapture = () => {};
-Object.assign(globalThis, { document, window, matchMedia: query => ({ matches: query.includes('reduced-motion') }),
+let phoneViewport = false;
+Object.assign(globalThis, { document, window, matchMedia: query => ({ get matches() { return query.includes('reduced-motion') || phoneViewport && query.includes('max-width'); } }),
   addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window) });
 const { startTour, tourStatus, STOPS, STEPS, tourPlan } = await import('../ocean-refined/guided-dive.js');
 const { flyBys, pointOf } = await import('../ocean-refined/guided-script.js');
@@ -778,4 +779,26 @@ console.log('PASS: passing orcas are turned to calmly, after a quiet spell, then
   assert.ok(reversals <= 4, `the view turns one way at a time on the way in (${reversals} reversals)`);
   window.oceanTour.stop(); env.nav.destroy();
   console.log(`PASS: on the way to the helmet the view turns one way at a time (${reversals} reversals).`);
+}
+
+{
+  phoneViewport = true;
+  const env = environment(30, { collision: reefCollision });
+  assert.ok(startTour());
+  env.tick(1);
+  const route = window.oceanTour.STEPS;
+  for (const step of route.slice(1)) {
+    window.oceanTour.next();
+    const visited = new Set();
+    for (let frame = 0; frame < 30 * 220 && tourStatus() === 'travel'; frame++) {
+      env.tick();
+      if (env.state.tour.sight) visited.add(env.state.tour.sight);
+    }
+    assert.equal(tourStatus(), step.kind === 'end' ? 'done' : 'dwell', step.key);
+    assert.deepEqual([...visited], flyBys(step).map(item => item.key), step.key + ': every phone fly-by');
+    assert.ok(!visited.has('wreck-circle'));
+  }
+  window.oceanTour.stop();
+  env.nav.destroy();
+  console.log('PASS: phone route visits every fly-by and stops at the wreck and slate.');
 }

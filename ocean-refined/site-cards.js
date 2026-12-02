@@ -43,9 +43,10 @@ const LINGER = 8, REACH = 45, EDGE = 12, TAIL = 16, SMALLEST = .8, NEAR_SIZE = 1
 // picture, the project's name and its one line. A chip picks one and stops the turning; Open reads the one shown, and
 // its page leads on to all of them. Reduced motion: no turning, the chips alone choose.
 const WORK = PORTFOLIO_CONTENT.projects.entries.filter(entry => PORTFOLIO_MEDIA[entry.id]).slice(0, 4), TURN = 6;
-let work = 0, workAt = 0, picked = false;
+let work = 0, workAt = 0, picked = false, slateRead = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const fingers = () => touch() || innerWidth < 600;
+const compact = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
 const touch = () => document.documentElement.dataset.input === 'touch' || (!document.documentElement.dataset.input && matchMedia('(pointer: coarse)').matches);
 
 const card = document.createElement('section');
@@ -112,7 +113,7 @@ function project(camera, id, point) {
 function fill(id, controls) {
   const site = SITES[id], point = positionOf(controls, id), depth = Math.round(toDisplayDepth(-(point?.[1] ?? 0)));
   card.style.setProperty('--signal', site.signal);
-  const showcase = id === 'projects' && WORK.length > 0;
+  const showcase = id === 'projects' && !compact.matches && WORK.length > 0;
   card.dataset.work = String(showcase); part('.site-card-work').hidden = !showcase;
   // The turning card is not read out each time it turns; a project picked by hand is.
   card.setAttribute('aria-live', showcase ? 'off' : 'polite');
@@ -148,7 +149,11 @@ onFrame((dt, controls, state, diving) => {
   clock = performance.now() / 1000;
   const camera = controls?.getCamera?.();
   // Reading the site the card was up for (its Read it, the tour's, F): the controls are suspended under the panel.
-  if (controls?.nav?.suspended && (reading || document.body.dataset.siteCard) && diving) { reading = true; hide(true); return; }
+  if (window.oceanTour?.status !== 'done') slateRead = false;
+  if (controls?.nav?.suspended && (reading || document.body.dataset.siteCard) && diving) {
+    if (shown === 'resume' && window.oceanArchive?.isOpen) slateRead = true;
+    reading = true; hide(true); return;
+  }
   reading = false;
   if (!diving || !camera || controls.getMode?.() !== 'diver' || controls.getTransition?.() || controls.nav?.suspended || document.body.dataset.clearUi === 'true') { hide(); shown = null; if (litSite) { litSite = null; controls?.setPieces?.focus?.(null); } return; }
   // Which sites are hot now: the tour's, the one in reach, and the one pointed at (the nearest, if several).
@@ -182,19 +187,23 @@ onFrame((dt, controls, state, diving) => {
   if (!controls.onDraw) place(camera);
   // Highlighted while it is pointed at, waited at or in reach; fading meanwhile once it is only lingering.
   const live = clock - hotAt < .3;
-  const key = `${shown}|${why}|${live}|${waiting === shown}|${window.oceanTour?.status}|${touch()}`;
+  const key = `${shown}|${why}|${live}|${waiting === shown}|${window.oceanTour?.status}|${touch()}|${slateRead}|${compact.matches}`;
   if (key !== drawn) {
     drawn = key; card.dataset.hot = String(live); card.dataset.why = why;
     // Continue at a stop the tour waits at; at its ending, Surface (the owner's notes, round 14: with only Read it on the
     // résumé's card there was no way up from it once the résumé was closed).
     const status = window.oceanTour?.status, next = part('[data-site="next"]');
-    next.hidden = waiting !== shown || (status !== 'dwell' && status !== 'done');
+    const ending = compact.matches && shown === 'resume' && status === 'done';
+    const readButton = part('[data-site="read"]');
+    readButton.hidden = ending && slateRead;
+    readButton.firstChild.textContent = ending ? 'Open résumé ' : shown === 'projects' && compact.matches ? 'Open projects ' : 'Open it ';
+    next.hidden = waiting !== shown || (status !== 'dwell' && status !== 'done') || (ending && !slateRead);
     next.dataset.act = status === 'done' ? 'surface' : 'next'; next.firstChild.textContent = status === 'done' ? 'Surface ' : 'Continue ';
     for (const kbd of card.querySelectorAll('kbd')) kbd.hidden = touch();
   }
   if (card.dataset.show !== 'true') { card.dataset.show = 'true'; card.inert = false; place(camera); workAt = clock; }
   // The wreck's card turns to its next project, unless one was picked, the card is pointed at or motion is reduced.
-  if (shown === 'projects' && WORK.length > 1 && !picked && !still.matches && clock - workAt > TURN && !card.matches(':hover,:focus-within')) { work = (work + 1) % WORK.length; workAt = clock; paintWork(); }
+  if (card.dataset.work === 'true' && shown === 'projects' && WORK.length > 1 && !picked && !still.matches && clock - workAt > TURN && !card.matches(':hover,:focus-within')) { work = (work + 1) % WORK.length; workAt = clock; paintWork(); }
   if (document.body.dataset.siteCard !== shown) { document.body.dataset.siteCard = shown; dispatchEvent(new CustomEvent('oceansitecard', { detail: shown })); }
   card.dataset.fading = String(clock - hotAt > LINGER - 1.2);
 });
@@ -225,8 +234,10 @@ function read() {
   const id = shown; if (!id) return;
   reading = true;
   const entry = entryFor(id);
-  if (window.oceanLandmarks?.openSite) window.oceanLandmarks.openSite(id, window.oceanTour?.opens?.(id) ?? id, entry);
-  else window.oceanArchive?.open?.(id, entry);
+  const opened = window.oceanLandmarks?.openSite
+    ? window.oceanLandmarks.openSite(id, window.oceanTour?.opens?.(id) ?? id, entry)
+    : window.oceanArchive?.open?.(id, entry);
+  if (opened && id === 'resume' && window.oceanTour?.status === 'done') slateRead = true;
 }
 // A project picked by hand (its chip, or Tab): the card stays on it, and stops turning.
 function pick(index) {
@@ -237,18 +248,18 @@ function pick(index) {
 // scene, or nothing, is focused: under water that is the usual case). With the focus on a chip, Tab moves along the
 // chips as it does anywhere, and the chip it lands on is picked. Elsewhere on the page Tab is left alone.
 addEventListener('keydown', event => {
-  if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey || shown !== 'projects' || card.dataset.show !== 'true' || WORK.length < 2) return;
+  if (event.key !== 'Tab' || compact.matches || event.ctrlKey || event.metaKey || event.altKey || shown !== 'projects' || card.dataset.show !== 'true' || WORK.length < 2) return;
   if (document.querySelector('dialog[open]') || document.body.dataset.menu === 'open') return;
   const focus = document.activeElement;
   if (focus && focus !== document.body && focus.id !== 'world') return;
   event.preventDefault(); pick(work + (event.shiftKey ? -1 : 1));
 });
-card.addEventListener('focusin', event => { const chip = event.target.closest?.('[data-work]'); if (chip && Number(chip.dataset.work) !== work) pick(Number(chip.dataset.work)); });
+card.addEventListener('focusin', event => { const chip = event.target.closest?.('button[data-work]'); if (chip && Number(chip.dataset.work) !== work) pick(Number(chip.dataset.work)); });
 // The project the wreck's card is showing, for whatever opens the wreck while it is up (its own Open it, the tour's
 // Read it, F): the page opens on that project, and leads on to the rest.
-const entryFor = id => id === 'projects' && shown === 'projects' && WORK.length && (card.dataset.show === 'true' || reading) ? WORK[work].id : null;
+const entryFor = id => id === 'projects' && compact.matches ? 'all' : id === 'projects' && shown === 'projects' && WORK.length && (card.dataset.show === 'true' || reading) ? WORK[work].id : null;
 card.addEventListener('click', event => {
-  const action = event.target.closest('[data-site],[data-work],.site-card-close');
+  const action = event.target.closest('button[data-site],button[data-work],.site-card-close');
   if (!action) return;
   if (action.dataset.work) { pick(Number(action.dataset.work)); return; }
   if (action.classList.contains('site-card-close')) { closed = shown; hide(); }

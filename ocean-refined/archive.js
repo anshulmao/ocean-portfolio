@@ -388,7 +388,7 @@ function careerTrack(list) {
   // Sticky: it stays at the top while the roles scroll under it, lights the role being read, and jumps to any role.
   return el('div', { class: 'arc-track', role: 'group', 'aria-label': `Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}` },
     el('div', { class: 'arc-track-bar' }, dated.map(entry =>
-      el('button', { type: 'button', class: 'arc-track-seg', 'data-role': entry.id, 'data-now': !entry.end, 'data-active': entry === now, style: `left:${at(monthIndex(entry.start))}`,
+      el('button', { type: 'button', class: 'arc-track-seg', 'data-role': entry.id, 'data-now': !entry.end, 'data-active': entry === now, style: `left:${at(monthIndex(entry.start))};width:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%`,
         'aria-label': `${entry.title}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}` }, el('span', { text: entry.title })))),
     el('div', { class: 'arc-track-axis', 'aria-hidden': 'true' },
       el('span', { 'data-edge': 'start', text: monthLabel(dated[0].start) }),

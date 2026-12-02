@@ -1,4 +1,7 @@
 const paths = {
+  helmet:'<path d="M5 17v-5a7 7 0 0 1 14 0v5l2 2v2H3v-2l2-2Z"/><circle cx="12" cy="12" r="3.5"/>',
+  nautilus:'<path d="M20 18c-4 4-11 4-15 0C0 12 4 4 11 3c7-1 12 5 10 11-1 4-6 6-10 4-4-2-4-7 0-9 3-1 6 1 5 4-.5 2-3 2-4 1"/>',
+  wreck:'<path d="m3 13 5 7h9l4-9-9 4-9-2ZM8 13V8h9v4M10 8V5h4v3"/>',
   about:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M6 12H3c0 5 4 9 9 9s9-4 9-9h-3M8 10h8"/>',
   experience:'<path d="m3 14 3 7h12l3-7-9 2-9-2ZM12 3v13M12 4l7 7h-7M10 6l-5 6h5M2 22c2-2 4 2 6 0s4 2 6 0 4 2 8 0"/>',
   projects:'<path d="M4 9h16v12H4ZM4 9l3-5h10l3 5M3 9h18M10 9v5h4V9"/>',

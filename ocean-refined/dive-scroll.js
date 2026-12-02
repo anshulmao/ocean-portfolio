@@ -19,6 +19,8 @@ if (gauge) {
       const progress = range > 0 ? Math.min(1, Math.max(0, root.scrollTop / range)) : 0;
       readout.textContent = String(Math.round(progress * 40)).padStart(2, '0');
       fill.style.setProperty('--gauge-progress', progress);
+      const darkness = progress < .3 ? progress / .3 * .85 : .85 + Math.min(1, (progress - .3) / .35) * .15;
+      root.style.setProperty('--dive-darkness', darkness);
     };
 
     const scheduleUpdate = () => {
