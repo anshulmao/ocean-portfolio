@@ -48,10 +48,13 @@ try {
       assert.deepEqual(worldRequests,[]);
       await page.getByRole('link',{name:'Take a dive'}).first().click();
       await page.locator('#surface-choices').waitFor();
+      await page.locator('#dive').waitFor({state:'visible'});
       assert.equal(await page.locator('#guided-dive').isVisible(),false);
+      assert.equal(await page.locator('#surface-map').isVisible(),false);
       await page.locator('#surface-choices').tap();
       await page.locator('#guided-dive').waitFor({state:'visible'});
-      await page.locator('.mobile-surface-actions a').tap();
+      await page.locator('#surface-map').waitFor({state:'visible'});
+      await page.getByRole('link',{name:'Read the Work',exact:true}).tap();
       await page.locator('body.reading-page').waitFor();
     } finally { await page.close(); }
   });
@@ -130,7 +133,7 @@ try {
         await page.keyboard.press('Escape');
         await page.locator('#landmark-dialog').waitFor({state:'hidden'});
         if (compact) await page.locator('#surface-choices').click();
-        await page.locator('#plan-dive').click();
+        await page.locator(compact ? '#surface-map' : '#plan-dive').click();
         await page.locator('dialog[open]').waitFor();
         await shot(page, `sites-${viewport.width}`);
         await page.keyboard.press('Escape');

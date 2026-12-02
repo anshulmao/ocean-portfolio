@@ -1,4 +1,4 @@
-.mobile-surface-actions { display: none; }
+.mobile-surface-button { display: none; }
 
 @media (max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero {
@@ -16,49 +16,50 @@
     line-height: 1.35;
     max-width: 33ch;
   }
-  body:not([data-submerged="true"]):not([data-exploring="true"]) .mobile-surface-actions {
-    display: flex;
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    align-items: center;
+    align-items: stretch;
+    max-width: 420px;
     margin-top: 16px;
-    pointer-events: auto;
   }
-  .mobile-surface-actions :is(button, a) {
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions > :is(#dive, #guided-dive, .mobile-surface-button) {
     display: inline-flex;
-    gap: 8px;
     align-items: center;
     justify-content: center;
+    width: 100%;
     min-height: 44px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--ui-radius);
+    padding: 4px 5px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font: 500 clamp(12px, 3.4vw, 15px)/1.2 var(--o-display);
+    white-space: normal;
+    text-align: center;
+    text-decoration: none;
+  }
+  .mobile-surface-button {
     background: var(--ui-ground);
     color: var(--ui-ink);
-    font: 500 15px/1.2 var(--o-display);
-    text-decoration: none;
     cursor: pointer;
   }
-  .mobile-surface-actions button { background: var(--ui-ink); color: var(--ui-foam); }
-  .mobile-surface-actions [aria-expanded="true"] span { rotate: 180deg; }
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero:not([data-choices-open]) :is(.portfolio-actions, .portfolio-links),
-  .hero[data-choices-open] :is(.surface-copy, #logbook-link, .portfolio-links a) { display: none; }
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero[data-choices-open] .mobile-surface-actions { margin-top: 0; }
-  html body:not([data-submerged="true"]) .hero[data-choices-open] .portfolio-actions { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
-  html body:not([data-submerged="true"]) .hero .portfolio-actions :is(.dive-button, .guided-button, .ds-open) {
-    width: auto;
-    flex: 0 0 auto;
-    min-height: 44px;
-    padding: 0 12px;
-    gap: 6px;
-    font-size: 14px;
+  #surface-choices[aria-expanded="true"] {
+    border-color: var(--ui-accent);
+    background: var(--ui-foam);
   }
-  .hero .portfolio-actions small { display: none; }
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-links { margin: 0; }
-  html body .hero #plan-dive { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-  .hero #plan-dive::before { display: none; }
+  .mobile-surface-button:focus-visible {
+    outline: 2px solid var(--o-ink);
+    outline-offset: 3px;
+  }
+  .hero .portfolio-actions #dive :is(.dive-flag, svg),
+  .hero .portfolio-actions #guided-dive :is(svg, small),
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero :is(.portfolio-links, .ds-open),
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero:not([data-choices-open]) .portfolio-actions > :is(#guided-dive, #surface-map) {
+    display: none;
+  }
 }
 
 @media (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero { right: 46vw; }
-  body:not([data-submerged="true"]):not([data-exploring="true"]) .mobile-surface-actions { margin-top: 8px; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero { right: min(46vw, calc(100vw - 320px)); }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions { margin-top: 8px; }
 }
