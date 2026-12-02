@@ -1,5 +1,7 @@
 import {services} from './services-config.js';
-import {eventProperties, sanitizeEvent} from './analytics-privacy.js';
+import {eventProperties, sanitizeEvent, campaignProperties} from './analytics-privacy.js';
+
+import {captureReadingInteractions} from './reading-analytics.js';
 
 const CONSENT_KEY = 'ocean-analytics-consent-v1';
 // On by default; a visitor who turns it off in Settings stays off ('no' is remembered), and a browser that sends
@@ -17,9 +19,13 @@ export function track(event, properties = {}) {
   const clean = eventProperties(event,properties);
   if (clean) try { client.capture(event,clean); } catch { /* Analytics never interrupts the portfolio. */ }
 }
+const isReading = document.body.classList.contains('reading-page');
+const pageProject = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
+if (isReading) captureReadingInteractions(track, () => enabled, pageProject);
+
 function pageview() {
   const project = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
-  track('$pageview',{experience:document.body.classList.contains('reading-page')?'reading':'ocean',...(project?{project_id:project}:{})});
+  track('$pageview',{experience:document.body.classList.contains('reading-page')?'reading':'ocean',...(project?{project_id:project}:{}), ...campaignProperties(location.search)});
   if (project) track('project_opened',{project_id:project,experience:'reading'});
 }
 async function start() {
@@ -60,6 +66,10 @@ document.addEventListener('click',event=> {
   const url=new URL(anchor.href,location.href);
   if (/\.pdf$/i.test(url.pathname)) track('resume_clicked',{action:anchor.hasAttribute('download')?'download':'open'});
   else if (url.protocol==='mailto:') track('contact_clicked',{channel:'email'});
+  else if (isReading && anchor.hasAttribute('data-project-link')) track('project_link_clicked', {
+    project_id: pageProject, experience: 'reading', link_position: anchor.closest('.dv-case-head') ? 'header' : 'links',
+    destination: url.hostname.replaceAll('.','_'),
+  });
   else if (/^(www\.)?linkedin\.com$/.test(url.hostname)) track('contact_clicked',{channel:'linkedin'});
   else if (url.origin!==location.origin && ['https:','http:'].includes(url.protocol)) track('project_link_clicked',{destination:url.hostname.replaceAll('.','_')});
 });

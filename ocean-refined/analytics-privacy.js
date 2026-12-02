@@ -1,7 +1,12 @@
 export const EVENT_PROPERTIES = {
-  '$pageview':['project_id','experience'], '$pageleave':[],
+  '$pageview':['project_id','experience','campaign_source','campaign_medium','campaign_name'], '$pageleave':[],
   portfolio_section_opened:['section','project_id'], project_opened:['project_id','experience'],
-  project_link_clicked:['destination'], resume_clicked:['action'], contact_clicked:['channel'],
+  reading_section_reached:['section','project_id','progress'],
+  reading_scroll_depth:['project_id','progress'],
+  reading_cta_clicked:['action','project_id','target_project','section'],
+  reading_performance:['ready_ms'],
+  intake_failed:['route','reason','status'],
+  project_link_clicked:['destination','project_id','experience','link_position'], resume_clicked:['action'], contact_clicked:['channel'],
   dive_started:[], dive_completed:[], feedback_started:[], feedback_saved:['rating'],
   reef_photo_taken:[], reef_photo_downloaded:[], reef_photo_zoomed:[], reef_photo_shared:[], dive_summary_opened:[], artifact_collected:['artifact_id'],
   // The profile card on the surface diver (diver-profile.js), and how it was reached.
@@ -15,7 +20,7 @@ export const EVENT_PROPERTIES = {
   // How the ocean ran (health-report.js): once each per visit, coarse values only (health-summary.js).
   world_ready:['quality','gpu_tier','gpu_family','viewport','ready_ms'], world_failed:['quality','gpu_tier','gpu_family','viewport','reason'],
   world_health:['quality','gpu_tier','gpu_family','viewport','frames','frame_mean_ms','frame_p95_ms','slow_frame_pct','long_tasks','dived','script_errors'],
-  script_error:['file','line'],
+  script_error:['file','line','reason'],
 };
 export function eventProperties(event, properties = {}) {
   if (!Object.hasOwn(EVENT_PROPERTIES,event)) return null;
@@ -36,4 +41,18 @@ export function sanitizeEvent(event) {
     else if (/url|referrer/i.test(key) && typeof properties[key] === 'string') properties[key] = safeURL(properties[key]);
   }
   return {...event, properties};
+}
+
+const CAMPAIGN_VALUES = {
+  utm_source: ['linkedin', 'portfolio', 'github', 'email', 'application', 'resume'],
+  utm_medium: ['portfolio', 'social', 'email', 'referral', 'application'],
+  utm_campaign: ['rae-engage', 'portfolio', 'job-search'],
+};
+export function campaignProperties(search) {
+  const params = new URLSearchParams(search);
+  const names = {utm_source: 'campaign_source', utm_medium: 'campaign_medium', utm_campaign: 'campaign_name'};
+  return Object.fromEntries(Object.entries(CAMPAIGN_VALUES).flatMap(([key, allowed]) => {
+    const value = params.get(key)?.toLowerCase().trim().replace(/ +/g, '-');
+    return allowed.includes(value) ? [[names[key], value]] : [];
+  }));
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createIntakeHandler,validateFeedback} from '../supabase/functions/portfolio-intake/handler.js';
-import {eventProperties,sanitizeEvent} from '../ocean-refined/analytics-privacy.js';
+import {eventProperties,sanitizeEvent,campaignProperties} from '../ocean-refined/analytics-privacy.js';
 
 const id='46b62688-719d-4e86-8342-c07159268e6e';
 const note={id,rating:5,feedback:'A quiet reef.',depthMeters:4,contact:{name:'Ignored',email:'private@example.com',consent:false}};
@@ -78,4 +78,24 @@ test('analytics keeps only declared properties and strips URL/private attributio
   assert.equal(result.properties.$referrer,'https://source.invalid/');
   assert.equal(result.properties.$set,undefined);assert.equal(result.properties.utm_campaign,undefined);
   assert.equal(result.properties.distinct_id,'anonymous');
+});
+
+test('production portfolio preflight permits feedback and photo note headers', async () => {
+  const {handler} = fixture();
+  const origin = 'https://anshulramprasad-portfolio.vercel.app';
+  for (const route of ['feedback', 'photo']) {
+    const response = await handler(new Request(`https://edge.invalid/portfolio-intake/${route}`, {
+      method: 'OPTIONS', headers: {origin},
+    }));
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.match(response.headers.get('access-control-allow-headers'), /x-photo-note/);
+  }
+});
+
+test('campaign analytics keeps only approved campaign labels', () => {
+  assert.deepEqual(campaignProperties('?utm_source=LinkedIn&utm_medium=portfolio&utm_campaign=Rae%20Engage'), {
+    campaign_source:'linkedin', campaign_medium:'portfolio', campaign_name:'rae-engage',
+  });
+  assert.deepEqual(campaignProperties('?utm_source=alice%40example.com&utm_campaign=unknown'), {});
 });
