@@ -72,7 +72,6 @@ Paths are relative to the indicated directory. “Historical” means retained f
 | `test-quiet-live.mjs` | Manual real-world clear-UI check; overlaps isolated quiet test but verifies integration. |
 | `test-return-controls.mjs`, `test-cinematic-return.mjs` | Manual return integration. Route/clock/pose behavior is covered in unit; keep browser-only input/handoff coverage for release work. |
 | `test-dive-handoff.mjs` | Manual source-server camera/input handoff integration; useful when changing transition code. |
-| `test-dive-summary.mjs` | Manual full-world log integration; exact species count is stale. Layout and service fixture now cover summary rendering and sharing, but animal sightings/real-dive accumulation remain distinct. |
 | `test-portfolio-data-saver.mjs` | Valuable real-world network contract: no model prewarm on Save-Data. Keep; migrate to a self-serving built-site test before adding it to CI. |
 | `test-profile-free-look.mjs`, `test-surface-controls.mjs` | Manual focused camera/idle behavior; layout covers profile Escape integration, not all camera orbit behavior. |
 | `test-intake-live.mjs` | Explicit live backend write/read-access probe. Never include in routine PR discovery. Not executed in this audit. |
@@ -93,22 +92,17 @@ Paths are relative to the indicated directory. “Historical” means retained f
 | `safety-stop-clock.mjs` | Keep in unit: stop range, elapsed-time behavior and reset. |
 | `school-fish.mjs` | Keep in unit: frame-rate independence, pause, drawn motion, avoidance/burst, model facts and draw-call budget. |
 | `waterline-splash.mjs` | Keep in unit: crossing gate, jitter rejection and one splash per transition. |
-| `navigation-refined.mjs` | Confirmed broken harness: missing `document.getElementById`. Do not fix expected navigation results blindly; port any uncovered cases to the current integrator harness. |
-| `reef-detail.mjs` | Confirmed broken Node harness: reef fan textures now need a document canvas. World geometry is audited in the browser. |
-| `terrain-v2.mjs` | Confirmed obsolete exact landmark depth: expects Experience seabed -26, current -48. Old location snapshots should not be re-blessed; clearance is the useful current invariant. |
 | `creature-glb-check.mjs` | Useful manual GLB round-trip contract (manifest vs loaded rig/clips/textures/bounds), custom failure counter. Studio/server requirement makes it unsuitable for blind unit discovery. |
 | `creature-rigs-export.mjs` | Manual rig deformation plus world-export validation; expensive editor/export path, not public-site CI. |
 | `creatures-studio.mjs` | Manual studio/editor behavior and component captures. Keep outside production CI. |
 | `creature-encounters.mjs` | Manual encounter/resident visibility and capture. Real custom verdict, but some hardcoded counts; reef already provides broader per-frame movement gates. |
 | `creature-lifecycle.mjs` | Manual paused/offscreen work and encounter lifecycle; useful during creature performance changes. |
 | `fish-scene-navigation.mjs` | Manual full-scene navigation/den integration; overlaps reef/unit but useful for rendered-world changes. |
-| `dive-hud.mjs` | Alias importing `immersive-hud.mjs`; no independent coverage. |
-| `immersive-hud.mjs`, `finish-immersive.mjs` | Historical HUD controls/selectors and media assumptions; use current smoke/layout instead of another broad UI gate. |
 | `crt-expedition.mjs`, `expanded-ecology.mjs`, `journey-refined.mjs`, `sky-chapters.mjs` | Historical feature acceptance/capture scripts on fixed port 4175. Keep as scenario references; require contract review before reuse. |
-| `dawn-refined.mjs`, `creature-shots.mjs` | Screenshot tools. Dawn logs errors but has no verdict; neither proves correctness. |
+| `creature-shots.mjs` | Screenshot tool; proves nothing on its own. |
 | `creature-cpu.mjs`, `reef-probe.mjs` | Measurements/captures without a correctness threshold. Diagnostic tools, not tests. |
 
-Other source-level suites: `ocean-refined/depth-map-check.mjs`, `test-expedition-world.mjs`, `test-expedition-interactions.mjs`, and `qa/grounded-landmarks.mjs` are manual/historical integration or geometry probes. They require their server/DOM assumptions to be revalidated and are not part of the green CI claim.
+Deleted 12 December 2026, after each was run and failed or was confirmed historical: `navigation-refined.mjs` (`document.getElementById is not a function`), `reef-detail.mjs` (`document is not defined`), `terrain-v2.mjs` (expects seabed -26, gets -48), `test-dive-summary.mjs` (crashes reading `x` of null), `test-project-copy.mjs` (asserts section headings the case studies no longer use), `immersive-hud.mjs`/`dive-hud.mjs`/`finish-immersive.mjs`/`dawn-refined.mjs` (historical HUD and screenshot scripts), and `ocean-refined/depth-map-check.mjs`, `test-expedition-world.mjs`, `test-expedition-interactions.mjs`, `qa/grounded-landmarks.mjs` (historical probes). They remain in git history.
 
 ## Evidence and remaining gaps
 
