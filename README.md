@@ -2,7 +2,7 @@
 
 Live site: https://anshul-portfolio-rho.vercel.app/
 
-The full source of Anshul’s browser-based Three.js portfolio, including the ocean world, 27 authored creature species with encounters and reef behaviour, schooling fish, coral habitats, astronomical sky, first/third-person diving, map, dive instruments and portfolio archive. The repository is private; the hosted site is public.
+The full source of Anshul’s browser-based Three.js portfolio, including the ocean world, 27 authored creature species with encounters and reef behaviour, schooling fish, coral habitats, astronomical sky, first/third-person diving, map, dive instruments and portfolio archive. The repository and the site are both public.
 
 ## Run and edit
 
@@ -20,7 +20,7 @@ Requirements: Node.js 22+ and Python 3.10+.
 
 ## Build the public site
 
-Run `npm run build`. It creates `dist/` with the exact launch structure: ocean at `/`, lightweight portfolio at `/profile.html`, resume, privacy page and sitemap. It excludes editing studios, tests, captures, copy variants and unused model backups. `dist/` is generated and deliberately not committed.
+Run `npm run build`. It creates `dist/`: `/` is the reading portfolio and sends desktop browsers on to the ocean at `/ocean.html` (phones stay on the reading page); `/profile.html` is the reading portfolio without that redirect; plus the six case studies, résumé, privacy page and sitemap. It excludes editing studios, tests, captures, copy variants and unused model backups. `dist/` is generated and deliberately not committed.
 
 The build uses Node’s built-in modules and copies the pinned PostHog browser SDK from npm. Production deploys from `main` through Vercel's git integration, which builds with the included `vercel.json`: framework Other, build `npm run build`, output `dist`.
 
