@@ -28,7 +28,7 @@ The retired wattmana.png image is removed. The current mobile home screen is the
 
 ## Verification
 
-Build integrity, smoke, and UI checks cover the shared reading and ocean experience. Run node tools/test-project-copy.mjs after building to verify heading order and the four unique current WattMana screens.
+Build integrity, smoke, and UI checks cover the shared reading and ocean experience.
 
 
 ## UX Writing skill pass
