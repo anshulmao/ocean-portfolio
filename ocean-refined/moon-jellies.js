@@ -36,9 +36,10 @@ export function moonJellies(economy, capacity) {
         vUv = uv;
         vPart = position.x;
         vec3 origin = instanceMatrix[3].xyz;
+        float flash=instanceColor.b;
         float seed = instanceColor.r;
         float scale = instanceMatrix[0].x;
-        float t = uLookTime * (1.63 + .18 * sin(seed)) + seed;
+        float t = uLookTime * (1.63 + .18 * sin(seed)) + seed + flash * 1.6;
         float beat = sin(t);
         float v = uv.y;
         vec3 p;
@@ -73,7 +74,7 @@ export function moonJellies(economy, capacity) {
         float d = distance(cameraPosition,origin);
         float range = d / max(.25,uLookClarity);
         float fade = exp(-.044 * range) * (1. - smoothstep(32.,46.,range)) * smoothstep(.45,1.65,d) * uLookUnder;
-        vLight = vec4(rim, fade, beat, instanceColor.g);
+        vLight = vec4(rim, fade*(1.+.76*flash), beat, mix(instanceColor.g,.94,flash));
         gl_Position = projectionMatrix * viewMatrix * vec4(origin + p * scale, 1.);
       }
     `,
@@ -115,7 +116,7 @@ export function moonJellies(economy, capacity) {
     `
   });
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-  mesh.name = 'Pulsing moon jellies';
+  mesh.name = 'Pulsing sea nettles';
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;

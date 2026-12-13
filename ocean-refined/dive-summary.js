@@ -204,9 +204,17 @@ function paintSites() {
   $('.ds-features', dialog).innerHTML = list.map(([name]) => `<li data-done="${featureDone(name)}"><button type="button" data-key="feature:${esc(name)}">${ART[name] || ''}<span>${esc(name)}</span></button></li>`).join('');
   // The dive in order: in, each site and feature as it was reached, each photo, and out. Sites and features open
   // their card; a photo brings its postcard up.
+  // A passing wave can reach several species in the same second. Give
+  // them one timeline marker and retain individual times in the guide.
+  const reactions=new Map();
+  for(const [id,t] of Object.entries(record.responses||{})){
+    if(!reactions.has(t))reactions.set(t,[]);
+    reactions.get(t).push(SPECIES.find(item=>item.id===id).name);
+  }
   const story = [[0, 'In', 'entry'],
     ...Object.entries(record.sites).map(([id, visit]) => [visit.t, SITES[id].name, 'site', `site:${id}`, SITES[id].signal]),
     ...Object.entries(record.features).map(([name, t]) => [t, name, 'feature', `feature:${name}`]),
+    ...Array.from(reactions,([t,names])=>[t,`Bloom · ${names.length===1?names[0]:names.length+' species'}`, 'response']),
     ...photos.map((photo, index) => photo.dive === record.number ? [photo.t, `Photo · ${photo.title}`, 'photo', null, null, index] : null).filter(Boolean),
     [record.time, 'Out', 'entry']].sort((a, b) => a[0] - b[0]);
   // Left to right along one line, each moment at its time; labels take turns above and below and step further out
@@ -374,7 +382,7 @@ function paintGuide() {
     .map(([key, label]) => `<button type="button" class="holo-chip" data-filter="${key}" aria-pressed="${key === filter}">${label}</button>`).join('');
   $('.ds-grid', dialog).innerHTML = list.map(item => {
     const seen = record.seen[item.id], before = seenBefore(item.id), known = Boolean(seen) || before;
-    const note = seen ? `${seen.depth.toFixed(0)} m · ${esc(seen.place)}` : before ? 'Seen on an earlier dive' : 'Not seen yet';
+    const note = seen ? `${seen.depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to bloom" : esc(seen.place)}` : before ? 'Seen on an earlier dive' : 'Not seen yet';
     return `<button type="button" class="species" data-id="${item.id}" data-seen="${known}" data-here="${Boolean(seen)}" aria-pressed="false" style="--habitat:${HABITAT[item.habitat]}">
       <span class="art"><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async">${seen?.fresh ? '<span class="new">NEW</span>' : ''}</span>
       <span class="name">${known ? esc(item.name) : '? ? ?'}<small>${note}</small></span></button>`;
@@ -390,12 +398,14 @@ function showDetail(id, swap = true) {
   selected = id;
   const item = SPECIES.find(entry => entry.id === id), seen = record.seen[id], before = seenBefore(id), known = Boolean(seen) || before, detail = $('.ds-detail', dialog);
   detail.dataset.seen = String(known); detail.style.setProperty('--habitat', HABITAT[item.habitat]);
-  const facts = seen ? `<dl><div><dt>Where</dt><dd>${esc(seen.place)}</dd></div><div><dt>Depth</dt><dd>${seen.depth.toFixed(0)} m</dd></div><div><dt>Seen at</dt><dd>${clock(seen.t)}</dd></div><div><dt>Real length</dt><dd>${item.real} m</dd></div></dl>`
-    : before ? `<dl><div><dt>Real length</dt><dd>${item.real} m</dd></div></dl>` : '';
+  const size=item.measure||`${item.real} m`;
+  const response=record.responses?.[id];
+  const facts = seen ? `<dl><div><dt>Where</dt><dd>${esc(seen.place)}</dd></div><div><dt>Depth</dt><dd>${seen.depth.toFixed(0)} m</dd></div><div><dt>Seen at</dt><dd>${clock(seen.t)}</dd></div><div><dt>Size</dt><dd>${size}</dd></div></dl>`
+    : before ? `<dl><div><dt>Size</dt><dd>${size}</dd></div></dl>` : '';
   detail.innerHTML = `<div class="art"><img src="${portraitURL(id)}" alt="${known ? esc(item.name) : 'A silhouette of an animal not seen yet'}"></div><div class="copy">
     <p class="holo-label">${seen ? (seen.fresh ? 'New to your log' : 'Seen on this dive') : before ? 'Seen on an earlier dive' : 'Not seen yet'}</p>
     <h3>${known ? esc(item.name) : 'Still out there'}</h3><p class="sci">${known ? esc(item.scientific) : `${item.real >= 2 ? 'Something big' : 'Something small'}, ${item.habitat === 'floor' ? 'down on the sand' : item.habitat === 'open' ? 'out in the blue' : 'around the coral'}`}</p>
-    ${facts}<p class="fact">${known ? esc(item.fact) : HINT[item.habitat]}</p></div>`;
+    ${facts}${seen && response!=null ? `<p class="holo-label bloom-note">Responded to your bloom at ${clock(response)}</p>` : ''}<p class="fact">${known ? esc(item.fact) : HINT[item.habitat]}</p></div>`;
   detail.dataset.swap = 'false'; if (swap) { void detail.offsetWidth; detail.dataset.swap = 'true'; }
   for (const card of $('.ds-grid', dialog).children) card.setAttribute('aria-pressed', String(card.dataset.id === id));
 }

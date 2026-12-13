@@ -42,7 +42,10 @@ function landmarkAt(id) {
 }
 // Where the diver is, in words: the site or feature they are at, or else the stretch of reef by depth.
 export function placeAt(x, z, depth, open = false) {
-  for (const id of Object.keys(SITES)) { const [lx, , lz] = landmarkAt(id); if (Math.hypot(x - lx, z - lz) < SITE_REACH + 6) return SITES[id].name; }
+  for (const id of Object.keys(SITES)) {
+    const [lx,ly,lz] = landmarkAt(id);
+    if (Math.abs(depth-toDisplayDepth(-ly)) < toDisplayDepth(SITE_DEPTH) && Math.hypot(x-lx,z-lz)<SITE_REACH+6) return SITES[id].name;
+  }
   for (const [name, fx, fz, radius] of features()) if (Math.hypot(x - fx, z - fz) < radius + FEATURE_REACH + 4) return name;
   if (open) return 'Open blue';
   return depth < 11 ? 'Coral gardens' : depth < 23 ? 'The reef slope' : 'The deep ledge';
@@ -50,22 +53,43 @@ export function placeAt(x, z, depth, open = false) {
 
 function begin() {
   number += 1; keep('ocean-dive-number', number);
-  dive = { number, started: Date.now(), time: 0, maxDepth: 0, depthSum: 0, profile: [[0, 0]], track: [], sites: {}, features: {}, seen: {}, photos: [], safetyStop: false };
-  sampleIn = 0; lookIn = 0; dwell.clear();
+  dive = { number, started: Date.now(), time: 0, maxDepth: 0, depthSum: 0, profile: [[0, 0]], track: [], sites: {}, features: {}, seen: {}, responses: {}, blooms: 0, photos: [], safetyStop: false };
+  sampleIn = 0; lookIn = LOOK; dwell.clear();
 }
+addEventListener('oceanbloom',()=>{ if(dive) dive.blooms++; });
+
+function candidates(controls) {
+  return controls?.wildlife?.() || controls?.creatures?.sites?.() || [];
+}
+
+// Share reach and sight lines with the camera. Schools are sampled at the
+// actual fish, so a turn away from the shoal stops the sighting timer.
+function inFrame(item,camera) {
+  spot.fromArray(item.position);
+  const distance=camera.position.distanceTo(spot);
+  const reach=item.reach ?? (item.kind==='animal' ? Math.min(40,Math.max(8,item.length*6)) : item.length+12);
+  if(distance>reach || (item.species==='silversides' && distance<1)) return 0;
+  spot.project(camera);
+  return Math.abs(spot.x)<=1 && Math.abs(spot.y)<=1 && Math.abs(spot.z)<=1 ? distance : 0;
+}
+const target=new Vector3();
+function clear(controls,camera,item) {
+  return controls.unobstructed?.(camera.position,target.fromArray(item.position))!==false;
+}
+
 function look(controls, player, depth) {
-  const list = controls.creatures?.sites?.(); if (!list) return;
-  const eye = controls.getCamera?.()?.position || player, near = new Set();
-  for (const item of list) {
-    const species = SPECIES_OF_MODEL[item.species];
-    if (!item.seen || !species || dive.seen[species]) continue;
-    const [x, y, z] = item.position, distance = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-    // Animals (item.length: their length in the scene) are made out further off the bigger they are; schools
-    // (item.length: the spread of the group) from a dozen metres beyond their edge.
-    const reach = item.kind === 'animal' ? Math.min(40, Math.max(8, item.length * 6)) : item.length + 12;
-    if (distance < reach) near.add(species);
+  const camera=controls.getCamera?.(); if(!camera)return;
+  const near=new Set();
+  for (const item of candidates(controls)) {
+    const species=SPECIES_OF_MODEL[item.species];
+    const reacting=item.response>.32 && !dive.responses[species];
+    if(!item.seen || !species || (!reacting && (near.has(species)||dive.seen[species])))continue;
+    if(!inFrame(item,camera)||!clear(controls,camera,item))continue;
+    near.add(species);
+    if(reacting)dive.responses[species]=Math.round(dive.time);
   }
   for (const species of near) {
+    if(dive.seen[species])continue;
     const held = (dwell.get(species) || 0) + LOOK; dwell.set(species, held);
     if (held < SEEN_AFTER) continue;
     const visitor = ['right-whale', 'whale-shark', 'orca', 'bottlenose-dolphin', 'yellowfin-tuna', 'scalloped-hammerhead', 'manta-ray', 'spotted-eagle-ray'].includes(species);
@@ -101,6 +125,7 @@ addEventListener('oceandiveend', ({ detail }) => {
   if (!dive) return;
   const record = dive; dive = null;
   if (detail.time < 4) { number -= 1; keep('ocean-dive-number', number); return; }
+  for(const id of Object.keys(record.responses))if(!record.seen[id])delete record.responses[id];
   record.time = detail.time; record.maxDepth = detail.maxDepth;
   record.profile.push([+record.time.toFixed(1), 0]);
   record.averageDepth = record.time ? record.depthSum / record.time : 0;
@@ -111,19 +136,18 @@ addEventListener('oceandiveend', ({ detail }) => {
 
 // The animal a photo is of, if there is one in the frame: of the animals near enough to be made out (as look() counts
 // them seen), the one nearest the middle of the picture, where a big or close animal may sit further off it. Read in
-// the frame the photo is taken in. It does not know what stands in front of an animal: one behind the reef can be named.
+// the frame the photo is taken in. Reef collision volumes screen out obstructed subjects.
 //   FRAME: how far from the middle (the picture's half-width and half-height are 1) an animal's middle may be.
 const FRAME = .62, spot = new Vector3();
 export function subjectInView(controls) {
-  const list = controls?.creatures?.sites?.(), camera = controls?.getCamera?.(); if (!list || !camera) return null;
+  const list = candidates(controls), camera = controls?.getCamera?.(); if (!camera) return null;
   let best = null, least = Infinity;
   for (const item of list) {
     const species = SPECIES_OF_MODEL[item.species]; if (!item.seen || !species) continue;
-    const distance = camera.position.distanceTo(spot.fromArray(item.position));
-    if (distance > (item.kind === 'animal' ? Math.min(40, Math.max(8, item.length * 6)) : item.length + 12)) continue;
-    spot.project(camera); if (spot.z > 1) continue;
+    const distance=inFrame(item,camera);
+    if(!distance)continue;
     const size = Math.min(.5, item.length / Math.max(distance, 1)), off = Math.hypot(spot.x, spot.y) - size;
-    if (off < FRAME && off < least) { least = off; best = species; }
+    if (off < FRAME && off < least && clear(controls,camera,item)) { least = off; best = species; }
   }
   const found = best && SPECIES.find(item => item.id === best);
   return found ? { id: found.id, name: found.name } : null;

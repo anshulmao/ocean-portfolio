@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
-import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { shareLater } from './assets.js';
+import { gardenSteps } from './coral-gardens.js';
+import { driftingLife } from './drifters.js';
+import { bloomAt, wake } from './bioluminescence.js';
 import { moonJellies } from './moon-jellies.js';
 import { silversides } from './silversides.js';
 
@@ -21,7 +22,6 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
     [7,-12,-56,1.3], [9,-11,-52,.84], [11,-14,-54,1.1]
   ];
   const jellyCount = (economy ? 16 : 30) + drifters.length;
-  const mat = (color, extras = {}) => new THREE.MeshStandardMaterial({ color, roughness: .72, ...extras });
   const part = new THREE.Object3D();
   const bounds = new THREE.Sphere();
   const floorAt = (x,z) => { const h = terrainHeightAt(x,z); return Number.isFinite(h) ? h : -54; };
@@ -30,28 +30,12 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
   const school = silversides(economy);
   root.add(jellies, school.mesh);
 
-  const statics = [];
-
-  // Sparse living sea pens on the deep shelf. Tiny crowns glow locally; the
-  // surrounding water stays dark. Three spatial batches, no point lights.
+  const gardens = yield* gardenSteps(root,economy);
+  const pelagic = driftingLife(economy,root);
+  const bells = Array.from({length:jellyCount},()=>({species:'sea-nettle',kind:'animal',position:[0,0,0]}));
+  const residents = [...bells,...pelagic.sites,...gardens.sites];
+  let clock = 0;
   yield;
-  const glowMaterial = mat('#83cfcf', { emissive: '#4cabae', emissiveIntensity: .6, roughness: .8 });
-  const stem = new THREE.CylinderGeometry(.023, .048, .58, 5).translate(0, .29, 0);
-  const crown = new THREE.SphereGeometry(.075, 5, 4).scale(1, 1.4, 1).translate(0, .62, 0);
-  const seaPen = mergeGeometries([stem, crown], false), glowBands = new Map();
-  for(let i=0;i<(economy?66:132);i++){
-    const x=Math.sin(i*2.399)* (27 + i%6*7), z=-37-(i*.723)%86, y=floorAt(x,z);
-    if(y>-28 || [[18,-39],[-18,-82],[20,-72],[20,-83],[-33,-73],[39,-91]].some(([px,pz])=>Math.hypot(x-px,z-pz)<7))continue;
-    const band=Math.floor((z+130)/32), scale=.7+(i%5)*.2;
-    part.position.set(x,y-.025,z);part.scale.set(scale,scale,scale);part.rotation.set(0,i*1.7,0);part.updateMatrix();
-    if(!glowBands.has(band))glowBands.set(band,[]);glowBands.get(band).push(seaPen.clone().applyMatrix4(part.matrix));
-    if(i%22===21)yield;
-  }
-  for(const pieces of glowBands.values()){
-    yield;
-    const mesh=shareLater(new THREE.Mesh(mergeGeometries(pieces,false),glowMaterial));mesh.name='Deep luminous sea pens';mesh.matrixAutoUpdate=false;mesh.geometry.computeBoundingSphere();root.add(mesh);statics.push(mesh);pieces.forEach(g=>g.dispose());
-  }
-  seaPen.dispose();stem.dispose();crown.dispose();
 
   const jellyHabitats = [
     {x:8,z:-20,lift:5.5},{x:-34,z:-39,lift:6.8},
@@ -69,10 +53,10 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
     // A paused scene still needs culling when the camera turns.
     if (initialized && !(dt > 0) && !view) return;
     const time = Number.isFinite(elapsed) ? Math.max(0,elapsed) : 0;
-    for (const mesh of statics) {
-      const sphere = mesh.geometry.boundingSphere;
-      mesh.visible = !view || view.eye.distanceTo(sphere.center) - sphere.radius < view.range * .4;
-    }
+    clock = time;
+    if (playerPosition) wake.value.copy(playerPosition);
+    gardens.update(time,view,seen);
+    pelagic.update(time,playerPosition,view,seen);
     // Animals in view are packed to the front of each mesh; the rest are
     // neither animated nor counted, so they cost no matrix or vertex work.
     if (playerPosition) school.swimmer.copy(playerPosition);
@@ -90,10 +74,18 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
       const beat = time * (1.63 + .18 * Math.sin(seed)) + seed;
       const home = drift?.[1] ?? floor + habitat.lift + Math.floor(i / jellyHabitats.length)*.8;
       const y = Math.min(-1.6, Math.max(floor + size*2.2, home + Math.sin(time*.38+seed)*.36 + .085*Math.cos(beat)));
-      if (!seen(view, x, y - .6 * size, z, 2.1 * size, .65)) continue;
-      part.position.set(x,y,z); part.scale.setScalar(size); part.rotation.set(0,0,0); part.updateMatrix();
+      const site=bells[i];
+      site.seen=seen(view,x,y-.6*size,z,2.1*size,.65);
+      if(!site.seen) continue;
+      part.position.set(x,y,z);
+      const d=playerPosition?part.position.distanceTo(playerPosition):Infinity;
+      if(d>.01 && d<3) part.position.lerp(playerPosition,-.65*(1-THREE.MathUtils.smoothstep(d,0,3))/d);
+      site.response=bloomAt(part.position,time);
+      part.position.y+=.23*site.response;
+      part.position.toArray(site.position); site.length=size*1.5;
+      part.scale.setScalar(size); part.rotation.set(0,0,0); part.updateMatrix();
       jellies.setMatrixAt(visible,part.matrix);
-      jellies.instanceColor.setXYZ(visible++,seed,drift ? (size < 1 ? .78 : .04) : (i%3)*.4,0);
+      jellies.instanceColor.setXYZ(visible++,seed,drift ? (size < 1 ? .78 : .04) : (i%3)*.4,site.response);
     }
     jellies.count = visible;
     jellies.visible = visible > 0;
@@ -101,5 +93,6 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
     initialized = true;
   }
   update(0,0);
-  return { root, update, counts: { jellyfish:jellyCount, silversides:school.mesh.geometry.instanceCount, drawCalls:2 + statics.length } };
+  return { root, update, sites:()=>residents.filter(s=>s.seen).concat(school.sites(clock)),
+    counts:{ jellyfish:jellyCount, drifters:pelagic.sites.length, colonies:gardens.count, silversides:school.mesh.geometry.instanceCount, drawCalls:root.children.length } };
 }

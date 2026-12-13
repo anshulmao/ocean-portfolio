@@ -72,7 +72,7 @@
     5.97,
     16.96
    ],
-   "triangles": 1126,
+   "triangles": 1946,
    "bones": 11,
    "clips": [
     {
@@ -113,7 +113,7 @@
    ],
    "note": "A broad flat head with the mouth across its front, pale spots and bars in a checkerboard, a tall crescent tail.",
    "file": "whale-shark.glb",
-   "bytes": 453096
+   "bytes": 641920
   },
   {
    "id": "orca",
@@ -127,7 +127,7 @@
     5.71,
     13.183
    ],
-   "triangles": 1036,
+   "triangles": 1820,
    "bones": 10,
    "clips": [
     {
@@ -178,7 +178,7 @@
    ],
    "note": "The bull carries a dorsal fin as tall as a diver, with a grey saddle behind it.",
    "file": "orca.glb",
-   "bytes": 396572
+   "bytes": 528284
   },
   {
    "id": "orca-cow",
@@ -192,7 +192,7 @@
     3.633,
     11.815
    ],
-   "triangles": 1036,
+   "triangles": 1820,
    "bones": 10,
    "clips": [
     {
@@ -243,7 +243,7 @@
    ],
    "note": "A shorter, back-curved dorsal fin; a calf is the cow at half size.",
    "file": "orca-cow.glb",
-   "bytes": 396632
+   "bytes": 528348
   },
   {
    "id": "pink-whipray",
@@ -362,11 +362,11 @@
    "discWidthMetres": 9.42,
    "realDiscWidthMetres": 3.6,
    "boundsMetres": [
-    5.643,
+    7.222,
     0.557,
     6.504
    ],
-   "triangles": 872,
+   "triangles": 1924,
    "bones": 18,
    "clips": [
     {
@@ -412,7 +412,7 @@
    ],
    "note": "Black above with pale chevrons on its shoulders, white below; it flies on wings wider than a car, steering with two rolled horns either side of its mouth.",
    "file": "manta-ray.glb",
-   "bytes": 356092
+   "bytes": 558876
   },
   {
    "id": "bottlenose-dolphin",
@@ -426,7 +426,7 @@
     1.942,
     7.234
    ],
-   "triangles": 1056,
+   "triangles": 1896,
    "bones": 9,
    "clips": [
     {
@@ -477,7 +477,7 @@
    ],
    "note": "A short beak under a rounded melon, a hooked dorsal fin and a three-tone grey coat with a darker cape.",
    "file": "bottlenose-dolphin.glb",
-   "bytes": 385424
+   "bytes": 552452
   },
   {
    "id": "nurse-shark",
@@ -594,11 +594,11 @@
    "discWidthMetres": 5.69,
    "realDiscWidthMetres": 1.9,
    "boundsMetres": [
-    3.183,
+    3.497,
     0.335,
     5.99
    ],
-   "triangles": 808,
+   "triangles": 1316,
    "bones": 17,
    "clips": [
     {
@@ -639,7 +639,7 @@
    ],
    "note": "Pointed wings dark as ink and dotted white, a duck-billed head, and a whip of a tail three times its body.",
    "file": "spotted-eagle-ray.glb",
-   "bytes": 315356
+   "bytes": 406044
   },
   {
    "id": "blacktip-reef-shark",
@@ -653,7 +653,7 @@
     1.61,
     5.155
    ],
-   "triangles": 1100,
+   "triangles": 1772,
    "bones": 10,
    "clips": [
     {
@@ -694,7 +694,7 @@
    ],
    "note": "Every fin dipped in black, the dorsal tip underlined in white, and a pale wedge along the flank.",
    "file": "blacktip-reef-shark.glb",
-   "bytes": 376320
+   "bytes": 517200
   },
   {
    "id": "whitetip-reef-shark",
@@ -813,7 +813,7 @@
     1.912,
     4.965
    ],
-   "triangles": 1250,
+   "triangles": 1270,
    "bones": 8,
    "clips": [
     {
@@ -849,7 +849,7 @@
    ],
    "note": "A green-blue giant as long as a diver, with a hump on its forehead, thick lips and a face scribbled with wavy lines.",
    "file": "humphead-wrasse.glb",
-   "bytes": 439632
+   "bytes": 543556
   },
   {
    "id": "great-barracuda",
@@ -1068,7 +1068,7 @@
     0.848,
     3.638
    ],
-   "triangles": 1114,
+   "triangles": 1854,
    "bones": 8,
    "clips": [
     {
@@ -1104,7 +1104,7 @@
    ],
    "note": "A domed olive shell of fused plates streaked with amber, a small rounded head, long paddle forelimbs and short rear flippers.",
    "file": "green-turtle.glb",
-   "bytes": 319832
+   "bytes": 455140
   },
   {
    "id": "bluespotted-ray",
@@ -1320,7 +1320,7 @@
     1.122,
     1.87
    ],
-   "triangles": 834,
+   "triangles": 974,
    "bones": 8,
    "clips": [
     {
@@ -1356,7 +1356,7 @@
    ],
    "note": "Yellow and royal-blue pinstripes running nose to tail behind a black mask edged in light blue.",
    "file": "emperor-angelfish.glb",
-   "bytes": 272684
+   "bytes": 339100
   },
   {
    "id": "flying-fish",
@@ -1430,7 +1430,7 @@
     0.485,
     1.656
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -1466,7 +1466,7 @@
    ],
    "note": "Streamlined blue fish with a yellow back and tail, pouring along the reef edge in ribbons.",
    "file": "fusilier.glb",
-   "bytes": 250208
+   "bytes": 299200
   },
   {
    "id": "picasso-triggerfish",
@@ -1480,7 +1480,7 @@
     0.892,
     1.49
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -1516,7 +1516,7 @@
    ],
    "note": "As if painted by hand: blue and black bars across the eye, a yellow line from its lips, black wedges and white streaks behind.",
    "file": "picasso-triggerfish.glb",
-   "bytes": 254140
+   "bytes": 300840
   },
   {
    "id": "white-spotted-puffer",
@@ -1581,11 +1581,11 @@
    "lengthMetres": 1.3,
    "realLengthMetres": 1,
    "boundsMetres": [
-    1.249,
-    0.367,
-    1.317
+    1.217,
+    0.369,
+    1.322
    ],
-   "triangles": 1824,
+   "triangles": 3872,
    "bones": 35,
    "clips": [
     {
@@ -1611,7 +1611,7 @@
    ],
    "note": "A baggy mantle above two turret eyes and eight arms lined with pale suckers; its skin takes the colour and texture of the rock it sits on.",
    "file": "day-octopus.glb",
-   "bytes": 566024
+   "bytes": 910336
   },
   {
    "id": "moorish-idol",
@@ -1625,7 +1625,7 @@
     1.889,
     1.29
    ],
-   "triangles": 744,
+   "triangles": 868,
    "bones": 8,
    "clips": [
     {
@@ -1661,7 +1661,7 @@
    ],
    "note": "Black, white and yellow bands under a dorsal streamer longer than the fish.",
    "file": "moorish-idol.glb",
-   "bytes": 231048
+   "bytes": 290176
   },
   {
    "id": "powder-blue-tang",
@@ -1675,7 +1675,7 @@
     0.748,
     1.264
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -1711,7 +1711,7 @@
    ],
    "note": "Powder-blue flanks, a black mask, a white throat and a yellow dorsal fin.",
    "file": "powder-blue-tang.glb",
-   "bytes": 242404
+   "bytes": 295068
   },
   {
    "id": "yellow-tang",
@@ -1725,7 +1725,7 @@
     1.018,
     1.2
    ],
-   "triangles": 674,
+   "triangles": 798,
    "bones": 8,
    "clips": [
     {
@@ -1761,7 +1761,7 @@
    ],
    "note": "A disc of lemon yellow with a long snout, and a white scalpel at the base of its tail.",
    "file": "yellow-tang.glb",
-   "bytes": 220352
+   "bytes": 278604
   },
   {
    "id": "butterflyfish",
@@ -1775,7 +1775,7 @@
     0.701,
     1.11
    ],
-   "triangles": 674,
+   "triangles": 798,
    "bones": 8,
    "clips": [
     {
@@ -1811,7 +1811,7 @@
    ],
    "note": "A white disc crossed with fine chevrons, yellow behind, a black bar through the eye and a dark spot on the dorsal fin.",
    "file": "butterflyfish.glb",
-   "bytes": 238960
+   "bytes": 289612
   },
   {
    "id": "sergeant-major",
@@ -1825,7 +1825,7 @@
     0.632,
     1.039
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -1861,7 +1861,7 @@
    ],
    "note": "Five black bars on silver, with a wash of yellow along the back.",
    "file": "sergeant-major.glb",
-   "bytes": 249076
+   "bytes": 300004
   },
   {
    "id": "long-spined-urchin",
@@ -1930,7 +1930,7 @@
     0.275,
     0.834
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -1966,7 +1966,7 @@
    ],
    "note": "Orange clouds over every coral head; they drop into the branches when a shadow passes.",
    "file": "anthias.glb",
-   "bytes": 229004
+   "bytes": 289500
   },
   {
    "id": "cleaner-wrasse",
@@ -1980,7 +1980,7 @@
     0.185,
     0.81
    ],
-   "triangles": 674,
+   "triangles": 798,
    "bones": 8,
    "clips": [
     {
@@ -2021,7 +2021,7 @@
    ],
    "note": "A finger of blue with a black stripe that widens to the tail; it dances to advertise its trade.",
    "file": "cleaner-wrasse.glb",
-   "bytes": 250268
+   "bytes": 303316
   },
   {
    "id": "chromis",
@@ -2035,7 +2035,7 @@
     0.309,
     0.686
    ],
-   "triangles": 724,
+   "triangles": 848,
    "bones": 8,
    "clips": [
     {
@@ -2071,7 +2071,7 @@
    ],
    "note": "Pale sea-glass fish that hang above branching coral in a loose shimmer.",
    "file": "chromis.glb",
-   "bytes": 227020
+   "bytes": 273692
   },
   {
    "id": "chocolate-chip-sea-star",
@@ -2190,7 +2190,7 @@
     0.057,
     0.14
    ],
-   "triangles": 674,
+   "triangles": 798,
    "bones": 8,
    "clips": [
     {
@@ -2226,7 +2226,7 @@
    ],
    "note": "Bright orange with three white bars, each edged in black, living among the stinging tentacles of its anemone.",
    "file": "clownfish.glb",
-   "bytes": 223168
+   "bytes": 280932
   }
  ]
 }

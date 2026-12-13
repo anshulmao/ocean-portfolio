@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { look } from './ocean-look.js';
+import { bloomAt, bloomUniforms, responseGLSL } from './bioluminescence.js';
 
 // Open-water schools occupy the clear lanes above the reef. Each member
 // follows a different arc of the same current, with a forked, beating tail.
@@ -37,9 +38,10 @@ export function silversides(economy) {
   geometry.setAttribute('offsets',new THREE.InstancedBufferAttribute(new Float32Array(offsets),4));
   const swimmer = new THREE.Vector3();
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...look, uSwimmer: { value: swimmer } },
+    uniforms: { ...look, ...bloomUniforms, uSwimmer: { value: swimmer } },
     side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
     vertexShader: /* glsl */ `
+      ${responseGLSL}
       uniform float uLookTime, uLookClarity, uLookLight, uLookUnder;
       uniform vec3 uSwimmer;
       attribute vec4 school, offsets;
@@ -52,7 +54,8 @@ export function silversides(economy) {
         vec3 center = school.xyz + vec3(r*sin(a), offsets.z + .85*sin(curl), r*.44*cos(a));
         vec3 forward = normalize(vec3(cos(a), .36*cos(curl), -.44*sin(a)));
         vec3 away = center - uSwimmer;
-        float flee = 1. - smoothstep(.5, 4., length(away));
+        float flash=bloomAt(center,t);
+        float flee = max(.47*flash,1. - smoothstep(.5, 4., length(away)));
         away /= max(.01,length(away));
         center += 2.4 * flee * away;
         forward = normalize(forward + away * 1.25 * flee);
@@ -63,7 +66,7 @@ export function silversides(economy) {
           (position.z + beat * .18 * max(0.,-position.x)) * side);
         float d = distance(center,cameraPosition);
         float glint = pow(.5+.5*sin(9.*a+seed+2.1*t),6.);
-        float light = (.64 + .36 * uLookLight) * (.86 + glint * 1.2);
+        float light = flash*1.42 + (.64 + .36 * uLookLight) * (.86 + glint * 1.2);
         vec3 color = mix(vec3(.05,.29,.38),vec3(.52,.99,1.),1.-smoothstep(.015,.115,abs(position.y)));
         vFish = vec4(color*light, uLookUnder * smoothstep(1.,3.,d)*exp(-.041*d/max(.25,uLookClarity)));
         gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
@@ -78,5 +81,23 @@ export function silversides(economy) {
   mesh.name = 'Silversides in the open water';
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
-  return { mesh, swimmer };
+  // Sample individual swimmers on the half-second log tick, using the
+  // same path as the vertex shader. A group's centre can be empty water.
+  const p=new THREE.Vector3();
+  function sites(t) {
+    const visible=[];
+    for(let k=0;k<centres.length;k+=4*6){
+      const seed=offsets[k+3]*6.283;
+      const a=offsets[k]+t*(1.42/centres[k+3])+.032*Math.sin(t*.94+seed);
+      const r=centres[k+3]+offsets[k+1]+.23*Math.sin(seed+t);
+      p.set(centres[k]+r*Math.sin(a),centres[k+1]+offsets[k+2]+.85*Math.sin(3*a+.51*t+centres[k+2]),centres[k+2]+r*.44*Math.cos(a));
+      const d=p.distanceTo(swimmer);
+      if(d>27) continue;
+      const response=bloomAt(p,t);
+      p.lerp(swimmer,-2.4*Math.max(.47*response,1-THREE.MathUtils.smoothstep(d,.5,4))/Math.max(.01,d));
+      visible.push({species:'silversides',kind:'school',position:p.toArray(),length:.45,reach:19,seen:true,response});
+    }
+    return visible;
+  }
+  return { mesh, swimmer, sites };
 }

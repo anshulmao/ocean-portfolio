@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { bloomUniforms, responseGLSL } from './bioluminescence.js';
 
 // One shared look for every lit surface in the ocean: soft directional shading,
 // a cool rim, projected caustics and water that absorbs colour with distance
@@ -24,15 +25,15 @@ export const backdropGLSL = /* glsl */ `
 vec3 oceanWater(vec3 ray, vec3 sun, float light, float depth, float blue) {
   float h = ray.y;
   blue = (.6 + .4 * blue) * (.65 + .35 * smoothstep(.15, .9, light));
-  vec3 below = mix(vec3(.002,.063,.079), vec3(.001,.022,.044), blue);
-  vec3 above = mix(vec3(.038,.49,.46), vec3(.019,.26,.39), blue);
+  vec3 below = mix(vec3(.002,.083,.109), vec3(.003,.027,.072), blue);
+  vec3 above = mix(vec3(.042,.54,.49), vec3(.022,.29,.48), blue);
   vec3 color = mix(below, above, smoothstep(-.12, .79, h));
   color = mix(color, vec3(.001,.008,.019), 1.0 - smoothstep(-.65, .10, h));
   vec3 toward = normalize(vec3(sun.x * .55, max(sun.y, .3), sun.z * .55));
   float glow = pow(max(dot(ray, toward), 0.0), 3.0);
   color += vec3(.033,.116,.108) * glow + vec3(.38,.59,.48) * pow(glow, 8.0);
   color *= .16 + .84 * smoothstep(0.0, .75, light);
-  color *= mix(1.0, .36, depth);
+  color *= mix(1.0, .42, depth);
   return color;
 }
 vec3 oceanBackdrop(vec3 ray, vec3 sun, float light, float depth) {
@@ -203,11 +204,17 @@ if (lookWet > .001) {
   ${coral ? `
   // Fluorescent pigments pick up blue light even in shadow. Neutral sand
   // and limestone share these batches, so gate emission on chroma.
-  float warmth = smoothstep(.11,.56,diffuseColor.r - min(diffuseColor.b,diffuseColor.g));
-  float mint = smoothstep(.16,.52,diffuseColor.g - diffuseColor.r);
+  float warmth = smoothstep(.055,.41,diffuseColor.r - min(diffuseColor.b,diffuseColor.g));
+  float mint = smoothstep(.07,.36,diffuseColor.g - diffuseColor.r);
+  float violet = smoothstep(.08,.42,diffuseColor.b - diffuseColor.g);
   float tips = .18 + .50 * max(0., lookUp) + .68 * lookEdge * lookEdge;
-  vec3 pigment = warmth * vec3(.86,.126,.062) + mint * vec3(.018,.55,.44);
-  outgoingLight += pigment * tips * (.44 + .34*uLookDepth + .18*(1.-uLookLight));
+  vec3 pigment = warmth * vec3(.91,.119,.074) + mint * vec3(.02,.6,.53) + violet * vec3(.34,.14,.95);
+  float plankton = texture2D(uLookGrain, vLookCausticUv.xy * .32).r;
+  float polyps = smoothstep(.51,.75,plankton);
+  float pulse = .5+.5*sin(uLookTime*1.32 + vLookCausticUv.x*4. + vLookCausticUv.y*6.);
+  float living = max(warmth,max(mint,violet));
+  outgoingLight += living * (vec3(.13,1.,.89)*vReefBloom + pigment*polyps*(.3+.64*pulse)) * tips;
+  outgoingLight += pigment * tips * (.6 + .54*uLookDepth + .27*(1.-uLookLight));
   ` : ''}
   outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
 }
@@ -293,13 +300,17 @@ export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
     Object.assign(shader.uniforms, look, own);
+    if(coral)Object.assign(shader.uniforms,bloomUniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${lookShared(glows)}
+${coral ? responseGLSL + 'varying float vReefBloom;' : ''}
 ${glows === 'vertex' ? `uniform vec4 uLookGlowPos[${GLOWS}]; uniform vec3 uLookGlowColor[${GLOWS}];` : ''}
 ${backdropGLSL}`)
-      .replace('#include <project_vertex>', vertexWorld(glows));
+      .replace('#include <project_vertex>', vertexWorld(glows) + (coral ? `
+        vReefBloom = bloomAt(lookWorld,uLookTime) + .37*(1.-smoothstep(.6,3.1,distance(uSwimmerPosition,lookWorld)));` : ''));
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>${lookShared(glows)}
+${coral ? 'varying float vReefBloom;' : ''}
 uniform float uLookToon; uniform float uLookRim; uniform float uLookCaustic; uniform vec3 uLookTint; uniform float uLookSaturation;${glows === 'flat' ? ' uniform vec3 uLookGlowFlat;' : ''}
 ${causticGLSL}`)
       .replace('#include <color_fragment>', fragmentTint)

@@ -421,6 +421,14 @@ void main(){
     float grain=log2(max(footprint*4.0,1.0));
     float crest=smoothstep(.22,.42,level)*(.4+.6*valueNoise(vWorld.xz*2.0,grain));
     color+=mix(vec3(.13,.23,.25),vec3(.025,.049,.067),uNight)*crest*.19;
+    // After sunset the disturbed surface glows in broken ribbons. The
+    // swimmer's wake and the swell excite the same patches of plankton.
+    if(uNight>.02 && distanceToEye<38.){
+      float patchLight=valueNoise(vWorld.xz*1.6+chop.xy*.3+vec2(.09,-.07)*uSeaTime,grain);
+      float sparks=smoothstep(.59,.85,valueNoise(vWorld.xz*15.+chop.xy+uSeaTime*.12,grain+1.));
+      float agitation=crest*.46+ring*1.75+(.18+.28*ring)*exp(-radius*.82);
+      color+=vec3(.008,.84,.74)*agitation*(.14+patchLight*patchLight+sparks)*uNight*(1.-smoothstep(14.,38.,distanceToEye));
+    }
     // Fine broken froth only on the highest nearby wave crests; wind spreads it into whitecaps.
     float froth=smoothstep(.345-.19*foam,.43-.10*foam,level)*smoothstep(.54-.22*foam,.78+.1*foam,valueNoise(vWorld.xz*4.2+vec2(uSeaTime*.08,-uSeaTime*.06),grain+1.0));
     vec3 white=mix(vec3(.66,.80,.78),vec3(.10,.18,.24),uNight)*mix(1.0,.74,over);

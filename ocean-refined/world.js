@@ -16,6 +16,7 @@ import { createDiverProfile } from './diver-profile.js';
 import { createWristComputer } from './wrist-computer.js';
 import { reefSteps, LANDMARKS, RESUME_SITE, ARCH, NURSERY_SITE, terrainHeightAt } from './reef.js';
 import { marineLifeSteps } from './marine-life.js';
+import { bloomUniforms, responseGLSL, releaseBloom, wave, period } from './bioluminescence.js';
 import { underwaterLifeSteps } from './underwater-life.js';
 import { createDistantScenery } from './distant-scenery.js';
 import { createSeabirds } from './seabirds.js';
@@ -545,6 +546,14 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   startDive(options){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
   surface(options){if(options?.instant)return surfaceNow();if(diveTarget!==1||exploration.state.mode!=='diver')return false;window.oceanTour?.stop();mapDestination=null;const started=exploration.beginAscent(reef?.userData.safeAscentRoute,true);wake();return started;},
   skipSafetyStop(){exploration.skipSafetyStop();},
+  wildlife(){return [...(userCreatures?.sites?.()||[]),...(extraLife?.sites()||[]),...(marine?.sites()||[])];},
+  unobstructed(from,to){return reef?.userData.collisions?.segmentClear(from,to,.04)??true;},
+  get bloomRemaining(){return Math.max(0,wave.value.w+period-elapsed);},
+  bloom(){
+    const nav=exploration.state;
+    if(!diagnostic.submerged||nav.mode!=='diver'||nav.transition||nav.suspended||paused||!releaseBloom(playerPosition,elapsed))return false;
+    dispatchEvent(new Event('oceanbloom'));wake();return true;
+  },
   get nav(){return exploration.state;},get settings(){return settings;},get landmarks(){return modelScene?.landmarks||null;},get formations(){return heroFormations?.sites||[];},get life(){return livingWorld;},get creatures(){return userCreatures;},
   get flashlight(){return exploration.state.lamp;},set flashlight(value){exploration.setLamp(value);},get scooter(){return exploration.state.scooter;},
   get setPieces(){return setPieces;},get models(){return modelScene;},get reef(){return reef;},setInterfaceOpen,setSettingsMenuOpen,setComputerOpen,setSafetyStop,recapture:()=>exploration.recapture(),toggleCamera}});
@@ -777,26 +786,31 @@ function* buildUnderwater(linking){
   // A sparse volume of suspended plankton follows the camera. Wrap in
   // world space beyond the visible sphere so swimming creates parallax.
   const positions=[];
-  for(let i=0;i<(mobile?420:850);i++)positions.push(rng()*32,rng()*32,rng()*32);
+  for(let i=0;i<(mobile?920:2050);i++)positions.push(rng()*32,rng()*32,rng()*32);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   const dust=new THREE.Points(geo,new THREE.ShaderMaterial({
-    uniforms, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    uniforms:{...uniforms,...bloomUniforms}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
     vertexShader:`
+      ${responseGLSL}
       uniform float uTime,uRatio,uDive;
-      varying float vAlpha;
+      varying float vAlpha, vFlash;
       void main(){
         vec3 p=position+vec3(.67*sin(.27*uTime+position.y),-.064*uTime,.58*cos(.22*uTime+position.x));
         vec3 rel=mod(p-cameraPosition+16.,32.)-16.;
         float d=length(rel);
-        gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+rel,1.);
-        gl_PointSize=clamp(26.*uRatio/max(1.,d),1.25,6.);
-        vAlpha=uDive*smoothstep(.5,2.,d)*(1.-smoothstep(6.,16.,d))*(.22+.16*sin(position.z+uTime*.68));
+        vec3 world=cameraPosition+rel;
+        vFlash=max(bloomAt(world,uTime),.54*(1.-smoothstep(.6,3.,distance(world,uSwimmerPosition))));
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        gl_PointSize=clamp((23.+137.*vFlash)*uRatio/max(1.,d),1.25,26.);
+        vAlpha=uDive*smoothstep(.45,1.8,d)*(1.-smoothstep(6.,16.,d))*(.14+.11*sin(position.z+uTime*.68)+vFlash);
       }`,
     fragmentShader:`
-      varying float vAlpha;
+      varying float vAlpha, vFlash;
       void main(){
         vec2 p=gl_PointCoord-.5;
-        gl_FragColor=vec4(.5,.9,1.,(1.-smoothstep(.01,.25,dot(p,p)))*vAlpha);
+        float r=dot(p,p);
+        float core=1.-smoothstep(.001,mix(.25,.022,vFlash),r);
+        gl_FragColor=vec4(mix(vec3(.5,.9,1.),vec3(.13,1.,.91),vFlash),vAlpha*(core+.38*vFlash*exp(-r*17.)));
       }`
   }));
   dust.frustumCulled=false;dust.visible=false;scene.add(dust);
@@ -1239,6 +1253,7 @@ function updateWorld(dt,clockDt=dt){
     }
   }
   const submerged=nav.mode==='transition'||underwater>.55;
+  if(!submerged)wave.value.w=-100;
   if(diagnostic.submerged!==submerged){diagnostic.submerged=submerged;scaler.state.costs.length=0;document.body.dataset.submerged=String(submerged);$('.deep-copy').setAttribute('aria-hidden',String(!submerged));$('.surface-copy').setAttribute('aria-hidden',String(submerged));$('.reef-map').hidden=!submerged;$('.swim-controls').hidden=!submerged;window.dispatchEvent(new Event('oceanmediumchange'));}
   const depth=nav.mode==='surface'?0:Math.max(0,-diver.root.position.y),edge=Math.abs(playerPosition.x)>32||playerPosition.z< -65||playerPosition.z>15;
   wristComputer?.update(dt,{open:computerOpen,allowed:firstPerson&&nav.mode==='diver'&&easedDive>.95&&!getTransition()&&!interfaceOpen&&!movementPanelOpen,reducedMotion,depth,location:edge?'REEF DROP-OFF':'CORAL GARDENS',data:diagnostic.diveComputer});
