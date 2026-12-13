@@ -189,7 +189,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .heading-readout #heading-cardinal{min-width:1.3em;font-family:var(--holo-font);color:var(--holo-strong);text-align:right}
 
 /* 4. Minimap. Round by default: a 50 m radius of reef around the diver, heading up. The lens is 100 m across inside its
-   border, so .map-chart (the reef's 124 x 140 m bounds) is 124% x 140% of it and --map-m is one metre. hud.js pans and turns the
+   border, so .map-chart (the reef's 212 x 140 m bounds) is 212% x 140% of it and --map-m is one metre. hud.js pans and turns the
    chart under the fixed centre arrow and rests any site beyond the rim on the rim as a pip (transform writes only).
    world.js places the markers and the diver as percentages of .map-chart, which keeps the reef's proportions. */
 .reef-map{position:absolute;top:var(--hud-top);right:var(--pad);z-index:6;width:var(--map-size);color:var(--holo-ink);font-family:var(--holo-font);--map-m:calc((var(--map-size) - 2px)/100)}
@@ -199,10 +199,10 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .map-lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0000 0 49.2%,var(--holo-faint) 50% 51%,#0000 51.8%),linear-gradient(var(--holo-faint),var(--holo-faint)) 50% 0/1px 100% no-repeat,linear-gradient(var(--holo-faint),var(--holo-faint)) 0 50%/100% 1px no-repeat,repeating-linear-gradient(0deg,#8ff4ff12 0 1px,#0000 1px 3px);pointer-events:none}
 .map-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0000 0 300deg,#8ff4ff24 360deg);opacity:0;pointer-events:none}
 .map-range{position:absolute;left:50%;bottom:7px;z-index:2;translate:-50% 0;font:500 7px/1 var(--holo-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--holo-strong);text-shadow:0 0 3px #021d2a;pointer-events:none}
-/* Until the first frame the chart rests on the dive entry point. The canvas covers 240 m (expedition-ui.js), so the
+/* Until the first frame the chart rests on the dive entry point. The canvas covers 320 m (expedition-ui.js), so the
    lens stays filled at the edges of the reef. */
-.map-chart{position:absolute;left:50%;top:50%;width:124%;height:140%;transform-origin:0 0;transform:translate(-50%,-75%);will-change:transform}
-.map-terrain{position:absolute;left:-46.77%;top:-35.71%;width:193.55%;height:171.43%;pointer-events:none}
+.map-chart{position:absolute;left:50%;top:50%;width:212%;height:140%;transform-origin:0 0;transform:translate(-50%,-75%);will-change:transform}
+.map-terrain{position:absolute;left:-25.472%;top:-64.286%;width:150.944%;height:228.572%;pointer-events:none}
 .map-orientation{display:none}
 .map-chart button{position:absolute;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;padding:0;border:1px solid var(--holo-strong);border-radius:50%;background:#04202fe0;color:var(--holo-ink);font:500 9px/1 var(--holo-mono);box-shadow:0 0 8px #5fe9ff66}
 .map-chart button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
@@ -215,7 +215,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 @media(hover:hover){.map-chart button:hover{background:#0f5a70}}
 .map-player{position:absolute;z-index:3;width:9px;height:12px;background:#fff;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:translate(-50%,-50%) rotate(var(--heading,0rad))}
 /* In the round view hud.js carries the arrow with a transform from the chart's corner, frame for frame with the pan; world.js's left / top are for the expanded chart. */
-.reef-map[data-view="round"] .map-player{left:0!important;top:0!important;transform:translate(calc(var(--map-m)*62),calc(var(--map-m)*105)) translate(-50%,-50%)}
+.reef-map[data-view="round"] .map-player{left:0!important;top:0!important;transform:translate(calc(var(--map-m)*106),calc(var(--map-m)*105)) translate(-50%,-50%)}
 .map-rose{position:absolute;inset:0;z-index:1;pointer-events:none}
 .map-rose b{position:absolute;left:8px;top:50%;margin-top:-5px;font:500 10px/1 var(--holo-font);color:var(--holo-ink);text-shadow:0 0 3px #021d2a,0 0 3px #021d2a}
 .map-lubber{position:absolute;left:calc(var(--map-size)/2);top:-2px;translate:-50% 0;border:solid #0000;border-width:6px 4px 0;border-top-color:var(--holo-ink)}
@@ -228,7 +228,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .reef-map[data-view="round"] .journey-progress{margin-top:6px;font-size:8px;letter-spacing:.1em;text-align:center;text-shadow:var(--holo-text-glow)}
 /* Expanded: the same chart, north-fixed, in a panel with its legend. */
 .reef-map[data-view="full"]{z-index:9;width:min(288px,calc(100vw - 32px));max-height:calc(100dvh - 2*var(--hud-top));padding:12px 14px 14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--holo-dim) #0000;border:1px solid var(--holo-dim);border-radius:3px;background:linear-gradient(#04202fe6,#04202fe6),repeating-linear-gradient(0deg,#8ff4ff0a 0 1px,#0000 1px 3px);box-shadow:inset 0 0 22px #5fe9ff17,var(--holo-glow)}
-.reef-map[data-view="full"] .map-lens{width:100%;height:auto;aspect-ratio:124/140;margin:11px 0 10px;border-radius:2px;background:#041c2a99;box-shadow:inset 0 0 18px #5fe9ff26}
+.reef-map[data-view="full"] .map-lens{width:100%;height:auto;aspect-ratio:212/140;margin:11px 0 10px;border-radius:2px;background:#041c2a99;box-shadow:inset 0 0 18px #5fe9ff26}
 .reef-map[data-view="full"] .map-lens::after{border-radius:0;background:repeating-linear-gradient(0deg,#8ff4ff0d 0 1px,#0000 1px 3px)}
 .reef-map[data-view="full"] .map-chart{left:0;top:0;width:100%;height:100%;transform:none}
 .reef-map[data-view="full"] .map-chart button{width:24px;height:24px;margin:-12px 0 0 -12px;font-size:11px}
@@ -597,7 +597,7 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   .map-heading{padding-right:52px}.map-heading>button{min-height:var(--o-tap)}
   /* The menu drops from the bar and fits the view; every row in it takes a finger. */
   html body .settings-menu:not(#_){top:var(--o-under-bar);left:calc(var(--o-pad) + var(--o-safe-l));right:calc(var(--o-pad) + var(--o-safe-r));width:auto;max-height:calc(100dvh - var(--o-under-bar) - var(--o-pad) - var(--o-safe-b));z-index:var(--o-z-menu)}
-  .settings-quick:not([hidden]){display:grid;gap:6px;flex:none;margin:10px 14px 0}
+  .settings-quick:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none;margin:10px 14px 0}
   .settings-quick>button{display:flex;align-items:center;gap:10px;min-height:var(--o-tap);padding:8px 12px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 13px/1.2 var(--holo-font);text-align:left;text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
   .settings-quick>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
   .settings-quick>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
@@ -623,7 +623,9 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
    prompt keeps to the column beside the sheet. */
 @media(pointer:coarse) and (max-height:499px){
   html body .settings-menu:not(#_){left:auto;width:min(420px,calc(100vw - 2*var(--o-pad)))}
-  .settings-quick:not([hidden]){grid-template-columns:repeat(3,1fr)}
+  .settings-quick:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .settings-quick>button{padding:5px 3px;justify-content:center;font-size:12px}
+  .settings-quick>button svg{display:none}
   .air-gauge,.dive-computer{top:var(--o-under-bar);left:calc(var(--o-pad) + var(--o-safe-l));right:auto}
   html[data-input="touch"] .interact-prompt{max-width:calc(20vw - var(--o-pad))}
 }

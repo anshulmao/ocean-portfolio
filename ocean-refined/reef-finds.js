@@ -1,7 +1,9 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
+import { bloomAt } from './bioluminescence.js';
+import { look } from './ocean-look.js';
 
-// The five things to find on the reef: small gold keepsakes from a lost ship, each hovering a hand above the sand with a
+// Keepsakes to find on the reef: small gold keepsakes from a lost ship, each hovering a hand above the sand with a
 // small life of its own. A compass whose needle hunts for north, a sextant whose arm sweeps its arc, a medallion turning
 // like a dropped coin, a conch rocking on the swell and a pirate's hat tipping at a jaunty angle. Every few seconds one
 // catches the light.
@@ -9,18 +11,23 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 //   const finds = createReefFinds({ floor });  scene.add(finds.root);
 //   finds.update(dt, player, underwater);       finds.take(id);   (expedition-interactions.js does both)
 //
-// Cost: eleven small meshes in all (moving parts and the sextant's glass are their own), none drawn
-// beyond REACH or out of view, nothing animated that is not drawn. One gold program; each find has its own copy of the
+// Nothing beyond REACH is animated. Each find has its own copy of the
 // material only so it can catch the light on its own beat. The gold is plainly lit, without the reef's toon look
 // (ocean-look.js), which flattened it to yellow paint: a keepsake should catch the eye a little more than the reef.
 
 // id, name, where (x, z), a line for the inventory, and how high it hovers over the sand (m).
 export const FINDS = [
-  { key: 'compass', name: 'Gold compass', x: -15, z: -17, line: 'Its needle still hunts for a north it has not seen in two hundred years.' },
+  { key: 'compass', name: 'Gold compass', x: -20, z: -10, line: 'Its needle still hunts for a north it has not seen in two hundred years.' },
   { key: 'hat', name: 'Gold pirate hat', x: 23, z: -29, line: 'A captain’s tricorne, cast in gold, from beside the wreck.' },
   { key: 'sextant', name: 'Gold sextant', x: -31, z: -52, line: 'For reading the height of the sun, and from it where the ship was.' },
   { key: 'medallion', name: 'Gold medallion', x: 36, z: -67, line: 'A star struck on both faces, and a loop for a chain long gone.' },
-  { key: 'conch', name: 'Gold conch', x: -29, z: -94, line: 'A shell cast in gold, found on the deep sand by the nautilus.' }
+  { key: 'conch', name: 'Gold conch', x: -29, z: -94, line: 'A shell cast in gold, found on the deep sand by the nautilus.' },
+  {key:'bell',name:'Brass bell',x:-84,z:7,area:'Turtle meadow',line:'A patch of verdigris marks the spot where a rope once hung.'},
+  {key:'wheel',name:'Ship’s wheel',x:-85,z:-39,area:'Kelp forest',line:'Eight handles, polished smooth by the watch on deck.'},
+  {key:'lantern',name:'Storm lantern',x:-83,z:-82,area:'Ember vents',line:'The little glass chamber holds a last ember of light.'},
+  {key:'anchor',name:'Gold anchor',x:83,z:3,area:'Staghorn terrace',line:'A sailor’s pendant with a knot still caught in the ring.'},
+  {key:'pearl',name:'Moon pearl',x:84,z:-53,area:'Cathedral cave',line:'A silver bead in a gold cage, turning in the light from the skylight.'},
+  {key:'hourglass',name:'Hourglass',x:85,z:-90,area:'Glass sponge garden',line:'A measure of time from the ship’s night watch.'}
 ];
 const HOVER = .5, REACH = 48, TAU = Math.PI * 2;
 
@@ -133,7 +140,46 @@ function hat() {
     at(new THREE.TorusGeometry(.13, .014, 4, 12), 0, .05, 0, Math.PI / 2)];
   return { body: shape(parts.map(g => g.index ? g.toNonIndexed() : g)) };
 }
-const BUILD = { compass, sextant, medallion, conch, hat };
+function bell(){
+  const curve=[[.012,.2],[.09,.18],[.14,.13],[.16,-.07],[.21,-.15],[.24,-.18],[.24,-.21],[.192,-.21],[.12,-.07],[.1,.09],[0,.14]];
+  return {body:shape([new THREE.LatheGeometry(curve.map(p=>new THREE.Vector2(...p)),28),
+    at(new THREE.TorusGeometry(.057,.016,6,16),0,.235,0)]),
+    part:shape([at(new THREE.CylinderGeometry(.016,.014,.27),0,-.135,0),at(new THREE.SphereGeometry(.049,12,8),0,-.28,0)]),partAt:[0,.06,0]};
+}
+function wheel(){
+  const parts=[new THREE.TorusGeometry(.205,.027,7,36),new THREE.CylinderGeometry(.067,.054,.085,12).rotateX(Math.PI/2)];
+  for(let i=0;i<8;i++){
+    const a=i*TAU/8;
+    parts.push(at(new THREE.CylinderGeometry(.015,.021,.295,8),-.145*Math.sin(a),.145*Math.cos(a),0,0,0,a),
+      at(new THREE.SphereGeometry(.024,8,6),-.302*Math.sin(a),.302*Math.cos(a),0));
+  }
+  return {body:shape(parts)};
+}
+function anchor(){
+  const arc=new THREE.CatmullRomCurve3([[-.27,-.04,0],[-.16,-.21,0],[0,-.26,0],[.16,-.21,0],[.27,-.04,0]].map(p=>new THREE.Vector3(...p)));
+  const parts=[new THREE.TubeGeometry(arc,24,.027,8),new THREE.CylinderGeometry(.026,.041,.53,10),
+    at(new THREE.TorusGeometry(.056,.016,6,16),0,.299,0),at(new THREE.CylinderGeometry(.021,.021,.38),0,.135,0,0,0,Math.PI/2)];
+  for(const side of [-1,1])parts.push(at(new THREE.ConeGeometry(.076,.133,4),side*.263,-.048,0,0,0,-side*.33));
+  return {body:shape(parts)};
+}
+function pearl(){
+  const rings=[new THREE.TorusGeometry(.217,.016,7,32),at(new THREE.TorusGeometry(.255,.012,7,36),0,0,0,.8,.52)];
+  return {body:shape(rings),glass:new THREE.SphereGeometry(.165,26,16)};
+}
+function framed(light){
+  const frame=[],glass=[];
+  for(const side of [-1,1]){
+    frame.push(at(new THREE.CylinderGeometry(.17,.17,.046,18),0,.23*side,0));
+    if(!light)glass.push(at(new THREE.CylinderGeometry(.135,.018,.21,16),0,.105*side,0,side<0?Math.PI:0));
+  }
+  for(let i=0;i<4;i++)frame.push(at(new THREE.CylinderGeometry(.015,.015,.44,8),Math.cos(i*1.57)*.147,0,Math.sin(i*1.57)*.147));
+  if(light){
+    frame.push(at(new THREE.CylinderGeometry(.04,.19,.096,16),0,.299,0),at(new THREE.TorusGeometry(.057,.012,5,14),0,.39,0));
+    glass.push(new THREE.CylinderGeometry(.121,.128,.4,16));
+  }
+  return {body:shape(frame),glass:shape(glass)};
+}
+const BUILD = { compass, sextant, medallion, conch, hat, bell, wheel, anchor, pearl, lantern:()=>framed(true), hourglass:()=>framed(false) };
 
 // --- The finds on the reef -----------------------------------------------------------------------------------------
 // The same, built a find at a time with a pause between (await pause()), so no single task carries the lot.
@@ -146,6 +192,28 @@ export function createReefFinds({ floor, deferred = false }) {
   const root = new THREE.Group(); root.name = 'Reef finds';
   const gold = new THREE.MeshStandardMaterial({ name: 'Reef find gold', color: '#f2b93a', metalness: .3, roughness: .34, emissive: '#9a6412', emissiveIntensity: .45, flatShading: true });
   const glass = new THREE.MeshStandardMaterial({ name: 'Reef find glass', color: '#d5ecf2', metalness: .7, roughness: .12, emissive: '#3c6370', emissiveIntensity: .35, flatShading: true });
+  // Soft gold halo with a stronger response as a bloom reaches the find.
+  const haloMaterial=new THREE.ShaderMaterial({
+    transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+    uniforms:{strength:{value:0}},
+    vertexShader:`
+      varying vec2 local;
+      void main(){
+        local=position.xy;
+        vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+        center.xy+=local;
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      uniform float strength;
+      varying vec2 local;
+      void main(){
+        float r=length(local);
+        float rays=exp(-abs(local.x*local.y)*210.)*exp(-r*6.);
+        gl_FragColor=vec4(1.,.64,.16,(exp(-r*r*6.)+.72*rays)*(1.-smoothstep(.55,1.,r))*strength);
+      }`
+  });
+  const veil=new THREE.PlaneGeometry(2,2);
   const items = [];
   function build(id) {
     const find = FINDS[id], made = BUILD[find.key](), material = gold.clone(), group = new THREE.Group(), spin = new THREE.Group();
@@ -160,7 +228,9 @@ export function createReefFinds({ floor, deferred = false }) {
     if (made.shades) { shades = new THREE.Mesh(made.shades, material); shades.name = `${find.name} shades`; shades.position.fromArray(made.shadesAt); spin.add(shades); }
     const y = floor(find.x, find.z) + HOVER;
     group.position.set(find.x, y, find.z); root.add(group);
-    items[id] = { id, ...find, y, group, spin, body, part, drum, shades, material, phase: id * 1.37, taken: 0, collected: false, shown: false };
+    const halo=new THREE.Mesh(veil,haloMaterial.clone());
+    halo.name='Gold glint';group.add(halo);
+    items[id] = { id, halo, ...find, y, group, spin, body, part, drum, shades, material, phase: id * 1.37, taken: 0, collected: false, shown: false };
   }
   if (!deferred) FINDS.forEach((_, id) => build(id));
   let time = 0;
@@ -176,7 +246,10 @@ export function createReefFinds({ floor, deferred = false }) {
       const t = time + it.phase, g = it.group, s = it.spin;
       // Hovering: a slow bob, and every ten seconds or so a glint as it turns into the light.
       g.position.y = it.y + Math.sin(t * 1.3) * .05;
-      it.material.emissiveIntensity = .45 + 1.3 * Math.max(0, Math.sin(t * .6)) ** 30;
+      const flash=bloomAt(g.position,look.uLookTime.value);
+      const gleam=Math.max(0,Math.sin(t*.6))**30;
+      it.material.emissiveIntensity = .45 + 1.3*gleam + 4*flash;
+      it.halo.material.uniforms.strength.value=(.19+.45*gleam+flash*1.3)*(1-it.taken);
       if (it.key === 'compass') { s.rotation.set(.38, t * .25, 0); it.part.rotation.y = -t * .25 + .55 * Math.sin(t * .9) + .08 * Math.sin(t * 4.1); }
       else if (it.key === 'sextant') {
         // Taking a sight: the arm sweeps along the arc, the drum winding as it goes, and every few seconds the
@@ -185,6 +258,9 @@ export function createReefFinds({ floor, deferred = false }) {
         s.rotation.set(0, t * .3, .06 * Math.sin(t * .7)); it.part.rotation.z = arm; it.drum.rotation.x = arm * 14;
         it.shades.rotation.y = -1.3 * Math.min(1, Math.max(0, Math.sin(t * .4) * 3 - 1.5));
       }
+      else if(it.key==='bell'){s.rotation.y=t*.28;it.part.rotation.z=Math.sin(t*2.1)*.42;}
+      else if(it.key==='wheel')s.rotation.set(.12,t*.31,t*.66);
+      else if(it.key==='hourglass')s.rotation.set(.08,t*.32,Math.PI*THREE.MathUtils.smoothstep(t%9,6,7));
       else if (it.key === 'medallion') s.rotation.set(0, t * .9, .08 * Math.sin(t * .8));
       else if (it.key === 'conch') s.rotation.set(.2 * Math.sin(t * .8), t * .2, .1 * Math.sin(t * .6));
       else s.rotation.set(.1 * Math.sin(t * .9), t * .35, .14 * Math.sin(t * .7 + 1));

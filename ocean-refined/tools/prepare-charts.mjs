@@ -17,7 +17,7 @@ import {launchBrowser} from '../../tools/browser.mjs';
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), output = path.join(site, 'assets/prepared/charts');
 const verify = process.argv.includes('--verify');
 // What the drawings read: the terrain (reef.js), the HUD chart (expedition-ui.js), the planner's (dive-plan.js), depths (depth-metrics.js).
-const SOURCES = ['reef.js', 'expedition-ui.js', 'dive-plan.js', 'depth-metrics.js'];
+const SOURCES = ['reef.js', 'reef-regions.js', 'expedition-ui.js', 'dive-plan.js', 'depth-metrics.js'];
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2'};
 const server = http.createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://local').pathname);

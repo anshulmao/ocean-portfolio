@@ -1,3 +1,5 @@
+import { HALF, inCave, caveSection, caveExit } from './reef-regions.js';
+import { outerReefSteps } from './outer-reef.js';
 import * as THREE from './vendor/three.module.min.js';
 import { seededRandom } from './assets.js';
 import { collisionWorldSteps } from './collisions.js';
@@ -24,7 +26,7 @@ export const ARCH = { x: 20, z: -83 };
 
 // Horizontal coordinates are world coordinates; vertical limits are camera
 // offsets from the normal swimming depth, shared with the exploration module.
-export const WORLD_BOUNDS = { x: 62, zMin: -105, zMax: 35, yMin: -56, yMax: 5 };
+export const WORLD_BOUNDS = { x: HALF, zMin: -105, zMax: 35, yMin: -56, yMax: 5 };
 
 // Broad, gently blended shelves give each large landmark a grounded
 // approach pad while the surrounding contours remain distinctly deeper.
@@ -67,6 +69,23 @@ export function terrainHeightAt(x, z) {
     const gx = Math.abs(x - 20);
     if (gx < 11) height -= 3.2 * (1 - THREE.MathUtils.smoothstep(gx, 5, 11)) * THREE.MathUtils.smoothstep(z, -75, -67) * (1 - THREE.MathUtils.smoothstep(z, -63, -55));
   }
+  // The two outer shelves meet the original seabed with a smooth slope.
+  // The drawn sand follows the same winding trough as the vault.
+  const side=Math.abs(x);
+  if(side>60){
+    const edge=THREE.MathUtils.smoothstep(side,60,76);
+    const ripple=.58*Math.sin(.36*x+.15*z)+.34*Math.sin(.43*z-.15*x);
+    const edgeFloor=x<0
+      ? -11-19*THREE.MathUtils.smoothstep(-z,1,34)-22*THREE.MathUtils.smoothstep(-z,40,81)+ripple
+      : -14-19*THREE.MathUtils.smoothstep(-z,6,33)-17*THREE.MathUtils.smoothstep(-z,72,89)+ripple;
+    height=THREE.MathUtils.lerp(height,edgeFloor,edge);
+    if(x>0 && Math.abs(z+53)<32){
+      const c=caveSection(z);
+      const bed=(1-THREE.MathUtils.smoothstep(Math.abs(x-c.x),c.width+1,c.width+7))*(1-THREE.MathUtils.smoothstep(Math.abs(z+53),26,32));
+      const banks=THREE.MathUtils.smoothstep(Math.abs(x-c.x),1.8,c.width);
+      height=THREE.MathUtils.lerp(height,c.floor+banks*(.61+ripple)+ripple*.18,bed);
+    }
+  }
   return height;
 }
 
@@ -76,7 +95,7 @@ export function terrainHeightAt(x, z) {
 // uniform); outside it, terrainHeightAt.
 // The seabed beyond the old plane (x +-125, z -215..125): a skirt of `cells` cells a side out to these limits.
 export const SEABED_SKIRT = { standard: { cells: 6, x: 290, zMin: -420, zMax: 250 }, economy: { cells: 4, x: 290, zMin: -420, zMax: 250 } };
-export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 30, startZ: 52, innerZ: 76 }, economy: { fullX: 96, fullZ: 128, startX: 23, startZ: 39, innerZ: 58 } };
+export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 7, startZ: 52, innerZ: 76 }, economy: { fullX: 96, fullZ: 128, startX: 5, startZ: 39, innerZ: 58 } };
 const seabedVertex = (x, z) => terrainHeightAt(x, z) + .05 * Math.sin(x * 1.3 + z * .22);
 export function seabedHeightAt(x, z, economy = false) {
   const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
@@ -430,12 +449,12 @@ function barrelGeometry(economy, low = false) {
 // Project the footprints of grounded reef colonies once, without a shadow pass per frame.
 function sandContacts(batches, size) {
   const data = new Uint8Array(size * size);
-  const scale = size / 192;
+  const scale = size / 240;
   for (const batch of batches) for (const { matrix } of batch.entries) {
     const e = matrix.elements, x = e[12], z = e[14];
     const radius = Math.hypot(e[0], e[2], e[8], e[10]) * 1.15;
     if (radius < .15 || e[13] - terrainHeightAt(x, z) > radius + .4) continue;
-    const cx = (x + 96) * scale - .5, cy = (z + 144) * scale - .5;
+    const cx = (x + 120) * scale - .5, cy = (z + 155) * scale - .5;
     const r = Math.max(1.5, radius * scale);
     for (let j = Math.max(0, Math.ceil(cy - r)); j <= Math.min(size - 1, cy + r); j++) {
       for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(size - 1, cx + r); i++) {
@@ -940,6 +959,7 @@ export function* reefSteps({ economy = false } = {}) {
   for(const [x0,step,keep] of [[106,22,.8],[121,26,.55]])for(const side of [-1,1])for(let z=-150;z<=70;z+=step)if(fadeRandom()<keep)outerSites.push([side*(x0+(fadeRandom()-.5)*8),z+(fadeRandom()-.5)*10]);
   for(const [z0,step,keep] of [[64,24,.8],[84,30,.55],[-140,24,.8],[-162,30,.55]])for(let x=-100;x<=100;x+=step)if(fadeRandom()<keep)outerSites.push([x+(fadeRandom()-.5)*10,z0+(fadeRandom()-.5)*8]);
   for(const [x,z] of outerSites){
+    if(Math.abs(x)<112 && z>-111 && z<40)continue;
     yield;
     if(economy&&outerReefPatches%2){outerReefPatches++;continue;}
     const floor=terrainHeightAt(x,z),scale=1.2+outerRandom()*1.7;
@@ -952,7 +972,9 @@ export function* reefSteps({ economy = false } = {}) {
     if(floor< -28)glow.add(new THREE.Vector3(x, floor+.45,z),[.13,.28,.13],null,'#92dfe6');
     outerReefPatches++;
   }
-  root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches };
+  const outer=yield* outerReefSteps({root,economy,floor:(x,z)=>seabedHeightAt(x,z,economy),
+    rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains});
+  root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches,...outer.counts };
   yield;
 
   // The shelf rolls into a deep basin well outside the swim boundary. Vertex
@@ -1022,7 +1044,7 @@ float sandNoise(vec2 p) {
   float d = sandHash(cell + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }`;
-  const contacts = sandContacts([rocks, brains, barrels, boulders, domes, colonyProxies], economy ? 512 : 1024);
+  const contacts = sandContacts([rocks, sponges, plates, brains, barrels, boulders, domes, colonyProxies], economy ? 512 : 1024);
   sandMaterial.addEventListener('dispose', () => contacts.dispose());
   sandMaterial.onBeforeCompile = shader => {
     shader.uniforms.uSandContacts = { value: contacts };
@@ -1036,13 +1058,21 @@ vSandBroad = vec3(broadMottle * 1.7, 0.90 + broadMottle * 0.13 + softRipples * 0
     shader.uniforms.uSandValue = { value: valueTexture() };
     shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue, uSandContacts;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 contactUV = (vSandP + vec2(96.,144.)) / 192.;
+vec2 contactUV = (vSandP + vec2(120.,155.)) / 240.;
 float occlusion = texture2D(uSandContacts, contactUV).r;
 diffuseColor.rgb *= 1. - vec3(.72,.62,.53) * occlusion;
 float fineMottle = texture2D(uSandValue, (vSandP * 0.31 + vec2(vSandBroad.x)) * .03125).r;
 float phase = vSandP.x * 5.8 + vSandP.y * 2.6 + vSandBroad.z + fineMottle * 3.;
 float ripple = (.085 * sin(phase) - .034 * cos(2. * phase)) * (1. - smoothstep(.5, 2., fwidth(phase)));
 float grains = texture2D(uSandValue, vSandP * .96).r;
+vec2 cavern = vSandP - vec2(84.,-53.);
+float curve = clamp(cavern.y/23.,-1.,1.)*3.14159265;
+float axis = cavern.x - 7.4*sin(curve) - .76*sin(2.*curve);
+float shadow = (1.-smoothstep(18.,25.,abs(cavern.y)))*(1.-smoothstep(8.,12.,abs(axis)));
+float poolLight = exp(-dot(cavern,cavern)*.067)*(.75+.25*sin(phase+uLookTime*1.3));
+diffuseColor.rgb *= mix(vec3(1.),vec3(.068,.105,.16)+vec3(.12,.69,.81)*poolLight,shadow);
+float ventBed = 1.-smoothstep(12.,25.,length(vSandP-vec2(-83.,-82.)));
+diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.19,.25),ventBed);
 diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .19;
 // Patches of warmer, pinker coral sand and of cooler grey-green silt, following the broad mottle.
 diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .97, .93), smoothstep(1.0, 1.45, vSandBroad.x));
@@ -1145,6 +1175,7 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   colonyProxies.finish('Hidden rounded coral colony collision volumes', 'solid');
   yield;
   root.userData.collisions = yield* collisionWorldSteps(root, undefined, parts.collisionSources);
+  outer.collide(root.userData.collisions);
   yield* bakeLayers(root, Object.values(layers), parts, Boolean(globalThis.oceanViewer));
   yield;
   for(const box of grottoProxies)root.userData.collisions.addBox(box,{mesh:'Grotto rib',kind:'arch'});
@@ -1157,6 +1188,7 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   }
   root.userData.safeAscentRoute = position => {
     if (!position?.isVector3) return [];
+    if(inCave(position.x,position.y,position.z))return caveExit(position).map(p=>new THREE.Vector3(...p));
     for(const [x,z,radius,length] of grottoSites){
       if(Math.abs(position.x-x)<radius+1&&Math.abs(position.z-z)<length+1&&position.y<terrainHeightAt(x,z)+radius+2){
         return [new THREE.Vector3(position.x,position.y,z+length+3),new THREE.Vector3(position.x,position.y+radius+3,z+length+3)];

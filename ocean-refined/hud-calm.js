@@ -1,3 +1,4 @@
+import { regionAt } from './reef-regions.js';
 import { onTick } from './ui-ticker.js';
 import { DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import { currentZone } from './journey.js';
@@ -50,7 +51,9 @@ function paint() {
   // The chapter comes from the journey layer itself: its title card is queued and may never have been drawn.
   const zone = currentZone();
   write(out.zone, zone.title);
-  write(out.place, ` · ${zone.place}`);
+  const pos=window.oceanDiagnostics?.playerPosition;
+  const region=pos && regionAt(pos[0],pos[2]);
+  write(out.place,` · ${region?.name||zone.place}`);
   // Air and the no-stop state. A stop or a low limit turns the line into an alert; colour never carries it alone.
   const mode = source.ndl?.dataset.mode || 'ndl', air = valueOf(source.air);
   const limit = `${source.ndlLabel?.textContent || 'NDL'} ${valueOf(source.ndlValue)}${source.ndlValue?.querySelector('small')?.textContent ? ' min' : ''}`.trim();
@@ -64,6 +67,17 @@ function paint() {
   if (pointing) {
     lastSite = waypoint.querySelector('span')?.textContent || lastSite;
     lastSignal = waypoint.style.getPropertyValue('--signal') || lastSignal;
+  }
+  if(region && !window.oceanTour?.active){
+    const inventory=window.oceanExpedition?.inventory||[];
+    const found=inventory.some(item=>item.area===region.name);
+    set(aheadCard,'show','true');set(aheadCard,'near','false');
+    write(out.kicker,found?'Keepsake found':'Outer reef');
+    write(out.title,region.name);
+    write(out.note,found?region.description:region.clue);
+    write(out.action,found?'Explore the reef':'Bloom to reveal nearby gold');
+    if(aheadCard.style.getPropertyValue('--signal')!==region.signal)aheadCard.style.setProperty('--signal',region.signal);
+    return;
   }
   const visible = Boolean(lastSite && pointing);
   set(aheadCard, 'show', String(visible));

@@ -12,16 +12,32 @@ export function silversides(economy) {
     [-10,-17,-62, 13, 2.8, 122],
     [-19,-34,-85, 10, 1.7, 120],
     [17,-15,-40, 9, 1.1, 126],
-    [2,-5,-11, 8, 3.4, 95]
+    [2,-5,-11, 8, 3.4, 95],
+    [-86,-21,-38,10,2.3,72],
+    [84,-10,7,12,2.4,85],
+    [-82,-8,9,11,2.5,67]
   ];
   const geometry = new THREE.InstancedBufferGeometry();
-  // Nose, shoulders, belly, tail root and two lobes. A narrow dark back
-  // separates the glint along the flank from the light above.
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
-    .52,0,0, .14,.12,0, .14,0,.075, .14,-.10,0, .14,0,-.075,
-    -.37,0,0, -.57,.126,0, -.51,0,0, -.57,-.126,0
-  ],3));
-  geometry.setIndex([0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4,5,6,7,5,7,8]);
+  // Cross sections taper toward the caudal peduncle. Keep a distinct
+  // silver lateral line, swept dorsal and fork even on the smallest fish.
+  const vertices=[],triangles=[];
+  const rings=[[.52,0,0],[.43,.063,.045],[.27,.099,.071],[.08,.104,.075],[-.16,.072,.048],[-.36,.022,.016]];
+  const sides=economy?4:8;
+  rings.forEach(([x,h,w],i)=>{
+    for(let j=0;j<sides;j++){
+      const a=j*2*Math.PI/sides;
+      vertices.push(x,h*Math.sin(a),w*Math.cos(a));
+      if(!i)continue;
+      const k=i*sides+j,next=i*sides+(j+1)%sides;
+      triangles.push(k-sides,k,next,next,next-sides,k-sides);
+    }
+  });
+  const fin=vertices.length/3;
+  vertices.push(-.57,.126,0,-.46,0,0,-.57,-.126,0,-.36,.022,0,-.36,-.022,0,
+    .08,.093,0,-.064,.155,0,-.11,.074,0,-.04,-.082,0,-.16,-.117,0,-.14,-.063,0);
+  triangles.push(...[3,0,1,3,1,4,4,1,2,5,6,7,8,9,10].map(i=>i+fin));
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(triangles);
   let seed = 7534;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const centres = [], offsets = [];
@@ -46,6 +62,7 @@ export function silversides(economy) {
       uniform vec3 uSwimmer;
       attribute vec4 school, offsets;
       varying vec4 vFish;
+      varying vec2 flank;
       void main(){
         float t = uLookTime, seed = offsets.w * 6.283;
         float a = offsets.x + t * (1.42 / school.w) + .032 * sin(t * .94 + seed);
@@ -67,14 +84,22 @@ export function silversides(economy) {
         float d = distance(center,cameraPosition);
         float glint = pow(.5+.5*sin(9.*a+seed+2.1*t),6.);
         float light = flash*1.42 + (.64 + .36 * uLookLight) * (.86 + glint * 1.2);
-        vec3 color = mix(vec3(.05,.29,.38),vec3(.52,.99,1.),1.-smoothstep(.015,.115,abs(position.y)));
+        flank=position.xy;
+        vec3 color=mix(vec3(.63,.85,.87),vec3(.04,.24,.32),smoothstep(-.07,.088,position.y));
         vFish = vec4(color*light, uLookUnder * smoothstep(1.,3.,d)*exp(-.041*d/max(.25,uLookClarity)));
         gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
       }
     `,
     fragmentShader: /* glsl */ `
       varying vec4 vFish;
-      void main(){ gl_FragColor = vFish; }
+      varying vec2 flank;
+      void main(){
+        float aa=max(.002,fwidth(flank.y));
+        float stripe=1.-smoothstep(.008,.014+aa,abs(flank.y-.005));
+        float eye=1.-smoothstep(.014,.022+aa,distance(flank,vec2(.389,.028)));
+        vec3 c=vFish.rgb+vec3(.31,.55,.6)*stripe;
+        gl_FragColor=vec4(mix(c,vec3(.014,.045,.057),eye),vFish.a);
+      }
     `
   });
   const mesh = new THREE.Mesh(geometry,material);

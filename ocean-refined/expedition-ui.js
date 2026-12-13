@@ -1,3 +1,4 @@
+import { HALF } from './reef-regions.js';
 import {toDisplayDepth,DISPLAY_MAX_DEPTH} from './depth-metrics.js';
 
 // Both chart and clock are derived from the scene, not illustrative artwork.
@@ -37,14 +38,14 @@ export function createExpeditionUI({sky, getPhase, setPhase, frameSurface}) {
   return {update,isScrubbing:()=>scrubbing};
 }
 
-export const REEF_CHART=Object.freeze({size:400,span:240,centreZ:-35,minX:-62,maxX:62,minZ:-105,maxZ:35});
+export const REEF_CHART=Object.freeze({size:400,span:320,centreZ:-35,minX:-HALF,maxX:HALF,minZ:-105,maxZ:35});
 // Chart north is left (-X), east is up (-Z). Only depth is calibrated: X/Z
 // metres, distances, marker positions and the 50 m scope radius stay unchanged.
 export function reefChartUV(x,z){return {u:(x+REEF_CHART.span/2)/REEF_CHART.span,v:(z-REEF_CHART.centreZ+REEF_CHART.span/2)/REEF_CHART.span};}
 export function reefMarkerUV(x,z){return {u:(x-REEF_CHART.minX)/(REEF_CHART.maxX-REEF_CHART.minX),v:(z-REEF_CHART.minZ)/(REEF_CHART.maxZ-REEF_CHART.minZ)};}
 
 // A hologram chart: actual relief, depth bands and a lit contour every 5 display metres. The canvas covers
-// a 240 m square, 50 m wider than the reef's bounds on every side (hud.css places it over #map-chart), so the
+// a 320 m square, at least 50 m wider than the reef's bounds on every side (hud.css places it over #map-chart), so the
 // round minimap, which shows 50 m around the diver, is filled to its rim wherever the diver is and however it
 // is turned; water outside the explorable bounds is drawn fainter. Drawn once: the minimap only moves the canvas.
 export function drawReefChart(terrainHeightAt) {

@@ -1,3 +1,4 @@
+import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { settings as savedSettings } from './movement-settings.js';
 import { createTouchControls } from './touch-controls.js';
@@ -65,7 +66,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   let travelSpan=0,curveProbe=0,curveClear=false;
   let travelRoute=[],travelIndex=0;const travelRemaining=[],routePosition=[0,0,0];
   const delta=new THREE.Vector3(),position=new THREE.Vector3(),step=new THREE.Vector3(),before=new THREE.Vector3(),scratchA=new THREE.Vector3(),scratchB=new THREE.Vector3(),pathCheckPosition=new THREE.Vector3();
-  const bounds={x:62,zMin:-105,zMax:35,yMin:-52,yMax:8};
+  const bounds={x:HALF,zMin:-105,zMax:35,yMin:-52,yMax:8};
   const initialPerspective=settings.cameraMode==='third'?'third':'first';
   let syncedCameraMode=initialPerspective;
   // Beyond the fields other modules read: velocity (m/s, live), turnRate (rad/s, smoothed), roll (rad, positive banks left into a left turn),
@@ -136,7 +137,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
     try{const result=raw?canvas.requestPointerLock({unadjustedMovement:true}):canvas.requestPointerLock();
       result?.catch?.(error=>{if(raw&&error?.name==='NotSupportedError'){try{canvas.requestPointerLock()?.catch?.(lockFailed);}catch{lockFailed();}}else lockFailed();});}catch{lockFailed();}
   }
-  function recapture({pointerLock=true}={}){if(suspended||ascent)return false;captureRequired=false;state.exploring=true;canvas.focus({preventScroll:true});if(settings.pointerLock&&pointerLock)lockPointer();wake();return true;}
+  function recapture({pointerLock=document.documentElement?.dataset?.input!=='touch'}={}){if(suspended||ascent)return false;captureRequired=false;state.exploring=true;canvas.focus({preventScroll:true});if(settings.pointerLock&&pointerLock)lockPointer();wake();return true;}
   function syncPerspectiveSetting(){if(settings.cameraMode!==syncedCameraMode){state.perspective=settings.cameraMode==='third'?'third':'first';syncedCameraMode=state.perspective;}}
   function togglePerspective(value){if(state.mode==='surface'||ascent)return state.perspective==='third';state.perspective=value===undefined?(state.perspective==='first'?'third':'first'):(value?'third':'first');settings.cameraMode=state.perspective;syncedCameraMode=state.perspective;wake();return state.perspective==='third';}
   function toggleFreeCam(value){return togglePerspective(value);}

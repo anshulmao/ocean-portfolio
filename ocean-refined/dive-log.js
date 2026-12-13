@@ -1,6 +1,7 @@
+import { REGIONS, regionAt } from './reef-regions.js';
 import { onFrame, SITES } from './journey.js';
 import { toDisplayDepth } from './depth-metrics.js';
-import { LANDMARKS } from './reef.js';
+import { LANDMARKS, terrainHeightAt } from './reef.js';
 import { SPECIES, SPECIES_OF_MODEL } from './field-guide.js';
 import { Vector3 } from './vendor/three.module.min.js';
 
@@ -34,7 +35,7 @@ const dwell = new Map();
 export function features() {
   const live = window.oceanControls?.formations;
   const list = live?.length ? live.map(item => [item.name, item.position[0], item.position[2], item.radius]) : CHARTED;
-  return [...list, ARCH];
+  return [...list, ARCH, ...REGIONS.map(r=>[r.name,r.x,r.z,r.radius])];
 }
 function landmarkAt(id) {
   const placed = window.oceanControls?.models?.landmarks?.find(item => item.id === id);
@@ -42,6 +43,8 @@ function landmarkAt(id) {
 }
 // Where the diver is, in words: the site or feature they are at, or else the stretch of reef by depth.
 export function placeAt(x, z, depth, open = false) {
+  const region=regionAt(x,z);
+  if(region && depth>toDisplayDepth(-terrainHeightAt(x,z)-region.height-6))return region.name;
   for (const id of Object.keys(SITES)) {
     const [lx,ly,lz] = landmarkAt(id);
     if (Math.abs(depth-toDisplayDepth(-ly)) < toDisplayDepth(SITE_DEPTH) && Math.hypot(x-lx,z-lz)<SITE_REACH+6) return SITES[id].name;
@@ -53,9 +56,12 @@ export function placeAt(x, z, depth, open = false) {
 
 function begin() {
   number += 1; keep('ocean-dive-number', number);
-  dive = { number, started: Date.now(), time: 0, maxDepth: 0, depthSum: 0, profile: [[0, 0]], track: [], sites: {}, features: {}, seen: {}, responses: {}, blooms: 0, photos: [], safetyStop: false };
+  dive = { number, started: Date.now(), time: 0, maxDepth: 0, depthSum: 0, profile: [[0, 0]], track: [], sites: {}, features: {}, seen: {}, responses: {}, blooms: 0, photos: [], keepsakes: [], safetyStop: false };
   sampleIn = 0; lookIn = LOOK; dwell.clear();
 }
+addEventListener('oceanfind',({detail})=>{
+  if(dive)dive.keepsakes.push({...detail,t:Math.round(dive.time)});
+});
 addEventListener('oceanbloom',()=>{ if(dive) dive.blooms++; });
 
 function candidates(controls) {
@@ -115,7 +121,7 @@ onFrame((dt, controls, state, diving, player) => {
       const [x, y, z] = landmarkAt(id);
       if (!dive.sites[id] && Math.hypot(player.x - x, player.z - z) < SITE_REACH && Math.abs(player.y - y) < SITE_DEPTH) dive.sites[id] = { t: Math.round(dive.time), depth: +depth.toFixed(1) };
     }
-    for (const [name, x, z, radius] of features()) if (!dive.features[name] && Math.hypot(player.x - x, player.z - z) < radius + FEATURE_REACH) dive.features[name] = Math.round(dive.time);
+    for (const [name, x, z, radius] of features()) if (dive.features[name]==null && (Math.abs(x)<62||player.y<terrainHeightAt(x,z)+16) && Math.hypot(player.x - x, player.z - z) < radius + FEATURE_REACH) dive.features[name] = Math.round(dive.time);
   }
   if ((lookIn -= dt) <= 0) { lookIn = LOOK; look(controls, player, depth); }
 });

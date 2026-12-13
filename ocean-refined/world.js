@@ -1,3 +1,4 @@
+import { across, REGIONS, regionAt } from './reef-regions.js';
 import { createExperienceMetrics } from './experience-performance.js';
 import { markerBox } from './look-indicator.js';
 import { icon } from './ui-icons.js';
@@ -6,7 +7,7 @@ import { createWaterlineSplash } from './waterline-splash.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import {createDiveScooter} from './scooter.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import { createExpeditionUI, drawReefChart } from './expedition-ui.js';
+import { createExpeditionUI, drawReefChart, REEF_CHART } from './expedition-ui.js';
 import { drawPreparedChart, preparedChartsReady } from './prepared-charts.js';
 import * as THREE from './vendor/three.module.min.js';
 import { createClouds, seededRandom, shareSteps, setPacer } from './assets.js';
@@ -491,7 +492,7 @@ function beginModels(){
     scene.add(modelScene.root);if(modelScene.surface)scene.add(modelScene.surface);interactionTargets=modelScene.landmarks||[];
     return modelScene.load().then(async result=>{stylizeImported(modelScene.root,{glow:'near'});if(modelScene.surface)stylizeImported(modelScene.surface);const ready=prepare(modelScene.root,true);
       await worldBuilt;for(const box of deferred)reef.userData.collisions.addBox(...box);deferred.length=0;
-      if(setPieces)await later('landmark props',()=>{const props=setPieces.place(modelScene.landmarks)||[];stylizeTree(setPieces.root);diagnostic.setPieces=setPieces.counts;for(const mesh of props){mesh.userData.waiting=true;mesh.visible=false;}showWhenReady(props);},{cost:20});modelScene.update(0,elapsed,playerPosition,night);diagnostic.modelLoading=false;diagnostic.modelsLoaded=result.loaded;diagnostic.modelsFailed=result.failed;for(const item of reefLabels){const placed=modelScene.landmarks.find(p=>p.id===item.landmark.id);if(placed){item.anchor.fromArray(placed.position).add(new THREE.Vector3(0,1.2,0));const marker=document.querySelector(`[data-landmark="${placed.id}"]`);if(marker){marker.style.left=`${(placed.position[0]+62)/124*100}%`;marker.style.top=`${(placed.position[2]+105)/140*100}%`;}item.label.querySelector("span").textContent=`Seafloor landmark · ${Math.round(toDisplayDepth(-placed.position[1]))} m`;}}diagnostic.reefFishCount=result.reefFishCount;diagnostic.reefFishGroups=result.reefFishGroups;return ready.then(()=>{diagnostic.landmarksReady=true;startup.landmarksReadyAt=Math.round(performance.now());experienceMetrics.mark('landmarksReady');});});
+      if(setPieces)await later('landmark props',()=>{const props=setPieces.place(modelScene.landmarks)||[];stylizeTree(setPieces.root);diagnostic.setPieces=setPieces.counts;for(const mesh of props){mesh.userData.waiting=true;mesh.visible=false;}showWhenReady(props);},{cost:20});modelScene.update(0,elapsed,playerPosition,night);diagnostic.modelLoading=false;diagnostic.modelsLoaded=result.loaded;diagnostic.modelsFailed=result.failed;for(const item of reefLabels){const placed=modelScene.landmarks.find(p=>p.id===item.landmark.id);if(placed){item.anchor.fromArray(placed.position).add(new THREE.Vector3(0,1.2,0));const marker=document.querySelector(`[data-landmark="${placed.id}"]`);if(marker){marker.style.left=`${across(placed.position[0])*100}%`;marker.style.top=`${(placed.position[2]+105)/140*100}%`;}item.label.querySelector("span").textContent=`Seafloor landmark · ${Math.round(toDisplayDepth(-placed.position[1]))} m`;}}diagnostic.reefFishCount=result.reefFishCount;diagnostic.reefFishGroups=result.reefFishGroups;return ready.then(()=>{diagnostic.landmarksReady=true;startup.landmarksReadyAt=Math.round(performance.now());experienceMetrics.mark('landmarksReady');});});
   }).catch(error=>{console.warn('Optional landmark models could not load:',error);diagnostic.modelLoading=false;}).finally(()=>{modelsLoading=false;diagnostic.landmarksSettled=true;wake();}));
   // Keep the first dive's essential destinations ahead of optional model parsing and texture uploads.
   // Existing generated schools/coral are already part of the reef; optional packs enrich them afterward.
@@ -703,7 +704,7 @@ function makeLandmarkMarks(){
     marker.title=item.siteName + ' · ' + landmark.title;
     marker.setAttribute('aria-label','Swim to ' + marker.title);
     marker.dataset.landmark=landmark.id;
-    marker.style.left=`${(landmark.position[0]+62)/124*100}%`;marker.style.top=`${(landmark.position[2]+105)/140*100}%`;
+    marker.style.left=`${across(landmark.position[0])*100}%`;marker.style.top=`${(landmark.position[2]+105)/140*100}%`;
     const visit=()=>{if(!diagnostic.submerged)return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}.`;};
     marker.addEventListener('click',visit);$('#map-chart').append(marker);
     const legend=document.createElement('button');
@@ -717,11 +718,11 @@ function makeLandmarkMarks(){
     legend.addEventListener('click',visit);
     $('#map-legend').append(legend);
   }
-  for(const [name, site] of [['Coral nursery', NURSERY_SITE], ['Limestone arch', ARCH]]){
+  for(const [name, site] of [['Coral nursery', NURSERY_SITE], ['Limestone arch', ARCH], ...REGIONS.map(r=>[r.name,r])]){
     const place=document.createElement('span');
     place.className='atlas-place';
     place.textContent=name;
-    place.style.left=((site.x+62)/124*100)+'%';
+    place.style.left=(across(site.x)*100)+'%';
     place.style.top=((site.z+105)/140*100)+'%';
     $('#map-chart').append(place);
   }
@@ -732,7 +733,7 @@ function* chartSteps(){
   // The prepared chart is checked against its sources as the page loads (prepared-charts.js): wait for that to settle.
   yield preparedChartsReady;
   if(drawPreparedChart('hud',document.querySelector('#reef-bathymetry'))){diagnostic.preparedChart=true;return;}
-  const size=400,span=240,half=span/2,centreZ=-35,xs=new Float64Array(size),zs=new Float64Array(size),heights=new Float64Array(size*size);
+  const {size,span,centreZ}=REEF_CHART,half=span/2,xs=new Float64Array(size),zs=new Float64Array(size),heights=new Float64Array(size*size);
   for(let i=0;i<size;i++){xs[i]=(i+.5)/size*span-half;zs[i]=(i+.5)/size*span-half+centreZ;}
   for(let y=0;y<size;y++){for(let x=0;x<size;x++)heights[y*size+x]=terrainHeightAt(xs[x],zs[y]);if(y%4===3)yield;}
   let next=0;yield 30;
@@ -960,13 +961,13 @@ function paintHud(nav,submerged,depth,edge,skyState){
   const ascentStatus=hud('#ascent-status');if(ascentStatus){setHidden(ascentStatus,!ascending);setText(ascentStatus,`ASCENDING · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} M TO SURFACE`);}
   setText(hud('#scene-location'),submerged?(edge?'REEF DROP-OFF':'CORAL GARDENS'):'AT THE SURFACE');
   // In the round minimap the stylesheet pins the marker and hud.js steers it: these three are only written for the full chart.
-  if(hud('.reef-map')?.dataset.view!=='round'){setStyle('#map-player','left',`${((playerPosition.x+62)/124*100).toFixed(2)}%`);setStyle('#map-player','top',`${((playerPosition.z+105)/140*100).toFixed(2)}%`);setStyle('#map-player','--heading',`${(-nav.yaw).toFixed(3)}rad`);}
+  if(hud('.reef-map')?.dataset.view!=='round'){setStyle('#map-player','left',`${(across(playerPosition.x)*100).toFixed(2)}%`);setStyle('#map-player','top',`${((playerPosition.z+105)/140*100).toFixed(2)}%`);setStyle('#map-player','--heading',`${(-nav.yaw).toFixed(3)}rad`);}
   const bearing=((90-Math.atan2(-viewDirection.x,-viewDirection.z)*180/Math.PI)%360+360)%360;
   setText(hud('#heading-value'),`${String(Math.round(bearing)).padStart(3,'0')}°`);
   setText(hud('#heading-cardinal'),CARDINALS[Math.round(bearing/45)%8]);
   setAttribute(hud('.heading-indicator'),'aria-label',`Heading ${Math.round(bearing)} degrees. North is ${Math.round((360-bearing)%360)} degrees clockwise.`);
   setText(hud('#speed-value'),`${nav.speed.toFixed(1)} M/S`);
-  setText(hud('#reef-zone'),nav.colliding?'CORAL NEARBY':nav.atBoundary?'EXPLORATION LIMIT':edge?'OUTER SLOPE':'REEF SHELF');
+  setText(hud('#reef-zone'),nav.colliding?'CORAL NEARBY':nav.atBoundary?'EXPLORATION LIMIT':regionAt(playerPosition.x,playerPosition.z)?.name.toUpperCase() || (edge?'OUTER SLOPE':'REEF SHELF'));
   const skyTime=skyState.date?skyClock(skyState.date):'';
   setText(hud('#sky-clock'),`KL ${skyTime} · ${paused?'PAUSED':'72× TIME'}`);
   setAttribute(hud('#sky-clock'),'title','Kuala Lumpur sky · current lunar phase · 20 minutes per simulated day');
@@ -1179,14 +1180,14 @@ function updateWorld(dt,clockDt=dt){
   sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater);modelScene?.updateSurface?.(elapsed);
   // The scooter widens the lens a little. Its boost is already eased, so the field of view follows it directly.
   const fovGoal=settings.cameraFov+(mobile?7:0)+(reducedMotion?0:nav.scooter*5);if(Math.abs(camera.fov-fovGoal)>.01){camera.fov=fovGoal;camera.updateProjectionMatrix();}
-  const scale=settings.diverScale*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);
+  const scale=settings.diverScale*(1+.17*(1-easedDive))*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);
   diver.root.scale.setScalar(scale);
   diver.root.visible=safetyStop.blend>.01||ascending||diveTarget===0||!(firstPerson&&easedDive>.92);
   const surfaceX=Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect*7.2*.66;
   const framingYaw=surfaceFramingYaw;
   relative.set(surfaceX,0,-7.2).applyAxisAngle(axisY,framingYaw);
   const surfaceWorldX=surfaceAnchor?.x??(playerPosition.x+10*Math.sin(framingYaw)+relative.x),surfaceWorldZ=surfaceAnchor?.z??(playerPosition.z+10*Math.cos(framingYaw)+relative.z);
-  const surfaceY=waveHeight(surfaceWorldX,surfaceWorldZ,elapsed)-.06;
+  const surfaceY=waveHeight(surfaceWorldX,surfaceWorldZ,elapsed)-.016;
   const diverBlend=ascending?1-ascentLanding:easedDive;
   diver.root.position.set(THREE.MathUtils.lerp(surfaceWorldX,playerPosition.x,diverBlend),THREE.MathUtils.lerp(surfaceY,playerPosition.y,diverBlend),THREE.MathUtils.lerp(surfaceWorldZ,playerPosition.z,diverBlend));
   uniforms.uSwimmer.value.set(diver.root.position.x,diver.root.position.z);

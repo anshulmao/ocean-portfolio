@@ -494,9 +494,10 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // Turtles, each cruising its own loop; one asleep on the sand.
     const tu = RESIDENTS.turtles;
     if (gltfs.has(tu.species)) {
-      for (let i = 0; i < pair(tu.count); i++) {
+      const loops=[...tu.loops.slice(0,pair(tu.count)),[-84,7,6,4],...(!economy?[[-92,18,7,5]]:[])];
+      for (let i = 0; i < loops.length; i++) {
         const a = actor(tu.species, { scale: rr(...tu.scale), name: `green turtle ${i + 1}` }); if (!a) continue;
-        const g = { route: route(...tu.loops[i % tu.loops.length], { wobble: .1 }), height: over(tu.height, -3), speed: tu.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .5, bob: .3 }) }], look: 5, bank: .1, stroke: rr(4, 9), gliding: false };
+        const g = { route: route(...loops[i], { wobble: .1 }), height: over(tu.height, -3), speed: tu.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .5, bob: .3 }) }], look: 5, bank: .1, stroke: rr(4, 9), gliding: false };
         herds.push(g); cruisers.push(g);
       }
       if (!economy) rest(tu.species, tu.sleeper, 3, .26, 'sleeping turtle');
@@ -899,6 +900,14 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     shoal(tr.species, route(bait.x - 1, bait.z, tr.radius * .9, tr.radius, { wobble: .1 }), level(bait.y + tr.lift, 1.6, 26), tr.speed, pair(tr.count), tr.spread);
     const ff = SCHOOLS.flyingFish;
     shoal(ff.species, route(...ff.loop, { wobble: .12 }), level(ff.y, .25, 9), ff.speed, pair(ff.count), ff.spread, { pose: ff.pose, drift: .3, bob: .05 });
+    // Outer shelf residents keep a low profile among the fronds. Cave
+    // residents stay below the vault and clear of both entry lanes.
+    for(const [species,x,z,h,n] of [
+      ['chromis',83,3,2.9,23],['butterflyfish',90,15,3,8],['yellow-tang',78,-9,2.1,12],
+      ['sergeant-major',-83,7,2,11],['chromis',-90,21,2.2,19],
+      ['anthias',-84,-39,3.7,22],['sergeant-major',-95,-47,6,10],['chromis',-77,-28,3,13],
+      ['anthias',82,-55,5.1,18],['chromis',91,-42,2.9,12]
+    ])cloud(species,x,bed(x,z)+h,z,pair([n,Math.ceil(.55*n)]),[2.4,1.1,2.1],{within:true});
     // Added after the reef's other schools, so every school before them draws the same random numbers as it always did.
     // The wreck's and the nautilus's fish, placed from their charted spots (the landmarks themselves may still be loading).
     for (const [group, fallback] of [[SCHOOLS.wreck, { x: 18, z: -39 }], [SCHOOLS.nautilus, { x: -18, z: -82 }]]) {

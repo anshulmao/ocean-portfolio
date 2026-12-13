@@ -37,6 +37,7 @@ function fill(root, number) {
     <figure class="dl-profile" data-rise>${sparkline(record)}</figure>
     <section class="dl-block" data-rise><h4 class="holo-label">Sites</h4><ul class="dl-sites">${sites.map(site =>
       `<li data-done="${Boolean(site.visit)}" style="--signal:${site.signal}"><b>${site.name}</b><span>${site.visit ? `Reached at ${clock(site.visit.t)} · ${site.visit.depth.toFixed(0)} m` : 'Not reached on this dive'}</span></li>`).join('')}</ul></section>
+    ${record.keepsakes?.length?`<section class="dl-block" data-rise><h4 class="holo-label">Keepsakes · ${record.keepsakes.length*100} pts</h4><p class="dl-note">${record.keepsakes.map(f=>esc(f.name)).join(' · ')}</p></section>`:''}
     ${record.blooms ? `<p class="dl-note">${record.blooms} light ${record.blooms===1?'bloom':'blooms'} · ${Object.keys(record.responses).length} species responded in view</p>` : ''}
     <section class="dl-block" data-rise><h4 class="holo-label">Animals seen</h4>${seen.length ? `<ul class="dl-species">${seen.slice(0, SHOW_SPECIES).map(item =>
       `<li><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async"><b>${esc(item.name)}</b><span>${record.seen[item.id].depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to bloom" : esc(record.seen[item.id].place)}</span></li>`).join('')}</ul>${seen.length > SHOW_SPECIES ? `<p class="dl-note">And ${seen.length - SHOW_SPECIES} more in the full log.</p>` : ''}` : '<p class="dl-note">None counted on this dive. Animals count once they have been in view for a moment.</p>'}</section>

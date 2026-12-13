@@ -63,6 +63,13 @@ html body dialog.ds #ds-guide-title{font-size:17px;font-weight:500}
 html body dialog.ds .ds-panel:has(.ds-detail){background:linear-gradient(145deg,#0c3040,#091e38)}
 html body dialog.ds .ds-grid .species .name{font-size:13px;line-height:1.35}
 html body dialog.ds .ds-grid .species .name small{font-size:11px;color:#aad4df;white-space:normal}
+html body dialog.ds .ds-line li[data-kind="keepsake"] i{border-color:#ffcd7f;background:#e4a13c;box-shadow:0 0 9px #ffcb71}
+.find-progress{appearance:none;width:100%;height:5px;accent-color:#71e9cb;border:none;border-radius:6px;overflow:hidden;background:#ffffff24}
+.find-progress::-webkit-progress-bar{background:transparent}
+.find-progress::-webkit-progress-value{background:#71e9cb}
+.find-progress::-moz-progress-bar{background:#71e9cb}
+.artifact-list li[data-found="true"]{background:#91fff50b;color:#ffe6af}
+.artifact-list li[data-found="false"] span{color:#86eeda}
 html body dialog.ds .ds-line li[data-kind="response"] i{border-color:#86f9d4;box-shadow:0 0 7px #4efbc9}
 html body .ds-grid .species{border-radius:16px}
 html body .ds-grid .species[aria-pressed="true"]{border-color:#85efda;box-shadow:0 0 15px #45e7e626}

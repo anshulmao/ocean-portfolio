@@ -1,16 +1,17 @@
+import { HALF, WIDTH } from './reef-regions.js';
 import { terrainHeightAt } from './reef.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 
 // The dive log's reef chart (dive-summary.js): a dive-site briefing chart of the swim area, north up. The scene's north
 // is -x and its east -z (expedition-ui.js), so the chart runs east to the right (the deep ledge) and north up, and the
-// area, 140 m east-west by 124 m north-south, is drawn landscape. The base is painted once a page and reused:
+// area, 140 m east-west by 212 m north-south, is drawn to scale. The base is painted once a page and reused:
 //   - depth tints stepped every 5 m, from pale shallows to the deep, with hill-shading from the north-west;
 //   - smooth contours (marching squares on a half-metre grid, stroked as paths, so they are anti-aliased, not the
 //     pixel steps of the planner's chart), every 10 m heavier and labelled;
 //   - the reef where it really is: every coral colony, formation and outcrop the scene placed (its collision boxes),
 //     as speckled coral or grey stone, so the chart shows the reef and not only the sand.
 // Overlays (the swim, pins, features, photos) are the page's own, positioned with chartUV.
-export const CHART = Object.freeze({ west: 35, east: -105, north: -62, south: 62, width: 140, height: 124 });
+export const CHART = Object.freeze({ west: 35, east: -105, north: -HALF, south: HALF, width: 140, height: WIDTH });
 /** A world position as fractions of the chart (u across from the west edge, v down from the north edge). */
 export const chartUV = (x, z) => ({ u: (CHART.west - z) / CHART.width, v: (x - CHART.north) / CHART.height });
 const RES = 2;   // grid cells a metre
@@ -64,7 +65,7 @@ function reefPieces() {
     if (/helmet|trawler|ship|hull|wreck|nautilus|nursery|descent|landmark|diver/i.test(name)) continue;
     const stone = /outcrop|limestone|rock|stone|grotto|arch|boulder(?! coral)|ledge/i.test(name);
     const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, r = Math.min(4, Math.max(.35, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2));
-    if (Math.abs(cx) > 62 || cz > 35 || cz < -105) continue;
+    if (Math.abs(cx) > HALF || cz > 35 || cz < -105) continue;
     pieces.push({ x: cx, z: cz, r, stone });
   }
   return pieces;

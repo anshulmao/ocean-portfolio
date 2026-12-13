@@ -212,6 +212,7 @@ function paintSites() {
     reactions.get(t).push(SPECIES.find(item=>item.id===id).name);
   }
   const story = [[0, 'In', 'entry'],
+    ...(record.keepsakes||[]).map(item=>[item.t,`Found · ${item.name}`,'keepsake']),
     ...Object.entries(record.sites).map(([id, visit]) => [visit.t, SITES[id].name, 'site', `site:${id}`, SITES[id].signal]),
     ...Object.entries(record.features).map(([name, t]) => [t, name, 'feature', `feature:${name}`]),
     ...Array.from(reactions,([t,names])=>[t,`Bloom · ${names.length===1?names[0]:names.length+' species'}`, 'response']),
@@ -226,7 +227,7 @@ function paintSites() {
   }).join('') + `<li class="ds-line-axis" aria-hidden="true"></li>`;
   requestAnimationFrame(layoutStory);
   const featureCount = list.filter(([name]) => featureDone(name)).length;
-  $('.ds-sites-count', dialog).textContent = `${found.size} of 3 sites · ${featureCount} of ${list.length} features`;
+  $('.ds-sites-count', dialog).textContent = `${found.size} of 3 sites · ${featureCount} of ${list.length} features${record.keepsakes?.length?` · ${record.keepsakes.length} finds · ${record.keepsakes.length*100} pts`:''}`;
   // Open on the last site reached on this dive, else the first one still to find.
   const reached = Object.entries(record.sites).sort((a, b) => b[1].t - a[1].t)[0]?.[0];
   if (!place || !dialog.querySelector(`[data-key="${CSS.escape(place)}"]`)) place = `site:${reached || LANDMARKS.find(({ id }) => !found.has(id))?.id || LANDMARKS[0].id}`;

@@ -145,8 +145,8 @@ export function driftingLife(low,root) {
   const pose = new T.Object3D(), sites = [];
   // Open lanes between the gardens leave room for a startled shoal to turn.
   const groups = [
-    ['reef-squid',[[-22,-9.4,-79],[-6,-9,-34],[26,-16,-45],[-27,-27,-70],[13,-8,-15]]],
-    ['comb-jelly',[[-20,-10,-83],[-9,-19,-59],[12,-32,-80],[-38,-21,-44],[29,-20,-58],[4,-7,-6]]]
+    ['reef-squid',[[-22,-9.4,-79],[-6,-9,-34],[26,-16,-45],[-27,-27,-70],[13,-8,-15],[-82,-25,-33],[88,-10,4]]],
+    ['comb-jelly',[[-20,-10,-83],[-9,-19,-59],[12,-32,-80],[-38,-21,-44],[29,-20,-58],[4,-7,-6],[84,-34,-57],[85,-45,-94],[-85,-44,-86]]]
   ].map(([id,homes])=>{
     const squid = id==='reef-squid', count = low ? 3 : squid ? 5 : 6;
     const mesh = drifterMesh(id,homes.length*count,low);
