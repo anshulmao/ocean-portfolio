@@ -228,7 +228,12 @@ function place(camera) {
 const hookDraw = () => { const controls = window.oceanControls; if (controls?.onDraw) controls.onDraw(place); else setTimeout(hookDraw, 250); };
 hookDraw();
 // Its height, read only when what is on it changes (not every frame).
-new ResizeObserver(() => { cardHeight = card.offsetHeight; }).observe(card);
+new ResizeObserver(() => {
+  cardHeight = card.offsetHeight;
+  // A project image can change the height between draws, even while paused.
+  const camera = window.oceanControls?.getCamera?.();
+  if (camera) place(camera);
+}).observe(card);
 
 function read() {
   const id = shown; if (!id) return;

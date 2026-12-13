@@ -6,7 +6,7 @@ import { waveHeight, sea } from './shaders.js';
 export function createDistantScenery({ economy = false, skyMap } = {}) {
   const root = new THREE.Group();
   root.name = 'Distant islands and passing ships';
-  const rock = new THREE.MeshStandardMaterial({ color: '#577268', roughness: 1 });
+  const rock = new THREE.MeshStandardMaterial({ color: '#43736b', roughness: 1, flatShading: true });
   const green = new THREE.MeshStandardMaterial({ color: '#354f43', roughness: 1 });
   const hull = new THREE.MeshStandardMaterial({ color: '#334b53', roughness: .85 });
   const cream = new THREE.MeshStandardMaterial({ color: '#e6e1cd', roughness: .9 });
@@ -27,7 +27,9 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
         vec3 coastRay=normalize(vec3(vCoastRay.x,max(vCoastRay.y,0.0),vCoastRay.z));
         vec2 coastP=coastRay.xz/(abs(coastRay.x)+coastRay.y+abs(coastRay.z));
         vec3 coastSky=texture2D(uCoastSky,vec2(coastP.x+coastP.y,coastP.x-coastP.y)*.498047+.5).rgb;
-        float coastHaze=1.0-exp(-length(vCoastRay)*.0019);
+        float coastRange=length(vCoastRay);
+        float coastMist=exp(-max(0.,vCoastRay.y+cameraPosition.y)*.105);
+        float coastHaze=1.0-exp(-coastRange*(.00115+.00092*coastMist));
         outgoingLight=mix(outgoingLight,coastSky*coastSky*4.0,coastHaze);
         #include <opaque_fragment>`);
     };
@@ -59,6 +61,10 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
   // Raised interior strips meet an irregular shoreline beneath the water.
   // Multiple peaks and a smooth beach apron read as terrain rather than cones.
   const islands = [
+    // The opening view faces +Z. Keep the left skyline clear behind the introduction.
+    { x: -140, z: 85, w: 121, d: 51, h: 26, phase: 1.4 },
+    { x: -199, z: 268, w: 244, d: 96, h: 62, phase: 3.7 },
+    { x: -324, z: 226, w: 184, d: 76, h: 41, phase: 2.1 },
     { x: -211.4, z: -326.2, w: 75, d: 33, h: 17, phase: .3 },
     { x: -376.6, z: -547.4, w: 96, d: 46, h: 25, phase: 2.1 },
     { x: 239.4, z: -378, w: 86, d: 38, h: 11, phase: 3.5 },
@@ -73,7 +79,8 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
       const cross = Math.pow(Math.max(0, Math.sin(Math.PI * v)), 1.25);
       const ridge = .42 + .33 * Math.exp(-Math.pow((u - .35) / .13, 2))
         + .42 * Math.exp(-Math.pow((u - .64) / .16, 2));
-      const variation = 1 + .07 * Math.sin(u * 39 + v * 13 + island.phase);
+      const variation = 1 + .09 * Math.sin(u * 39 + v * 13 + island.phase)
+        + .12 * Math.sin(u * 17 + island.phase * 3) + .045 * Math.cos(u * 91 - v * 12);
       return island.h * outline * cross * ridge * variation - .65;
     };
     for (let j = 0; j <= rows; j++) {
@@ -95,11 +102,12 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
     geometry.setIndex(indices); geometry.computeVertexNormals();
     terrainParts.push(geometry.toNonIndexed()); geometry.dispose();
     // A broken, restrained canopy line gives the closer ridges a living edge.
-    if (islandIndex === 0 || islandIndex === 2) {
-      for (let i = 0; i < (economy ? 11 : 17); i++) {
-        const u = .17 + i / (economy ? 11 : 17) * .65, v = .43;
-        const h = .8 + .55 * (1 + Math.sin(i * 2.7 + island.phase));
-        const crown = new THREE.ConeGeometry(.75 + h * .25, h, 5).toNonIndexed();
+    if (islandIndex === 0 || islandIndex === 3 || islandIndex === 5) {
+      const crowns = economy ? 41 : 68;
+      for (let i = 0; i < crowns; i++) {
+        const u = .05 + i / crowns * .9, v = .5 + .043 * Math.cos(i * 4.);
+        const h = .65 + .30 * (1 + Math.sin(i * 2.7 + island.phase));
+        const crown = new THREE.IcosahedronGeometry(1).scale(h*1.7,h,h);
         crown.translate(island.x + (u - .5) * island.w, elevation(u, v) + h * .36,
           island.z + (v - .5) * island.d * (.4 + .6 * Math.pow(Math.sin(Math.PI * u), .6))
           + Math.sin(u * 16 + island.phase) * 1.5);
@@ -152,7 +160,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
     root.visible = underwater < .4;
     if (!root.visible) return;
     // Very slow bounded crossings avoid jumps on long-running previews.
-    yacht.position.set(89 + Math.sin(elapsed * .0018) * 23, 0, -188);
+    yacht.position.set(-39 + Math.sin(elapsed * .006) * 14, 0, 27);
     freighter.position.set(-83 - Math.sin(elapsed * .0009) * 36, 0, -355);
     for (const boat of [yacht, freighter]) {
       boat.position.y = waveHeight(boat.position.x, boat.position.z, elapsed) * .16;

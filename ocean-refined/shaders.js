@@ -344,6 +344,7 @@ ${atmosphere}
 ${waveGLSL}
 varying vec3 vWorld;
 varying vec3 vHaze;
+uniform vec2 uSwimmer;
 // One expanding ring per cell, and only in some cells at a time: a raindrop for three hashes.
 float rainRings(vec2 p,float t){
   vec2 cell=floor(p);float h=hash(cell);
@@ -364,6 +365,17 @@ void main(){
   // As a pixel spans several wavelets, blend their slopes toward the mean.
   float spread=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
   normal=normalize(mix(normal,vec3(0.,1.,0.),.88*smoothstep(.28,3.5,spread)));
+  // Small wave trains spread from the surfacing diver. The same slope bends
+  // the sky reflection and the broken flecks of foam along the crests.
+  vec2 wake=vWorld.xz-uSwimmer;
+  float radius=length(wake);
+  float ring=0.;
+  if(gl_FrontFacing && radius<2.9){
+    float phase=radius*13.-uTime*4.6+chop.x*1.7;
+    float strength=(1.-smoothstep(.28,2.9,radius))*(1.-uDive);
+    normal=normalize(normal+vec3(wake.x,0.,wake.y)/max(.12,radius)*cos(phase)*strength*.16);
+    ring=smoothstep(.54,1.,sin(phase))*strength*smoothstep(-.32,.28,chop.y+.3*normal.x);
+  }
   float facing=clamp(abs(dot(view,normal)),0.,1.);
   float fresnel=.021+.979*pow(1.0-facing,5.0);
   float rain=uWeather.x,storm=uWeather.z,over=uWeather.w,foam=uSea.w;
@@ -386,7 +398,9 @@ void main(){
     // Light through thin crests, strongest against the sun.
     float through=smoothstep(-.22,.38,vWorld.y)*(.25+.75*max(dot(-view,uSun),0.));
     base+=vec3(.002,.112,.084)*through*(1.-uNight)*(1.-over);
-    color=mix(base,sky,fresnel*.79);
+    base*=vec3(.68,.88,.85);
+    color=mix(base,sky,fresnel*.74);
+    color+=mix(vec3(.08,.28,.32),vec3(.02,.38,.40),uNight)*ring*(.52+chop.y);
     // A single rough-surface highlight; solar disk is not reflected twice.
     float alpha2=.00052+.0011*storm;
     float sunVisibility=smoothstep(-.025,.09,uSun.y)*(1.0-over)*(1.0-over);
@@ -427,7 +441,7 @@ void main(){
     float haze=1.0-exp(-distanceToEye*.007*(1.0+rain*2.0));
     color=mix(color,vHaze,haze*mix(mix(.52,.92,rain),1.0,smoothstep(550.0,850.0,distanceToEye)));
   }else{
-    float veil=1.0-exp(-distanceToEye*mix(.021,.034,uDepth));
+    float veil=1.0-exp(-distanceToEye*mix(.034,.05,uDepth));
     color=oceanBackdrop(-view,uLookSun,uSurfaceLight,uDepth);
     // Past the haze the surface is backdrop alone; nearer, it is drawn in full.
     if(veil<.995){
@@ -445,7 +459,7 @@ void main(){
       float turbulence=textureLod(uNoiseMap,(surfaceUv*.55+vec2(uTime*.22,-uTime*.17))*.03125,log2(max(footprint*8.8,1.0))).r;
       // A storm sea churns across far more of its underside.
       float churn=smoothstep(.58-.13*storm,.76-.11*storm,turbulence+length(normal.xz)*.7);
-      vec3 underside=mix(vec3(.015,.16,.25),vec3(.07,.35,.42),caustic*.55*(1.0-over*.5)+mottling*.17+fresnel*.16);
+      vec3 underside=mix(vec3(.003,.075,.108),vec3(.054,.38,.36),caustic*.72*(1.0-over*.5)+mottling*.13+fresnel*.16);
       underside+=vec3(.017,.042,.050)*pow(caustic,2.0)*(1.0-over*.7);
       // Snell's window shows the baked sky and the sun's disc; outside it nothing is transmitted.
       vec3 transmitted=refract(-view,-normal,1.333);

@@ -272,14 +272,17 @@ function segment(target, start, end, radius, color) {
 }
 
 function plateGeometry(economy = false, carpet = false, low = false) {
-  const positions = [], indices = [];
+  const positions = [], indices = [], colors = [];
   // A carpet is flattened to under 3 cm, so a single ring draws the same disc.
-  const rings = carpet ? 1 : low ? 2 : 3, sides = carpet ? 10 : low ? 12 : 16;
+  const rings = carpet ? 1 : low ? 3 : 4, sides = carpet ? 10 : low ? 14 : economy ? 18 : 24;
   for (let r = 0; r <= rings; r++) {
-    const radius = r / rings;
+    // A narrow growing rim catches light over the shadowed inner folds.
+    const radius = !carpet && r === rings - 1 ? .94 : r / rings;
     for (let i = 0; i <= sides; i++) {
       const angle = i / sides * TAU;
-      const ripple = 1 + .055 * Math.sin(angle * 7) + .025 * Math.cos(angle * 13);
+      const ripple = 1 + .08 * Math.sin(angle * 7) + .042 * Math.cos(angle * 13);
+      const shade = carpet ? 1 : r === rings ? 1 : .33 + .25 * radius + .11 * Math.sin(angle * 8) * radius;
+      colors.push(shade, shade, shade);
       positions.push(Math.cos(angle) * radius * ripple,
         .15 * radius * radius + .025 * Math.sin(angle * 9) * radius ** 3,
         Math.sin(angle) * radius * ripple);
@@ -291,6 +294,7 @@ function plateGeometry(economy = false, carpet = false, low = false) {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices); geometry.computeVertexNormals();
   return geometry;
 }
@@ -510,7 +514,7 @@ export function* reefSteps({ economy = false } = {}) {
   const swayTime = { value: 0 };
   const surfaceLight={value:1};root.userData.surfaceLight=surfaceLight;
   const parts = { cells: [], collisionSources: [] };
-  const coralPalette = ['#ff7f6a', '#ffb35c', '#e0609a', '#b987e8', '#5fd0b8', '#ffd27a'];
+  const coralPalette = ['#ff7752', '#f29358', '#e35a87', '#9a78cc', '#47cfbc', '#ffad62'];
   // Four layers. Under the shared look these families shade alike (it lights
   // matte surfaces without a specular term, and the faceted rock carries its
   // face normals in its vertices), so one material per layer loses nothing.
@@ -519,7 +523,7 @@ export function* reefSteps({ economy = false } = {}) {
   yield;
   const fanMap = fanTexture(), polypMaterial = lit => stylize(material('#90e6d7', { emissive: '#54dbc3', emissiveIntensity: .25, roughness: .45, vertexColors: true }), { toon: 0, caustics: 0, glow: lit });
   const glowMats = [polypMaterial(false), polypMaterial(true)];
-  const twin = make => ({ material: make(), lit: stylize(make(), { glow: true }) });
+  const twin = make => ({ material: make(), lit: stylize(make(), { glow: true, coral: true }) });
   const layers = {
     solid: { name: 'Reef rock and coral', ...twin(() => material('#ffffff', { vertexColors: true })), far: STOUT, cell: CELL },
     sway: { name: 'Reef grass, whips and tentacles', ...twin(() => swayMaterial('#ffffff', swayTime)), far: LIGHT, cell: CELL, sway: true },
@@ -758,7 +762,7 @@ export function* reefSteps({ economy = false } = {}) {
         ({ x: tubePoint.x, z: tubePoint.z } = clearOfRocks(tubePoint.x, tubePoint.z, plantScale * .2));
         tubePoint.y = ground(tubePoint.x, tubePoint.z) - .08;
         planted.push({ x: tubePoint.x, y: tubePoint.y, z: tubePoint.z, reach: plantScale * .15 });
-        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#b99ca9');
+        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
       } else if (type === 5) {
         for (let tube = 0; tube < (economy ? 3 : 5); tube++) {
           const angle = tube * 2.4, height = plantScale * (.75 + random() * .6);
@@ -770,7 +774,7 @@ export function* reefSteps({ economy = false } = {}) {
           const rim = plantScale * .75, middle = ground(point.x, point.z);
           point.y = (middle > seabedHeightAt(point.x, point.z, economy) + .1 ? middle : Math.min(middle, ground(point.x + rim, point.z), ground(point.x - rim, point.z), ground(point.x, point.z + rim), ground(point.x, point.z - rim))) - .12;
           planted.push({ x: point.x, y: point.y, z: point.z, reach: plantScale * .3 });
-          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#b89bc2' : '#d7ad81');
+          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#a98ad8' : '#ed865e');
           glow.add(point.clone().add(new THREE.Vector3(0, height * .99, 0)), [plantScale * .08, .035, plantScale * .08], null, null);
         }
       } else if (type === 6) {

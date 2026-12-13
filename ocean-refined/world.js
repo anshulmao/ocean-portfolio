@@ -504,7 +504,7 @@ function beginModels(){
     diagnostic.optionalModels='loading';startup.optionalModelsAt=Math.round(performance.now());
   // The creature set (user-creatures.js): residents on the reef, schools by the coral, and big animals that come and go.
   const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,{toon:.25,rim:.22,caustics:.45});return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
-  const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
+  const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{coral:true,toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
 
   // The schooling fish's species shapes and skins (marine-life.js, school-fish.js): until now their meshes draw nothing.
   const schoolsLoad=marine.loadLooks().then(()=>prepare(marine.root)).catch(error=>console.warn('School fish unavailable:',error));
@@ -668,6 +668,7 @@ function makeWater(){
     for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setXYZ(i,(x*.015+Math.pow(x,5)*.985)*1600,0,(z*.015+Math.pow(z,5)*.985)*1600-45);}
     geo.computeBoundingSphere();return geo;};
   // From below the swell is seen through haze: the economy grid carries it there with a third of the vertices.
+  uniforms.uSwimmer={value:new THREE.Vector2()};
   const geo=waterFine=grid(quality==='economy'?96:160);waterCoarse=quality==='economy'?geo:grid(96);
   // Calm water is a program without foam streaks and rain rings; the weather one waits on a hidden mesh so both compile at start-up.
   waterCalm=new THREE.ShaderMaterial({uniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
@@ -742,7 +743,7 @@ function* buildUnderwater(linking){
   reef=yield* reefSteps({economy});reef.visible=false;scene.add(reef);
   exploration.setCollisions(reef.userData.collisions);if(modelsWanted)beginModels();
   diagnostic.collisionPieces=reef.userData.collisions?.count??0;diagnostic.habitats=reef.userData.habitatCounts;
-  yield;stylizeTree(reef,{glow:'near'});yield* compileSteps(reef,linking);
+  yield;stylizeTree(reef,{coral:true,glow:'near'});yield* compileSteps(reef,linking);
   buildStage='chart';yield* chartSteps();
   buildStage='animals';yield 8;
   marine=yield* marineLifeSteps({economy,terrainHeightAt,collisions:reef.userData.collisions});marine.root.visible=false;scene.add(marine.root);diagnostic.fishCount=marine.count;
@@ -753,7 +754,7 @@ function* buildUnderwater(linking){
   // The polyp glows reach about fifteen metres: only what stands inside that takes them (see ocean-look.js). The diver, who swims through them, takes one colour.
   buildStage='formations';yield;
   const formations=yield* heroFormationSteps({terrainHeightAt,collisions:reef.userData.collisions,economy});
-  yield;stylizeTree(formations.root,{glow:'near'});formations.root.visible=false;scene.add(formations.root);heroFormations=formations;diagnostic.heroFormations=heroFormations.counts;
+  yield;stylizeTree(formations.root,{coral:true,glow:'near'});formations.root.visible=false;scene.add(formations.root);heroFormations=formations;diagnostic.heroFormations=heroFormations.counts;
   yield* compileSteps(formations.root,linking);
   // Built after the formations so its height map sees their collision boxes; nothing in it is solid.
   buildStage='living';yield;
@@ -773,11 +774,32 @@ function* buildUnderwater(linking){
   const air=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,6),bubbleMaterial,72);air.instanceMatrix.setUsage(THREE.DynamicDrawUsage);air.frustumCulled=false;air.visible=false;scene.add(air);
   for(let i=0;i<72;i++)bubbleData.push({birth:-100,position:new THREE.Vector3(),size:.04,drift:0});
   yield;
-  const positions=[];for(let i=0;i<(mobile?420:850);i++){const x=(rng()-.5)*120,z=30-rng()*135;positions.push(x,terrainHeightAt(x,z)+2+rng()*15,z);}
+  // A sparse volume of suspended plankton follows the camera. Wrap in
+  // world space beyond the visible sphere so swimming creates parallax.
+  const positions=[];
+  for(let i=0;i<(mobile?420:850);i++)positions.push(rng()*32,rng()*32,rng()*32);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  const dust=new THREE.Points(geo,new THREE.ShaderMaterial({uniforms:{uTime:uniforms.uTime,uRatio:uniforms.uRatio},transparent:true,depthWrite:false,
-    vertexShader:`uniform float uTime;uniform float uRatio;varying float vAlpha;void main(){vec3 p=position;p.x+=sin(uTime*.16+position.z*.06)*1.3;p.z+=sin(uTime*.11+position.x*.08)*.9;p.y+=sin(uTime*.19+position.x*.1)*.25;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(100.*uRatio/max(1.,-mv.z),1.,7.);vAlpha=.25*exp(-length(mv.xyz)*.026);}`,
-    fragmentShader:`varying float vAlpha;void main(){vec2 p=(gl_PointCoord-.5)*vec2(1.,2.8);float a=exp(-dot(p,p)*8.);gl_FragColor=vec4(.68,.86,.91,a*vAlpha);}`}));dust.visible=false;scene.add(dust);
+  const dust=new THREE.Points(geo,new THREE.ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      uniform float uTime,uRatio,uDive;
+      varying float vAlpha;
+      void main(){
+        vec3 p=position+vec3(.67*sin(.27*uTime+position.y),-.064*uTime,.58*cos(.22*uTime+position.x));
+        vec3 rel=mod(p-cameraPosition+16.,32.)-16.;
+        float d=length(rel);
+        gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+rel,1.);
+        gl_PointSize=clamp(26.*uRatio/max(1.,d),1.25,6.);
+        vAlpha=uDive*smoothstep(.5,2.,d)*(1.-smoothstep(6.,16.,d))*(.22+.16*sin(position.z+uTime*.68));
+      }`,
+    fragmentShader:`
+      varying float vAlpha;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        gl_FragColor=vec4(.5,.9,1.,(1.-smoothstep(.01,.25,dot(p,p)))*vAlpha);
+      }`
+  }));
+  dust.frustumCulled=false;dust.visible=false;scene.add(dust);
   beamGroup=shafts;bubbleMesh=air;motes=dust;
   yield* compileSteps(shafts,linking);yield* compileSteps(air,linking);yield* compileSteps(dust,linking);
   // Meshes built with unshared vertices are shared now, a few thousand vertices a step (see assets.js), before anything of theirs is uploaded.
@@ -901,7 +923,7 @@ function labelVisible(worldPosition,item,alpha,padding=35){
 // 1.5 % of its colour, so reef cells, schools and animals out there are skipped.
 function refreshView(){
   // Clearer water (look.uLookClarity) reaches further, so what is drawn reaches as far.
-  view.eye.copy(camera.position);view.range=4.2*look.uLookClarity.value/(THREE.MathUtils.lerp(.021,.034,look.uLookDepth.value)+.008);
+  view.eye.copy(camera.position);view.range=4.2*look.uLookClarity.value/(THREE.MathUtils.lerp(.034,.05,look.uLookDepth.value)+.008);
   view.frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
 }
 function cullWorld(dt){
@@ -1153,6 +1175,7 @@ function updateWorld(dt,clockDt=dt){
   const surfaceY=waveHeight(surfaceWorldX,surfaceWorldZ,elapsed)-.06;
   const diverBlend=ascending?1-ascentLanding:easedDive;
   diver.root.position.set(THREE.MathUtils.lerp(surfaceWorldX,playerPosition.x,diverBlend),THREE.MathUtils.lerp(surfaceY,playerPosition.y,diverBlend),THREE.MathUtils.lerp(surfaceWorldZ,playerPosition.z,diverBlend));
+  uniforms.uSwimmer.value.set(diver.root.position.x,diver.root.position.z);
   // Deliberate trim change followed by small alternating fin kicks.
   // The body, not the view: under the guide's free look they differ (exploration.js: bodyYaw, bodyPitch).
   const swimPitch=Math.PI/2-settings.diverTrim-nav.bodyPitch-(nav.pitchLead||0);

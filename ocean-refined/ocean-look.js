@@ -24,13 +24,13 @@ export const backdropGLSL = /* glsl */ `
 vec3 oceanWater(vec3 ray, vec3 sun, float light, float depth, float blue) {
   float h = ray.y;
   blue = (.6 + .4 * blue) * (.65 + .35 * smoothstep(.15, .9, light));
-  vec3 below = mix(vec3(.008,.207,.278), vec3(.004,.092,.245), blue);
-  vec3 above = mix(vec3(.062,.595,.59), vec3(.032,.375,.65), blue);
-  vec3 color = mix(below, above, smoothstep(-.05, .85, h));
-  color = mix(color, vec3(.005,.038,.122), 1.0 - smoothstep(-.80, .08, h));
+  vec3 below = mix(vec3(.002,.063,.079), vec3(.001,.022,.044), blue);
+  vec3 above = mix(vec3(.038,.49,.46), vec3(.019,.26,.39), blue);
+  vec3 color = mix(below, above, smoothstep(-.12, .79, h));
+  color = mix(color, vec3(.001,.008,.019), 1.0 - smoothstep(-.65, .10, h));
   vec3 toward = normalize(vec3(sun.x * .55, max(sun.y, .3), sun.z * .55));
   float glow = pow(max(dot(ray, toward), 0.0), 3.0);
-  color += vec3(.08,.21,.20) * glow + vec3(.34,.49,.39) * pow(glow, 8.0);
+  color += vec3(.033,.116,.108) * glow + vec3(.38,.59,.48) * pow(glow, 8.0);
   color *= .16 + .84 * smoothstep(0.0, .75, light);
   color *= mix(1.0, .36, depth);
   return color;
@@ -151,8 +151,8 @@ lookWorldPosition = instanceMatrix * lookWorldPosition;
 vec3 lookWorld = (modelMatrix * lookWorldPosition).xyz;
 vec3 lookRay = lookWorld - cameraPosition;
 float lookRange = length(lookRay), lookHazeRange = lookRange / max(uLookClarity, .25);
-float lookScatter = 1.0 - exp(-lookHazeRange * mix(.021, .034, uLookDepth));
-vLookAbsorb = vec4(exp(-lookHazeRange * vec3(.029, .011, .0065)) * (1.0 - lookScatter), exp(min(lookWorld.y, 0.0) * .04));
+float lookScatter = 1.0 - exp(-lookHazeRange * mix(.034, .05, uLookDepth));
+vLookAbsorb = vec4(exp(-lookHazeRange * vec3(.021, .012, .009)) * (1.0 - lookScatter), exp(min(lookWorld.y, 0.0) * .04));
 // The water toward a point takes that point's depth (green-tinged over the sand shallows, blue down the drop-off) and
 // the eye's once fully hazed, where it meets the backdrop the dome paints.
 float lookBlue = mix(max(uLookDepth, smoothstep(8.0, 38.0, -lookWorld.y)), uLookDepth, lookScatter * lookScatter);
@@ -175,7 +175,7 @@ for (int i = 0; i < ${GLOWS}; i++) {
 
 // The shading frame is the view's own: world up is read out of the view matrix, where the look used to turn the
 // normal and the view ray into world space for every pixel.
-const fragmentShade = (matte, glow) => /* glsl */ `
+const fragmentShade = (matte, glow, coral) => /* glsl */ `
 float lookUp = dot(normal, viewMatrix[1].xyz);
 float lookWet = vLookCausticUv.z;
 float lookEdge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
@@ -197,9 +197,18 @@ if (lookWet > .001) {
   outgoingLight += diffuseColor.rgb * mix(vec3(.17, .27, .28), vec3(.14, .24, .30), uLookDepth) * (.59 + .41 * lookUp) * min(uLookLight, 1.0) * lookWet;
   // Filter direct light through swells before adding the narrow caustic lines.
   float pool = texture2D(uLookGrain, vLookCausticUv.xy * .082 + uLookTime * vec2(.003,-.002)).r;
-  outgoingLight *= 1. + (pool - .5) * .42 * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
+  outgoingLight *= 1. + (pool - .5) * .85 * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
   float lookMask = smoothstep(-.12, .62, lookUp) * vLookAbsorb.w * min(uLookLight, 1.2) * uLookCaustic * lookWet;
   if (lookMask > .03) outgoingLight += (diffuseColor.rgb * .8 + .06) * vec3(.9, 1.0, .88) * lookCaustic(vLookCausticUv.xy, uLookTime) * lookMask * 2.25;
+  ${coral ? `
+  // Fluorescent pigments pick up blue light even in shadow. Neutral sand
+  // and limestone share these batches, so gate emission on chroma.
+  float warmth = smoothstep(.11,.56,diffuseColor.r - min(diffuseColor.b,diffuseColor.g));
+  float mint = smoothstep(.16,.52,diffuseColor.g - diffuseColor.r);
+  float tips = .18 + .50 * max(0., lookUp) + .68 * lookEdge * lookEdge;
+  vec3 pigment = warmth * vec3(.86,.126,.062) + mint * vec3(.018,.55,.44);
+  outgoingLight += pigment * tips * (.44 + .34*uLookDepth + .18*(1.-uLookLight));
+  ` : ''}
   outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
 }
 #include <opaque_fragment>`;
@@ -268,7 +277,7 @@ diffuseColor.rgb *= 1. + (.32 * patina + .29 * pores) * (1. - metalness);`;
  * glow: how the local glows reach it. false: not at all (most of the reef is out of their reach); 'vertex' (or true):
  * per vertex; 'flat': one colour for the whole surface, kept current in glowColor by the caller (see lookGlowAt).
  */
-export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null } = {}) {
+export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false } = {}) {
   if (!material?.isMeshStandardMaterial || material.userData.oceanLook) return material;
   material.userData.oceanLook = true;
   // Under water the look paints its own haze and the scene fog is switched off (density 0), yet every pixel still
@@ -294,12 +303,12 @@ ${backdropGLSL}`)
 uniform float uLookToon; uniform float uLookRim; uniform float uLookCaustic; uniform vec3 uLookTint; uniform float uLookSaturation;${glows === 'flat' ? ' uniform vec3 uLookGlowFlat;' : ''}
 ${causticGLSL}`)
       .replace('#include <color_fragment>', fragmentTint)
-      .replace('#include <opaque_fragment>', fragmentShade(matte, glows));
+      .replace('#include <opaque_fragment>', fragmentShade(matte, glows, coral));
     if (matte) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v11${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v12${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
   material.needsUpdate = true;
   return material;
 }

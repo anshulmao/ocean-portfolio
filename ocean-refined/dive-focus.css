@@ -42,6 +42,9 @@ html body:is([data-tour="starting"],[data-tour="intro"],[data-tour="travel"],[da
 /* 4. The line of keys is read once, then rests until it changes. */
 html body[data-submerged="true"] .look-hint{transition:opacity 600ms var(--ui-ease,ease)}
 html body[data-submerged="true"] .look-hint[data-rested="true"]{opacity:0}
+@media (min-width:901px) and (max-width:1380px){
+  html body[data-submerged="true"] .look-hint{left:calc(50% + 88px);max-width:calc(100vw - 810px);white-space:normal;text-align:center;line-height:1.4}
+}
 
 /* 5. The depth card is the depth and where that is. Air and the no-stop limit are on the dive computer (Q); here they
       show only when they need attention (a stop due, a low limit). */
