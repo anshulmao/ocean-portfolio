@@ -316,12 +316,22 @@ function fanTexture() {
   const size = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d'); ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
   const at = (angle, radius) => [size / 2 + Math.sin(angle) * radius * size * .5, size - Math.cos(angle) * radius * size];
-  const ribs = 15;
+  const ribs = 19;
   for (let rib = 0; rib < ribs; rib++) {
     const angle = -1.45 + rib / (ribs - 1) * 2.9;
     ctx.beginPath(); ctx.moveTo(...at(angle * .2, 0));
     for (let step = 1; step <= 12; step++) { const t = step / 12; ctx.lineTo(...at(angle + Math.sin(t * 7 + rib) * .035, t * .97)); }
     ctx.lineWidth = 5.5; ctx.stroke();
+    // Tapered branchlets split at alternating heights, breaking up the mesh of the fan.
+    for (let j = 0; j < 6; j++) {
+      const t = .24 + j * .108 + .035 * Math.sin(rib * 9 + j);
+      const spread = (j % 2 ? .076 : -.081) * (1 + .24 * Math.cos(rib + j));
+      ctx.beginPath();
+      ctx.moveTo(...at(angle + Math.sin(t * 7 + rib) * .035, t));
+      ctx.quadraticCurveTo(...at(angle + spread, t + .06), ...at(angle + spread * .78, t + .17));
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
     // Each rib forks once toward its neighbour to fill the outer rim.
     ctx.beginPath(); ctx.moveTo(...at(angle, .5)); ctx.quadraticCurveTo(...at(angle + .07, .72), ...at(angle + .1, .95)); ctx.lineWidth = 4; ctx.stroke();
   }
@@ -366,12 +376,37 @@ function brainGeometry(economy, low = false) {
   geometry.computeVertexNormals(); return geometry;
 }
 
+// Keep both lips in phase and darken the inside of the sponge.
+function spongeSurface(profile, segments, lip) {
+  const geometry = new THREE.LatheGeometry(profile, segments);
+  const p = geometry.attributes.position, colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x);
+    const flute = Math.sin(5 * a + y * .8);
+    const r = 1 + .083 * Math.cos(3 * a - y) + .047 * flute;
+    p.setXYZ(i, x * r + .09 * y * y, y * (1 + .067 * Math.sin(2 * a) + .036 * Math.cos(3 * a)), z * r);
+    const inner = i % profile.length > lip;
+    const shade = inner ? .16 + .66 * (y / profile[lip].y) ** 3 : .56 + .32 * y + .055 * flute;
+    colors.push(shade, shade * .97, shade * .93);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const n = geometry.attributes.normal;
+  for (let i = 0; i < profile.length; i++) {
+    const j = i + segments * profile.length;
+    const avg = new THREE.Vector3().fromBufferAttribute(n,i).add(new THREE.Vector3().fromBufferAttribute(n,j)).normalize();
+    n.setXYZ(i,avg.x,avg.y,avg.z);
+    n.setXYZ(j,avg.x,avg.y,avg.z);
+  }
+  return geometry;
+}
+
 function spongeGeometry(economy, low = false) {
-  return new THREE.LatheGeometry([
+  return spongeSurface([
     new THREE.Vector2(.18, 0), new THREE.Vector2(.29, .55),
     new THREE.Vector2(.34, 1), new THREE.Vector2(.23, 1.01),
     new THREE.Vector2(.18, .76), new THREE.Vector2(.12, .18)
-  ], low ? 6 : economy ? 7 : 9);
+  ], low ? 6 : economy ? 8 : 12, 3);
 }
 
 function barrelGeometry(economy, low = false) {
@@ -385,7 +420,33 @@ function barrelGeometry(economy, low = false) {
     new THREE.Vector2(.58, .53), new THREE.Vector2(.42, .16),
     new THREE.Vector2(.34, 0)
   ];
-  return new THREE.LatheGeometry(profile, low ? 9 : economy ? 10 : 14);
+  return spongeSurface(profile, low ? 9 : economy ? 12 : 18, 6);
+}
+
+// Project the footprints of grounded reef colonies once, without a shadow pass per frame.
+function sandContacts(batches, size) {
+  const data = new Uint8Array(size * size);
+  const scale = size / 192;
+  for (const batch of batches) for (const { matrix } of batch.entries) {
+    const e = matrix.elements, x = e[12], z = e[14];
+    const radius = Math.hypot(e[0], e[2], e[8], e[10]) * 1.15;
+    if (radius < .15 || e[13] - terrainHeightAt(x, z) > radius + .4) continue;
+    const cx = (x + 96) * scale - .5, cy = (z + 144) * scale - .5;
+    const r = Math.max(1.5, radius * scale);
+    for (let j = Math.max(0, Math.ceil(cy - r)); j <= Math.min(size - 1, cy + r); j++) {
+      for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(size - 1, cx + r); i++) {
+        const falloff = Math.max(0, 1 - ((i - cx) ** 2 + (j - cy) ** 2) / (r * r));
+        const k = j * size + i;
+        data[k] = Math.max(data[k], 255 * falloff * falloff);
+      }
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function boulderGeometry(economy, low = false) {
@@ -586,7 +647,8 @@ export function* reefSteps({ economy = false } = {}) {
       const twigs = 2;
       for (let k = 0; k < twigs; k++) {
         const fork = join.clone().lerp(end, .42 + k * .19);
-        const tip = fork.clone().add(new THREE.Vector3(Math.cos(angle + .6) * scale * .18, scale * (.23 + random() * .24), Math.sin(angle + .6) * scale * .18));
+        const spread = angle + (k ? -.86 : .73) + .19 * Math.sin(n * 3);
+        const tip = fork.clone().add(new THREE.Vector3(Math.cos(spread) * scale * .22, scale * (.23 + random() * .24), Math.sin(spread) * scale * .22));
         segment(branches, fork, tip, scale * .036, color);
         tips.add(tip, [scale * .033, scale * .06, scale * .033], null, '#f3d5bd');
       }
@@ -956,7 +1018,10 @@ float sandNoise(vec2 p) {
   float d = sandHash(cell + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }`;
+  const contacts = sandContacts([rocks, brains, barrels, boulders, domes, colonyProxies], economy ? 512 : 1024);
+  sandMaterial.addEventListener('dispose', () => contacts.dispose());
   sandMaterial.onBeforeCompile = shader => {
+    shader.uniforms.uSandContacts = { value: contacts };
     shader.vertexShader = `varying vec2 vSandP;varying vec3 vSandBroad;\n${shader.vertexShader}`
       .replace('#include <common>', `#include <common>${sandNoiseGLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -965,11 +1030,16 @@ float broadMottle = sandNoise(vSandP * 0.075), rippleWarp = sandNoise(vSandP * 0
 float softRipples = sin(vSandP.x * 0.31 + vSandP.y * 0.23 + (rippleWarp - 0.5) * 2.0) * sin(vSandP.x * -0.17 + vSandP.y * 0.29 + broadMottle * 1.2);
 vSandBroad = vec3(broadMottle * 1.7, 0.90 + broadMottle * 0.13 + softRipples * 0.04, (rippleWarp - .5) * 9.0 + broadMottle * 4.0);`);
     shader.uniforms.uSandValue = { value: valueTexture() };
-    shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue;\n${shader.fragmentShader}`
+    shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue, uSandContacts;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 contactUV = (vSandP + vec2(96.,144.)) / 192.;
+float occlusion = texture2D(uSandContacts, contactUV).r;
+diffuseColor.rgb *= 1. - vec3(.72,.62,.53) * occlusion;
 float fineMottle = texture2D(uSandValue, (vSandP * 0.31 + vec2(vSandBroad.x)) * .03125).r;
-float ridgeLines = smoothstep(.55, 1.0, sin(vSandP.x * 2.3 + vSandP.y * 1.1 + vSandBroad.z) * .5 + .5);
-diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;
+float phase = vSandP.x * 5.8 + vSandP.y * 2.6 + vSandBroad.z + fineMottle * 3.;
+float ripple = (.085 * sin(phase) - .034 * cos(2. * phase)) * (1. - smoothstep(.5, 2., fwidth(phase)));
+float grains = texture2D(uSandValue, vSandP * .96).r;
+diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .19;
 // Patches of warmer, pinker coral sand and of cooler grey-green silt, following the broad mottle.
 diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .97, .93), smoothstep(1.0, 1.45, vSandBroad.x));
 diffuseColor.rgb *= mix(vec3(1.0), vec3(.9, .97, .96), smoothstep(.55, .15, vSandBroad.x));
@@ -982,7 +1052,7 @@ float grain = (1.0 - smoothstep(.07, .13 + grainHash * .1, length(fract(grainP) 
 grain *= 1.0 - smoothstep(.25, .6, fwidth(grainP.x) + fwidth(grainP.y));
 diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   };
-  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v7';
+  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v8';
   stylize(sandMaterial, { toon: .14, rim: .05, caustics: 1.25, glow: true });
   const sand = new THREE.Mesh(sandGeometry, sandMaterial);
   // Drawn after the coral standing on it, so its costlier shader skips the covered pixels.

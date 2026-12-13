@@ -214,7 +214,21 @@ export function createDiver() {
   const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const suit = mat('#315a75'), panel = mat('#58c9bf', .7), rubber = mat('#2f404d', .62), gear = mat('#5a7088', .8);
   const accent = mat('#eab75b', .55), tank = mat('#f1ebd9', .45, .08), metal = mat('#c3d0d3', .4, .6), skin = mat('#dba586', .8);
-  const lens = mat('#93e4ee', .16, .1); lens.emissive.set('#1b6a7a'); lens.emissiveIntensity = .3;
+  const lens = mat('#19748a', .14, .18);
+  lens.emissive.set('#104153');
+  lens.emissiveIntensity = .35;
+  // Reflect a sky gradient across the curved mask without rendering a second camera.
+  lens.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
+      float sky = smoothstep(-.18, .16, dot(glassRay, viewMatrix[1].xyz));
+      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
+      totalEmissiveRadiance += (vec3(.075,.32,.4) * sky + vec3(.66,.88,1.) * glint)
+        * (.16 + .84 * min(uLookLight, 1.));
+    `);
+  };
+  lens.customProgramCacheKey = () => 'diver-glass-v1';
   for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
   const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
 
@@ -241,6 +255,10 @@ export function createDiver() {
   roundedBox(head, rubber, [0, .586, .278], [.262, .098, .012], .034);
   roundedBox(head, lens, [0, .586, .284], [.25, .087, .012], .03);
   roundedBox(head, tank, [-.07, .606, .2915], [.05, .012, .003], .005).rotation.z = .5;
+  for (const side of [-1, 1]) {
+    roundedBox(head, rubber, [side * .149, .584, .256], [.032, .062, .035], .009);
+    roundedBox(head, accent, [side * .15, .584, .275], [.018, .036, .008], .004);
+  }
   ellipsoid(head, rubber, [0, .528, .252], [.042, .046, .042], 12);
   tube(head, rubber, [[.155, .586, .215], [.21, .586, .06], [.188, .586, -.1], [.1, .586, -.19], [0, .586, -.207], [-.1, .586, -.19], [-.188, .586, -.1], [-.21, .586, .06], [-.155, .586, .215]], .019, 30);
   for (const side of [-1, 1]) roundedBox(head, accent, [side * .206, .586, .07], [.02, .05, .05], .008);

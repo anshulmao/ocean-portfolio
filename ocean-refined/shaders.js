@@ -192,12 +192,12 @@ vec3 skySmooth(vec3 ray) {
   vec3 high=mix(mix(vec3(.13,.46,1.50),vec3(.08,.33,1.22),smoothstep(0.0,.24,h)),vec3(.025,.11,.46),smoothstep(.18,.85,h));
   vec3 color=mix(low,high,day);
   color+=vec3(.14,.085,.025)*pow(max(dot(ray,uSun),0.0),5.0)*(1.0-day*.7);
-  color=mix(color,mix(vec3(.057,.101,.17),vec3(.006,.015,.051),pow(h,.45)),uNight);
+  color=mix(color,mix(vec3(.038,.072,.128),vec3(.003,.006,.028),pow(h,.45)),uNight);
   // Sunset/sunrise follows the moving sun along the horizon, including reflections.
   float twilight=(1.0-smoothstep(.02,.32,abs(uSun.y)));
   float warmDirection=pow(max(dot(normalize(vec3(ray.x,.03,ray.z)),normalize(vec3(uSun.x,.03,uSun.z))),0.0),6.0);
   float horizonGlow=exp(-h*8.0)*twilight*warmDirection;
-  float belt=exp(-pow((h-.12)/.23,2.0))*twilight;
+  float belt=exp(-pow(abs(h-.12)/.23,2.0))*twilight;
   color=mix(color,vec3(.105,.045,.24),belt*.62*(1.0-warmDirection*.65));
   color=mix(color,vec3(.86,.21,.045),horizonGlow*.93);
   color+=vec3(.17,.04,.006)*exp(-h*19.0)*twilight*warmDirection;
@@ -207,9 +207,13 @@ vec3 skySmooth(vec3 ray) {
   color+=sunHalo(ray);
   color+=vec3(.11,.15,.22)*pow(max(dot(ray,uMoon),0.0),100.0)*uNight*uMoonFraction*open;
   // Smooth broad dust lanes stay continuous when looking toward the zenith.
-  float band=exp(-pow(abs(dot(ray,uMilkyWay))/.12,2.0));
+  float latitude=dot(ray,uMilkyWay);
+  vec2 dustUv=ray.xy+ray.z*vec2(.71,-.63);
+  float grain=valueNoise(dustUv*32.,0.)+.45*valueNoise(dustUv*87.,0.)-.725;
+  float lane=latitude+.047*grain;
+  float band=exp(-lane*lane*54.)*(1.-.66*exp(-lane*lane*1400.));
   float dust=.50+.22*sin(dot(ray,vec3(19.,13.,31.)))+.15*sin(dot(ray,vec3(-37.,23.,11.)))+.09*cos(dot(ray,vec3(27.,-43.,17.)));
-  color+=vec3(.035,.044,.068)*band*(.30+.70*dust)*smoothstep(.55,.95,uNight)*smoothstep(.0,.12,ray.y)*(1.0-smoothstep(.12,.62,over));
+  color+=vec3(.044,.049,.081)*band*max(.05,.22+.82*dust+.65*grain)*smoothstep(.55,.95,uNight)*smoothstep(.0,.12,ray.y)*(1.0-smoothstep(.12,.62,over));
   return color;
 }
 vec2 skyUv(vec3 ray) {
@@ -351,7 +355,17 @@ void main(){
   vec3 normal=waterNormal(vWorld.xz);
   vec3 view=normalize(cameraPosition-vWorld);
   float distanceToEye=length(cameraPosition-vWorld);
-  float fresnel=.025+.975*pow(1.0-max(dot(view,normal),0.0),4.5);
+  // Crosswind capillary waves ride the swell. Filter them out at grazing angles.
+  vec2 windUv=vWorld.xz*vec2(.12,.21)+vec2(.043,-.023)*uSeaTime;
+  vec2 crossUv=mat2(.8,.6,-.6,.8)*windUv*2.37-vec2(.16,.02)*uSeaTime;
+  vec2 chop=texture2D(uNoiseMap,windUv).rg-.47;
+  chop+=.54*(texture2D(uNoiseMap,crossUv).gb-.47);
+  normal=normalize(normal+vec3(chop.x,0.,chop.y)*(.27+.16*uSea.y)*exp(-distanceToEye*.027));
+  // As a pixel spans several wavelets, blend their slopes toward the mean.
+  float spread=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
+  normal=normalize(mix(normal,vec3(0.,1.,0.),.88*smoothstep(.28,3.5,spread)));
+  float facing=clamp(abs(dot(view,normal)),0.,1.);
+  float fresnel=.021+.979*pow(1.0-facing,5.0);
   float rain=uWeather.x,storm=uWeather.z,over=uWeather.w,foam=uSea.w;
   // Metres of surface under one pixel, for the mip level of noise mapped onto the water.
   float footprint=distanceToEye*distanceToEye*.001/max(abs(cameraPosition.y-vWorld.y),.6);
@@ -361,7 +375,7 @@ void main(){
     vec3 reflected=reflect(-view,normal);
     reflected.y=max(reflected.y,.002);
     reflected=normalize(reflected);
-    vec3 base=mix(vec3(.005,.098,.205),vec3(.004,.024,.068),uNight);
+    vec3 base=mix(vec3(.002,.064,.119),vec3(.002,.011,.035),uNight);
     // Under cloud the sea loses its blue and turns slate.
     base=mix(base,mix(vec3(.018,.054,.078),vec3(.004,.014,.026),uNight),over*.88);
     // The swell's faces vary the colour as well as the light: some lift toward a lighter, greener blue.
@@ -369,9 +383,12 @@ void main(){
     float swellTint=.5+.5*sin(vWorld.x*.071-vWorld.z*.053+uSeaTime*.09);
     base+=mix(mix(vec3(.0,.014,.030),vec3(.0,.030,.026),swellTint),vec3(.001,.004,.009),uNight)*undulation*(1.0-over*.6);
     vec3 sky=skyBase(reflected);
-    color=mix(base,sky,fresnel*.57);
+    // Light through thin crests, strongest against the sun.
+    float through=smoothstep(-.22,.38,vWorld.y)*(.25+.75*max(dot(-view,uSun),0.));
+    base+=vec3(.002,.112,.084)*through*(1.-uNight)*(1.-over);
+    color=mix(base,sky,fresnel*.79);
     // A single rough-surface highlight; solar disk is not reflected twice.
-    float alpha2=.00084;
+    float alpha2=.00052+.0011*storm;
     float sunVisibility=smoothstep(-.025,.09,uSun.y)*(1.0-over)*(1.0-over);
     float moonVisibility=smoothstep(-.025,.09,uMoon.y)*uMoonFraction*(1.0-over)*(1.0-over);
     vec3 glint=vec3(0.0);
@@ -384,7 +401,7 @@ void main(){
       float moonN=max(dot(normal,normalize(view+uMoon)),0.0),moonD=moonN*moonN*(alpha2-1.0)+1.0;
       glint+=vec3(.48,.66,.85)*moonVisibility*.16*alpha2/(3.14159*moonD*moonD);
     }
-    color+=glint*.012*(.3+.7*fresnel);
+    color+=glint*.019*(.36+.64*fresnel);
     // Crest thresholds are relative to the tallest wave the current sea state can raise.
     float level=vWorld.y*.45/(uSea.x*.35+uSea.y*.1+uSea.z);
     float grain=log2(max(footprint*4.0,1.0));
@@ -460,17 +477,17 @@ attribute float aSize;attribute float aSeed;attribute vec3 aColor;
 varying float vAlpha;varying vec3 vColor;
 void main(){
   vec4 p=modelViewMatrix*vec4(position,1.0);gl_Position=(projectionMatrix*p).xyww;
-  gl_PointSize=aSize*uRatio;
+  gl_PointSize=max(2.,aSize*1.85*uRatio);
   float horizon=normalize((modelMatrix*vec4(position,0.0)).xyz).y;
-  vAlpha=smoothstep(.30,.88,uNight)*(1.0-uDive)*smoothstep(.0,.09,horizon)*(.85+.15*sin(uTime*.8+aSeed));
+  vAlpha=smoothstep(.30,.88,uNight)*(1.0-uDive)*smoothstep(.01,.16,horizon)*(.91+(.13-.09*max(horizon,0.))*sin(uTime*(1.1+.14*aSeed)+aSeed));
   // Stars go out behind the weather.
   vAlpha*=1.0-smoothstep(.08,.55,uWeather.w);
-  vColor=aColor;
+  vColor=aColor*mix(.66,1.15,smoothstep(1.,3.5,aSize));
 }
 `;
 export const starsFragment = /* glsl */ `
 varying float vAlpha;varying vec3 vColor;
-void main(){float d=length(gl_PointCoord-.5);float alpha=smoothstep(.5,.06,d)*vAlpha;
+void main(){float d=length(gl_PointCoord-.5);float alpha=(exp(-d*d*43.)+.17*exp(-d*d*12.))*(1.-smoothstep(.38,.5,d))*vAlpha;
 gl_FragColor=vec4(vColor,alpha);}
 `;
 
@@ -516,11 +533,13 @@ uniform float uTime;uniform float uDive;uniform float uNight;uniform float uSurf
 void main(){
   float edge=pow(sin(vUv.x*3.14159),2.0);
   // Streaks drift sideways so each shaft reads as many thin rays.
-  float streak=.55+.45*sin(vUv.x*23.0+uTime*.35)*sin(vUv.x*9.0-uTime*.21);
+  float ray=vUv.x+.017*sin(vUv.x*17.+uTime*.28);
+  float streak=.54+.29*sin(ray*23.+uTime*.35)*sin(ray*9.-uTime*.21)
+    +.12*sin(ray*82.-uTime*.33)+.05*cos(ray*151.+uTime*.44);
   // Cloud diffuses the sun: shafts lose their rays first, then most of their strength.
   streak=mix(streak,.55,uWeather.w*.7);
-  float fade=smoothstep(0.0,.12,1.0-vUv.y)*pow(vUv.y,1.6);
+  float fade=smoothstep(0.0,.12,1.0-vUv.y)*pow(vUv.y,1.32);
   float shimmer=.8+.2*sin(vUv.y*6.0-uTime*.5);
-  gl_FragColor=vec4(.55,.89,.92,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.22);
+  gl_FragColor=vec4(.61,.94,.87,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.31);
 }
 `;

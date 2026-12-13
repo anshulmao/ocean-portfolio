@@ -1123,9 +1123,9 @@ function updateWorld(dt,clockDt=dt){
   look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
-  ambient.intensity=(.55+solar*1.3)*(1-underwater*.18)*(1-depthLight*.62);
+  ambient.intensity=(.64+solar*1.19)*(1-underwater*.25)*(1-depthLight*.62);
   sunlight.color.copy(lightDay).lerp(lightNight,night).lerp(depthTint,depthLight*.55);
-  sunlight.intensity=(sunHeight>0?.35+solar*2.1:lunar*.65)*Math.exp(-Math.max(0,-camera.position.y)*.026);
+  sunlight.intensity=(sunHeight>0?.35+solar*2.65:lunar*.82)*Math.exp(-Math.max(0,-camera.position.y)*.026);
   sunlight.position.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value).multiplyScalar(100);
   weather.applyLighting({fog:scene.fog,sunlight,ambient,underwater});
   // Light shafts are only drawn underwater, so they are only posed there.
@@ -1361,7 +1361,7 @@ async function boot(){
   try{gpuTimer=renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');}catch{}diagnostic.gpuTimer=Boolean(gpuTimer);
   scene=new THREE.Scene();scene.fog=new THREE.FogExp2(fogDay,.0048);camera=new THREE.PerspectiveCamera(47,innerWidth/innerHeight,.05,1800);scene.add(camera);
   ambient=new THREE.HemisphereLight('#c8e7e6','#294e55',1.85);scene.add(ambient);sunlight=new THREE.DirectionalLight('#ffe6bf',2.3);scene.add(sunlight);
-  const rim=new THREE.DirectionalLight('#7acecd',.65);rim.position.set(8,3,3);scene.add(rim);
+  const rim=new THREE.DirectionalLight('#83d9ee',.73);rim.position.set(8,3,3);scene.add(rim);
   diveLamp=new THREE.SpotLight('#fff7ed',0,65,.30,.48,1.0);scene.add(diveLamp,diveLamp.target);
   for(const light of [ambient,sunlight,rim,diveLamp])light.layers.enable(1);// the warm-up camera sees layer 1 only, and must see the same lights
   // What has been handed to the browser to compile so far: the first frame waits for these to link.

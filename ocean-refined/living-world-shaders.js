@@ -113,7 +113,7 @@ function fishGeometry() {
   const m = new Mesher();
   const stations = [[.5, .005, .005], [.44, .05, .036], [.32, .125, .07], [.12, .175, .085], [-.1, .165, .072], [-.28, .1, .045], [-.4, .045, .02], [-.455, .03, .012]];
   const rig = fin => (x, y, z) => [Math.pow(clamp01((.32 - z) / .8), 1.4), smooth(z, -.46, -.2) * (1 - smooth(z, .3, .5)), z > .34 && y < 0 ? clamp01((z - .34) / .12) : 0, fin];
-  const paint = (x, y) => { const v = .62 + .36 * (1 - smooth(y, -.06, .1)); return [v, v, v]; };
+  const paint = (x, y) => { const v = .47 + .52 * (1 - smooth(y, -.08, .12)); return [v, v, .14 + .86 * v]; };
   m.sweep(stations.map(s => [0, 0, s[0]]), stations.map(s => [s[2], s[1]]), 8, paint, rig(0), { capStart: false });
   const fin = [.86, .86, .86];
   m.fan([[0, 0, -.43], [0, .18, -.63], [0, .06, -.56], [0, 0, -.54], [0, -.06, -.56], [0, -.18, -.63]], fin, rig(1));
@@ -347,8 +347,15 @@ const LIFE_FRAGMENT_COLOR = /* glsl */ `#include <color_fragment>
     else if (k < 3.5) m = max(1.0 - smoothstep(.014, .03, abs(q.y - .025)), vLifeInfo.w * .5);
     else if (k < 4.5) m = smoothstep(.45, .75, sin(q.z * 36.0) * sin(q.y * 36.0 + q.z * 11.0)) * smoothstep(-.07, .01, q.y);
     else m = .5 + .5 * sin(q.z * 31.0 + sin(q.y * 23.0) * 2.0) * sin(q.y * 27.0 + q.z * 9.0);
-    float eye = (1.0 - smoothstep(.014, .026, distance(q.zy, vec2(.37, .035)))) * step(.012, abs(q.x));
-    diffuseColor.rgb = mix(mix(diffuseColor.rgb, vLifeTint.rgb, clamp(m, 0.0, 1.0)), vec3(.015, .02, .03), eye);
+    // Curved gill cover, iris and catchlight on the undeformed flank.
+    float gill = abs(q.z - .235 - 3.4 * q.y * q.y);
+    float eye = distance(q.zy, vec2(.37, .035));
+    float flank = smoothstep(.012,.045,abs(q.x));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vLifeTint.rgb, clamp(m, 0.0, 1.0));
+    diffuseColor.rgb *= 1. - .44 * flank * (1. - smoothstep(.003,.015,gill));
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.88,.59,.18),flank * (1. - smoothstep(.023,.03,eye)));
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.007,.014,.02),flank * (1. - smoothstep(.013,.019,eye)));
+    diffuseColor.rgb += flank * .85 * (1. - smoothstep(.003,.008,distance(q.zy,vec2(.377,.042))));
   } else {
     if (k < 10.5) m = smoothstep(.5, .8, sin(q.y * 40.0) * sin(atan(q.x, q.z) * 2.0 + q.y * 9.0)) * .8;
     else if (k < 11.5) m = smoothstep(.7, .98, q.y);

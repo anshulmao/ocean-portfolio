@@ -1760,7 +1760,7 @@ export function createSkySystem(uniforms, rng) {
   const notable=new Set(PATTERNS.flatMap(pattern=>pattern.ids));
   for(const [hr,ra,dec,mag] of CATALOG) {
     const p=equatorial(ra,dec);positions.set(hr,p);coords.push(...p.toArray());
-    sizes.push(Math.min(5.5,(notable.has(hr)?2.1:1.1)+Math.max(0,5-mag)*.49));
+    sizes.push(Math.min(6.4,(notable.has(hr)?1.86:1.46)+.115*Math.pow(1.86,5-mag)));
     seeds.push(rng()*Math.PI*2);
     // Gentle color variation is decorative; Betelgeuse, Antares and Gacrux are red giants.
     if(hr===2061||hr===6134||hr===4763)colors.push(1,.70,.48);
