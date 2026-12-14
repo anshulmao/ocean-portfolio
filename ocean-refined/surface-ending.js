@@ -27,7 +27,7 @@ card.innerHTML = `<p class="surface-ending-kicker"></p>
   <svg class="surface-ending-profile" viewBox="0 0 320 56" preserveAspectRatio="none" role="img" aria-label="Depth over the dive"><path class="fill"/><path class="line"/></svg>
   <p class="surface-ending-line"></p>
   <ul class="surface-ending-faces" aria-label="Animals met on this dive"></ul>
-  <div class="surface-ending-actions"><button type="button" class="surface-ending-primary" data-ending="log">Open dive log</button><button type="button" data-ending="again">Dive again</button></div>
+  <div class="surface-ending-actions"><button type="button" class="surface-ending-primary" data-ending="log">Dive log · See your coral</button><button type="button" data-ending="again">Dive again</button></div>
   <p class="surface-ending-more"><button type="button" data-ending="work">See the work</button>${email ? `<a data-ending="email" href="${esc(email)}">Get in touch</a>` : ''}</p>`;
 const part = selector => card.querySelector(selector);
 

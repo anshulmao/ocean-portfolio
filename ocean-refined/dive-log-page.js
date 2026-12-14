@@ -21,7 +21,7 @@ function fill(root, number) {
   const dives = window.oceanDiveLog?.dives || [];
   const head = `<p class="holo-label">Dive log · This visit</p><h3 id="archive-entry-title">Dive log</h3>`;
   if (!dives.length) {
-    root.innerHTML = `<header class="dl-head" data-rise>${head}</header><p class="dl-empty" data-rise>No dives yet on this visit. Dive in, and each dive's depth, sites, animals and photos are logged here when you come back up.</p>${collection()}`;
+    root.innerHTML = `<header class="dl-head" data-rise>${head}</header><p class="dl-empty" data-rise>No dives yet on this visit. Swim out and come back up. Your route will grow a sea fan in the Memory Reef, and your dive log will appear here.</p>${collection()}`;
     return;
   }
   const record = dives.find(item => item.number === number) || dives[dives.length - 1];
@@ -44,7 +44,7 @@ function fill(root, number) {
       `<li><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async"><b>${esc(item.name)}</b><span>${record.seen[item.id].depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to pulse" : esc(record.seen[item.id].place)}</span></li>`).join('')}</ul>${seen.length > SHOW_SPECIES ? `<p class="dl-note">And ${seen.length - SHOW_SPECIES} more in the full log.</p>` : ''}` : '<p class="dl-note">None counted on this dive. Animals count once they have been in view for a moment.</p>'}</section>
     ${photos.length ? `<section class="dl-block" data-rise><h4 class="holo-label">Photos</h4><ul class="dl-photos">${photos.slice(0, SHOW_PHOTOS).map(photo =>
       `<li><img src="${photo.url}" alt="Your photo: ${esc(photo.title)}, ${photo.depth.toFixed(0)} metres down" loading="lazy" decoding="async"></li>`).join('')}</ul>${photos.length > SHOW_PHOTOS ? `<p class="dl-note">And ${photos.length - SHOW_PHOTOS} more in the full log.</p>` : ''}</section>` : ''}
-    <p class="dl-actions" data-rise><button type="button" class="holo-chip holo-chip--go" data-open-log="${record.number}">Open the full dive log <span aria-hidden="true">→</span></button></p>`;
+    <p class="dl-actions" data-rise><button type="button" class="holo-chip holo-chip--go" data-open-log="${record.number}">See your coral and full dive log <span aria-hidden="true">→</span></button></p>`;
 }
 
 export function diveLogPage() {

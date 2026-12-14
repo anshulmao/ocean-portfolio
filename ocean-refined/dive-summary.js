@@ -1,3 +1,4 @@
+import {paintMemory,stopGrowth} from './memory-reef.js';
 import {collection} from './collection.js';
 import { SITES, features } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
@@ -45,6 +46,7 @@ dialog.innerHTML = `<div class="ds-inner">
   <header class="ds-head ds-step" style="--i:0"><div><p class="holo-label ds-kicker"></p><h2 id="ds-title"></h2><p class="ds-sub"></p></div>
     <div class="ds-head-tools"><details class="ds-more" hidden><summary class="holo-chip">View more logs <span aria-hidden="true">▾</span></summary><ul class="ds-more-list" aria-label="Your dives this visit"></ul></details>
     <button type="button" class="holo-chip ds-close">Close log <kbd>Esc</kbd></button></div></header>
+  <section class="memory ds-step" aria-label="The Memory Reef" style="--i:1"></section>
   <section class="ds-stats ds-step" style="--i:1" aria-label="Dive numbers">
     <dl class="ds-tiles"></dl>
     <figure class="ds-panel ds-profile"><div class="ds-label"><span class="holo-label">Dive profile</span><span class="ds-average"></span></div>
@@ -89,8 +91,8 @@ dialog.innerHTML = `<div class="ds-inner">
   <footer class="ds-foot ds-step" style="--i:5"><p></p><div></div></footer>
 </div>`;
 document.body.append(dialog);
-const guidedButton = document.getElementById('guided-dive');
-if (guidedButton) guidedButton.after(button); else (document.querySelector('.portfolio-actions') || document.body).append(button);
+// Keep the log accessible when the phone's dive planner is collapsed.
+(document.querySelector('.portfolio-actions') || document.body).append(button);
 
 // latest: the newest dive, which the button opens; record: the dive the page is showing.
 let latest = null, record = null, photos = [], current = 0, selected = null, filter = 'dive', closing = 0;
@@ -443,6 +445,7 @@ function paint() {
   $('#ds-title', dialog).textContent = 'Back on the surface';
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · In at ${time(started)}, out at ${time(ended)}`;
   $('.ds-finds',dialog).innerHTML=collection(record);
+  paintMemory($('.memory',dialog),record);
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }
 // View more logs: the visit's other dives, newest first, in a small list under the button.
@@ -479,6 +482,7 @@ function close(now = false) {
 }
 dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
 dialog.addEventListener('close', () => {
+  stopGrowth();
   clearTimeout(closing); delete dialog.dataset.closing; delete document.body.dataset.summary;
   button.setAttribute('aria-expanded', 'false');
   window.oceanControls?.setInterfaceOpen?.(false);
@@ -491,7 +495,7 @@ button.addEventListener('click', () => open());
 addEventListener('oceandivelog', ({ detail }) => {
   latest = record = detail;
   const seen = Object.keys(detail.seen).length;
-  $('small', button).textContent = 'New';
+  $('small', button).textContent = 'New coral';
   button.setAttribute('aria-label', `Dive log: ${clock(detail.time)}, ${detail.maxDepth.toFixed(1)} metres, ${seen} species`);
   button.hidden = false; button.dataset.seen = 'false'; button.setAttribute('aria-expanded', 'false');
 });

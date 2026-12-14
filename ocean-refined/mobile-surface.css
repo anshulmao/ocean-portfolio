@@ -117,8 +117,16 @@
     outline-offset: 3px;
   }
   .hero .portfolio-actions #dive > svg,
-  .hero .portfolio-actions #guided-dive small,
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero :is(.portfolio-links, .ds-open) {
+  .hero .portfolio-actions #guided-dive small { display: none; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions .ds-open:not([hidden]) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    min-height: 44px;
+  }
+  html body .hero .portfolio-actions .ds-open small { display: inline-block; }
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero[data-choices-open] .portfolio-actions .ds-open:not([hidden]),
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-links {
     display: none;
   }
 }
