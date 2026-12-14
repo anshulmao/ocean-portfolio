@@ -1,3 +1,4 @@
+import {shoreLog} from './island-journal.js';
 import {FINDS} from './reef-finds.js';
 import {REGIONS,caveSection,inCave} from './reef-regions.js';
 
@@ -82,5 +83,5 @@ export function collection(record,live=false){
     <details ${live?'open':''}><summary>View all finds and clues</summary>
       <p>${count===total?'Every keepsake recovered.':intro}</p>
       <ul>${cards}</ul>
-    </details></section>`;
+    </details>${shoreLog()}</section>`;
 }

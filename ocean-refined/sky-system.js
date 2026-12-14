@@ -1747,7 +1747,7 @@ export function createSkySystem(uniforms, rng) {
     return materials;
   }
   function bake(renderer,urgent=false) {
-    if(--bakeIn>0&&!urgent)return;bakeIn=3;
+    if(--bakeIn>0&&!urgent)return;bakeIn=5;
     checkTarget(renderer);
     const target=renderer.getRenderTarget();
     renderer.setRenderTarget(skyTarget);renderer.render(bakeScene,bakeCamera);renderer.setRenderTarget(target);

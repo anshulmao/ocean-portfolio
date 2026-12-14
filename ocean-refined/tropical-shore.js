@@ -1,11 +1,31 @@
 import * as T from './vendor/three.module.min.js';
+import {surfaceFields,installSurfaceFields} from './shaders.js';
 import { seededRandom } from './assets.js';
+
+// Ground is sampled by the walker using the same triangulation as the beach.
+export const beach=x=>49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90);
+const tipAt=x=>T.MathUtils.smoothstep(-x,31,61)*(1-T.MathUtils.smoothstep(-x,161,200));
+export const shoreZ=(x,v)=>beach(x)+v*(26+11*tipAt(x));
+export function groundAt(geometry,x,z){
+  const {cols,rows}=geometry.userData;
+  if(x<=-200||x>=-31)return -2;
+  const p=geometry.attributes.position,s=(x+200)*cols/169,i=Math.floor(s),t=s-i;
+  const a=i*(rows+1),b=a+rows+1;
+  const start=p.getZ(a)*(1-t)+p.getZ(b)*t;
+  const end=p.getZ(a+rows)*(1-t)+p.getZ(b+rows)*t;
+  if(z<start||z>=end)return -2;
+  const j=Math.floor((z-start)*rows/(end-start)),left=a+j,right=b+j;
+  const split=p.getZ(left)*(1-t)+p.getZ(right+1)*t;
+  const base=p.getY(left)*(1-t)+p.getY(right+1)*t;
+  const k=z>split?left:right;
+  return base+(z-split)*(p.getY(k+1)-p.getY(k))/(p.getZ(k+1)-p.getZ(k));
+}
 
 // A scalloped sand spit on the near side of the high island. The leading
 // edge stays beyond the swim boundary, including at the lowest tide.
 export function tropicalShore(economy) {
   const rand=seededRandom(24087), tau=Math.PI*2;
-  const positions=[],colors=[],indices=[],wind=[];
+  const positions=[],colors=[],indices=[],wind=[],obstacles=[];
   function vertex(x,y,z,tint,flex=0){
     const index=positions.length/3;
     positions.push(x,y,z);
@@ -15,21 +35,22 @@ export function tropicalShore(economy) {
   }
   function quad(a,b,c,d){indices.push(a,b,c,a,c,d);}
   const tint=(hex,f=1)=>new T.Color(hex).multiplyScalar(f);
-  const beach=(x)=>49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90);
   function terrain(x,v){
-    const tip=T.MathUtils.smoothstep(-x,31,61)*(1-T.MathUtils.smoothstep(-x,161,200));
-    const knoll=6+3.7*Math.sin(x*.13)+2.1*Math.sin(x*.32+v*11)+1.6*Math.sin(x*.68);
-    const height=-1.1+tip*(3.75*T.MathUtils.smoothstep(v,0,.28)+knoll*T.MathUtils.smoothstep(v,.26,.88));
-    const z=beach(x)+v*(26+11*tip);
+    const tip=tipAt(x);
+    const knoll=4.6+1.9*Math.sin(x*.13)+1.1*Math.sin(x*.29+v*9)+.53*Math.sin(x*.52);
+    const height=-1.1+tip*(3.38*T.MathUtils.smoothstep(v,0,.28)+knoll*T.MathUtils.smoothstep(v,.28,.65))*(1-T.MathUtils.smoothstep(v,.72,1));
+    const z=shoreZ(x,v);
     return [x,height,z];
   }
-  const cols=economy?88:146,rows=14;
+  const cols=economy?105:151,rows=22;
   for(let i=0;i<=cols;i++){
     const x=-200+169*i/cols;
     for(let j=0;j<=rows;j++){
       const v=j/rows,[,y,z]=terrain(x,v);
       const color=tint('#c69256').lerp(tint('#ffe5aa'),T.MathUtils.smoothstep(y,-.22,.83));
       color.lerp(tint('#526f32'),T.MathUtils.smoothstep(v,.21+.06*Math.sin(x*.4),.38));
+      const trail=Math.min(Math.abs(v-.57)*35,Math.abs(x+98),Math.abs(x+146),Math.abs(x+65));
+      color.lerp(tint('#c3a260'),(1-T.MathUtils.smoothstep(trail,.6,2.4))*T.MathUtils.smoothstep(v,.23,.32));
       color.multiplyScalar(.94+.13*rand()-.25*T.MathUtils.smoothstep(v,.23,.34));
       const k=vertex(x,y,z,color);
       if(i&&j)quad(k-rows-2,k-rows-1,k,k-1);
@@ -47,10 +68,14 @@ export function tropicalShore(economy) {
   }
   const canopy=['#143e2a','#457627','#699636','#285e2a','#397137','#678934','#214f2b'];
   for(let i=0;i<(economy?210:370);i++){
-    const x=-52-rand()*132,v=.26+rand()*.72;
+    const x=-52-rand()*132,v=.34+rand()*.5;
     const [,y,z]=terrain(x,v);
     const r=(.8+rand()*2.85)*(.53+v);
-    clump(x,y+r*.28,z,r*1.13,r*(.8+rand()*.6),r,tint(canopy[i%canopy.length]));
+    const clear=Math.min(Math.abs(v-.57)*35,Math.abs(x+98),Math.abs(x+146),Math.abs(x+65))-2;
+    if(clear<.1)continue;
+    const w=Math.min(clear*.78,r);
+    if(w>.9)obstacles.push([x,z,w*.84]);
+    clump(x,y+w*.24,z,w,w*(.88+rand()*.65),w,tint(canopy[i%canopy.length]));
   }
   for(const [cx,size] of [[-49,1.15],[-74,1.8],[-111,2.8],[-136,2.1],[-168,3.4]]){
     for(let j=0;j<13;j++){
@@ -61,6 +86,7 @@ export function tropicalShore(economy) {
   stone.dispose();
   function palm(x,v,h,lean){
     const [,y,z]=terrain(x,v),bend=rand()*2-1,spin=rand()*tau;
+    obstacles.push([x,z,.46]);
     const sides=6;
     for(let k=0;k<=10;k++){
       const t=k/10,r=(.18+.12*(1-t)**2)*h/13;
@@ -95,10 +121,59 @@ export function tropicalShore(economy) {
   }
   for(let n=0;n<(economy?11:22);n++)palm(-58-rand()*110,.37+rand()*.51,8+rand()*10,rand()*8-4);
   const geo=new T.BufferGeometry();
+  // Split leaves along the margins of the ridge paths, in the existing draw.
+  for(let j=0;j<(economy?72:152);j++){
+    let x=-55-117*rand(),v=.57+(j%2?-1:1)*(.071+.05*rand());
+    if(j%3===0){x=[-65,-98,-146][j%9/3]+(j%2?-1:1)*(2+rand());v=.31+.2*rand();}
+    const [,y,z]=terrain(x,v),size=.38+.91*rand();
+    for(let k=0;k<8;k++){
+      const a=2.4*k+j,dx=Math.cos(a),dz=Math.sin(a),r=size*(.34+.65*rand());
+      const c=tint(canopy[(j+k)%7],1.5),mid=y+size*(.37+.45*rand());
+      const base=vertex(x,y-.2,z,c),left=vertex(x+dx*r*.5-dz*.14,mid,z+dz*r*.5+dx*.14,c,.07);
+      const right=vertex(x+dx*r*.5+dz*.14,mid,z+dz*r*.5-dx*.14,c,.07);
+      const tip=vertex(x+dx*r,mid+.23-r*.32,z+dz*r,c.multiplyScalar(1.52),.13);
+      quad(base,left,tip,right);
+    }
+  }
+  geo.userData={cols,rows,obstacles};
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setAttribute('flex',new T.Float32BufferAttribute(wind,1));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   return geo;
+}
+
+// Generate the shore buffers and texture data in parallel with WebGL startup.
+// Transfer ownership, so the render thread never copies the large arrays.
+if(globalThis.WorkerGlobalScope && self instanceof globalThis.WorkerGlobalScope){
+  self.onmessage=({data:economy})=>{
+    const geo=tropicalShore(economy),fields=surfaceFields();
+    const attributes=Object.entries(geo.attributes).map(([name,a])=>[name,a.array,a.itemSize]);
+    const index=geo.index.array;
+    self.postMessage({fields,attributes,index,grid:geo.userData},
+      [...fields.map(a=>a.buffer),...attributes.map(a=>a[1].buffer),index.buffer]);
+  };
+}
+export function prepareShore(economy){
+  return new Promise(resolve=>{
+    let worker,timer;
+    function finish(geo){
+      clearTimeout(timer);worker?.terminate();resolve(geo);
+    }
+    try{
+      worker=new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module'});
+      timer=setTimeout(()=>finish(null),1800);
+      worker.onerror=()=>finish(null);
+      worker.onmessage=({data})=>{
+        const geo=new T.BufferGeometry();
+        for(const [name,array,size] of data.attributes)geo.setAttribute(name,new T.BufferAttribute(array,size));
+        geo.setIndex(new T.BufferAttribute(data.index,1));geo.userData=data.grid;
+        installSurfaceFields(data.fields);
+        finish(geo);
+      };
+      worker.postMessage(economy);
+    }catch{finish(null);}
+  });
 }

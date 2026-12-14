@@ -124,6 +124,23 @@ function cumulusBank(){
   return map;
 }
 
+// Worker and main-thread fallback share the exact same noise fields.
+export function surfaceFields(){
+  return [noiseTexture(),valueTexture(),cumulusBank()].map(t=>t.image.data);
+}
+export function installSurfaceFields([noise,values,bank]){
+  function field(data,width,height,format=THREE.RGBAFormat){
+    const map=new THREE.DataTexture(data,width,height,format);
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps=true;map.needsUpdate=true;
+    return map;
+  }
+  noiseMap=field(noise,512,512);
+  valueMap=field(values,256,256,THREE.RedFormat);
+  cloudBank=field(bank,2048,160);cloudBank.wrapT=THREE.ClampToEdgeWrapping;
+}
+
 // Every shader here reads these; they must exist before the first compile.
 // Defaults describe clear weather, so a scene without weather.js is unchanged.
 export function weatherUniforms(uniforms) {

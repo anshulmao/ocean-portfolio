@@ -156,24 +156,35 @@ function cathedral(root,boxes,low,{plates,carpets,seaFan,whips,glow,staghorn}) {
     }
     if(Math.abs(d)>5)boxes.push([x,y+h+1.67,d-53,w*.47,2.44,.51]);
   }
-  // A bundle of shafts underneath the skylight. The edge falls off at
-  // grazing incidence and each filament is modulated by the wave above it.
-  const shaft=new T.Mesh(new T.CylinderGeometry(1.9,4.2,18,42,1,true),new T.ShaderMaterial({
+  // Integrate a soft pool of scattered light along the eye ray. The box
+  // only bounds the work. Looking down the well never exposes a tube rim.
+  const shaft=new T.Mesh(new T.BoxGeometry(8,17.6,8),new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.BackSide,uniforms:look,
     vertexShader:`
-      varying vec2 tex; varying float edge;
+      varying vec3 endPoint;
       void main(){
-        tex=uv;
-        vec4 p=modelMatrix*vec4(position,1.);
-        edge=abs(dot(normalize(cameraPosition-p.xyz),normal));
-        gl_Position=projectionMatrix*viewMatrix*p;
+        endPoint=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
+      varying vec3 endPoint;
       uniform float uLookTime,uLookLight;
-      varying vec2 tex;varying float edge;
       void main(){
-        float filament=.54+.32*sin(81.68*tex.x+uLookTime*.65)+.14*cos(188.5*tex.x-uLookTime*.84);
-        gl_FragColor=vec4(.21,.85,1.,edge*(.18+.65*tex.y)*(.19+.42*uLookLight)*(.33+filament*.67));
+        vec3 eye=cameraPosition-vec3(84.,-35.,-53.);
+        vec3 delta=eye-endPoint;
+        vec3 dir=delta/max(.001,length(delta));
+        vec3 toSide=(vec3(4.,8.8,4.)-sign(dir)*endPoint)/max(abs(dir),vec3(.0001));
+        float stepLen=min(length(delta),min(toSide.x,min(toSide.y,toSide.z)))/12.;
+        float sum=0.;
+        for(int i=0;i<12;i++){
+          vec3 p=endPoint+dir*(float(i)+.5)*stepLen;
+          float t=p.y/17.6+.5;
+          vec2 uv=(p.xz+vec2(.31,-.19)*(1.-t))/(3.5-1.75*t);
+          float light=1.-smoothstep(.025,1.,dot(uv,uv));
+          float caustic=.84+.16*sin(uv.x*12.+uLookTime*.6)*cos(uv.y*10.-uLookTime*.33);
+          sum+=light*caustic*smoothstep(.0,.43,t)*(1.-smoothstep(.68,.96,t));
+        }
+        gl_FragColor=vec4(.34,.83,1.,min(.24,sum*stepLen*.042)*clamp(uLookLight,0.,1.));
       }`
   }));
   shaft.name='Cathedral cave · skylight';shaft.position.set(84,-35,-53);shaft.renderOrder=1;root.add(shaft);

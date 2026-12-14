@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
 import { tropicalShore } from './tropical-shore.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { waveHeight, sea } from './shaders.js';
+import { waveHeight, sea, valueTexture } from './shaders.js';
 
 // Original low-detail coastal geometry. All distances are world metres.
-export function createDistantScenery({ economy = false, skyMap } = {}) {
+export function createDistantScenery({ economy = false, skyMap, preparedBank } = {}) {
   const root = new THREE.Group();
   root.name = 'Distant islands and passing ships';
   const rock = new THREE.MeshStandardMaterial({ vertexColors:true, roughness: 1 });
@@ -26,6 +26,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
       shader.uniforms.uCoastSky = skyMap;
       if(material===shore){
         shader.uniforms.uBreeze=breeze;
+        shader.uniforms.uSandDetail={value:valueTexture()};
         shader.vertexShader='attribute float flex; uniform float uBreeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
           #include <begin_vertex>
           float gust=sin(position.x*.21+uBreeze*.82)+.36*sin(position.z*1.4+uBreeze*2.3);
@@ -45,6 +46,20 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
         float coastHaze=1.0-exp(-max(coastRange-125.,0.)*(.00165+.00049*coastMist));
         outgoingLight=mix(outgoingLight,coastSky*coastSky*4.0,coastHaze);
         #include <opaque_fragment>`);
+      if(material===shore){
+        shader.fragmentShader='uniform sampler2D uSandDetail;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec3 islandP=vCoastRay+cameraPosition;
+          vec2 st=islandP.xz+islandP.y*vec2(.43,.29);
+          float patchy=texture2D(uSandDetail,st*.009).r;
+          float ripple=texture2D(uSandDetail,st*.087+patchy*.064).r;
+          float grain=texture2D(uSandDetail,st*.93).r;
+          float shadow=smoothstep(.55,.83,patchy+.32*ripple)*smoothstep(.38,2.5,islandP.y);
+          float sun=.68+.29*patchy+.22*ripple+.21*(grain-.5);
+          diffuseColor.rgb*=sun*(1.-shadow*vec3(.32,.26,.16));
+          diffuseColor.rgb+=vec3(.15,.12,.071)*smoothstep(.78,.96,grain)*ripple;
+        `);
+      }
     };
     material.customProgramCacheKey = () => material===shore?'palm-breeze':'directional-coast-haze-v2';
   }
@@ -75,7 +90,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
   // Multiple peaks and a smooth beach apron read as terrain rather than cones.
   const islands = [
     // The opening view faces +Z. Keep the left skyline clear behind the introduction.
-    { x: -140, z: 85, w: 121, d: 51, h: 26, phase: 1.4 },
+    { x: -162, z: 132, w: 154, d: 51, h: 34, phase: 1.4 },
     { x: -199, z: 268, w: 244, d: 96, h: 93, phase: 3.7 },
     { x: -324, z: 226, w: 184, d: 76, h: 62, phase: 2.1 },
     { x: -211.4, z: -326.2, w: 75, d: 33, h: 17, phase: .3 },
@@ -137,7 +152,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
   });
   combine(terrainParts, rock);
   combine(treeParts, green);
-  const bank=tropicalShore(economy);
+  const bank=preparedBank||tropicalShore(economy);
   mesh(bank,shore).name='Coconut palms and coral sand';
   // The time presets can turn the opening camera north. The smaller
   // offshore cay shares the shore buffer and sits beyond the deep shelf.
@@ -151,7 +166,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
   const timber=new THREE.MeshStandardMaterial({color:'#744632',roughness:1});
   const thatch=new THREE.MeshStandardMaterial({color:'#c59053',roughness:1,side:THREE.DoubleSide});
   const lamps=new THREE.MeshBasicMaterial({color:'#ffeacc',fog:false});
-  const posts=[box(-70,1.42,42,17,.32,2.4),box(-78,1.42,47,5.5,.32,12)];
+  const posts=[box(-70,1.42,42,17,.32,2.4),box(-78,1.42,50,5.5,.32,18)];
   const lights=[];
   for(let i=0;i<=6;i++)for(const edge of [-1,1]){
     const x=-62-i*2.6,z=42+edge;
@@ -246,5 +261,7 @@ export function createDistantScenery({ economy = false, skyMap } = {}) {
     }
   }
   update(0, 0, 0);
-  return { root, update, counts };
+  root.updateMatrixWorld(true);
+  root.traverse(node=>{if(node!==yacht&&node!==freighter)node.matrixAutoUpdate=false;});
+  return { root, update, counts, shores:[root.getObjectByName('Coconut palms and coral sand'),cay] };
 }

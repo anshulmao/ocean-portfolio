@@ -64,7 +64,9 @@ try {
   console.log('Bend to surface',ascent);
   assert.ok(ascent.ok&&ascent.mode==='surface');
   await page.evaluate(()=>oceanDiveSummary.open());
-  await page.locator('.ds .reef-collection summary').click();
+  await page.locator('.ds .reef-collection summary').filter({hasText:'View all finds'}).click();
+  await page.locator('.ds .shore-log summary').click();
+  assert.equal(await page.locator('.ds .shore-log li').count(),7);
   assert.equal(await page.locator('.ds .reef-collection li[data-earned="true"]').count(),11);
   await page.close();
 

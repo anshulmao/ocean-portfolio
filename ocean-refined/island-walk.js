@@ -1,0 +1,272 @@
+import * as T from './vendor/three.module.min.js';
+import {groundAt,shoreZ} from './tropical-shore.js';
+import {waveHeight} from './shaders.js';
+import {createIslandProps} from './island-props.js';
+import {islands,trail,recover,recovered} from './island-journal.js';
+
+const clamp=T.MathUtils.clamp;
+const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
+export function createIslandWalk({coast,wake,onChange}){
+  const launch=document.createElement('button'),ui=document.createElement('section');
+  launch.id='swim-shore';launch.type='button';
+  launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20q10-4 20 0M9 18q5-5 4-12M4 9q2-7 9-3 6-5 9 1l-9-1q5 0 6 6l-6-6-9 3Z"/></svg> Swim to shore';
+  ui.id='island-walk';ui.hidden=true;ui.setAttribute('aria-label','Island exploration');
+  ui.innerHTML=`<header><button id="leave-shore">← Portfolio</button><button id="shore-log"></button></header>
+    <div id="trail"><strong></strong><span></span></div>
+    <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
+    <output id="shore-note" role="status"></output>
+    <div id="shore-stick"><i></i></div>
+    <footer><small>WASD to move · Drag to look · F to collect</small>
+    <button id="gear"></button><button id="shore-action"></button></footer>`;
+  document.body.append(launch,ui);
+  const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
+  const position=new T.Vector3(),local=new T.Vector3(),target=new T.Vector3();
+  const keys=new Set(),stick={x:0,y:0},look={id:null};
+  const props=new T.Group();props.name='Island trails';props.visible=false;coast.root.add(props);
+  let active=false,propsReady,goal=null,wearing=true,land=false,ground=-2,here=0;
+  let yaw=0,pitch=0,clock=0,noticeUntil=0,step=0,speed=0,near=null,point=null,eye=1.6;
+  const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  const note=text=>{write(el('#shore-note'),text);noticeUntil=clock+4;};
+  const distance=p=>Math.hypot(position.x-p.x,position.z-p.z);
+  const reset=()=>{keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;el('#shore-stick i').style.transform='';};
+  function close(){
+    if(!active)return;
+    reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;props.visible=false;
+    delete document.body.dataset.roaming;
+    onChange(false);launch.focus({preventScroll:true});wake();
+  }
+  // On land follow the curved high-tide line, then the cut through the
+  // trees. A straight chord between beaches can run through the lagoon.
+  const route=[];
+  function plan(entry){
+    route.length=0;
+    // Exit the ridge on the current island before plotting an ocean leg.
+    if(land&&entry.item.isle!==here){
+      const p=position.clone().applyMatrix4(inverses[here]);
+      if(p.z>shoreZ(p.x,.34)){
+        const x=[-65,-98,-146].sort((a,b)=>Math.abs(p.x-a)-Math.abs(p.x-b))[0];
+        plan({item:{isle:here},point:new T.Vector3(x,0,shoreZ(x,.2)).applyMatrix4(coast.shores[here].matrixWorld)});
+      }
+    }
+
+    if(entry===returnPoint)return;
+    const i=entry.item.isle,shore=coast.shores[i];
+    const to=entry.point.clone().applyMatrix4(inverses[i]);
+    const from=position.clone().applyMatrix4(inverses[i]);
+    const via=(x,v)=>route.push(new T.Vector3(x,0,shoreZ(x,v)).applyMatrix4(shore.matrixWorld));
+    if(land&&i===here){
+      if(distance(entry.point)<4)return;
+      if(!i&&from.z<shoreZ(from.x,.08)&&Math.abs(from.x+70)<12){
+        from.x=-78;route.push(new T.Vector3(-78,0,42));via(-78,.22);
+      }else if(from.z>shoreZ(from.x,.34)){
+        const cut=[-65,-98,-146].sort((a,b)=>Math.abs(from.x-a)-Math.abs(from.x-b))[0];
+        via(from.x,.57);
+        for(let k=1;k<=Math.ceil(Math.abs(from.x-cut)/2);k++)via(T.MathUtils.lerp(from.x,cut,k/Math.ceil(Math.abs(from.x-cut)/2)),.57);
+        from.x=cut;via(cut,.22);
+      }
+      const count=Math.ceil(Math.abs(from.x-to.x)/1.65);
+      for(let k=1;k<count;k++)via(T.MathUtils.lerp(from.x,to.x,k/count),.22);
+    }
+    if(entry.item.z||to.z>shoreZ(to.x,.34))via(to.x,.22);
+  }
+  const returnPoint={point:new T.Vector3(-18,0,-90),item:{name:'Reef dive point',isle:-1}};
+  function headTo(entry){
+    if(!wearing && entry.item.isle!==here){
+      note('Pick up your gear before crossing.');goal=point={point:propsReady.gear.position,item:{name:'Dive kit',isle:here}};
+    }else goal=point=entry;
+    plan(goal);list.hidden=true;reset();wake();
+  }
+  function next(){
+    return propsReady.items.find(e=>!recovered.has(e.item.name)&&e.item.isle===here)
+      ||propsReady.items.find(e=>!recovered.has(e.item.name));
+  }
+  function open(camera){
+    if(active||window.oceanControls.getMode()!=='surface'||window.oceanDiagnostics.transition)return;
+    propsReady??=createIslandProps(props,coast.shores);
+    position.copy(camera.position);wearing=true;propsReady.gear.visible=false;
+    active=true;land=false;eye=position.y;pitch=-.04;step=speed=0;
+    here=camera.getWorldDirection(local).z>0?0:1;
+    props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
+    headTo(next()||propsReady.items.find(e=>e.item.isle===here));
+    yaw=Math.atan2(point.point.x-position.x,point.point.z-position.z);
+    note(matchMedia('(pointer:coarse)').matches?'Drag to look. Use the stick to steer.':'Swim to shore · Steer with WASD or the arrow keys');
+    journal.focus({preventScroll:true});
+  }
+  launch.onclick=()=>open(window.oceanControls.getCamera());
+  el('#leave-shore').onclick=close;
+  function toggleJournal(){
+    reset();list.hidden=!list.hidden;
+    if(list.hidden)return;
+    list.querySelectorAll('button').forEach(b=>b.remove());
+    for(const entry of propsReady.items){
+      const button=document.createElement('button'),{item}=entry;
+      button.innerHTML='<b>'+(recovered.has(item.name)?'✓ ':'')+item.name+'</b><span>'+islands[item.isle]+' · '+item.hint+'</span>';
+      button.onclick=()=>headTo(entry);list.append(button);
+    }
+    list.append(swimBack);
+  }
+  journal.onclick=toggleJournal;
+  const swimBack=document.createElement('button');
+  swimBack.id='swim-back';swimBack.textContent='Swim back to the dive point';
+  swimBack.onclick=()=>headTo(returnPoint);
+  function gear(){
+    const bag=propsReady.gear;
+    if(wearing){
+      if(!land)return;
+      let angle=yaw,best=Infinity;
+      for(let k=0;k<12;k++){
+        const a=yaw+k*Math.PI/6,dx=Math.sin(a),dz=Math.cos(a);
+        const x=position.x+dx*2.25,z=position.z+dz*2.25,h=floor(x,z);
+        if(h<.48||Math.abs(h-ground)>.98)continue;
+        // Fit the base of the kit to the beach, including both fin tips.
+        const side=floor(x-.5*dz,z+.5*dx)-floor(x+.5*dz,z-.5*dx);
+        const slope=floor(x-.5*dx,z-.5*dz)-floor(x+.5*dx,z+.5*dz);
+        const grade=Math.hypot(side,slope)+.1*(1-Math.cos(a-yaw));
+        if(grade<best){
+          best=grade;angle=a;bag.position.set(x,h+.025,z);
+          bag.rotation.set(-Math.atan(slope),a+Math.PI,Math.atan(side),'YXZ');
+        }
+      }
+      if(!Number.isFinite(best)){note('Move onto flatter sand to leave your gear.');return;}
+      yaw=angle;
+      bag.visible=true;wearing=false;goal=null;pitch=Math.atan2(bag.position.y+.5-eye,2.25);
+      note('Gear left here. Choose Retrieve gear to return.');
+    }else if(distance(bag.position)>2.8){
+      headTo({point:bag.position,item:{name:'Dive kit',isle:here}});return;
+    }else{
+      wearing=true;bag.visible=false;goal=null;point=next();note('Gear on · Ready to swim');
+    }
+    cue('gear');
+  }
+  kit.onclick=gear;
+  function interact(){
+    if(near&&!goal){
+      recover(near.item);near.obj.visible=false;
+      note(near.item.name+' collected · '+recovered.size+' / '+trail.length);
+      goal=null;point=next();near=null;
+    }else if(goal)goal=null;
+    else if(!land && wearing && position.x>=-105 && position.x<=105 && position.z>=-105 && position.z<=35){
+      close();window.oceanControls.startDive({at:position.toArray(),capture:false});
+    }else if(point)headTo(point);
+    else toggleJournal();
+  }
+  action.onclick=interact;
+  function key(e){
+    if(!active||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.code==='Tab'||e.code==='Enter'||e.code==='Space')return;
+    e.stopImmediatePropagation();
+    if(e.type==='keyup'){keys.delete(e.code);return;}
+    if(e.repeat)return;
+    if(e.code==='Escape'){if(!list.hidden)toggleJournal();else close();return;}
+    if(e.code==='KeyI'){toggleJournal();return;}
+    if(!list.hidden)return;
+    if(e.code==='KeyF')interact();
+    if(e.code==='KeyG')gear();
+    if(/^(Key[WASD]|Arrow)/.test(e.code)){goal=null;keys.add(e.code);e.preventDefault();}
+    wake();
+  }
+  addEventListener('keydown',key,true);addEventListener('keyup',key,true);
+  addEventListener('blur',reset);
+  ui.onpointerdown=e=>{
+    if(!list.hidden||e.target.closest('button'))return;
+    const pad=e.target.closest('#shore-stick');
+    if(pad){
+      const rect=pad.getBoundingClientRect();
+      stick.id=e.pointerId;stick.left=rect.left+rect.width/2;stick.top=rect.top+rect.height/2;goal=null;
+    }else Object.assign(look,{x:e.clientX,y:e.clientY,id:e.pointerId});
+    ui.setPointerCapture(e.pointerId);ui.onpointermove(e);
+  };
+  ui.onpointermove=e=>{
+    if(e.pointerId===stick.id){
+      const x=e.clientX-stick.left,y=e.clientY-stick.top,d=Math.max(34,Math.hypot(x,y));
+      stick.x=x/d;stick.y=-y/d;
+      el('#shore-stick i').style.transform='translate('+stick.x*29+'px,'+(-stick.y*29)+'px)';
+    }else if(e.pointerId===look.id){
+      const dx=e.clientX-look.x,dy=e.clientY-look.y;
+      if(!dx&&!dy)return;
+      goal=null;yaw-=dx*.005;pitch=clamp(pitch-dy*.004,-1.33,1.18);look.x=e.clientX;look.y=e.clientY;
+    }
+    wake();
+  };
+  ui.onlostpointercapture=e=>{
+    if(e.pointerId===stick.id){stick.x=stick.y=0;stick.id=null;el('#shore-stick i').style.transform='';}
+    if(e.pointerId===look.id)look.id=null;
+  };
+  const inverses=coast.shores.map(s=>{s.updateWorldMatrix(true,false);return s.matrixWorld.clone().invert();});
+  function floor(x,z){
+    const i=z>0?0:1,shore=coast.shores[i];
+    local.set(x,0,z).applyMatrix4(inverses[i]);
+    const h=groundAt(shore.geometry,local.x,local.z)*shore.scale.y;
+    if(!i&&((Math.abs(x+70)<8.5&&Math.abs(z-42)<1.2)||(Math.abs(x+78)<2.75&&Math.abs(z-50)<9)))return Math.max(h,1.58);
+    return h;
+  }
+  const pressed=code=>Number(keys.has(code));
+  function update(camera,dt,time,calm){
+    if(!active)return;
+    clock+=dt;
+    if(!list.hidden)dt=0;
+    let forward=pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')+stick.y;
+    let side=pressed('KeyD')-pressed('KeyA')+stick.x;
+    yaw+=dt*1.7*(pressed('ArrowLeft')-pressed('ArrowRight'));
+    const selected=goal||point;
+    if(goal){
+      while(route.length&&distance(route[0])<.86)route.shift();
+      target.copy(route[0]||goal.point);
+      const d=distance(target);
+      if(!route.length&&d<2.04){goal=null;note('Arrived · '+selected.item.name);}
+      const turn=Math.atan2(target.x-position.x,target.z-position.z)-yaw;
+      yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*8));
+      const aim=route.length?-.055:Math.atan2(target.y+.77-eye,d);
+      pitch+=(clamp(aim,-.68,.38)-pitch)*(1-Math.exp(-dt*7));
+      forward=goal&&Math.cos(turn)>.68?(route.length?1:Math.min(1,d*.29)):0;side=0;
+    }
+    const magnitude=Math.hypot(forward,side),pace=land?(wearing?3.5:5.3):goal?12:8;
+    const move=dt*pace/Math.max(1,magnitude);
+    let x=clamp(position.x+move*(forward*Math.sin(yaw)-side*Math.cos(yaw)),-202,125);
+    let z=clamp(position.z+move*(forward*Math.cos(yaw)+side*Math.sin(yaw)),-245,95);
+    if(!goal&&land&&magnitude){
+      const shore=coast.shores[here];
+      local.set(x,0,z).applyMatrix4(inverses[here]);
+      for(const [cx,cz,r] of shore.geometry.userData.obstacles){
+        const dx=local.x-cx,dz=local.z-cz,l2=dx*dx+dz*dz;
+        if(l2>=r*r||l2===0)continue;
+        const push=Math.min(.13,r-Math.sqrt(l2))/Math.sqrt(l2);
+        local.x+=push*dx;local.z+=push*dz;
+      }
+      local.applyMatrix4(shore.matrixWorld);x=local.x;z=local.z;
+    }
+    const h=floor(x,z);
+    if(!wearing&&h<=.28){
+      if(goal)goal=null;
+      if(clock>noticeUntil)note('Retrieve gear before swimming.');
+      speed=0;
+    }else{
+      speed=distance({x,z})/Math.max(.001,dt);position.set(x,h,z);ground=h;
+    }
+    if(ground>0)here=position.z>0?0:1;
+    if(land!==(ground>.28)){
+      land=!land;cue('splash');
+      if(land)note(islands[here]+' · You can leave your gear on the sand');
+    }
+    step+=speed*dt;
+    const wave=waveHeight(position.x,position.z,time);
+    const lift=Math.max(ground+1.59,.79+wave*.66);
+    eye+=(lift-eye)*(1-Math.exp(-dt*10));
+    camera.position.set(position.x,Math.max(eye,wave+.39)+(calm?0:Math.min(speed*.012,.047)*Math.sin(step*3)),position.z);
+    camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ');
+    propsReady.animate(time,position);
+    near=propsReady.items.find(e=>e.obj.visible&&distance(e.point)<2.8);
+    const range=selected?distance(selected.point):0;
+    const inReef=Math.abs(position.x)<=105&&position.z>=-105&&position.z<=35;
+    const turn=selected?Math.atan2(selected.point.x-position.x,selected.point.z-position.z)-yaw:0;
+    const arrow=Math.cos(turn)>.94?'↑':Math.sin(turn)>0?'←':'→';
+    write(el('#trail strong'),(land?'Walking · '+islands[here]:'Swimming')+' · '+(wearing?'Gear on':'Gear stowed'));
+    write(el('#trail span'),selected?arrow+' '+selected.item.name+' · '+Math.round(range)+' m':'All seven island finds collected');
+    write(journal,'Island journal · '+recovered.size+'/'+trail.length);
+    kit.hidden=wearing&&!land;
+    write(kit,wearing?'Leave gear':distance(propsReady.gear.position)<=2.8?'Put on gear':'Retrieve gear');
+    write(action,goal?'Stop route':near?'Collect '+near.item.name:!land&&inReef?'Dive here':point?'Follow trail':'View finds');
+    if(clock>noticeUntil)write(el('#shore-note'),'');
+  }
+  return {get active(){return active;},get state(){return {active,land,wearing,speed,here,x:position.x,z:position.z,finds:recovered.size};},update,close};
+}
