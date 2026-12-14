@@ -596,7 +596,9 @@ function frameSurface(phaseValue=null){
   // Start facing the reef, as the guided dive expects. Back and resize retain the
   // chosen heading; an explicit time selection can turn the surface composition.
   const sun=phaseValue===null?null:skySystem.getState(phaseValue).sunDirection;
-  const target=sun?(sun[2]<=0?0:Math.PI):(surfaceHeading?.target??surfaceFramingYaw);
+  // Keep a low sun beside the portfolio copy, with room for its reflection.
+  const target=sun?(Math.abs(sun[1])<.08?Math.atan2(-sun[0],-sun[2])+(mobile?.115:.24)
+    :sun[2]<=0?0:Math.PI):(surfaceHeading?.target??surfaceFramingYaw);
   const turn=Math.atan2(Math.sin(target-surfaceFramingYaw),Math.cos(target-surfaceFramingYaw));
   if(diagnostic.ready&&!reducedMotion&&Math.abs(turn)>.001){
     if(!surfaceHeading||surfaceHeading.target!==target)surfaceHeading={from:surfaceFramingYaw,turn,target,time:0};
@@ -1152,7 +1154,8 @@ function updateWorld(dt,clockDt=dt){
   underwater=THREE.MathUtils.smoothstep(-camera.position.y,-.12,1.2);uniforms.uDive.value=underwater;
   splashState.cameraY=camera.position.y;splashState.transition=dive!==diveTarget||nav.mode==='transition'||surfaceLandingTime>0;splashState.reducedMotion=reducedMotion;waterlineSplash?.update(splashState);
   islandWalk?.landings.update(camera,!islandWalk.active&&diveTarget===0&&nav.mode==='surface'&&!getTransition()&&!interfaceOpen&&!settingsMenuOpen&&!movementPanelOpen&&!preludeOn);
-  const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed);
+  const stillSky=reducedMotion||(!motionPreference&&motionMedia.matches);
+  const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed,viewDirection,stillSky);
   // Weather sets the sea state before anything below reads waveHeight(), and its light before the lighting is built.
   weather.update(paused?0:dt,elapsed,camera.position,underwater,night);
   const waterNow=uniforms.uSea.value.w>.01||uniforms.uWeather.value.x>.01?waterRough:waterCalm;if(water.material!==waterNow)water.material=waterNow;
@@ -1452,7 +1455,7 @@ async function boot(){
   await stage('diver');
   const preparedBank=await bankReady;
   startup.shoreWorker=Boolean(preparedBank);
-  skySystem=createSkySystem(uniforms,rng);scene.add(skySystem.root);expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,setPhase:value=>{phase=value;phaseTarget=null;wake();},frameSurface:phaseValue=>returnSurfaceView(phaseValue)});
+  skySystem=createSkySystem(uniforms,rng,quality==='economy');scene.add(skySystem.root);expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,setPhase:value=>{phase=value;phaseTarget=null;wake();},frameSurface:phaseValue=>returnSurfaceView(phaseValue)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
   phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}

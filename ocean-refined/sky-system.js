@@ -1,6 +1,7 @@
+import { seededRandom } from './assets.js';
 import * as THREE from './vendor/three.module.min.js';
 import * as Astronomy from './vendor/astronomy-engine.runtime.js';
-import { skyVertex, skyFragment, skyMapVertex, skyMapFragment, SKY_MAP, starsVertex, starsFragment, weatherUniforms } from './shaders.js';
+import { skyVertex, skyFragment, skyMapVertex, skyMapFragment, SKY_MAP, starsVertex, starsFragment, atmosphere, weatherUniforms } from './shaders.js';
 
 // J2000 RA (degrees), Dec (degrees), visual magnitude and Harvard Revised ID.
 // Positions/magnitudes: Yale Bright Star Catalogue, 5th Revised Edition (V/50),
@@ -1703,21 +1704,23 @@ function catalogWorldRotation(rotation,target) {
 }
 
 const lineVertex = /* glsl */ `
-  varying float vHorizon;
+  varying float vHorizon; varying vec3 vSkyRay;
   void main() {
-    vHorizon=normalize((modelMatrix*vec4(position,0.0)).xyz).y;
+    vSkyRay=normalize((modelMatrix*vec4(position,0.0)).xyz);vHorizon=vSkyRay.y;
     gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;
   }
 `;
 const lineFragment = /* glsl */ `
-  uniform float uNight;uniform float uDive;uniform vec4 uWeather;varying float vHorizon;
+  ${atmosphere}
+  varying float vHorizon; varying vec3 vSkyRay;
   void main() {
     float a=smoothstep(.0,.09,vHorizon)*smoothstep(.38,.92,uNight)*(1.0-uDive)*(1.0-smoothstep(.08,.55,uWeather.w))*.21;
+    a*=skyVisibility(normalize(vSkyRay))*.54;
     gl_FragColor=vec4(.46,.67,.86,a);
   }
 `;
 
-export function createSkySystem(uniforms, rng) {
+export function createSkySystem(uniforms, rng, economy=false) {
   const root = new THREE.Group(); root.name = 'Moving celestial sphere';
   weatherUniforms(uniforms);
   // The dome has a program per medium (see skyFragment). The two it is not using
@@ -1765,6 +1768,21 @@ export function createSkySystem(uniforms, rng) {
     // Gentle color variation is decorative; Betelgeuse, Antares and Gacrux are red giants.
     if(hr===2061||hr===6134||hr===4763)colors.push(1,.70,.48);
     else colors.push(.72+rng()*.16,.83+rng()*.10,1);
+  }
+  // Extra faint points give the galaxy depth, without changing the identities
+  // or magnitudes of catalogue stars or consuming the reef's random stream.
+  const galacticPole=equatorial(192.85948,27.12825,1);
+  const axis=equatorial(266.405,-28.936,1).projectOnPlane(galacticPole).normalize();
+  const across=new THREE.Vector3().crossVectors(galacticPole,axis);
+  const faint=seededRandom(17311),point=new THREE.Vector3();
+  for(let i=0;i<(economy?7200:17500);i++){
+    const angle=faint()*Math.PI*2;
+    const latitude=i%2?Math.asin(2*faint()-1):(faint()+faint()+faint()-1.5)*.25;
+    point.copy(axis).multiplyScalar(Math.cos(angle)).addScaledVector(across,Math.sin(angle))
+      .multiplyScalar(Math.cos(latitude)).addScaledVector(galacticPole,Math.sin(latitude)).multiplyScalar(680);
+    coords.push(point.x,point.y,point.z);
+    sizes.push(.64+.84*Math.pow(faint(),2.8));seeds.push(faint()*Math.PI*2);
+    const warmth=faint();colors.push(.61+warmth*.39,.8+faint()*.17,1.-.39*warmth**5);
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
@@ -1877,13 +1895,45 @@ export function createSkySystem(uniforms, rng) {
   const eclipticNorth=asCatalog(Astronomy.RotateVector(eclipticRotation,new Astronomy.Vector(0,0,1,now)));
   addGuideLabel('North ecliptic pole',eclipticNorth);
   addGuideLabel('South ecliptic pole',eclipticNorth.clone().negate());
-  const galacticPole=equatorial(192.85948,27.12825,1);
   // IAU galactic pole J2000 orientation, for the rotating broad Milky Way band:
   // https://www.aanda.org/articles/aa/pdf/2020/09/aa38291-20.pdf (Appendix A)
   uniforms.uMilkyWay ??= {value:new THREE.Vector3()};
   uniforms.uMoonLight ??= {value:new THREE.Vector3()};
   uniforms.uMoonFraction ??= {value:0};
-  function update(phase,cameraPosition,night,underwater,elapsed) {
+  uniforms.uGalacticAxis={value:new THREE.Vector3()};
+  uniforms.uStarlightTime={value:0};
+  uniforms.uComet={value:new THREE.Vector4(0,0,0,0)};
+  uniforms.uMeteor={value:false};
+  uniforms.uTailAxis={value:new THREE.Vector3()};
+  const start=new THREE.Vector3(),track=new THREE.Vector3(),head=new THREE.Vector3();
+  const eventRandom=seededRandom(7481);
+  let arrival=null,pass=0,crossing=false;
+  function updateComet(time,view,visible){
+    const comet=uniforms.uComet.value;
+    comet.w=0;
+    if(!visible){arrival=null;crossing=false;return;}
+    if(arrival===null)arrival=time+6;
+    if(time<arrival)return;
+    const meteor=pass%2===1;
+    const t=(time-arrival)/(meteor?1.06:8);
+    if(t>1){arrival=time+15+eventRandom()*18;pass++;crossing=false;return;}
+    if(!crossing){
+      // Freeze the great circle at the start of each crossing. Looking away
+      // and back again leaves the comet on its original path.
+      uniforms.uMeteor.value=meteor;
+      const heading=Math.atan2(view.x,view.z),side=pass%4===1||pass%4===2?-1:1;
+      const height=Math.min(1.1,Math.max(.33,Math.asin(THREE.MathUtils.clamp(view.y,-1,1))+.24)+eventRandom()*.087);
+      start.setFromSphericalCoords(1,Math.PI/2-height,heading-side*(meteor?.23:.55));
+      track.set(side*Math.cos(heading),meteor?-.62:-.29,-side*Math.sin(heading)).projectOnPlane(start).normalize();
+      crossing=true;
+    }
+    const a=t*(meteor?.52:.93);
+    head.copy(start).multiplyScalar(Math.cos(a)).addScaledVector(track,Math.sin(a));
+    uniforms.uTailAxis.value.copy(start).multiplyScalar(Math.sin(a)).addScaledVector(track,-Math.cos(a));
+    const fade=THREE.MathUtils.smoothstep(t,0,.14)*(1-THREE.MathUtils.smoothstep(t,.8,1));
+    comet.set(head.x,head.y,head.z,fade*THREE.MathUtils.smoothstep(head.y,.015,.1));
+  }
+  function update(phase,cameraPosition,night,underwater,elapsed,view,reducedMotion) {
     const state=skyState(phase);
     root.position.copy(cameraPosition);
     uniforms.uSun.value.copy(sunDirection);uniforms.uMoon.value.copy(moonDirection);uniforms.uMoonLight.value.copy(moonLight);
@@ -1891,6 +1941,9 @@ export function createSkySystem(uniforms, rng) {
     // The star sphere only turns when the clock has moved.
     if(state!==turnedFor){turnedFor=state;horizon.quaternion.slerpQuaternions(turnA,turnB,turnT);}
     uniforms.uMilkyWay.value.copy(galacticPole).applyQuaternion(horizon.quaternion);
+    uniforms.uGalacticAxis.value.copy(axis).applyQuaternion(horizon.quaternion);
+    uniforms.uStarlightTime.value=reducedMotion?0:elapsed;
+    updateComet(elapsed,view,!reducedMotion&&night>.84&&underwater<.01&&uniforms.uWeather.value.w<.24);
     uniforms.uTime.value=elapsed;uniforms.uNight.value=night;uniforms.uDive.value=underwater;
     const dome=underwater<=0?domes.above:underwater>=.999?domes.below:domes.between;if(shell.material!==dome)shell.material=dome;
     celestial.visible=night>.001&&underwater<.995;
