@@ -1806,8 +1806,9 @@ export function createSkySystem(uniforms, rng, economy=false) {
   lines.renderOrder=-89;lines.frustumCulled=false;celestial.add(lines);
 
   const observer=new Astronomy.Observer(OBSERVER.latitude,OBSERVER.longitude,OBSERVER.elevation);
-  const now=new Date(),localDate=new Date(now.getTime()+8*3600000);
-  const localMidnight=new Date(Date.UTC(localDate.getUTCFullYear(),localDate.getUTCMonth(),localDate.getUTCDate())-8*3600000);
+  const now=new Date(),utcOffset=8*3600000;
+  const localDay=date=>Math.floor((date.getTime()+utcOffset)/DAY_MS);
+  const localMidnight=new Date(localDay(now)*DAY_MS-utcOffset);
   const reference=Astronomy.SearchHourAngle(Astronomy.Body.Sun,observer,24-70/15,localMidnight).time.date;
   const initialPhase=(now-reference)/DAY_MS*TAU;
   // Presets use this date's actual rising/setting sun, not fabricated directions.
@@ -1901,6 +1902,10 @@ export function createSkySystem(uniforms, rng, economy=false) {
   uniforms.uMoonLight ??= {value:new THREE.Vector3()};
   uniforms.uMoonFraction ??= {value:0};
   uniforms.uGalacticAxis={value:new THREE.Vector3()};
+  // Key the haze to the same Kuala Lumpur day as the clock. Adjacent
+  // evenings differ, but revisiting a time gives the same colour.
+  uniforms.uTwilight={value:new THREE.Vector2()};
+  let lastDay=null;
   uniforms.uStarlightTime={value:0};
   uniforms.uComet={value:new THREE.Vector4(0,0,0,0)};
   uniforms.uMeteor={value:false};
@@ -1936,6 +1941,11 @@ export function createSkySystem(uniforms, rng, economy=false) {
   function update(phase,cameraPosition,night,underwater,elapsed,view,reducedMotion) {
     const state=skyState(phase);
     root.position.copy(cameraPosition);
+    const day=localDay(state.date);
+    if(day!==lastDay){
+      lastDay=day;
+      uniforms.uTwilight.value.set((day*.618034)%1,(day*.414214)%1);
+    }
     uniforms.uSun.value.copy(sunDirection);uniforms.uMoon.value.copy(moonDirection);uniforms.uMoonLight.value.copy(moonLight);
     uniforms.uMoonFraction.value=state.moonIllumination;
     // The star sphere only turns when the clock has moved.
