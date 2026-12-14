@@ -371,10 +371,16 @@ void main(){
   float radius=length(wake);
   float ring=0.;
   if(gl_FrontFacing && radius<2.9){
-    float phase=radius*13.-uTime*4.6+chop.x*1.7;
-    float strength=(1.-smoothstep(.28,2.9,radius))*(1.-uDive);
-    normal=normalize(normal+vec3(wake.x,0.,wake.y)/max(.12,radius)*cos(phase)*strength*.16);
-    ring=smoothstep(.54,1.,sin(phase))*strength*smoothstep(-.32,.28,chop.y+.3*normal.x);
+    // Two small disturbances from the shoulders advect with the chop.
+    // Vary the pace with breathing and let most of the arc break up.
+    vec2 drift=wake+chop*.095+vec2(.06*sin(uTime*1.52),.08*cos(uTime*1.35));
+    vec2 left=drift+vec2(.21,.045),right=drift-vec2(.21,.045);
+    float a=length(left)*12.-uTime*4.1+.55*sin(uTime*1.3);
+    float b=length(right)*14.1-uTime*4.74+chop.y;
+    float strength=smoothstep(.12,.4,radius)*(1.-smoothstep(.41,2.52,radius))*(1.-uDive);
+    vec2 slope=left*cos(a)/max(.14,length(left))+right*cos(b)/max(.14,length(right));
+    normal=normalize(normal+vec3(slope.x,0.,slope.y)*strength*.062);
+    ring=smoothstep(.88,1.87,sin(a)+sin(b))*strength*smoothstep(-.42,.3,chop.y+normal.x);
   }
   float facing=clamp(abs(dot(view,normal)),0.,1.);
   float fresnel=.021+.979*pow(1.0-facing,5.0);
@@ -400,7 +406,7 @@ void main(){
     base+=vec3(.002,.112,.084)*through*(1.-uNight)*(1.-over);
     base*=vec3(.68,.88,.85);
     color=mix(base,sky,fresnel*.74);
-    color+=mix(vec3(.08,.28,.32),vec3(.02,.38,.40),uNight)*ring*(.52+chop.y);
+    color+=mix(vec3(.08,.28,.32),vec3(.02,.38,.40),uNight)*ring*(.23+.38*max(0.,chop.y));
     // A single rough-surface highlight; solar disk is not reflected twice.
     float alpha2=.00052+.0011*storm;
     float sunVisibility=smoothstep(-.025,.09,uSun.y)*(1.0-over)*(1.0-over);
@@ -467,13 +473,13 @@ void main(){
       float turbulence=textureLod(uNoiseMap,(surfaceUv*.55+vec2(uTime*.22,-uTime*.17))*.03125,log2(max(footprint*8.8,1.0))).r;
       // A storm sea churns across far more of its underside.
       float churn=smoothstep(.58-.13*storm,.76-.11*storm,turbulence+length(normal.xz)*.7);
-      vec3 underside=mix(vec3(.003,.075,.108),vec3(.054,.38,.36),caustic*.72*(1.0-over*.5)+mottling*.13+fresnel*.16);
+      vec3 underside=mix(vec3(.008,.136,.268),vec3(.074,.46,.64),caustic*.72*(1.0-over*.5)+mottling*.13+fresnel*.16);
       underside+=vec3(.017,.042,.050)*pow(caustic,2.0)*(1.0-over*.7);
       // Snell's window shows the baked sky and the sun's disc; outside it nothing is transmitted.
       vec3 transmitted=refract(-view,-normal,1.333);
       if(dot(transmitted,transmitted)>=.01){
         transmitted=normalize(transmitted+vec3(0.,.0001,0.));
-        underside=mix(underside,skySun(skyBase(transmitted),transmitted),.56);
+        underside=mix(underside,skySun(skyBase(transmitted),transmitted),.54*smoothstep(.01,.16,transmitted.y));
       }
       underside+=vec3(.18,.28,.30)*churn*.65;
       #ifdef WATER_WEATHER
@@ -483,7 +489,7 @@ void main(){
         underside=underside*(1.0-rings*rain*.3)+vec3(.12,.20,.23)*rings*rain;
       }
       #endif
-      underside*=(.16+.84*smoothstep(0.0,.75,uSurfaceLight))*mix(1.0,.36,uDepth);
+      underside*=(.16+.84*smoothstep(0.0,.75,uSurfaceLight))*mix(1.0,.51,uDepth);
       color=mix(underside,color,veil);
     }
   }
@@ -553,7 +559,8 @@ void main(){
 export const beamFragment = /* glsl */ `
 uniform float uTime;uniform float uDive;uniform float uNight;uniform float uSurfaceLight;uniform vec4 uWeather;varying vec2 vUv;
 void main(){
-  float edge=pow(sin(vUv.x*3.14159),2.0);
+  // A light sheet seen edge-on used to collapse into a bright line.
+  float edge=pow(max(0.,sin(vUv.x*3.14159)),2.)*(1.-smoothstep(.023,.17,fwidth(vUv.x)));
   // Streaks drift sideways so each shaft reads as many thin rays.
   float ray=vUv.x+.017*sin(vUv.x*17.+uTime*.28);
   float streak=.54+.29*sin(ray*23.+uTime*.35)*sin(ray*9.-uTime*.21)
@@ -562,6 +569,6 @@ void main(){
   streak=mix(streak,.55,uWeather.w*.7);
   float fade=smoothstep(0.0,.12,1.0-vUv.y)*pow(vUv.y,1.32);
   float shimmer=.8+.2*sin(vUv.y*6.0-uTime*.5);
-  gl_FragColor=vec4(.61,.94,.87,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.31);
+  gl_FragColor=vec4(.55,.82,1.,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.26);
 }
 `;

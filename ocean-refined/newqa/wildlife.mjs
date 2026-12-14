@@ -24,16 +24,28 @@ try {
       c.step(8,1/20);c.step(.5);
     });
     console.log(phone?'Touch':'Keyboard','dive ready');
+    const initial=await page.evaluate(()=>oceanDiveLog.current.seen);
+    assert.ok(initial.silversides,'fish at the entry');
+    assert.ok(!initial['sea-nettle']&&!initial['comb-jelly'],'clear descent');
+    await page.evaluate(()=>{
+      const c=oceanControls;
+      c.place([-79,-35,-72],[-79,-35,-79]);c.step(2);c.recull();c.render();
+    });
     const button=page.locator(phone?'.touch-actions .bloom':'.dive-tools .bloom');
     assert.ok(await button.isVisible(),'bloom is available');
     if(phone)await button.tap();else await page.keyboard.press('b');
     assert.equal(await page.evaluate(()=>oceanControls.bloom()),false,'cooldown');
     await page.evaluate(()=>oceanControls.step(3,1/30));
+    await page.evaluate(()=>{
+      const c=oceanControls;
+      // Aim at the western pair. The central third jelly only appears at full detail.
+      c.place([-87.4,-45.6,-79],[-87.4,-45.6,-86.3]);c.step(3);c.recull();c.render();
+    });
     const record=await page.evaluate(()=>oceanDiveLog.current);
     assert.equal(record.blooms,1);
     assert.ok(record.responses['sea-nettle']>0);
     assert.ok(record.seen['comb-jelly'] && record.seen.silversides);
-    assert.equal(record.seen['sea-nettle'].place,'Coral gardens');
+    assert.equal(record.seen['sea-nettle'].place,'Ember vents');
     await page.evaluate(()=>oceanExpedition.takePhoto());
     await page.waitForFunction(()=>oceanDiveLog.photos.length===1);
     assert.ok(await page.evaluate(()=>oceanDiveLog.photos[0].species),'named wildlife photograph');
@@ -51,7 +63,7 @@ try {
     assert.ok(await page.locator('dialog.ds[open]').isVisible());
     console.log('Checking the field guide');
     await page.locator('.ds-grid [data-id="sea-nettle"]').click();
-    assert.match(await page.locator('.ds-detail').innerText(),/responded to your bloom/i);
+    assert.match(await page.locator('.ds-detail').innerText(),/responded to your light pulse/i);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.ok(await page.evaluate(async()=>{
       const images=[...document.querySelectorAll('.ds-grid img')];

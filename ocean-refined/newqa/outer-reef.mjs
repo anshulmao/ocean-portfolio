@@ -30,7 +30,7 @@ try {
   });
   console.log('Arrival',start);
   assert.equal(start.regions,REGIONS.length);
-  assert.ok(start.started&&Math.hypot(...start.position.map((v,i)=>v-[84,-27.9,-24][i]))<2);
+  assert.ok(start.started&&Math.hypot(...start.position.map((v,i)=>v-[84,-32,-24][i]))<2);
   for(const route of [path,[...path].reverse()]){
     const result=await page.evaluate(points=>{
       const c=oceanControls,p=c.getPlayerPosition().clone(),q=p.clone();
@@ -63,6 +63,9 @@ try {
   },path[6]);
   console.log('Bend to surface',ascent);
   assert.ok(ascent.ok&&ascent.mode==='surface');
+  await page.evaluate(()=>oceanDiveSummary.open());
+  await page.locator('.ds .reef-collection summary').click();
+  assert.equal(await page.locator('.ds .reef-collection li[data-earned="true"]').count(),11);
   await page.close();
 
   // Touching the deep link must leave settings and the finds list tappable.
@@ -87,6 +90,9 @@ try {
   await phone.locator('#menu-toggle').tap();
   await phone.locator('[data-quick="finds-settings"]').tap();
   await phone.getByText(/tap Collect\./).first().waitFor();
+  const track=phone.locator('[data-track-find=lantern]').filter({visible:true}).first();
+  await track.tap();
+  assert.equal(await track.getAttribute('aria-pressed'),'true');
   await phone.reload();
   await phone.waitForFunction(()=>window.oceanExpedition?.inventory.length===1,null,{timeout:45000});
   assert.equal(await phone.evaluate(()=>oceanExpedition.inventory[0].name),'Moon pearl');

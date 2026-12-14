@@ -1,3 +1,4 @@
+import {collection} from './collection.js';
 import { SITES, features } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
 import { LANDMARKS } from './reef.js';
@@ -50,6 +51,7 @@ dialog.innerHTML = `<div class="ds-inner">
       <svg viewBox="0 0 640 200" role="img"></svg>
       <figcaption><span><i style="--c:#7ff0cf"></i>Dive site</span><span><i style="--c:#eefdff"></i>Photo</span><span><i style="--c:#7ff0cf55"></i>Safety stop</span></figcaption></figure>
   </section>
+  <div class="ds-finds ds-step" style="--i:2"></div>
   <section class="ds-panel ds-step ds-photos" style="--i:2" aria-labelledby="ds-photos-title" aria-roledescription="carousel">
       <div class="ds-label"><span class="holo-label" id="ds-photos-title">Postcards from the reef</span><span class="ds-count" aria-live="polite"></span></div>
       <div class="ds-cards" tabindex="0" aria-label="Your photos. Swipe or use the arrow keys; Enter opens the photo to zoom."></div>
@@ -215,7 +217,7 @@ function paintSites() {
     ...(record.keepsakes||[]).map(item=>[item.t,`Found · ${item.name}`,'keepsake']),
     ...Object.entries(record.sites).map(([id, visit]) => [visit.t, SITES[id].name, 'site', `site:${id}`, SITES[id].signal]),
     ...Object.entries(record.features).map(([name, t]) => [t, name, 'feature', `feature:${name}`]),
-    ...Array.from(reactions,([t,names])=>[t,`Bloom · ${names.length===1?names[0]:names.length+' species'}`, 'response']),
+    ...Array.from(reactions,([t,names])=>[t,`Light pulse · ${names.length===1?names[0]:names.length+' species'}`, 'response']),
     ...photos.map((photo, index) => photo.dive === record.number ? [photo.t, `Photo · ${photo.title}`, 'photo', null, null, index] : null).filter(Boolean),
     [record.time, 'Out', 'entry']].sort((a, b) => a[0] - b[0]);
   // Left to right along one line, each moment at its time; labels take turns above and below and step further out
@@ -227,7 +229,7 @@ function paintSites() {
   }).join('') + `<li class="ds-line-axis" aria-hidden="true"></li>`;
   requestAnimationFrame(layoutStory);
   const featureCount = list.filter(([name]) => featureDone(name)).length;
-  $('.ds-sites-count', dialog).textContent = `${found.size} of 3 sites · ${featureCount} of ${list.length} features${record.keepsakes?.length?` · ${record.keepsakes.length} finds · ${record.keepsakes.length*100} pts`:''}`;
+  $('.ds-sites-count', dialog).textContent = `${found.size} of 3 sites · ${featureCount} of ${list.length} features`;
   // Open on the last site reached on this dive, else the first one still to find.
   const reached = Object.entries(record.sites).sort((a, b) => b[1].t - a[1].t)[0]?.[0];
   if (!place || !dialog.querySelector(`[data-key="${CSS.escape(place)}"]`)) place = `site:${reached || LANDMARKS.find(({ id }) => !found.has(id))?.id || LANDMARKS[0].id}`;
@@ -383,7 +385,7 @@ function paintGuide() {
     .map(([key, label]) => `<button type="button" class="holo-chip" data-filter="${key}" aria-pressed="${key === filter}">${label}</button>`).join('');
   $('.ds-grid', dialog).innerHTML = list.map(item => {
     const seen = record.seen[item.id], before = seenBefore(item.id), known = Boolean(seen) || before;
-    const note = seen ? `${seen.depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to bloom" : esc(seen.place)}` : before ? 'Seen on an earlier dive' : 'Not seen yet';
+    const note = seen ? `${seen.depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to pulse" : esc(seen.place)}` : before ? 'Seen on an earlier dive' : 'Not seen yet';
     return `<button type="button" class="species" data-id="${item.id}" data-seen="${known}" data-here="${Boolean(seen)}" aria-pressed="false" style="--habitat:${HABITAT[item.habitat]}">
       <span class="art"><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async">${seen?.fresh ? '<span class="new">NEW</span>' : ''}</span>
       <span class="name">${known ? esc(item.name) : '? ? ?'}<small>${note}</small></span></button>`;
@@ -406,7 +408,7 @@ function showDetail(id, swap = true) {
   detail.innerHTML = `<div class="art"><img src="${portraitURL(id)}" alt="${known ? esc(item.name) : 'A silhouette of an animal not seen yet'}"></div><div class="copy">
     <p class="holo-label">${seen ? (seen.fresh ? 'New to your log' : 'Seen on this dive') : before ? 'Seen on an earlier dive' : 'Not seen yet'}</p>
     <h3>${known ? esc(item.name) : 'Still out there'}</h3><p class="sci">${known ? esc(item.scientific) : `${item.real >= 2 ? 'Something big' : 'Something small'}, ${item.habitat === 'floor' ? 'down on the sand' : item.habitat === 'open' ? 'out in the blue' : 'around the coral'}`}</p>
-    ${facts}${seen && response!=null ? `<p class="holo-label bloom-note">Responded to your bloom at ${clock(response)}</p>` : ''}<p class="fact">${known ? esc(item.fact) : HINT[item.habitat]}</p></div>`;
+    ${facts}${seen && response!=null ? `<p class="holo-label bloom-note">Responded to your light pulse at ${clock(response)}</p>` : ''}<p class="fact">${known ? esc(item.fact) : HINT[item.habitat]}</p></div>`;
   detail.dataset.swap = 'false'; if (swap) { void detail.offsetWidth; detail.dataset.swap = 'true'; }
   for (const card of $('.ds-grid', dialog).children) card.setAttribute('aria-pressed', String(card.dataset.id === id));
 }
@@ -440,6 +442,7 @@ function paint() {
   $('.ds-kicker', dialog).textContent = `Dive log · No. ${two(record.number)}`;
   $('#ds-title', dialog).textContent = 'Back on the surface';
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · In at ${time(started)}, out at ${time(ended)}`;
+  $('.ds-finds',dialog).innerHTML=collection(record);
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }
 // View more logs: the visit's other dives, newest first, in a small list under the button.

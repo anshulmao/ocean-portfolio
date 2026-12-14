@@ -14,7 +14,7 @@ export const REGIONS=[
   {name:'Staghorn terrace',x:83,z:3,radius:18,height:5,signal:'#ff9e94',icon:'M46 55V16M46 39L24 30V17M46 47L67 39L75 18M29 32L16 37L10 26M46 32L60 23V11M67 39L81 34M46 24L36 17V9',
     description:'Pink staghorns and broad coral plates shelter small schools of reef fish.',clue:'Search the sandy channel for a little gold anchor.'},
   {name:'Cathedral cave',x:84,z:-53,radius:14,height:10,signal:'#8af2ff',icon:'M8 55L15 32L33 13L55 8L78 24L88 55H70Q66 25 48 28Q29 29 25 55ZM34 14L38 24L42 11M56 10L60 23L65 17',
-    description:'Follow the blue fans around two limestone bends. The tunnel dips into a sunlit chamber and rises again at the far end.',clue:'Look for the pearl below the skylight.',entry:[84,-27.9,-24],focus:[88,-29,-36]},
+    description:'Follow the blue fans around two limestone bends. The tunnel dips into a sunlit chamber and rises again at the far end.',clue:'Look for the pearl below the skylight.',entry:[84,-32,-24],focus:[88,-33,-36]},
   {name:'Glass sponge garden',x:85,z:-90,radius:13,height:6,signal:'#dbbaff',icon:'M26 55L12 25Q23 16 34 24L31 55M45 55L36 12Q48 5 59 12L54 55M67 55L62 28Q76 20 84 29L74 55M12 25Q22 33 34 24M36 12Q49 21 59 12M62 28Q73 36 84 29',
     description:'Pale lattice sponges rise above a deep shelf where comb jellies drift.',clue:'A golden hourglass rests at the foot of the sponges.'}
 ];
@@ -30,7 +30,7 @@ export const CAVE_HALF=23;
 export function caveSection(z){
   const t=Math.min(1,Math.max(-1,(z+53)/CAVE_HALF)),s=Math.sin(t*Math.PI);
   const x=84+7.4*s+.76*Math.sin(t*Math.PI*2);
-  const floor=-33-7.2*Math.cos(t*Math.PI*.5)**2+1.05*Math.sin(t*Math.PI*2);
+  const floor=-37-7.2*Math.cos(t*Math.PI*.5)**2+1.05*Math.sin(t*Math.PI*2);
   const width=8.15-3.87*s*s+.45*Math.sin(t*11);
   const roof=10.4-2.6*s*s+4.75*Math.exp(-t*t*15);
   return {x,floor,width,roof};
@@ -47,6 +47,6 @@ export function caveExit(position){
     route.push([c.x,c.floor+Math.min(4.6,c.roof*.45),z]);
   }
   const end=-53+sign*(CAVE_HALF+5);
-  route.push([84,-28,end],[84,-16,end]);
+  route.push([84,-32,end],[84,-16,end]);
   return route;
 }

@@ -139,7 +139,9 @@ function select(site, focus = false) {
   info.querySelector('.plan-depth').textContent = `${depthOf(site)} m`;
   info.querySelector('.plan-from').textContent = trip.under ? 'From here' : 'From the surface';
   info.querySelector('.plan-swim').textContent = `${about(trip.seconds)} · ${metres(trip.distance)} m ${trip.under ? 'swim' : 'down'}`;
-  info.querySelector('ul').replaceChildren(...site.bullets.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  const recovered=window.oceanExpedition?.inventory.find(f=>f.area===site.name);
+  const notes=recovered&&site.section==='Outer reef'?[site.description, 'Collected · '+recovered.name]:site.bullets;
+  info.querySelector('ul').replaceChildren(...notes.map(text => Object.assign(document.createElement('li'), { textContent: text })));
   if (focus) marks.querySelector('[aria-pressed="true"]')?.focus();
 }
 function build() {

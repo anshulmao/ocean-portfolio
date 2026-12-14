@@ -145,10 +145,10 @@ export function driftingLife(low,root) {
   const pose = new T.Object3D(), sites = [];
   // Open lanes between the gardens leave room for a startled shoal to turn.
   const groups = [
-    ['reef-squid',[[-22,-9.4,-79],[-6,-9,-34],[26,-16,-45],[-27,-27,-70],[13,-8,-15],[-82,-25,-33],[88,-10,4]]],
-    ['comb-jelly',[[-20,-10,-83],[-9,-19,-59],[12,-32,-80],[-38,-21,-44],[29,-20,-58],[4,-7,-6],[84,-34,-57],[85,-45,-94],[-85,-44,-86]]]
+    ['reef-squid',[[-22,-9.4,-79],[-6,-9,-34],[26,-16,-45],[-27,-27,-70],[13,-8,-15],[-82,-25,-33],[88,-10,4],[-74,-42,-95],[94,-35,-97]]],
+    ['comb-jelly',[[-70,-27,-61],[-91,-22,-46],[12,-32,-80],[-43,-25,-48],[44,-23,-58],[57,-32,-91],[83,-39,-55],[85,-45,-94],[-85,-44,-86]]]
   ].map(([id,homes])=>{
-    const squid = id==='reef-squid', count = low ? 3 : squid ? 5 : 6;
+    const squid = id==='reef-squid', count = squid ? (low?3:5) : (low?2:3);
     const mesh = drifterMesh(id,homes.length*count,low);
     root.add(mesh);
     const animals=homes.flatMap((home,h)=>Array.from({length:count},(_,i)=>{

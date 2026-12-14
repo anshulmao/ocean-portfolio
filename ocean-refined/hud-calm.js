@@ -1,3 +1,4 @@
+import {destination} from './collection.js';
 import { regionAt } from './reef-regions.js';
 import { onTick } from './ui-ticker.js';
 import { DISPLAY_MAX_DEPTH } from './depth-metrics.js';
@@ -68,14 +69,18 @@ function paint() {
     lastSite = waypoint.querySelector('span')?.textContent || lastSite;
     lastSignal = waypoint.style.getPropertyValue('--signal') || lastSignal;
   }
-  if(region && !window.oceanTour?.active){
+  if(window.oceanControls?.nav?.returning || (pos && !window.oceanTour?.active && destination(pos))){
+    set(aheadCard,'show','false');return;
+  }
+  if(region && !window.oceanTour?.active && metres>6){
     const inventory=window.oceanExpedition?.inventory||[];
     const found=inventory.some(item=>item.area===region.name);
+    if(found){set(aheadCard,'show','false');return;}
     set(aheadCard,'show','true');set(aheadCard,'near','false');
-    write(out.kicker,found?'Keepsake found':'Outer reef');
+    write(out.kicker,'Outer reef');
     write(out.title,region.name);
-    write(out.note,found?region.description:region.clue);
-    write(out.action,found?'Explore the reef':'Bloom to reveal nearby gold');
+    write(out.note,region.clue);
+    write(out.action,'Light pulse reveals nearby gold');
     if(aheadCard.style.getPropertyValue('--signal')!==region.signal)aheadCard.style.setProperty('--signal',region.signal);
     return;
   }

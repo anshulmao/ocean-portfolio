@@ -68,5 +68,11 @@ export function announce({ kind = 'note', kicker = '', title = '', text = '', si
 }
 /** Takes down the message on screen and forgets the ones waiting (a cleared screen, the surface). */
 export function clearAnnouncements() { queue.length = 0; if (current) hide(); }
+// A depth change can make an entire chapter stale before its timer ends.
+export function dismissChapter(){
+  const pending=queue.findIndex(item=>item.key==='depth');
+  if(pending!==-1)queue.splice(pending,1);
+  if(current?.key==='depth')hide();
+}
 export const announcing = () => Boolean(current);
 onTick(step, 10);

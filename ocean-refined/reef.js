@@ -79,11 +79,19 @@ export function terrainHeightAt(x, z) {
       ? -11-19*THREE.MathUtils.smoothstep(-z,1,34)-22*THREE.MathUtils.smoothstep(-z,40,81)+ripple
       : -14-19*THREE.MathUtils.smoothstep(-z,6,33)-17*THREE.MathUtils.smoothstep(-z,72,89)+ripple;
     height=THREE.MathUtils.lerp(height,edgeFloor,edge);
-    if(x>0 && Math.abs(z+53)<32){
+    if(x>0 && Math.abs(z+53)<37){
       const c=caveSection(z);
-      const bed=(1-THREE.MathUtils.smoothstep(Math.abs(x-c.x),c.width+1,c.width+7))*(1-THREE.MathUtils.smoothstep(Math.abs(z+53),26,32));
+      const bed=(1-THREE.MathUtils.smoothstep(Math.abs(x-c.x),c.width+1,c.width+7))*(1-THREE.MathUtils.smoothstep(Math.abs(z+53),30,37));
       const banks=THREE.MathUtils.smoothstep(Math.abs(x-c.x),1.8,c.width);
+      // Two broken spurs meet the limestone partway up its flanks.
+      // They run beyond both mouths, leaving the approach channel open.
+      const dx=x-c.x,margin=Math.abs(dx)-c.width;
+      const shore=THREE.MathUtils.smoothstep(margin,-.35,4.2)*
+        (1-THREE.MathUtils.smoothstep(margin,5,16+3*ripple))*
+        (1-THREE.MathUtils.smoothstep(Math.abs(z+53),20,32));
+      const crest=8.3+1.52*Math.sin(.19*z+.18*x)+1.42*Math.cos(.39*z-.12*x)+1.6*ripple;
       height=THREE.MathUtils.lerp(height,c.floor+banks*(.61+ripple)+ripple*.18,bed);
+      height=THREE.MathUtils.lerp(height,Math.max(height,c.floor+crest),shore);
     }
   }
   return height;
@@ -494,6 +502,18 @@ function chiselledRock(detail) {
     p.setXYZ(i, x * bump, y * bump, z * bump);
   }
   geometry.computeVertexNormals();
+  // Keep chipped ridges while softening the facets. Pale mineral faces
+  // catch light above a darker, algae-stained foot.
+  const colors=[],n=geometry.getAttribute('normal'),normal=new THREE.Vector3(),radial=normal.clone();
+  for(let i=0;i<p.count;i++){
+    const {x,y,z}=radial.fromBufferAttribute(p,i).normalize();
+    const crust=.5+.5*Math.sin(6*x+3*y)*Math.cos(5*z-8*y);
+    const value=.64+.21*y+.37*crust;
+    colors.push(value*(.88+.31*crust),value,value*(1.06-.26*crust));
+    normal.fromBufferAttribute(n,i).lerp(radial,.61).normalize();
+    n.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   return geometry;
 }
 
@@ -550,7 +570,7 @@ export function* reefSteps({ economy = false } = {}) {
     glow: { name: 'Bioluminescent reef polyps', material: glowMats[0], lit: glowMats[1], far: FINE, cell: CELL }
   };
   yield;
-  const rocks = batch(root, chiselledRock(1), layers.solid, parts);
+  const rocks = batch(root, chiselledRock(economy?1:2), layers.solid, parts);
   const branches = batch(root, new THREE.CylinderGeometry(.68, 1, 1, 5), layers.solid, parts, new THREE.CylinderGeometry(.68, 1, 1, 3));
   // Tips are a few centimetres across: five sides read the same as six, in the
   // lighter cell they are eight triangles each, and past a third of the haze
@@ -1013,7 +1033,7 @@ export function* reefSteps({ economy = false } = {}) {
     positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ, nearZ, latticeZ, startZ, skirt.zMin, skirt.zMax));
   }
   yield;
-  const shelfColor = new THREE.Color('#ead9b4'), abyssColor = new THREE.Color('#35557a'), cliffColor = new THREE.Color('#9db9a8');
+  const shelfColor = new THREE.Color('#f2dfba'), abyssColor = new THREE.Color('#718da4'), cliffColor = new THREE.Color('#aec7b9');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
     const height = terrainHeightAt(x, z);
@@ -1062,31 +1082,57 @@ vec2 contactUV = (vSandP + vec2(120.,155.)) / 240.;
 float occlusion = texture2D(uSandContacts, contactUV).r;
 diffuseColor.rgb *= 1. - vec3(.72,.62,.53) * occlusion;
 float fineMottle = texture2D(uSandValue, (vSandP * 0.31 + vec2(vSandBroad.x)) * .03125).r;
-float phase = vSandP.x * 5.8 + vSandP.y * 2.6 + vSandBroad.z + fineMottle * 3.;
-float ripple = (.085 * sin(phase) - .034 * cos(2. * phase)) * (1. - smoothstep(.5, 2., fwidth(phase)));
+// Wave ripples settle into sheltered sand. Exposed banks carry shell
+// fragments and darker gravel, with soft transitions between patches.
+vec2 shoreUV = vSandP*.0038;
+float tide = texture2D(uSandValue,shoreUV+vec2(.52,.31)).r;
+float shoal = texture2D(uSandValue,shoreUV*2.7+fineMottle*.012).r;
+vec3 slopeN=abs(normalize(vNormal)*mat3(viewMatrix));
+float bank = 1.-smoothstep(.58,.968,slopeN.y);
+float drift = smoothstep(.24,.72,.52*tide+.48*shoal);
+float phase = dot(vSandP,vec2(4.7,2.4))+vSandBroad.z+fineMottle*1.8+tide*8.;
+float crossSea = dot(vSandP,vec2(-2.6,5.3))+shoal*4.8+vSandBroad.z*.52;
+float ripple = mix(.048*sin(crossSea),.069*sin(phase)-.024*cos(2.*phase),drift);
+ripple *= (1.-smoothstep(.62,2.75,fwidth(phase)))*(1.-bank)*smoothstep(.32,.73,tide);
 float grains = texture2D(uSandValue, vSandP * .96).r;
+float gravel = clamp(.74*bank+.78*smoothstep(.6,.88,shoal+.24*(fineMottle-.5)),0.,1.);
+vec2 fleckUV=vSandP*.21+vec2(.13*shoal,.12*fineMottle);
+float flecks=texture2D(uSandValue,fleckUV).r;
+vec2 faceUV=vec2(mix(vSandP.x,vSandP.y,step(slopeN.z,slopeN.x)),vLookLocal.y);
+float talus=texture2D(uSandValue,faceUV*.009).r;
+float seams=texture2D(uSandValue,faceUV*.032+.046*talus).r;
+float crust=texture2D(uLookGrain,faceUV*.086).r;
+float outcrop=smoothstep(.18,.9,bank+.28*(talus-.5));
+gravel=mix(gravel,.18,outcrop);
+flecks=mix(flecks,.45*seams+.55*crust,outcrop);
+vec3 bedTint=mix(vec3(1.07,1.,.89),vec3(.79,.91,1.02),drift);
+diffuseColor.rgb*=mix(bedTint,vec3(.48,.61,.64)*(.67+flecks*.71),gravel);
+diffuseColor.rgb*=.9+.24*shoal+.17*(tide-.5)+.17*(flecks-.5)*gravel;
+vec3 mineral=mix(vec3(.095,.162,.161),vec3(.33,.29,.222),smoothstep(.27,.82,talus+.3*(seams-.5)));
+mineral*=.51+.58*seams+.3*crust-.22*(1.-smoothstep(.025,.11,abs(seams-.44)));
+diffuseColor.rgb=mix(diffuseColor.rgb,mineral*(1.-.72*occlusion),outcrop);
 vec2 cavern = vSandP - vec2(84.,-53.);
 float curve = clamp(cavern.y/23.,-1.,1.)*3.14159265;
 float axis = cavern.x - 7.4*sin(curve) - .76*sin(2.*curve);
 float shadow = (1.-smoothstep(18.,25.,abs(cavern.y)))*(1.-smoothstep(8.,12.,abs(axis)));
 float poolLight = exp(-dot(cavern,cavern)*.067)*(.75+.25*sin(phase+uLookTime*1.3));
-diffuseColor.rgb *= mix(vec3(1.),vec3(.068,.105,.16)+vec3(.12,.69,.81)*poolLight,shadow);
+diffuseColor.rgb *= mix(vec3(1.),vec3(.092,.153,.195)+vec3(.48,.81,.89)*poolLight,shadow);
 float ventBed = 1.-smoothstep(12.,25.,length(vSandP-vec2(-83.,-82.)));
 diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.19,.25),ventBed);
-diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .19;
+diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .13*(1.-bank);
 // Patches of warmer, pinker coral sand and of cooler grey-green silt, following the broad mottle.
 diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .97, .93), smoothstep(1.0, 1.45, vSandBroad.x));
-diffuseColor.rgb *= mix(vec3(1.0), vec3(.9, .97, .96), smoothstep(.55, .15, vSandBroad.x));
+diffuseColor.rgb *= mix(vec3(1.0), vec3(.9, .97, .96), 1.-smoothstep(.15, .55, vSandBroad.x));
 // Grains: in about one cell in four of a 40 cm grid a dark pebble or a pale fleck of shell, faded out where a cell is
 // smaller than a few pixels so it never shimmers.
 vec2 grainP = vSandP * 2.5, grainCell = floor(grainP);
 float grainHash = fract(sin(dot(grainCell, vec2(41.31, 289.17))) * 15731.743);
 vec2 grainAt = vec2(fract(grainHash * 7.31), fract(grainHash * 13.17)) - .5;
-float grain = (1.0 - smoothstep(.07, .13 + grainHash * .1, length(fract(grainP) - .5 - grainAt * .5))) * step(.74, grainHash);
+float grain = (1.0 - smoothstep(.07, .13 + grainHash * .1, length(fract(grainP) - .5 - grainAt * .5))) * step(.93-.4*gravel, grainHash)*(1.-bank);
 grain *= 1.0 - smoothstep(.25, .6, fwidth(grainP.x) + fwidth(grainP.y));
 diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   };
-  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v8';
+  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v9';
   stylize(sandMaterial, { toon: .14, rim: .05, caustics: 1.25, glow: true });
   const sand = new THREE.Mesh(sandGeometry, sandMaterial);
   // Drawn after the coral standing on it, so its costlier shader skips the covered pixels.

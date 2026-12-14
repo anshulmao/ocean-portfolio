@@ -6,8 +6,8 @@ import { createSafetyStopClock, SAFETY_STOP_SECONDS, inSafetyStopRange } from '.
 import {sendFeedback} from './submissions.js';
 import {addPhoto, subjectInView} from './dive-log.js';
 import {track} from './analytics.js';
-import {REGIONS} from './reef-regions.js';
-import {FINDS, createReefFindsInSteps} from './reef-finds.js';
+import {catalogue,collection} from './collection.js';
+import {createReefFindsInSteps} from './reef-finds.js';
 import {seabedHeightAt} from './reef.js';
 
 // Visitor submissions are explicit; photos stay in memory for the dive summary unless shared from there.
@@ -35,15 +35,7 @@ const point = new THREE.Vector3(), artifactPoint = new THREE.Vector3();
 // Stable keys keep a reload in this tab from resetting a collecting trip.
 let kept=[];
 try { kept=JSON.parse(sessionStorage.getItem('reef-keepsakes')||'[]'); }catch{}
-const origins=['Shallow shelf','The wreck','Northern slope','Southern slope','The deep ledge'];
-const clues={
-  compass:'Swim northwest of the helmet and watch for a turning needle.',
-  hat:'Search the sand southwest of the wreck for a three-cornered hat.',
-  sextant:'Look for a brass arc between the giant clam and the kelp grove.',
-  medallion:'Follow the slope north of the soft coral spire for a spinning star.',
-  conch:'Look below the nautilus on the sand to its northeast.'
-};
-const finds=FINDS.map((f,id)=>({...f,id,y:0,area:f.area||origins[id],collected:Array.isArray(kept)&&kept.includes(f.key)}));
+const finds=catalogue.map((f,id)=>({...f,id,y:0,collected:Array.isArray(kept)&&kept.includes(f.key)}));
 let reefFinds = null, mesh = null, nearest = null, active = '', previousFocus = null, heldDepth = 0, noticeLeft = 0, elapsed = 0, photos = 0;
 let lastScore = -1, lastPrompt = '', lastSubmerged = null;
 let captureSequence = 0, previewTimer = 0;
@@ -102,6 +94,9 @@ function updateStopClock(dt) {
   renderStopClock();
 }
 function say(message) { notice.textContent = message; noticeLeft = 3; }
+addEventListener('oceanbloom',()=>{
+  if(!noticeLeft)say('Light pulse · Watch for a golden glow and wildlife reactions.');
+});
 function begin(title, contents, mode) {
   if (ui.dialog || ui.panel || dialog.open) return false;
   previousFocus = document.activeElement; active = mode;
@@ -177,17 +172,7 @@ function openStop() {
   });
 }
 function openInventory() {
-  const collected = finds.filter(item=>item.collected);
-  const missing=finds.filter(item=>!item.collected);
-  const cards=[...collected,...missing].map(item=>{
-    const region=REGIONS.find(r=>r.name===item.area);
-    const hint=region?.clue||clues[item.key];
-    return `<li data-found="${item.collected}"><span>${item.collected?'◆':'◇'}</span><b>${item.collected?item.name:item.area}</b><small>${item.collected?'+100':'Unfound'}</small><em>${item.collected?item.line:hint}</em></li>`;
-  }).join('');
-  begin('Your reef finds',`<p>${collected.length} of ${finds.length} keepsakes · ${collected.length*100} discovery points</p>
-    <progress class="find-progress" value="${collected.length}" max="${finds.length}" aria-label="Keepsakes found"></progress>
-    <p>${missing.length?'Send a light bloom to reveal nearby keepsakes. Swim close and '+(touchInput()?'tap Collect.':'press F.'):'Collection complete. You recovered every keepsake on the reef.'}</p>
-    <ul class="artifact-list">${cards}</ul><p class="feedback-privacy">These virtual keepsakes stay in this tab. Leave the living reef undisturbed.</p>`,'inventory');
+  begin('Your reef finds',collection(window.oceanDiveLog?.current,true),'inventory');
 }
 function collect() {
   if (!nearest || !mesh || dialog.open || ui.dialog || ui.panel) return false;
@@ -285,7 +270,10 @@ onTick(dt=> {
   }
   if (reefFinds) reefFinds.update(dt, controls.getPlayerPosition(), underwater);
   const count = finds.reduce((total,item)=>total+Number(item.collected),0);
-  if (count !== lastScore) { lastScore = count; score.textContent = String(count); }
+  if(count!==lastScore){
+    lastScore=count;score.textContent=String(count);
+    for(const el of document.querySelectorAll('[data-find-count]'))el.textContent=count+'/'+finds.length;
+  }
   elapsed += dt;
   if (elapsed < .2) return; elapsed = 0; nearest = null;
   if (underwater && controls.getMode() === 'diver' && !controls.getTransition() && !dialog.open && !ui.dialog && !ui.panel && !state.nearbyLandmark) {

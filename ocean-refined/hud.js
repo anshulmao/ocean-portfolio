@@ -1,3 +1,4 @@
+import {destination} from './collection.js';
 import { HALF, WIDTH } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bindHeldMap } from './held-map.js';
@@ -161,6 +162,10 @@ const narrow = matchMedia('(max-width:600px)'), medium = matchMedia('(max-width:
 let bugBearing = -2, bugTurn = null, bugLimit = 40;
 function measureTape() { bugLimit = narrow.matches ? 18 : medium.matches ? 30 : 40; }
 narrow.addEventListener('change', measureTape); medium.addEventListener('change', measureTape); measureTape();
+const finder=document.createElement('div');
+finder.className='find-bearing';
+finder.hidden=true;
+document.body.append(finder);
 function aim() {
   const state = window.oceanDiagnostics, position = state?.playerPosition;
   if (!tape || !compass || !chart || !position || !state.submerged) return;
@@ -192,6 +197,11 @@ function aim() {
     const distance = Math.hypot(marker.x - position[0], marker.z - position[2]);
     if (distance < best) { best = distance; target = marker; }
   }
+  const selected=!(mapFull||window.oceanTour?.active||window.oceanControls?.nav?.returning)&&destination(position);
+  if(selected){
+    target=selected;
+    best=Math.hypot(target.x-position[0],target.z-position[2]);
+  }
   const bearing = target && best > 4 ? Math.round(((90 - Math.atan2(position[0] - target.x, position[2] - target.z) * 180 / Math.PI) % 360 + 360) % 360) % 360 : -1;
   if (bearing !== bugBearing) {
     bugBearing = bearing;
@@ -201,6 +211,14 @@ function aim() {
     if (on && lap !== null) bugs[1].style.transform = `translate3d(${(lap - TAPE_START) * PX_PER_DEGREE}px,0,0)`;
   }
   const off = bearing < 0 ? 0 : (bearing - viewBearing + 540) % 360 - 180;
+  finder.hidden=!selected;
+  if(selected){
+    const turn=off>12?'→':off< -12?'←':'↑';
+    const depth=target.y-position[1];
+    const cue=best>4?turn+' '+bearing+'°':depth< -2?'Descend':depth>2?'Ascend':'Look around';
+    const text=target.name+' · '+cue+' · '+Math.round(Math.hypot(best,depth))+' m';
+    if(finder.textContent!==text)finder.textContent=text;
+  }
   const turn = off > bugLimit ? 'right' : off < -bugLimit ? 'left' : '';
   if (turn !== bugTurn) { bugTurn = turn; compass.dataset.turn = turn; }
 }

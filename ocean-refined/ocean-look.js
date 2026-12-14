@@ -24,16 +24,16 @@ export const look = {
 export const backdropGLSL = /* glsl */ `
 vec3 oceanWater(vec3 ray, vec3 sun, float light, float depth, float blue) {
   float h = ray.y;
-  blue = (.6 + .4 * blue) * (.65 + .35 * smoothstep(.15, .9, light));
-  vec3 below = mix(vec3(.002,.083,.109), vec3(.003,.027,.072), blue);
-  vec3 above = mix(vec3(.042,.54,.49), vec3(.022,.29,.48), blue);
-  vec3 color = mix(below, above, smoothstep(-.12, .79, h));
-  color = mix(color, vec3(.001,.008,.019), 1.0 - smoothstep(-.65, .10, h));
+  blue = (.36 + .64 * blue) * (.81 + .19 * smoothstep(.15, .9, light));
+  vec3 below = mix(vec3(.006,.149,.282), vec3(.004,.056,.183), blue);
+  vec3 above = mix(vec3(.084,.57,.77), vec3(.036,.355,.72), blue);
+  vec3 color = mix(below, above, smoothstep(-.27, .82, h));
+  color = mix(color, vec3(.002,.026,.079), 1.0 - smoothstep(-.65, .10, h));
   vec3 toward = normalize(vec3(sun.x * .55, max(sun.y, .3), sun.z * .55));
   float glow = pow(max(dot(ray, toward), 0.0), 3.0);
   color += vec3(.033,.116,.108) * glow + vec3(.38,.59,.48) * pow(glow, 8.0);
   color *= .16 + .84 * smoothstep(0.0, .75, light);
-  color *= mix(1.0, .42, depth);
+  color *= mix(1.0, .59, depth);
   return color;
 }
 vec3 oceanBackdrop(vec3 ray, vec3 sun, float light, float depth) {
@@ -195,12 +195,14 @@ if (lookWet > .001) {
   outgoingLight += diffuseColor.rgb * uLookBrightness * .36 * lookWet;
   outgoingLight *= 1.0 + uLookBrightness * .20 * lookWet;
   // Scattered light from the water itself lifts shadows toward its blue, bluer still with depth.
-  outgoingLight += diffuseColor.rgb * mix(vec3(.17, .27, .28), vec3(.14, .24, .30), uLookDepth) * (.59 + .41 * lookUp) * min(uLookLight, 1.0) * lookWet;
+  outgoingLight += diffuseColor.rgb * mix(vec3(.20, .31, .37), vec3(.16, .29, .43), uLookDepth) * (.59 + .41 * lookUp) * min(uLookLight, 1.0) * lookWet;
   // Filter direct light through swells before adding the narrow caustic lines.
   float pool = texture2D(uLookGrain, vLookCausticUv.xy * .082 + uLookTime * vec2(.003,-.002)).r;
-  outgoingLight *= 1. + (pool - .5) * .85 * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
+  outgoingLight *= 1. + (pool - .5) * .48 * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
   float lookMask = smoothstep(-.12, .62, lookUp) * vLookAbsorb.w * min(uLookLight, 1.2) * uLookCaustic * lookWet;
-  if (lookMask > .03) outgoingLight += (diffuseColor.rgb * .8 + .06) * vec3(.9, 1.0, .88) * lookCaustic(vLookCausticUv.xy, uLookTime) * lookMask * 2.25;
+  vec2 causticUV=vLookCausticUv.xy;
+  causticUV+=.044*vec2(sin(causticUV.y*3.7+uLookTime*.45),cos(causticUV.x*2.7-uLookTime*.29));
+  outgoingLight += (diffuseColor.rgb * .79 + .028) * vec3(.82,.98,1.) * lookCaustic(causticUV, uLookTime) * lookMask * 1.78;
   ${coral ? `
   // Fluorescent pigments pick up blue light even in shadow. Neutral sand
   // and limestone share these batches, so gate emission on chroma.
@@ -214,7 +216,7 @@ if (lookWet > .001) {
   float pulse = .5+.5*sin(uLookTime*1.32 + vLookCausticUv.x*4. + vLookCausticUv.y*6.);
   float living = max(warmth,max(mint,violet));
   outgoingLight += living * (vec3(.13,1.,.89)*vReefBloom + pigment*polyps*(.3+.64*pulse)) * tips;
-  outgoingLight += pigment * tips * (.6 + .54*uLookDepth + .27*(1.-uLookLight));
+  outgoingLight += pigment * tips * (.42 + .33*uLookDepth + .19*(1.-uLookLight));
   ` : ''}
   outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
 }
@@ -275,7 +277,7 @@ diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), d
 vec2 lookUV = vLookLocal.xz + vec2(.63,-.81) * vLookLocal.y;
 float patina = texture2D(uLookGrain, lookUV * .029).r - .5;
 float pores = texture2D(uLookGrain, lookUV * .36).r - .5;
-diffuseColor.rgb *= 1. + (.32 * patina + .29 * pores) * (1. - metalness);`;
+diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
 
 /**
  * Patch one MeshStandardMaterial. Existing onBeforeCompile hooks are kept.
@@ -319,7 +321,7 @@ ${causticGLSL}`)
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v12${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v13${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
   material.needsUpdate = true;
   return material;
 }

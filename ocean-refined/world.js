@@ -1160,9 +1160,9 @@ function updateWorld(dt,clockDt=dt){
   look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
-  ambient.intensity=(.64+solar*1.19)*(1-underwater*.25)*(1-depthLight*.62);
+  ambient.intensity=(.64+solar*1.19)*(1-underwater*.17)*(1-depthLight*.47);
   sunlight.color.copy(lightDay).lerp(lightNight,night).lerp(depthTint,depthLight*.55);
-  sunlight.intensity=(sunHeight>0?.35+solar*2.65:lunar*.82)*Math.exp(-Math.max(0,-camera.position.y)*.026);
+  sunlight.intensity=(solar*2.53+.34*THREE.MathUtils.smoothstep(sunHeight,0,.13)+lunar*.82*(1-THREE.MathUtils.smoothstep(sunHeight,-.06,.08)))*Math.exp(-Math.max(0,-camera.position.y)*.026);
   sunlight.position.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value).multiplyScalar(100);
   weather.applyLighting({fog:scene.fog,sunlight,ambient,underwater});
   // Light shafts are only drawn underwater, so they are only posed there.

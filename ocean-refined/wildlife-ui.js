@@ -3,21 +3,29 @@ import { SPECIES, portraitURL } from './field-guide.js';
 import { period } from './bioluminescence.js';
 
 const buttons=[];
-const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c0 6 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-3 9-9Z"/><path d="M19 2v5m-2.5-2.5h5M5 17v4m-2-2h4"/></svg>';
+const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.5"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
+const pulseLabel='Light pulse · Reveal nearby collectibles and watch wildlife respond';
 for(const touch of [true,false]){
   const anchor=document.querySelector(touch?'.touch-actions [data-photo]':'#dive-photo');
   if(!anchor)continue;
   const button=document.createElement('button');
   button.type='button';
   button.className=touch?'touch-key bloom':'bloom';
-  button.title='Send a ripple of light through nearby wildlife';
+  button.title=pulseLabel;
   button.setAttribute('aria-label',button.title);
   if(!touch)button.setAttribute('aria-keyshortcuts','B');
-  button.innerHTML=icon+'<span>Bloom</span>'+(touch?'':'<kbd>B</kbd>');
+  button.innerHTML=icon+'<span>Light pulse</span>'+(touch?'':'<kbd>B</kbd>');
   button.addEventListener('click',()=>{
     if(window.oceanControls?.bloom())document.getElementById('world')?.focus({preventScroll:true});
   });
-  anchor.after(button); buttons.push(button);
+  const bag=document.createElement('button');
+  bag.type='button';bag.className=touch?'touch-key finds-tool':'finds-tool';
+  bag.title='Collectibles · Track a find or check your dive log';
+  bag.setAttribute('aria-label','View collectibles and clues');
+  if(!touch)bag.setAttribute('aria-keyshortcuts','I');
+  bag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l5-5h8l5 5-9 12zM3 9h18M8 9l4 12 4-12-4-5z"/></svg><span>Finds</span><b data-find-count>0/11</b>'+(touch?'':'<kbd>I</kbd>');
+  bag.addEventListener('click',()=>window.oceanExpedition?.openInventory());
+  anchor.after(bag,button);buttons.push(button);
 }
 addEventListener('keydown',event=>{
   if(event.code!=='KeyB'||event.repeat||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return;
@@ -40,9 +48,10 @@ onFrame((dt,controls,state,diving)=>{
   if(progress!==step){
     for(const button of buttons){
       button.setAttribute('aria-disabled',String(step!==0));
-      button.setAttribute('aria-label',step<0?'Resume motion to use Bloom':step?'Bloom recharging':'Send a ripple of light through nearby wildlife');
+      button.title=step<0?'Resume motion to use the light pulse':step?'Light pulse recharging':pulseLabel;
+      button.setAttribute('aria-label',button.title);
+      button.querySelector('span').textContent=step>0?'Pulse · '+Math.ceil(step/10)+'s':'Light pulse';
       button.style.setProperty('--charge',Math.max(0,1-step/(10*period))*100+'%');
-      button.title=step<0?'Resume motion to use Bloom':step?'Bloom recharging':'Send a ripple of light through nearby wildlife';
     }
     progress=step;
   }
@@ -54,7 +63,7 @@ onFrame((dt,controls,state,diving)=>{
   if(key!==next){
     key=next;until=log.time+4.8;
     note.querySelector('img').src=portraitURL(latest);
-    note.querySelector('small').textContent=reaction?'Bloom response':'Logged · '+ids.length+' species';
+    note.querySelector('small').textContent=reaction?'Pulse response':'Logged · '+ids.length+' species';
     note.querySelector('strong').textContent=SPECIES.find(item=>item.id===latest).name;
   }
   note.hidden=log.time>until;

@@ -1,3 +1,4 @@
+import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
@@ -78,7 +79,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   // --- The seabed, as the animals see it ------------------------------------------------------------------------
   // A one-metre height map of the terrain and every collision box on it, widened and softened, so an animal keeping
   // its height above it rises over a coral head in a curve instead of a step. Built once, a few rows at a time.
-  const GX = -64, GZ = -108, GW = 129, GH = 146, hard = new Float32Array(GW * GH), soft = new Float32Array(GW * GH);
+  const GX = -HALF-2, GZ = -108, GW = 1-2*GX, GH = 146, hard = new Float32Array(GW * GH), soft = new Float32Array(GW * GH);
   // The sand as it is drawn (reef.js seabedHeightAt), up to 1.5 m off terrainHeightAt across a crease: what lies on the
   // bottom lies on this, and swimmers keep clear of both.
   const drawn = terrainHeightAt === reefTerrain ? (x, z) => seabedHeightAt(x, z, economy) : terrainHeightAt;
@@ -460,8 +461,20 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     }
     const w = RESIDENTS.whipray;
     if (gltfs.has(w.species)) { const a = actor(w.species); if (a) whipray = a; if (a) herds.push({ route: route(...w.loop), height: over(w.height, -4), speed: w.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .6, bob: .12 }) }], look: 6, bank: .12 }); }
+    // The far shelves have their own resident patrols, independent of
+    // the timed encounters near the three portfolio landmarks.
+    for(const [id,x,z,rx,rz,y,speed] of [
+      ['manta-ray',-84,-83,14,10,-34,2.3],
+      ['whitetip-reef-shark',86,-91,12,6,-40,1.8],
+      ['spotted-eagle-ray',58,-91,9,8,-31,2.1]
+    ]){
+      if(!gltfs.has(id))continue;
+      const a=actor(id,{name:id+' · outer patrol'});
+      if(a)herds.push({route:route(x,z,rx,rz),height:level(y,1.6,29),speed,pace:1,
+        members:[{actor:a,...member(0,0,0,{drift:.6,bob:.3})}],look:6,bank:.19});
+    }
     const s = RESIDENTS.bluespots;
-    if (gltfs.has(s.species)) for (const [x, z] of s.spots.slice(0, economy ? s.lean : s.spots.length)) {
+    if (gltfs.has(s.species)) for (const [x, z] of [...s.spots.slice(0, economy ? s.lean : s.spots.length),[-79,-91],[91,-96]]) {
       const a = actor(s.species, { clip: 'rest' }); if (!a) continue;
       const [px, pz] = sand(x, z, 1.8); a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
       spotted.push({ actor: a, from: a.pos.clone(), to: a.pos.clone(), go: 0, yaw: a.yaw, pitch: [a.pitch, a.pitch], roll: [a.roll, a.roll] });
@@ -906,7 +919,9 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       ['chromis',83,3,2.9,23],['butterflyfish',90,15,3,8],['yellow-tang',78,-9,2.1,12],
       ['sergeant-major',-83,7,2,11],['chromis',-90,21,2.2,19],
       ['anthias',-84,-39,3.7,22],['sergeant-major',-95,-47,6,10],['chromis',-77,-28,3,13],
-      ['anthias',82,-55,5.1,18],['chromis',91,-42,2.9,12]
+      ['fusilier',-78,-86,7.6,20],['chromis',-88,-74,4.8,13],['anthias',-68,-93,4.6,14],
+      ['fusilier',89,-90,5,18],['chromis',68,-87,6.6,16],['anthias',95,-80,5.7,11],
+      ['anthias',82,-55,5.1,15],['chromis',91,-42,2.9,9]
     ])cloud(species,x,bed(x,z)+h,z,pair([n,Math.ceil(.55*n)]),[2.4,1.1,2.1],{within:true});
     // Added after the reef's other schools, so every school before them draws the same random numbers as it always did.
     // The wreck's and the nautilus's fish, placed from their charted spots (the landmarks themselves may still be loading).

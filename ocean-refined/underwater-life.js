@@ -14,14 +14,13 @@ export function createUnderwaterLife(options) { const steps = underwaterLifeStep
 // The same build, pausing (yielding) every few milliseconds of work so the page can do it between frames.
 export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => -54 } = {}) {
   const root = new THREE.Group(); root.name = 'Jellyfish, silversides and sea pens';
-  // Midwater drifters at the descent and along the route to the wreck.
-  // World coordinates keep them in place when the visitor turns away.
+  // Keep the descent line and the first view of the reef open. Solitary
+  // bells mark the deep current running between the outer shelves.
   const drifters = [
-    [-16,-9.32,-82.6,2.05], [-12.2,-11.7,-80,.87], [-9,-8.8,-78,1.1],
-    [-23.4,-10.8,-77,1.34], [-26,-9.7,-73,.76], [-16,-13,-69,.94],
-    [7,-12,-56,1.3], [9,-11,-52,.84], [11,-14,-54,1.1]
+    [-79,-35,-79,1.55],[-76,-36.5,-77,.9],[-91,-32,-88,1.24],
+    [76,-33,-92,1.05],[96,-28,-87,1.33],[48,-24,-70,.97]
   ];
-  const jellyCount = (economy ? 16 : 30) + drifters.length;
+  const jellyCount = (economy ? 8 : 18) + drifters.length;
   const part = new THREE.Object3D();
   const bounds = new THREE.Sphere();
   const floorAt = (x,z) => { const h = terrainHeightAt(x,z); return Number.isFinite(h) ? h : -54; };
@@ -38,9 +37,9 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
   yield;
 
   const jellyHabitats = [
-    {x:8,z:-20,lift:5.5},{x:-34,z:-39,lift:6.8},
-    {x:37,z:-53,lift:7.8},{x:-9,z:-65,lift:9.5},
-    {x:-37,z:-93,lift:11}
+    {x:-57,z:-72,lift:7.4},{x:-91,z:-55,lift:6.8},
+    {x:45,z:-60,lift:7.8},{x:63,z:-86,lift:8.6},
+    {x:92,z:-95,lift:11},{x:-68,z:-92,lift:12}
   ];
   // view: { frustum, eye, range }. far shortens the range for small animals.
   const seen = (view, x, y, z, radius, far) => {

@@ -8,7 +8,7 @@ const TAU=Math.PI*2;
 
 // A continuous limestone vault, open at both ends, with a real hole through
 // the crown. The outside, inside and lip of each opening share boundary points.
-function cathedral(root,boxes,low) {
+function cathedral(root,boxes,low,{plates,carpets,seaFan,whips,glow,staghorn}) {
   const vertices=[],colors=[],indices=[], columns=low?24:48, rows=low?32:64;
   function layer(outside) {
     const grid=[];
@@ -20,13 +20,20 @@ function cathedral(root,boxes,low) {
         const section=caveSection(z-53);
         const strata=.36*Math.cos(z*1.3+3*a)+.26*Math.cos(11*a-z*.67)+.18*Math.sin(19*a+z*2.1);
         const scallop=.25*Math.cos(z*.49+a*2)+strata;
-        const rx=section.width+(outside?3.86+scallop*1.31:scallop*.64);
-        const ry=section.roof+1.3+(outside?4.9+scallop*1.5:scallop*.92);
-        const x=section.x+Math.cos(a)*rx;
-        const y=section.floor-1.3+Math.sin(a)*ry;
-        const lip=(j===0?-1:j===rows?1:0)*.46*Math.sin(8*a+.3);
-        const color=new T.Color(outside?'#688b8e':'#2c505e');
-        color.lerp(new T.Color('#b1b8a2'),.5*T.MathUtils.smoothstep(strata,-.6,.65));
+        // The outside belongs to a broader ridge. Its crest shifts
+        // independently of the corridor, tapering down at the entrances.
+        const shoulder=Math.sin(a);
+        const crest=Math.sin(.34*z+a*2)+.56*Math.cos(.63*z-3*a);
+        const taper=T.MathUtils.smoothstep(Math.abs(z),15,23);
+        const rx=section.width+(outside?4.3+scallop*1.5+crest*.88:scallop*.7);
+        const ry=section.roof+1.3+(outside?4.8+scallop*1.39+crest*1.24-1.45*taper:scallop*.94);
+        const x=section.x+Math.cos(a)*rx+(outside?.84*shoulder*Math.sin(.46*z):0);
+        const y=section.floor-1.3+shoulder*ry;
+        const lip=(outside?1:.52)*Math.sin(7*a+.3+z*.54)*taper;
+        const color=new T.Color(outside?'#52696c':'#2d4b5d');
+        const vein=Math.sin(3*a+.36*z)+.73*Math.cos(z*.68-2*a);
+        color.lerp(new T.Color('#c1ae8f'),.64*T.MathUtils.smoothstep(strata+vein*.47,-.7,.83));
+        if(outside)color.lerp(new T.Color('#547868'),.59*T.MathUtils.smoothstep(vein,.1,1.25));
         if(!outside)color.multiplyScalar(.37+.46*Math.exp(-z*z*.02));
         grid[i].push(vertices.length/3);
         vertices.push(x,y,-53+z+lip);colors.push(color.r,color.g,color.b);
@@ -36,7 +43,11 @@ function cathedral(root,boxes,low) {
   }
   const inner=layer(false),outer=layer(true);
   const quad=(a,b,c,d)=>indices.push(a,b,c,a,c,d);
-  const hole=(i,j)=>i>=columns*3/8&&i<columns*5/8&&j>=rows*3/8&&j<rows*5/8;
+  // Round off the corners and scallop the edges of the light well.
+  const hole=(i,j)=>{
+    const u=((i+.5)/columns-.5)*8,v=((j+.5)/rows-.5)*8;
+    return u*u+v*v<1.08+.105*Math.sin(v*6+u*3);
+  };
   const lip=(i,j,k,l)=>quad(inner[i][j],inner[k][l],outer[k][l],outer[i][j]);
   for(let i=0;i<columns;i++){
     lip(i,0,i+1,0);lip(i+1,rows,i,rows);
@@ -52,24 +63,50 @@ function cathedral(root,boxes,low) {
       quad(outer[i][j],outer[i+1][j],outer[i+1][j+1],outer[i][j+1]);
     }
   }
+  const crust=seededRandom(84915);
+  for(let n=0;n<(low?118:226);n++){
+    const i=Math.floor((.18+crust()*.64)*columns),j=1+Math.floor((rows-2)*crust());
+    if(hole(i,j)||hole(i-1,j-1)||hole(i-1,j)||hole(i,j-1))continue;
+    const v=outer[i][j]*3,p=at(vertices[v],vertices[v+1]-.13,vertices[v+2]);
+    const size=.36+crust()**2*1.34, angle=i*Math.PI/columns;
+    const hue=crust(),stone=hue<.42?'#41675f':hue<.79?'#89675d':'#7e8674';
+    if(n%3===0)carpets.add(p,[size*.89,.32+size*.37,size*.9],[.17,0,angle-Math.PI*.5],stone);
+    if(n%7===0)seaFan(p,size*.92,hue<.5?'#ac5765':'#b6855a',crust()*Math.PI);
+    else if(n%5===0)staghorn(p,size*.58,'#dc9572');
+    else if(n%4===0){
+      for(let a=0;a<3;a++)plates.add(at(p.x,p.y+.33*a,p.z),[size*(1-.18*a),.17,size*.84],[.12,a,.12],a===2?'#eeab76':'#b76356');
+    }else if(n%3===0)whips.add(p,[.75,1.26,.75],[.3,angle,.14],'#d39c59');
+    else if(n%2===0)glow.add(at(p.x,p.y+.29,p.z),[.084,.16,.085],null,'#78dbd4');
+  }
   // Break up the ceiling with tapered clusters of flowstone. Keep the
   // centre line and the daylight shaft open all the way through.
   const stone=seededRandom(5324);
   for(let i=0;i<(low?40:86);i++){
-    const z=-75+stone()*44;
-    const c=caveSection(z),sign=i%2?1:-1;
-    const offset=.44+stone()*.29;
-    const x=c.x+sign*offset*c.width;
-    const y=c.floor-1.3+(c.roof+1.3)*Math.sqrt(1-offset*offset)+.88;
-    const h=1.1+stone()*2.35,r=.35+stone()*.55;
-    const sides=low?5:8;
-    for(let level=0;level<=4;level++){
-      const first=vertices.length/3,t=level/4;
+    // Grow from an actual ring of the vault. An ideal ellipse leaves
+    // the flat bases of the formations hanging clear of the ridges.
+    const row=2+Math.floor(stone()*(rows-3));
+    const side=i%2?1:-1;
+    const col=Math.round(columns*(.5+side*(.145+.12*stone())));
+    if(hole(col,row)||hole(col-1,row-1))continue;
+    const base=inner[col][row]*3;
+    const x=vertices[base],y=vertices[base+1],z=vertices[base+2];
+    const h=.52+stone()**1.4*2.45,r=.29+stone()*.53;
+    const sides=low?5:8,lean=.31*(stone()-.5);
+    const stain=stone();
+    for(let level=0;level<=5;level++){
+      const first=vertices.length/3,t=level/5;
       for(let j=0;j<sides;j++){
-        const a=j*TAU/sides,w=r*(.03+(1-t)**1.6)*(.85+.35*stone());
-        vertices.push(x+w*Math.cos(a)+.15*t,y-h*t,z+w*Math.sin(a));
-        const v=.04+t*.09+stone()*.03;
-        colors.push(v*.66,v*1.34,v*1.42);
+        const a=j*TAU/sides,w=r*(.042+(1-t)**1.48)*(.8+.38*stone());
+        // Slope the root across both axes of the vault, sinking the
+        // broadest part into stone and keeping the tips free.
+        const along=inner[col][row+1]*3,across=inner[col+1][row]*3;
+        const u=Math.cos(a)*w,v=Math.sin(a)*w;
+        const slope=(vertices[across+1]-y)/(vertices[across]-x||1);
+        const rise=(vertices[along+1]-y-slope*(vertices[along]-x))/(vertices[along+2]-z||1);
+        const lip=T.MathUtils.clamp(slope*u+rise*v,-.95,1.05);
+        vertices.push(x+u+lean*t,y+.91*(1-t)**3+lip*(1-t)-h*t,z+v+.11*t*t);
+        const value=.06+.09*t+.026*stone();
+        colors.push(value*(.72+.48*stain),value*1.01,value*(1.12-.44*stain));
         const next=first+(j+1)%sides;
         if(level)quad(first+j-sides,next-sides,next,first+j);
       }
@@ -83,15 +120,27 @@ function cathedral(root,boxes,low) {
   limestone.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 caveP;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncaveP=position;');
     shader.fragmentShader='varying vec3 caveP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 cliff=vec2(caveP.z+caveP.x*.63,caveP.y+caveP.x*.26);
-      float rock=texture2D(uLookGrain,cliff*.022).r;
-      float speckle=texture2D(uLookGrain,cliff*.19).r;
-      float strata=sin(6.*cliff.y+2.*rock+.48*sin(cliff.x*2.)+speckle*.48);
-      diffuseColor.rgb*=.44+.43*rock+.49*speckle+.22*strata;
-      diffuseColor.rgb*=mix(vec3(.72,.89,.98),vec3(1.45,1.24,1.),smoothstep(.5,.93,rock));
+      // Project on three planes so vertical walls and the crest both
+      // retain detail. Broken calcite seams run through lichen patches.
+      vec3 weights=abs(normalize(cross(dFdx(caveP),dFdy(caveP))));
+      weights*=weights;
+      vec3 macro=caveP*.0021;
+      float lobe=dot(weights,vec3(texture2D(uLookGrain,macro.yz).r,
+        texture2D(uLookGrain,macro.xz).r,texture2D(uLookGrain,macro.xy).r));
+      vec3 q=caveP*.009+lobe*.017;
+      float seam=dot(weights,vec3(texture2D(uLookGrain,q.yz).r,
+        texture2D(uLookGrain,q.xz).r,texture2D(uLookGrain,q.xy).r));
+      vec2 uv=weights.y>max(weights.x,weights.z)?caveP.xz:(weights.x>weights.z?caveP.yz:caveP.xy);
+      float chips=texture2D(uLookGrain,uv*.054+seam*.014).r;
+      float poresRock=texture2D(uLookGrain,uv*.238).r;
+      float crack=1.-smoothstep(.002,.045+fwidth(seam),abs(seam-.39+chips*.08));
+      float limestone=smoothstep(.36,.8,lobe*.75+seam*.25+chips*.12);
+      vec3 crust=mix(vec3(.52,.73,.65),vec3(1.23,1.07,.93),limestone);
+      diffuseColor.rgb*=crust*(.57+.32*seam+.33*chips+.26*poresRock-.27*crack);
+      diffuseColor.rgb+=vec3(.092,.072,.046)*smoothstep(.78,.93,chips)*limestone;
     `);
   };
-  limestone.customProgramCacheKey=()=>'cave-strata-v1';
+  limestone.customProgramCacheKey=()=>'cave-reef-v2';
   stylize(limestone,{toon:.08,rim:.06,caustics:.45});
   const mesh=new T.Mesh(g,limestone);
   mesh.name='Cathedral cave · limestone vault';root.add(mesh);
@@ -105,7 +154,7 @@ function cathedral(root,boxes,low) {
         boxes.push([x+sign*(lo*w+ext)*.5,y+(top+bottom)*h*.5,d-53,(ext-lo*w)*.5,(top-bottom)*h*.5,.51]);
       }
     }
-    if(Math.abs(d)>CAVE_HALF/4) boxes.push([x,y+h+1.67,d-53,w*.47,2.44,.51]);
+    if(Math.abs(d)>5)boxes.push([x,y+h+1.67,d-53,w*.47,2.44,.51]);
   }
   // A bundle of shafts underneath the skylight. The edge falls off at
   // grazing incidence and each filament is modulated by the wave above it.
@@ -127,7 +176,7 @@ function cathedral(root,boxes,low) {
         gl_FragColor=vec4(.21,.85,1.,edge*(.18+.65*tex.y)*(.19+.42*uLookLight)*(.33+filament*.67));
       }`
   }));
-  shaft.name='Cathedral cave · skylight';shaft.position.set(84,-31,-53);shaft.renderOrder=1;root.add(shaft);
+  shaft.name='Cathedral cave · skylight';shaft.position.set(84,-35,-53);shaft.renderOrder=1;root.add(shaft);
 }
 
 // Build waving ribbons around a stipe. Each plant has its own height,
@@ -266,7 +315,7 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
   const random=seededRandom(49381),boxes=[],vents=[],baskets=[];
   const grit=seededRandom(310);
   const counts={regions:REGIONS.length,outerBeds:0};
-  cathedral(root,boxes,economy);yield;
+  cathedral(root,boxes,economy,{plates,carpets,seaFan,whips,glow,staghorn});yield;
   kelpForest(root,economy,floor,random);yield;
   for(const side of [-1,1])for(let i=0;i<30;i++){
     const z=-75.6+i*1.54+random()*.82,section=caveSection(z);
@@ -333,7 +382,7 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     }
     if(open)continue;
     if(i%3===0){
-      rocks.add(at(x,y+.29*size,z),[size,.86*size,size*1.2],[.09,i,0],dark?'#30303d':'#628581');
+      rocks.add(at(x,y+.29*size,z),[size,size*(.71+.22*Math.cos(i)),size*1.2],[.19*Math.sin(i),i,.12],dark?['#534448','#30303d','#594946'][Math.floor(i/3)%3]:['#879082','#78818b','#887d74','#767974','#62918a'][i%5]);
     }else if(region.name==='Staghorn terrace'){
       for(let k=0;k<(economy?2:4);k++){
         const px=x+Math.sin(k*2.4)*1.2,pz=z+Math.cos(k*2.4)*1.2;
