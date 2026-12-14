@@ -41,8 +41,8 @@ export function createSeabirds({ economy = false } = {}) {
   const innerGeometry = surface([[.045, -.10, .12, .018], [.21, -.16, .19, .033],
     [.40, -.12, .21, .027], [.57, -.055, .18, .012]]);
   const outerGeometry = surface([[0, -.055, .18, .012], [.19, -.02, .20, .023],
-    [.39, .045, .235, .016], [.58, .13, .27, .008], [.75, .25, .285, 0]]);
-  const tipGeometry = surface([[.54, .12, .265, .008], [.64, .177, .282, .003], [.75, .25, .285, 0]]);
+    [.39, .045, .235, .016], [.55, .11, .258, .008]]);
+  const tipGeometry = surface([[.55, .11, .258, .008], [.65, .158, .286, .005], [.78, .226, .284, .003], [.85, .30, .303, 0]]);
   function instances(geometry, material, amount) {
     const mesh = new THREE.InstancedMesh(geometry, material, amount);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -65,11 +65,11 @@ export function createSeabirds({ economy = false } = {}) {
     root.visible = underwater < .4 && night < .85 && flying > .02;
     if (!root.visible) return;
     for (let i = 0; i < count; i++) {
-      const phase = i * 1.7, radius = 26 + i * 3.2, angle = time * .025 + phase;
+      const phase = i * 1.7, radius = 26 + i * 3.2, angle = time * (.022+.005*Math.cos(phase)) + phase;
       const vx = Math.cos(angle), vz = -Math.sin(angle) * .42;
-      bird.position.set(Math.sin(angle) * radius, 17 + Math.sin(time * .12 + phase) * 1.6 + i * .45,
+      bird.position.set(Math.sin(angle) * radius, 17 + Math.sin(time * .12 + phase) * 2.7 + i * .38 + 1.3*Math.cos(i*2.4),
         -64 + Math.cos(angle) * radius * .42);
-      bird.rotation.set(.025 * Math.sin(time * .5 + phase), Math.atan2(-vx, -vz), -.16 * Math.sin(angle));
+      bird.rotation.set(.025 * Math.sin(time * .5 + phase), Math.atan2(-vx, -vz), -.27 * Math.sin(angle+.45));
       bird.scale.setScalar((.92 + (i % 4) * .07) * Math.min(1, Math.max(0, flying - i)));
       bird.updateMatrixWorld(true);
       bodies.setMatrixAt(i, bird.matrixWorld); beaks.setMatrixAt(i, bird.matrixWorld);

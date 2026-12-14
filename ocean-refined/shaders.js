@@ -77,6 +77,53 @@ export function valueTexture(size = 256, cells = 32) {
   return valueMap;
 }
 
+// Distant cumulus grows vertically above a common condensation level.
+// Bake the rounded lobes once in azimuth/elevation space. Store thickness,
+// light on the crown and the side normal for the moving sun.
+let cloudBank;
+function cumulusBank(){
+  const width=2048,height=160,scale=width/(2*Math.PI);
+  const pixels=new Uint8Array(width*height*4);
+  let seed=1509;
+  const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+  function puff(cx,cy,r,aspect){
+    const ry=r*aspect;
+    for(let y=Math.max(1,Math.floor(cy-ry));y<=Math.min(height-1,cy+ry);y++){
+      const v=(y-cy)/ry;
+      for(let x=Math.floor(cx-r);x<=cx+r;x++){
+        const u=(x-cx)/r,d=1-u*u-v*v;
+        if(d<=0)continue;
+        const index=4*(y*width+((x+width)%width));
+        const z=Math.sqrt(d),density=Math.min(255,z*r*18);
+        const shade=Math.min(255,66+83*v+58*z+Math.min(44,y*.57));
+        const mix=Math.min(1,density/112);
+        pixels[index]=Math.max(pixels[index],density);
+        pixels[index+1]+=(shade-pixels[index+1])*mix;
+        pixels[index+2]+=(127+u*126-pixels[index+2])*mix;
+        pixels[index+3]=255;
+      }
+    }
+  }
+  for(const [bearing,top,span] of [[-.58,.115,.29],[-.28,.067,.17],[.048,.092,.24],[.41,.30,.47],[.76,.17,.39],
+    [1.2,.26,.61],[1.78,.125,.35],[2.29,.32,.63],[2.83,.13,.36],[3.24,.23,.42],[3.86,.16,.52],[4.25,.34,.59],[5.06,.24,.71]]){
+    const floor=.035+random()*.038;
+    for(let j=0;j<26;j++){
+      const u=random()-.5,r=span*(.05+random()*.155);
+      const x=bearing+u*span,y=floor+Math.max(0,top-floor-r)*(1-4*u*u)*(.43+.57*random());
+      puff(x*scale,y*scale,r*scale,.75+random()*.36);
+      for(let k=0;k<6;k++){
+        const a=random()*Math.PI;
+        puff((x+r*.82*Math.cos(a))*scale,(y+r*.71*Math.sin(a))*scale,r*scale*(.14+.26*random()),.9);
+      }
+    }
+  }
+  const map=new THREE.DataTexture(pixels,width,height);
+  map.wrapS=THREE.RepeatWrapping;
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  return map;
+}
+
 // Every shader here reads these; they must exist before the first compile.
 // Defaults describe clear weather, so a scene without weather.js is unchanged.
 export function weatherUniforms(uniforms) {
@@ -102,6 +149,7 @@ export function weatherUniforms(uniforms) {
   uniforms.uDeckLow ??= { value: new THREE.Vector3(.6, .65, .68) };
   uniforms.uDeckHigh ??= { value: new THREE.Vector3(.52, .57, .62) };
   uniforms.uNoiseMap ??= { value: noiseMap ??= noiseTexture() };
+  uniforms.uCloudBank ??= {value:cloudBank??=cumulusBank()};
   uniforms.uValueMap ??= { value: valueTexture() };
   uniforms.uSkyMap ??= { value: null }; // baked by the sky system, see skyMapFragment
   return uniforms;
@@ -172,6 +220,7 @@ uniform vec4 uFlash;
 uniform vec3 uDeckLow;
 uniform vec3 uDeckHigh;
 uniform sampler2D uNoiseMap;
+uniform sampler2D uCloudBank;
 uniform sampler2D uValueMap;
 uniform sampler2D uSkyMap;
 ${noise}
@@ -189,7 +238,7 @@ vec3 skySmooth(vec3 ray) {
   // its dark text), deep overhead. ACES flattens a pale sky to white, so these keep red low and let blue run past 1.
   float day=smoothstep(.12,.42,uSun.y);
   vec3 low=mix(vec3(.48,.70,.81),vec3(.055,.26,.48),pow(min(h*2.5,1.0),.55));
-  vec3 high=mix(mix(vec3(.13,.46,1.50),vec3(.08,.33,1.22),smoothstep(0.0,.24,h)),vec3(.025,.11,.46),smoothstep(.18,.85,h));
+  vec3 high=mix(mix(vec3(.35,.71,1.08),vec3(.046,.306,1.19),smoothstep(0.,.26,h)),vec3(.008,.105,.48),smoothstep(.18,.76,h));
   vec3 color=mix(low,high,day);
   color+=vec3(.14,.085,.025)*pow(max(dot(ray,uSun),0.0),5.0)*(1.0-day*.7);
   color=mix(color,mix(vec3(.038,.072,.128),vec3(.003,.006,.028),pow(h,.45)),uNight);
@@ -235,6 +284,20 @@ float cloudClimate(vec3 ray) {
   float n=textureLod(uNoiseMap,c,0.0).a*.7+textureLod(uNoiseMap,c*2.3+vec2(.37,.61),0.0).r*.3;
   return smoothstep(.45,.70,n+uCloudShape.z);
 }
+vec3 cumulus(vec3 color,vec3 ray,float twilight){
+  if(ray.y>.46 || ray.y<=.0 || uWeather.w>.995 || uNight>.995)return color;
+  float az=atan(-ray.x,ray.z)+uCloudDrift.x*.061;
+  vec2 q=vec2(az,ray.y);
+  vec3 roll=textureLod(uNoiseMap,vec2(sin(az),cos(az))*.69+ray.y*vec2(.52,-.71)+uCloudDrift*.014,0.).rgb-.47;
+  vec2 warp=roll.rg*.064+(textureLod(uNoiseMap,ray.xy*3.2+uCloudDrift*.046,0.).gb-.47)*.018;
+  vec3 bank=textureLod(uCloudBank,(q+warp)*vec2(.15915494,2.03718),0.).rgb;
+  float face=dot(uSun.xz,vec2(-ray.z,ray.x));
+  float shade=clamp(bank.g+.29*face*(bank.b-.5)+roll.b*.29-.095+.18*smoothstep(.06,.29,ray.y),0.,1.);
+  float cover=smoothstep(.025,.08,ray.y+warp.y*.47)*smoothstep(.02,.95,bank.r);
+  vec3 cloud=mix(vec3(.27,.43,.67),vec3(1.62,1.59,1.51),smoothstep(.19,.88,shade));
+  cloud=mix(cloud,mix(vec3(.18,.104,.22),vec3(1.56,.58,.27),shade),twilight);
+  return mix(color,cloud,.93*cover*(1.-uNight)*(1.-uWeather.w));
+}
 // climate: cloudClimate() for this ray, from the baked map.
 vec3 skyDetail(vec3 color,vec3 ray,float climate) {
   float over=uWeather.w,open=1.0-over,twilight=(1.0-smoothstep(.02,.32,abs(uSun.y)));
@@ -252,8 +315,9 @@ vec3 skyDetail(vec3 color,vec3 ray,float climate) {
     cloudColor=mix(cloudColor,vec3(.077,.105,.18)+shade*.05,uNight);
     cloudColor=mix(cloudColor,mix(vec3(.52,.22,.32),vec3(1.0,.67,.38),shade),twilight*.68);
     cloudColor=mix(cloudColor,mix(uDeckLow*.80,uDeckHigh*1.10,smoothstep(.30,.66,shade)),over);
-    float cover=cloud*(1.0-uNight*open);
+    float cover=cloud*(1.0-uNight*open)*mix(.44,1.,over);
     color=mix(color,cloudColor,cover);
+    color=cumulus(color,ray,twilight);
     if(uWeather.z>.01)color*=1.0-uWeather.z*.36*lift*smoothstep(.36,.62,textureLod(uNoiseMap,p*.0055+uCloudDrift*.004,max(0.0,lod-2.0)).a);
     // The sun's glow is baked beneath this layer; it shines through cloud, so the covered share is put back.
     color+=sunHalo(ray)*cover;
@@ -400,7 +464,24 @@ void main(){
     float undulation=.5+.5*sin(vWorld.x*.38+vWorld.z*.20+uSeaTime*.65);
     float swellTint=.5+.5*sin(vWorld.x*.071-vWorld.z*.053+uSeaTime*.09);
     base+=mix(mix(vec3(.0,.014,.030),vec3(.0,.030,.026),swellTint),vec3(.001,.004,.009),uNight)*undulation*(1.0-over*.6);
+    // Sand shoals under the clear blue water. Patches deepen offshore
+    // and lose their colour under rain and as the sun leaves the sky.
+    float daySea=smoothstep(.025,.35,uSun.y)*(1.-over);
+    float shoal=textureLod(uNoiseMap,vWorld.xz*.0019+chop*.003,0.).g;
+    float shelf=smoothstep(2.,16.,distanceToEye)*(1.-smoothstep(27.,88.,distanceToEye+23.*(shoal-.5)));
+    base+=vec3(.001,.245,.181)*daySea*(.17+.9*shelf)*(.34+shoal);
     vec3 sky=skyBase(reflected);
+    // Only near-horizontal reflections look towards the palm shoreline.
+    // Intersect the reflected direction with each island's shoreline.
+    float south=cameraPosition.x+reflected.x*(48.-cameraPosition.z)/max(.1,reflected.z);
+    float north=cameraPosition.x+reflected.x*(-198.-cameraPosition.z)/min(-.1,reflected.z);
+    float coast=smoothstep(.17,.39,reflected.z)*smoothstep(32.,62.,-south)*(1.-smoothstep(162.,200.,-south))
+      +smoothstep(.25,.43,-reflected.z)*smoothstep(0.,22.,north)*(1.-smoothstep(76.,110.,north));
+    float island=coast*(1.-smoothstep(.038,.18,reflected.y+.052*chop.x));
+    sky=mix(sky,vec3(.012,.097,.074),daySea*island*.91);
+    float cloudReflect=textureLod(uCloudBank,vec2(atan(-reflected.x,reflected.z)*.15915494+uCloudDrift.x*.0097,
+      min(.99,reflected.y*2.03718)),min(6.,2.2+log2(1.+footprint))).r;
+    sky=mix(sky,vec3(.97,1.05,1.17),cloudReflect*daySea*.37*(1.-island)*smoothstep(.015,.07,reflected.y));
     // Light through thin crests, strongest against the sun.
     float through=smoothstep(-.22,.38,vWorld.y)*(.25+.75*max(dot(-view,uSun),0.));
     base+=vec3(.002,.112,.084)*through*(1.-uNight)*(1.-over);
