@@ -1,8 +1,32 @@
 // Horizontal map coordinates in world metres. A plan view runs x across
 // and z down, while the journal rotates this rectangle to put north up.
 export const HALF=106;
-export const WIDTH=2*HALF;
-export const across=x=>(x+HALF)/WIDTH;
+export const X0=-202,X1=110,Z0=-244,Z1=88,WIDTH=X1-X0,LENGTH=Z1-Z0;
+export const down=z=>(z-Z0)/LENGTH;
+export const insideSea=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
+export const beach=x=>49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90);
+const cs=Math.cos(.23),sn=Math.sin(.23);
+// Signed distance to either shoreline in its own local coordinate system.
+// North Cay uses the same bank rotated by pi + .23 and scaled to 64%.
+export function shoreDistance(x,z){
+  if(z< -155){
+    const dx=x+18,dz=z+167;
+    x=(-cs*dx+sn*dz)/.64;z=(-sn*dx-cs*dz)/.64;
+  }else if(z<10)return 100;
+  const v=z-beach(x);
+  return Math.max(-x-183,x+47,5.5-v,v-33);
+}
+export const crossingSites=[
+  {name:'Palm Island',x:-68,z:34,radius:13,height:3,signal:'#f6db92',icon:'M7 55Q32 44 85 55M44 49Q29 19 58 15M29 32Q29 13 45 20Q59 5 73 25Q53 16 45 20',
+   description:'A sandy lagoon leads up to the wooden jetty. Garden eels duck into their burrows as you swim past.',clue:'Surface here and aim at the jetty to walk ashore.'},
+  {name:'Ribbon canyon',x:-143,z:-51,radius:24,height:6,signal:'#e28696',icon:'M12 50Q36 40 24 16M28 55Q46 29 42 8M54 56Q43 30 69 13M68 57Q76 36 85 33',
+   description:'Scarlet sea whips grow along two folded ridges. The narrow sand channel runs between them.',clue:'Watch for striped cuttlefish hovering above the rocks.'},
+  {name:'Lantern basin',x:-40,z:-139,radius:22,height:6,signal:'#8acbff',icon:'M12 48Q12 20 25 18Q41 19 38 51ZM50 52Q55 7 65 9Q81 8 80 52Z',
+   description:'Blue lanternfish flash above a deep bowl lined with luminous sponges.',clue:'Follow the rising shelf toward North Cay.'},
+  {name:'North Cay',x:31,z:-181,radius:16,height:4,signal:'#ffd4a2',icon:'M10 31Q32 11 57 33L76 18V46L57 33Q33 56 10 31ZM41 22Q45 10 68 6',
+   description:'A chain of shallow coral tables shelters schools of longfin bannerfish about twenty metres off the cay.',clue:'Surface by the palms for the island trail.'}
+];
+export const across=x=>(x-X0)/WIDTH;
 
 export const REGIONS=[
   {name:'Turtle meadow',x:-84,z:7,radius:17,height:4,signal:'#beef8a',icon:'M21 55Q27 33 16 21Q33 32 30 55M37 55Q26 25 45 10Q35 33 47 55M54 55Q54 19 70 14Q58 36 63 55M68 55Q71 35 84 31L75 55',
@@ -16,11 +40,12 @@ export const REGIONS=[
   {name:'Cathedral cave',x:84,z:-53,radius:14,height:10,signal:'#8af2ff',icon:'M8 55L15 32L33 13L55 8L78 24L88 55H70Q66 25 48 28Q29 29 25 55ZM34 14L38 24L42 11M56 10L60 23L65 17',
     description:'Follow the blue fans around two limestone bends. The tunnel dips into a sunlit chamber and rises again at the far end.',clue:'Look for the pearl below the skylight.',entry:[84,-32,-24],focus:[88,-33,-36]},
   {name:'Glass sponge garden',x:85,z:-90,radius:13,height:6,signal:'#dbbaff',icon:'M26 55L12 25Q23 16 34 24L31 55M45 55L36 12Q48 5 59 12L54 55M67 55L62 28Q76 20 84 29L74 55M12 25Q22 33 34 24M36 12Q49 21 59 12M62 28Q73 36 84 29',
-    description:'Pale lattice sponges rise above a deep shelf where comb jellies drift.',clue:'A golden hourglass rests at the foot of the sponges.'}
+    description:'Pale lattice sponges rise above a deep shelf where comb jellies drift.',clue:'A golden hourglass rests at the foot of the sponges.'},
+  ...crossingSites
 ];
 
 export function regionAt(x,z){
-  if(Math.abs(x)<62)return null;
+  if(z< -108||z>23||x< -109)return crossingSites.find(r=>Math.hypot(x-r.x,z-r.z)<r.radius+6)??null;
   return REGIONS.find(r=>Math.abs(x-r.x)<22 && Math.abs(z-r.z)<(r.name==='Cathedral cave'?30:r.radius+3));
 }
 

@@ -1,4 +1,4 @@
-import { HALF } from './reef-regions.js';
+import { X0,X1,Z0,Z1 } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { settings as savedSettings } from './movement-settings.js';
 import { createTouchControls } from './touch-controls.js';
@@ -66,7 +66,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   let travelSpan=0,curveProbe=0,curveClear=false;
   let travelRoute=[],travelIndex=0;const travelRemaining=[],routePosition=[0,0,0];
   const delta=new THREE.Vector3(),position=new THREE.Vector3(),step=new THREE.Vector3(),before=new THREE.Vector3(),scratchA=new THREE.Vector3(),scratchB=new THREE.Vector3(),pathCheckPosition=new THREE.Vector3();
-  const bounds={x:HALF,zMin:-105,zMax:35,yMin:-52,yMax:8};
+  const bounds={x:X1,xMin:X0,zMin:Z0,zMax:Z1,yMin:-52,yMax:8};
   const initialPerspective=settings.cameraMode==='third'?'third':'first';
   let syncedCameraMode=initialPerspective;
   // Beyond the fields other modules read: velocity (m/s, live), turnRate (rad/s, smoothed), roll (rad, positive banks left into a left turn),
@@ -228,7 +228,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   // Move the diver at once: under a fade for tour cuts, or over the water before a dive that starts at a site.
   function place(point,focusPoint){
     const target=coordinate(point),limit=settings.pitchLimit*RAD;
-    base.set(clamp(target[0],-bounds.x,bounds.x),surfaceLocked?8:clamp((target[1]??-8)+8,bounds.yMin,8-settings.ascentThreshold-1),clamp(target[2]??0,bounds.zMin,bounds.zMax));offset.copy(base);
+    base.set(clamp(target[0],bounds.xMin,bounds.x),surfaceLocked?8:clamp((target[1]??-8)+8,bounds.yMin,8-settings.ascentThreshold-1),clamp(target[2]??0,bounds.zMin,bounds.zMax));offset.copy(base);
     halt();hasDest=hasFocus=docking=false;blockedTime=0;state.travelBlocked=false;floorStale=true;
     if(focusPoint&&!surfaceLocked){const at=coordinate(focusPoint),dx=at[0]-base.x,dy=at[1]-(base.y-8),dz=at[2]-base.z;look.yaw=Math.atan2(-dx,-dz);look.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-limit,limit);focus.set(at[0],at[1],at[2]);hasFocus=true;}
     snapBody();wake();
@@ -269,7 +269,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   }
   function travel(point,focusPoint,speed){
     const target=coordinate(point),safeMaxY=8-settings.ascentThreshold-1;travelSpeed=speed>0?speed:settings.atlasCruiseSpeed;focusLead=FOCUS_RANGE;
-    dest.set(clamp(target[0],-bounds.x,bounds.x),clamp((target[1]??-8)+8,bounds.yMin,safeMaxY),clamp(target[2]??0,bounds.zMin,bounds.zMax));
+    dest.set(clamp(target[0],bounds.xMin,bounds.x),clamp((target[1]??-8)+8,bounds.yMin,safeMaxY),clamp(target[2]??0,bounds.zMin,bounds.zMax));
     travelStart.copy(base);travelSpan=Math.hypot(dest.x-base.x,dest.z-base.z);curveProbe=0;curveClear=false;
     // A fresh departure builds its pace from the swim already under way and turns from the way the diver is drifting; a new waypoint mid-route keeps both.
     if(!hasDest){pace=Math.min(travelSpeed,velocity.length());coursed=false;}
@@ -300,7 +300,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
     // A dive may begin over a chosen site, and a guided one leaves the mouse free for the tour's own buttons.
     // The guided dive goes in first person whatever the saved view is; the setting itself is left alone, so V still toggles from here.
     const options=pendingDive;pendingDive=null;if(options?.perspective==='first'||options?.perspective==='third')state.perspective=options.perspective;
-    if(options?.at){const at=coordinate(options.at);base.x=clamp(at[0],-bounds.x,bounds.x);base.z=clamp(at[2]??0,bounds.zMin,bounds.zMax);}
+    if(options?.at){const at=coordinate(options.at);base.x=clamp(at[0],bounds.xMin,bounds.x);base.z=clamp(at[2]??0,bounds.zMin,bounds.zMax);}
     const dx=REEF_HEART[0]-base.x,dz=REEF_HEART[1]-base.z;if(Math.hypot(dx,dz)>12){look.yaw=state.yaw=Math.atan2(-dx,-dz);snapBody();}
     offset.copy(base);
     if(options?.capture===false){captureRequired=false;state.exploring=true;}else recapture();wake();}
@@ -544,7 +544,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
         else{ease(look,spin,'yaw',look.yaw+clamp(turn,-reach,reach),frequency,dt);ease(look,spin,'pitch',goalPitch,frequency,dt);}
         spinPush.yaw=spinPush.pitch=lag.yaw=lag.pitch=pend.yaw=pend.pitch=0;
       }else{
-        const frequency=T90/Math.max(.03,settings.turnEase),raw=instant||!settings.mouseSmoothing;
+        const frequency=T90/Math.max(.03,settings.turnEase),raw=instant||surfaceLocked||!settings.mouseSmoothing;
         const turned=ease(spin,spinPush,'yaw',yawAsk,frequency,dt)+settleAim('yaw',dt,raw),tilted=ease(spin,spinPush,'pitch',pitchAsk,frequency,dt)+settleAim('pitch',dt,raw);
         if(!yawAsk&&Math.abs(spin.yaw)<1e-4&&Math.abs(spinPush.yaw)<1e-3)spin.yaw=spinPush.yaw=0;
         if(!pitchAsk&&Math.abs(spin.pitch)<1e-4&&Math.abs(spinPush.pitch)<1e-3)spin.pitch=spinPush.pitch=0;
@@ -576,7 +576,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
       // The seabed is also read where the swim will be in half a second: the diver has to be over that ground by the time it gets there, which lifts it up a slope at the slope's own rate.
       const ceiling=Math.min(8-Math.min(1,settings.ascentThreshold*.6),tetherTop+8),floorAhead=afloat?terrain(base.x+velocity.x*LOOK_AHEAD,base.z+velocity.z*LOOK_AHEAD)+settings.floorClearance+8:-Infinity;
       if(afloat){
-        desired.x=clamp(desired.x,(-bounds.x-base.x)*SOFT_RATE,(bounds.x-base.x)*SOFT_RATE);desired.z=clamp(desired.z,(bounds.zMin-base.z)*SOFT_RATE,(bounds.zMax-base.z)*SOFT_RATE);
+        desired.x=clamp(desired.x,(bounds.xMin-base.x)*SOFT_RATE,(bounds.x-base.x)*SOFT_RATE);desired.z=clamp(desired.z,(bounds.zMin-base.z)*SOFT_RATE,(bounds.zMax-base.z)*SOFT_RATE);
         if(leashAt){const lx=base.x-leashAt.x,lz=base.z-leashAt.z,ld=Math.hypot(lx,lz);if(ld>.01){const ux=lx/ld,uz=lz/ld,out=desired.x*ux+desired.z*uz,most=(leashAt.r-ld)*SOFT_RATE;if(out>most){desired.x-=(out-most)*ux;desired.z-=(out-most)*uz;}}}
         desired.y=Math.min(Math.max(desired.y,(floorY-base.y)*SOFT_RATE,(floorAhead-base.y)/LOOK_AHEAD),Math.max(0,ceiling-base.y)*SOFT_RATE);
       }
@@ -595,7 +595,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
         // The same limits as a last word on the step itself: whatever the follower still carries, this step closes no more than its share of the room left.
         const share=1-Math.exp(-HARD_RATE*dt);let room=(bounds.x-base.x)*share;
         if(step.x>room){step.x=room;velocity.x=Math.min(velocity.x,(bounds.x-base.x)*HARD_RATE);thrust.x=Math.min(thrust.x,0);}
-        room=(-bounds.x-base.x)*share;if(step.x<room){step.x=room;velocity.x=Math.max(velocity.x,(-bounds.x-base.x)*HARD_RATE);thrust.x=Math.max(thrust.x,0);}
+        room=(bounds.xMin-base.x)*share;if(step.x<room){step.x=room;velocity.x=Math.max(velocity.x,(bounds.xMin-base.x)*HARD_RATE);thrust.x=Math.max(thrust.x,0);}
         room=(bounds.zMax-base.z)*share;if(step.z>room){step.z=room;velocity.z=Math.min(velocity.z,(bounds.zMax-base.z)*HARD_RATE);thrust.z=Math.min(thrust.z,0);}
         room=(bounds.zMin-base.z)*share;if(step.z<room){step.z=room;velocity.z=Math.max(velocity.z,(bounds.zMin-base.z)*HARD_RATE);thrust.z=Math.max(thrust.z,0);}
         room=Math.max((floorY-base.y)*share,(floorAhead-base.y)*(1-Math.exp(-dt/LOOK_AHEAD)));if(step.y<room){step.y=room;velocity.y=Math.max(velocity.y,(floorY-base.y)*HARD_RATE,(floorAhead-base.y)/LOOK_AHEAD);thrust.y=Math.max(thrust.y,0);}
@@ -611,13 +611,16 @@ export function createExploration(canvas, wake, settings=savedSettings) {
       state.colliding=false;state.contacts=0;
       if(submerged)moveBody(body.pitch);else position.add(step);
       if(pressed)state.colliding=true;
+      if(submerged&&terrain(position.x,position.z)>-2.65){
+        position.x=base.x;position.z=base.z;velocity.x=velocity.z=0;state.colliding=true;
+      }
       base.copy(position);base.y+=8;measureFloor();
       // The hard stops behind the soft ones: the world's edge, the surface, and half a metre under the seabed clearance.
       const minY=floorY-FLOOR_GIVE,maxY=8;
-      if(Math.abs(base.x)>bounds.x){base.x=clamp(base.x,-bounds.x,bounds.x);velocity.x=thrust.x=0;}
+      if(base.x<bounds.xMin||base.x>bounds.x){base.x=clamp(base.x,bounds.xMin,bounds.x);velocity.x=thrust.x=0;}
       if(base.z<bounds.zMin||base.z>bounds.zMax){base.z=clamp(base.z,bounds.zMin,bounds.zMax);velocity.z=thrust.z=0;}
       if(base.y<minY){base.y=minY;velocity.y=Math.max(0,velocity.y);thrust.y=Math.max(0,thrust.y);}else if(base.y>maxY){base.y=maxY;velocity.y=Math.min(0,velocity.y);thrust.y=Math.min(0,thrust.y);}
-      state.atBoundary=Math.abs(base.x)>=bounds.x-.25||base.z<=bounds.zMin+.25||base.z>=bounds.zMax-.25||(afloat&&(base.y<=floorY+.06||base.y>=ceiling-.06))||base.y>=maxY;
+      state.atBoundary=base.x<=bounds.xMin+.25||base.x>=bounds.x-.25||base.z<=bounds.zMin+.25||base.z>=bounds.zMax-.25||(afloat&&(base.y<=floorY+.06||base.y>=ceiling-.06))||base.y>=maxY;
       if(hasDest&&state.colliding&&velocity.length()<.15){blockedTime+=dt;if(blockedTime>2){hasDest=false;state.travelBlocked=true;}}else blockedTime=0;
     }
     state.speed=velocity.length();

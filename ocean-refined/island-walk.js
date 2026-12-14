@@ -1,3 +1,6 @@
+import {shoreTargets} from './shore-targets.js';
+import {insideSea,shoreDistance,X0,X1,Z0,Z1} from './reef-regions.js';
+import {settings} from './movement-settings.js';
 import * as T from './vendor/three.module.min.js';
 import {groundAt,shoreZ} from './tropical-shore.js';
 import {waveHeight} from './shaders.js';
@@ -7,18 +10,18 @@ import {islands,trail,recover,recovered} from './island-journal.js';
 const clamp=T.MathUtils.clamp;
 const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
 export function createIslandWalk({coast,wake,onChange}){
-  const launch=document.createElement('button'),ui=document.createElement('section');
-  launch.id='swim-shore';launch.type='button';
-  launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20q10-4 20 0M9 18q5-5 4-12M4 9q2-7 9-3 6-5 9 1l-9-1q5 0 6 6l-6-6-9 3Z"/></svg> Swim to shore';
+  const ui=document.createElement('section');
+  const landings=shoreTargets(coast,i=>open(window.oceanControls.getCamera(),i));
   ui.id='island-walk';ui.hidden=true;ui.setAttribute('aria-label','Island exploration');
-  ui.innerHTML=`<header><button id="leave-shore">← Portfolio</button><button id="shore-log"></button></header>
+  ui.innerHTML=`<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
+    <header><button id="leave-shore">← Back</button><button id="shore-log"></button></header>
     <div id="trail"><strong></strong><span></span></div>
     <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
     <output id="shore-note" role="status"></output>
     <div id="shore-stick"><i></i></div>
-    <footer><small>WASD to move · Drag to look · F to collect</small>
+    <footer><small>WASD to move · Click to look · Esc for cursor</small>
     <button id="gear"></button><button id="shore-action"></button></footer>`;
-  document.body.append(launch,ui);
+  document.body.append(ui);
   const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
   const position=new T.Vector3(),local=new T.Vector3(),target=new T.Vector3();
   const keys=new Set(),stick={x:0,y:0},look={id:null};
@@ -31,9 +34,10 @@ export function createIslandWalk({coast,wake,onChange}){
   const reset=()=>{keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;el('#shore-stick i').style.transform='';};
   function close(){
     if(!active)return;
+    if(document.pointerLockElement===ui)document.exitPointerLock();
     reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;props.visible=false;
     delete document.body.dataset.roaming;
-    onChange(false);launch.focus({preventScroll:true});wake();
+    onChange(false);landings.focus(startIsland);wake();
   }
   // On land follow the curved high-tide line, then the cut through the
   // trees. A straight chord between beaches can run through the lagoon.
@@ -80,21 +84,22 @@ export function createIslandWalk({coast,wake,onChange}){
     return propsReady.items.find(e=>!recovered.has(e.item.name)&&e.item.isle===here)
       ||propsReady.items.find(e=>!recovered.has(e.item.name));
   }
-  function open(camera){
+  let startIsland=0;
+  function open(camera,index){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanDiagnostics.transition)return;
     propsReady??=createIslandProps(props,coast.shores);
     position.copy(camera.position);wearing=true;propsReady.gear.visible=false;
-    active=true;land=false;eye=position.y;pitch=-.04;step=speed=0;
-    here=camera.getWorldDirection(local).z>0?0:1;
+    active=true;land=false;ground=-2;eye=position.y;pitch=-.04;step=speed=0;
+    startIsland=here=index;
     props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
-    headTo(next()||propsReady.items.find(e=>e.item.isle===here));
+    headTo(propsReady.items.find(e=>e.item.isle===here));
     yaw=Math.atan2(point.point.x-position.x,point.point.z-position.z);
     note(matchMedia('(pointer:coarse)').matches?'Drag to look. Use the stick to steer.':'Swim to shore · Steer with WASD or the arrow keys');
     journal.focus({preventScroll:true});
   }
-  launch.onclick=()=>open(window.oceanControls.getCamera());
   el('#leave-shore').onclick=close;
   function toggleJournal(){
+    if(document.pointerLockElement===ui)document.exitPointerLock();
     reset();list.hidden=!list.hidden;
     if(list.hidden)return;
     list.querySelectorAll('button').forEach(b=>b.remove());
@@ -139,13 +144,14 @@ export function createIslandWalk({coast,wake,onChange}){
     cue('gear');
   }
   kit.onclick=gear;
+  const canDive=()=>insideSea(position.x,position.z)&&shoreDistance(position.x,position.z)>10;
   function interact(){
     if(near&&!goal){
       recover(near.item);near.obj.visible=false;
       note(near.item.name+' collected · '+recovered.size+' / '+trail.length);
       goal=null;point=next();near=null;
     }else if(goal)goal=null;
-    else if(!land && wearing && position.x>=-105 && position.x<=105 && position.z>=-105 && position.z<=35){
+    else if(!land && wearing && canDive()){
       close();window.oceanControls.startDive({at:position.toArray(),capture:false});
     }else if(point)headTo(point);
     else toggleJournal();
@@ -157,7 +163,7 @@ export function createIslandWalk({coast,wake,onChange}){
     e.stopImmediatePropagation();
     if(e.type==='keyup'){keys.delete(e.code);return;}
     if(e.repeat)return;
-    if(e.code==='Escape'){if(!list.hidden)toggleJournal();else close();return;}
+    if(e.code==='Escape'){if(document.pointerLockElement===ui){document.exitPointerLock();return;}if(!list.hidden)toggleJournal();else close();return;}
     if(e.code==='KeyI'){toggleJournal();return;}
     if(!list.hidden)return;
     if(e.code==='KeyF')interact();
@@ -169,14 +175,32 @@ export function createIslandWalk({coast,wake,onChange}){
   addEventListener('blur',reset);
   ui.onpointerdown=e=>{
     if(!list.hidden||e.target.closest('button'))return;
+    if(document.pointerLockElement===ui){if(e.button===0)interact();return;}
     const pad=e.target.closest('#shore-stick');
     if(pad){
       const rect=pad.getBoundingClientRect();
       stick.id=e.pointerId;stick.left=rect.left+rect.width/2;stick.top=rect.top+rect.height/2;goal=null;
-    }else Object.assign(look,{x:e.clientX,y:e.clientY,id:e.pointerId});
+    }else{
+      Object.assign(look,{x:e.clientX,y:e.clientY,id:e.pointerId});
+      if(e.pointerType==='mouse'&&settings.pointerLock&&ui.requestPointerLock){
+        try{ui.requestPointerLock()?.catch(()=>note('Drag to look'));}catch{note('Drag to look');}
+      }
+    }
     ui.setPointerCapture(e.pointerId);ui.onpointermove(e);
   };
+  let skip=false;
+  document.addEventListener('pointerlockchange',()=>{
+    skip=true;ui.classList.toggle('aiming',document.pointerLockElement===ui);
+  });
+  function turn(dx,dy,gain){
+    if(!dx&&!dy)return;
+    goal=null;yaw-=dx*gain;pitch=clamp(pitch-dy*gain*(settings.invertMouse?-1:1),-1.33,1.18);wake();
+  }
   ui.onpointermove=e=>{
+    if(document.pointerLockElement===ui){
+      if(skip){skip=false;return;}
+      turn(e.movementX,e.movementY,settings.mouseSensitivity);return;
+    }
     if(e.pointerId===stick.id){
       const x=e.clientX-stick.left,y=e.clientY-stick.top,d=Math.max(34,Math.hypot(x,y));
       stick.x=x/d;stick.y=-y/d;
@@ -184,7 +208,7 @@ export function createIslandWalk({coast,wake,onChange}){
     }else if(e.pointerId===look.id){
       const dx=e.clientX-look.x,dy=e.clientY-look.y;
       if(!dx&&!dy)return;
-      goal=null;yaw-=dx*.005;pitch=clamp(pitch-dy*.004,-1.33,1.18);look.x=e.clientX;look.y=e.clientY;
+      turn(dx,dy,e.pointerType==='touch'?settings.touchSensitivity:settings.mouseSensitivity);look.x=e.clientX;look.y=e.clientY;
     }
     wake();
   };
@@ -222,8 +246,8 @@ export function createIslandWalk({coast,wake,onChange}){
     }
     const magnitude=Math.hypot(forward,side),pace=land?(wearing?3.5:5.3):goal?12:8;
     const move=dt*pace/Math.max(1,magnitude);
-    let x=clamp(position.x+move*(forward*Math.sin(yaw)-side*Math.cos(yaw)),-202,125);
-    let z=clamp(position.z+move*(forward*Math.cos(yaw)+side*Math.sin(yaw)),-245,95);
+    let x=clamp(position.x+move*(forward*Math.sin(yaw)-side*Math.cos(yaw)),X0,X1);
+    let z=clamp(position.z+move*(forward*Math.cos(yaw)+side*Math.sin(yaw)),Z0,Z1);
     if(!goal&&land&&magnitude){
       const shore=coast.shores[here];
       local.set(x,0,z).applyMatrix4(inverses[here]);
@@ -257,16 +281,16 @@ export function createIslandWalk({coast,wake,onChange}){
     propsReady.animate(time,position);
     near=propsReady.items.find(e=>e.obj.visible&&distance(e.point)<2.8);
     const range=selected?distance(selected.point):0;
-    const inReef=Math.abs(position.x)<=105&&position.z>=-105&&position.z<=35;
+    const inReef=canDive();
     const turn=selected?Math.atan2(selected.point.x-position.x,selected.point.z-position.z)-yaw:0;
     const arrow=Math.cos(turn)>.94?'↑':Math.sin(turn)>0?'←':'→';
-    write(el('#trail strong'),(land?'Walking · '+islands[here]:'Swimming')+' · '+(wearing?'Gear on':'Gear stowed'));
+    write(el('#trail strong'),(land?islands[here]:'Open water')+(wearing?'':' · Gear ashore'));
     write(el('#trail span'),selected?arrow+' '+selected.item.name+' · '+Math.round(range)+' m':'All seven island finds collected');
-    write(journal,'Island journal · '+recovered.size+'/'+trail.length);
+    write(journal,'Journal  '+recovered.size+'/'+trail.length);
     kit.hidden=wearing&&!land;
     write(kit,wearing?'Leave gear':distance(propsReady.gear.position)<=2.8?'Put on gear':'Retrieve gear');
     write(action,goal?'Stop route':near?'Collect '+near.item.name:!land&&inReef?'Dive here':point?'Follow trail':'View finds');
     if(clock>noticeUntil)write(el('#shore-note'),'');
   }
-  return {get active(){return active;},get state(){return {active,land,wearing,speed,here,x:position.x,z:position.z,finds:recovered.size};},update,close};
+  return {landings,get active(){return active;},get state(){return {active,land,wearing,speed,here,x:position.x,z:position.z,finds:recovered.size};},update,close};
 }

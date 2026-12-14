@@ -1,4 +1,4 @@
-import { HALF, WIDTH, across, REGIONS } from './reef-regions.js';
+import { X0,Z0,LENGTH,WIDTH,across,down, REGIONS } from './reef-regions.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import { LANDMARKS, terrainHeightAt } from './reef.js';
 import { drawPreparedChart } from './prepared-charts.js';
@@ -36,7 +36,7 @@ function viewpoint(site) {
   if(site.focus)return {point:site.entry,focus:site.focus,ready:true};
   if(site.section==='Outer reef'){
     const {x,z}=site,px=x-Math.sign(x)*10;
-    return {point:[px,Math.max(terrainHeightAt(px,z),terrainHeightAt(x,z))+4,z],focus:[x,terrainHeightAt(x,z)+2,z],ready:true};
+    return {point:[px,Math.max(terrainHeightAt(px,z),terrainHeightAt(x,z))+4,z],focus:[x,terrainHeightAt(x,z)+(site.name==='Lantern basin'?5.4:2),z],ready:true};
   }
   const [x, , z] = site.position, floor = terrainHeightAt(x, z);
   if (site.kind === 'primary') {
@@ -95,7 +95,7 @@ const plan = node('dialog', 'dive-plan holo-deep', `<div class="plan-wrap">
   <header class="plan-head"><div><p class="holo-label">Plan your dive</p><h2 id="dive-plan-title">Site map</h2></div><button type="button" class="plan-close holo-chip" aria-label="Close the dive planner">Close <kbd>Esc</kbd></button></header>
   <div class="plan-main">
     <div class="plan-sign"><div class="plan-board holo">
-      <div class="plan-chart"><canvas width="636" height="420" role="img" aria-label="Depth chart of the reef with 5 metre contours. Shallow water at the bottom, the deep ledge at the top."></canvas><span class="plan-north" aria-hidden="true"><i></i>N</span><span class="plan-entry" aria-hidden="true"><i></i>Entry</span><div class="plan-marks" role="group" aria-label="Dive sites"></div></div>
+      <div class="plan-chart"><canvas width="624" height="664" role="img" aria-label="Depth chart of the reef with 5 metre contours. Palm Island below and North Cay above the deep basin."></canvas><span class="island-name" style="left:29%;top:92%">Palm Island</span><span class="island-name" style="left:79%;top:5.6%">North Cay</span><span class="plan-north" aria-hidden="true"><i></i>N</span><span class="plan-entry" aria-hidden="true"><i></i>Entry</span><div class="plan-marks" role="group" aria-label="Dive sites"></div></div>
       <p class="plan-key"><span class="key-ramp" aria-hidden="true"></span><span>0 m</span><span>20 m</span><span>40 m</span><span class="key-note">5 m contours</span><span class="key-note"><b class="key-x" aria-hidden="true"></b>Dive site</span><span class="key-note"><b class="key-dot" aria-hidden="true"></b>Reef feature</span></p>
       <nav class="outer-sites" aria-label="Outer reef habitats"></nav>
     </div><i class="plan-post" aria-hidden="true"></i><i class="plan-post" aria-hidden="true"></i></div>
@@ -118,12 +118,12 @@ function release() { if (held) { held = false; controls()?.setInterfaceOpen(fals
 function drawChart() {
   if(drawPreparedChart('planner',plan.querySelector('canvas'))){charted=true;return;}
   const canvas = plan.querySelector('canvas'), width = canvas.width, height = canvas.height, context = canvas.getContext('2d'), image = context.createImageData(width, height), depths = new Float32Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) depths[y * width + x] = toDisplayDepth(-terrainHeightAt((x + .5) / width * WIDTH - HALF, (y + .5) / height * 140 - 105));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) depths[y * width + x] = toDisplayDepth(-terrainHeightAt((x + .5) / width * WIDTH + X0, (y + .5) / height * LENGTH + Z0));
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x, depth = depths[i], band = Math.floor(depth / 5), shallow = 1 - Math.max(0, Math.min(1, depth / DISPLAY_MAX_DEPTH));
     const contour = x > 0 && y > 0 && (band !== Math.floor(depths[i - 1] / 5) || band !== Math.floor(depths[i - width] / 5));
     // Projected light: shallows glow brighter, contours are the brightest lines, nothing is opaque.
-    image.data.set(contour ? [201, 251, 255, band % 2 ? 120 : 215] : [64 + shallow * 91, 155 + shallow * 78, 191 + shallow * 64, 40 + shallow * 42], i * 4);
+    image.data.set(depth===0?[216,201,133,210]:contour ? [201, 251, 255, band % 2 ? 120 : 215] : [64 + shallow * 91, 155 + shallow * 78, 191 + shallow * 64, 40 + shallow * 42], i * 4);
   }
   context.putImageData(image, 0, 0); canvas.dataset.source = 'scene-terrain'; charted = true;
 }
@@ -150,7 +150,7 @@ function build() {
     const button = node('button', 'plan-mark', site.kind === 'primary' ? `<i></i><span>${site.name}</span>` : '<i></i>');
     button.type = 'button'; button.dataset.site = site.id; button.dataset.kind = site.kind; button.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-label', `${site.name}. ${site.section}, ${depthOf(site)} metres.`);
-    button.style.cssText = `left:${(across(site.position[0]) * 100).toFixed(2)}%;top:${((site.position[2] + 105) / 140 * 100).toFixed(2)}%;--signal:${site.signal};--order:${index}`;
+    button.style.cssText = `left:${(across(site.position[0]) * 100).toFixed(2)}%;top:${(down(site.position[2]) * 100).toFixed(2)}%;--signal:${site.signal};--order:${index}`;
     const choose = () => select(site);
     button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') choose(); }); button.addEventListener('focus', choose); button.addEventListener('click', choose);
     return button;

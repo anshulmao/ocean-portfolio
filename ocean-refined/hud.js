@@ -1,5 +1,5 @@
 import {destination} from './collection.js';
-import { HALF, WIDTH } from './reef-regions.js';
+import { X0,Z0,LENGTH,WIDTH } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { bindHeldMap } from './held-map.js';
 import { onTick } from './ui-ticker.js';
@@ -48,7 +48,7 @@ if (tape) {
 const map = $('.reef-map'), expand = $('#map-expand');
 const chart = $('#map-chart'), arrow = $('#map-player'), rose = $('.map-rose'), roseMark = rose?.querySelector('b');
 // hud.css draws one metre as 1% of the lens, so the radius here and the chart size there go together.
-const MAP_RADIUS = 50, RIM = MAP_RADIUS * .86, CHART = {x:-HALF, z:-105, width:WIDTH, depth:140};
+const MAP_RADIUS = 50, RIM = MAP_RADIUS * .86, CHART = {x:X0, z:Z0, width:WIDTH, depth:LENGTH};
 let mapFull = false, markers = [], lastX = null, lastZ = null, lastTurn = null, lastBearing = null, lastUpright = null;
 function mapMarkers() {
   if (!markers.length || !markers[0].node.isConnected) markers = [...chart.querySelectorAll('button[data-landmark]')].map(node => ({node, left:null, top:null, x:0, z:0, dx:null, dz:null, turn:null, off:null}));

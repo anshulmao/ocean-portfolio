@@ -3,7 +3,8 @@ import {surfaceFields,installSurfaceFields} from './shaders.js';
 import { seededRandom } from './assets.js';
 
 // Ground is sampled by the walker using the same triangulation as the beach.
-export const beach=x=>49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90);
+import {beach} from './reef-regions.js';
+export {beach};
 const tipAt=x=>T.MathUtils.smoothstep(-x,31,61)*(1-T.MathUtils.smoothstep(-x,161,200));
 export const shoreZ=(x,v)=>beach(x)+v*(26+11*tipAt(x));
 export function groundAt(geometry,x,z){
@@ -25,12 +26,13 @@ export function groundAt(geometry,x,z){
 // edge stays beyond the swim boundary, including at the lowest tide.
 export function tropicalShore(economy) {
   const rand=seededRandom(24087), tau=Math.PI*2;
-  const positions=[],colors=[],indices=[],wind=[],obstacles=[];
+  const positions=[],colors=[],indices=[],wind=[],obstacles=[],surface=[],shade=[];
+  let kind=0;
   function vertex(x,y,z,tint,flex=0){
     const index=positions.length/3;
     positions.push(x,y,z);
     colors.push(tint.r,tint.g,tint.b);
-    wind.push(flex);
+    wind.push(flex);surface.push(kind);shade.push(0);
     return index;
   }
   function quad(a,b,c,d){indices.push(a,b,c,a,c,d);}
@@ -66,6 +68,17 @@ export function tropicalShore(economy) {
       indices.push(vertex(x+w*(u*cs+a*sn),y+h*(v+.17*u),z+d*(a*cs-u*sn),color.clone().multiplyScalar(light)));
     }
   }
+  // Contact shadows and a broken pool of shade beneath each crown.
+  // Only touch the small rectangle of terrain vertices below it.
+  function cast(x,z,r,dark){
+    const left=Math.max(0,Math.floor((x-r+200)*cols/169)),right=Math.min(cols,Math.ceil((x+r+200)*cols/169));
+    for(let i=left;i<=right;i++)for(let j=0;j<=rows;j++){
+      const n=i*(rows+1)+j,dx=positions[n*3]-x,dz=positions[n*3+2]-z;
+      shade[n]=Math.max(shade[n],dark*Math.max(0,1-(dx*dx+dz*dz)/(r*r)));
+    }
+  }
+  kind=1;
+  const leaves=seededRandom(88456),sprigs=[];
   const canopy=['#143e2a','#457627','#699636','#285e2a','#397137','#678934','#214f2b'];
   for(let i=0;i<(economy?210:370);i++){
     const x=-52-rand()*132,v=.34+rand()*.5;
@@ -75,8 +88,25 @@ export function tropicalShore(economy) {
     if(clear<.1)continue;
     const w=Math.min(clear*.78,r);
     if(w>.9)obstacles.push([x,z,w*.84]);
-    clump(x,y+w*.24,z,w,w*(.88+rand()*.65),w,tint(canopy[i%canopy.length]));
+    const height=w*(.88+rand()*.65);
+    cast(x,z,w+1.1,.83);
+    clump(x,y+w*.18,z,w*.89,height*.88,w*.88,tint(canopy[i%canopy.length],.73));
+    // Sprigs break up the outline and catch side light at walking height.
+    for(let j=0;j<(economy?8:17);j++){
+      const a=j*2.399+i,v=leaves()*1.37-.48,s=Math.sqrt(1-v*v);
+      const px=x+w*.76*s*Math.cos(a),pz=z+w*.76*s*Math.sin(a),py=y+w*.22+height*v*.77;
+      const c=tint(canopy[(i+j)%7],.6+.52*(v+.5));
+      for(let k=-1;k<=1;k++){
+        const t=a+k*.88,dx=Math.cos(t),dz=Math.sin(t),r=(.16+leaves()*.34)*Math.min(1.65,w);
+        const h=(leaves()-.26)*r,mid=py+.31*r+h*.63;
+        const base=vertex(px,py,pz,c),l=vertex(px+dx*r*.57-dz*r*.29,mid,pz+dz*r*.57+dx*r*.29,c,.055);
+        const tip=vertex(px+dx*r,py+h,pz+dz*r,c.clone().multiplyScalar(1.63),.092);
+        const edge=vertex(px+dx*r*.57+dz*r*.29,mid-r*.09,pz+dz*r*.57-dx*r*.29,c,.055);
+        sprigs.push(base,l,tip,base,tip,edge);
+      }
+    }
   }
+  kind=2;
   for(const [cx,size] of [[-49,1.15],[-74,1.8],[-111,2.8],[-136,2.1],[-168,3.4]]){
     for(let j=0;j<13;j++){
       const x=cx+(rand()-.5)*size*6,r=size*(.18+rand()**2);
@@ -86,8 +116,10 @@ export function tropicalShore(economy) {
   stone.dispose();
   function palm(x,v,h,lean){
     const [,y,z]=terrain(x,v),bend=rand()*2-1,spin=rand()*tau;
+    kind=3;
+    cast(x+lean-1.4,z-1,h*.37,.78);cast(x,z,1.7,.96);
     obstacles.push([x,z,.46]);
-    const sides=6;
+    const sides=economy?7:11;
     for(let k=0;k<=10;k++){
       const t=k/10,r=(.18+.12*(1-t)**2)*h/13;
       for(let j=0;j<sides;j++){
@@ -98,7 +130,8 @@ export function tropicalShore(economy) {
       }
     }
     // Each frond has a central rib, folded pinnae and a drooping tip.
-    const steps=economy?6:10,n=economy?10:14;
+    kind=4;
+    const steps=economy?8:15,n=economy?11:16;
     for(let i=0;i<n;i++){
       const a=spin+i*2.4,dx=Math.cos(a),dz=Math.sin(a),tier=i/n;
       const length=(.35+.13*rand())*h*(1-.32*tier);
@@ -121,6 +154,7 @@ export function tropicalShore(economy) {
   }
   for(let n=0;n<(economy?11:22);n++)palm(-58-rand()*110,.37+rand()*.51,8+rand()*10,rand()*8-4);
   const geo=new T.BufferGeometry();
+  kind=4;
   // Split leaves along the margins of the ridge paths, in the existing draw.
   for(let j=0;j<(economy?72:152);j++){
     let x=-55-117*rand(),v=.57+(j%2?-1:1)*(.071+.05*rand());
@@ -135,11 +169,13 @@ export function tropicalShore(economy) {
       quad(base,left,tip,right);
     }
   }
-  geo.userData={cols,rows,obstacles};
+  geo.userData={cols,rows,obstacles,baseCount:indices.length};
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setAttribute('surfaceKind',new T.Float32BufferAttribute(surface,1));
+  geo.setAttribute('canopyShade',new T.Float32BufferAttribute(shade,1));
   geo.setAttribute('flex',new T.Float32BufferAttribute(wind,1));
-  geo.setIndex(indices);
+  geo.setIndex(indices.concat(sprigs));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;

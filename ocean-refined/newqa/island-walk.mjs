@@ -28,7 +28,15 @@ try {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     };
     await page.goto(process.argv[2]||'http://127.0.0.1:4190/ocean-refined/');
-    await ready();await step(1);await act('#swim-shore');
+    await ready();await step(1);
+    const landing='.landing[data-island="0"]';
+    if(touch)await act(landing);
+    else{
+      assert.ok(!await page.locator(landing+' span').isVisible());
+      await page.hover(landing,{timeout:4500});
+      assert.ok(await page.locator(landing+' span').isVisible());
+    }
+    await act(landing);
     await step(20);assert.ok((await state()).land);
     await take(1);
     if(touch)await act('#gear');else await page.keyboard.press('g');

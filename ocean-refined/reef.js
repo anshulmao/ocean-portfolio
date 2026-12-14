@@ -1,4 +1,5 @@
-import { HALF, inCave, caveSection, caveExit } from './reef-regions.js';
+import {channelLife} from './channel-life.js';
+import { X0,X1,Z0,Z1,shoreDistance, inCave, caveSection, caveExit } from './reef-regions.js';
 import { outerReefSteps } from './outer-reef.js';
 import * as THREE from './vendor/three.module.min.js';
 import { seededRandom } from './assets.js';
@@ -26,7 +27,7 @@ export const ARCH = { x: 20, z: -83 };
 
 // Horizontal coordinates are world coordinates; vertical limits are camera
 // offsets from the normal swimming depth, shared with the exploration module.
-export const WORLD_BOUNDS = { x: HALF, zMin: -105, zMax: 35, yMin: -56, yMax: 5 };
+export const WORLD_BOUNDS = { x: X1, xMin:X0, zMin: Z0, zMax: Z1, yMin: -56, yMax: 5 };
 
 // Broad, gently blended shelves give each large landmark a grounded
 // approach pad while the surrounding contours remain distinctly deeper.
@@ -94,6 +95,25 @@ export function terrainHeightAt(x, z) {
       height=THREE.MathUtils.lerp(height,Math.max(height,c.floor+crest),shore);
     }
   }
+  // Continue the shelves out to the two beaches. Preserve the original
+  // reef floor and cave exactly at their joins.
+  if(z< -104||z>22||x< -106){
+    const smooth=THREE.MathUtils.smoothstep;
+    const folds=Math.sin(.135*x+.067*z)+.6*Math.sin(.216*z-.071*x)+.38*Math.cos(.44*x+.21*z);
+    if(x< -106){
+      const r=x+145+9*Math.sin(z*.071);
+      const canyon=-27+folds*1.8+10*Math.exp(-(((Math.abs(r)-12)/6)**2))-5*Math.exp(-((r/6)**2));
+      height=THREE.MathUtils.lerp(height,canyon+12*smooth(z,-36,24),smooth(-x,106,130));
+    }
+    if(z< -104){
+      const bank=-49+folds*1.46+42*smooth(-z+5*Math.cos(x*.083),139,194)
+        -6*Math.exp(-(((x+40)/27)**2+((z+139)/16)**2));
+      height=THREE.MathUtils.lerp(height,bank,smooth(-z,104,130));
+    }
+    if(z>22)height=THREE.MathUtils.lerp(height,-7.3+folds-5*smooth(x,-30,62),smooth(z,22,40));
+    const d=shoreDistance(x,z);
+    if(d<20)height=THREE.MathUtils.lerp(height,.42-.43*d,smooth(20-d,0,20));
+  }
   return height;
 }
 
@@ -103,12 +123,12 @@ export function terrainHeightAt(x, z) {
 // uniform); outside it, terrainHeightAt.
 // The seabed beyond the old plane (x +-125, z -215..125): a skirt of `cells` cells a side out to these limits.
 export const SEABED_SKIRT = { standard: { cells: 6, x: 290, zMin: -420, zMax: 250 }, economy: { cells: 4, x: 290, zMin: -420, zMax: 250 } };
-export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 7, startZ: 52, innerZ: 76 }, economy: { fullX: 96, fullZ: 128, startX: 5, startZ: 39, innerZ: 58 } };
+export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 0, startZ: 0, innerZ: 158 }, economy: { fullX: 96, fullZ: 128, startX: 0, startZ: 0, innerZ: 118 } };
 const seabedVertex = (x, z) => terrainHeightAt(x, z) + .05 * Math.sin(x * 1.3 + z * .22);
 export function seabedHeightAt(x, z, economy = false) {
   const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
   const cx = 250 / fullX, cz = 340 / fullZ, fi = (x + 125) / cx, fj = (z + 215) / cz;
-  if (fi < startX || fi >= fullX - startX || fj < startZ || fj >= startZ + innerZ) return terrainHeightAt(x, z);
+  if (fi < startX-(economy?34:46) || fi >= fullX - startX || fj < startZ-(economy?14:18) || fj >= startZ + innerZ) return terrainHeightAt(x, z);
   const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, x0 = -125 + i * cx, z0 = -215 + j * cz;
   const a = seabedVertex(x0, z0), b = seabedVertex(x0, z0 + cz), d = seabedVertex(x0 + cx, z0);
   if (u + v <= 1) return a + u * (d - a) + v * (b - a);
@@ -1003,15 +1023,18 @@ export function* reefSteps({ economy = false } = {}) {
   // creases catch the light as before. The basin beyond the boundary, four
   // fifths of the plane and always seen through haze, uses ~7 m cells.
   const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
-  const innerX = fullX - startX * 2, outerX = economy ? 8 : 10, nearZ = economy ? 9 : 12, farZ = economy ? 10 : 14;
+  const west=economy?34:46,north=economy?14:18;
+  const innerX=fullX+west,outerX=0,nearZ=5,farZ=0;
   const lattice = new THREE.PlaneGeometry(250, 340, fullX, fullZ).rotateX(-Math.PI / 2).translate(0, 0, -45), latticePoints = lattice.getAttribute('position');
   const latticeX = Array.from({ length: fullX + 1 }, (_, i) => latticePoints.getX(i)), latticeZ = Array.from({ length: fullZ + 1 }, (_, j) => latticePoints.getZ(j * (fullX + 1)));
+  latticeX.unshift(...Array.from({length:west},(_,i)=>-125+(i-west)*250/fullX));
+  latticeZ.unshift(...Array.from({length:north},(_,i)=>-215+(i-north)*340/fullZ));
   lattice.dispose();
   // Past the old 250 x 340 m plane a ring of still coarser cells (SEABED_SKIRT) carries the seabed on until it is far
   // beyond the haze: the plane used to end 63 m outside the swim area's east and west sides and 90 m north of it, well
   // inside the 100-145 m the water lets you see, so its straight edge and the empty blue under it showed.
   const skirt = SEABED_SKIRT[economy ? 'economy' : 'standard'];
-  const columns = innerX + (outerX + skirt.cells) * 2 + 1, rows = innerZ + nearZ + farZ + skirt.cells * 2;
+  const columns = innerX + (outerX + skirt.cells) * 2 + 1, rows = innerZ + north + nearZ + farZ + skirt.cells * 2;
   const sandGeometry = new THREE.PlaneGeometry(250, 340, columns - 1, rows);
   sandGeometry.rotateX(-Math.PI / 2);
   sandGeometry.translate(0, 0, -45);
@@ -1030,12 +1053,13 @@ export function* reefSteps({ economy = false } = {}) {
   };
   for (let i = 0; i < positions.count; i++) {
     positions.setX(i, band(i % columns, outerX, innerX, outerX, latticeX, startX, -skirt.x, skirt.x));
-    positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ, nearZ, latticeZ, startZ, skirt.zMin, skirt.zMax));
+    positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ+north, nearZ, latticeZ, startZ, skirt.zMin, skirt.zMax));
   }
   yield;
   const shelfColor = new THREE.Color('#f2dfba'), abyssColor = new THREE.Color('#718da4'), cliffColor = new THREE.Color('#aec7b9');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
+    if(i%4096===4095)yield;
     const height = terrainHeightAt(x, z);
     positions.setY(i, height + .05 * Math.sin(x * 1.3 + z * .22));
     const depth = THREE.MathUtils.smoothstep(-height, 17, 46);
@@ -1264,13 +1288,16 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
       }
     }
   };
+  const visitors=yield* channelLife(root,(x,z)=>seabedHeightAt(x,z,economy),economy);
+  root.userData.habitatCounts.channels=visitors.counts;
   root.userData.cellCount = parts.cells.length; root.userData.families = parts.families;
   // { mesh, near, distant }: the warm-up draws both geometries of a cell once before the first dive. Not enumerable:
   // cloning an object copies its userData through JSON, which would write every baked vertex out as text.
   Object.defineProperty(root.userData, 'cells', { value: parts.cells });
   // Nothing in the reef moves: compose each matrix once, not every frame.
   root.traverse(node => { if (node !== root) { node.updateMatrix(); node.matrixAutoUpdate = false; } });
-  root.userData.update = (elapsed, night = 0, depth = 0) => {
+  root.userData.update = (elapsed, night = 0, depth = 0, viewer) => {
+    if(viewer)visitors.update(elapsed,viewer);
     swayTime.value = elapsed;
     glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (.85 + .12 * Math.sin(elapsed * .6));
   };

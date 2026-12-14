@@ -375,7 +375,7 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     const x=sign*(61+random()*48),z=35-random()*141;
     if(i%6===0)yield;
     if(sign===1 && Math.abs(z+53)<30 && Math.abs(x-caveSection(z).x)<caveSection(z).width+5)continue;
-    const region=REGIONS.reduce((best,r)=>r.x*sign>0&&Math.abs(z-r.z)<Math.abs(z-best.z)?r:best,REGIONS[sign>0?3:0]);
+    const region=REGIONS.slice(0,6).reduce((best,r)=>r.x*sign>0&&Math.abs(z-r.z)<Math.abs(z-best.z)?r:best,REGIONS[sign>0?3:0]);
     const y=floor(x,z),size=.47+random()*1.18;
     const open=Math.abs(z-region.z)<2.6 && Math.abs(x-region.x)<13;
     const dark=region.name==='Ember vents';
@@ -411,6 +411,44 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
       for(let k=0;k<3;k++)whips.add(at(x+.11*k,y-.1,z),[.8,.56+random()*.5,1],[0,k,.16*k],'#e78463');
     }else if(i%2)brains.add(at(x,y-.08,z),[size,size*.73,size],[0,i,0],'#bb9b64');
     else seaFan(at(x,y-.18,z),size,i%5?'#b4688e':'#dbac75',random()*Math.PI);
+  }
+  // Broken colonies lead away from the old reef. Leave the middle of
+  // each approach clear for divers and keep the shallows free of towers.
+  const beds=seededRandom(83721);
+  counts.channelBeds=0;
+  for(let i=0;i<(economy?430:750);i++){
+    if(i%8===0)yield;
+    const zone=i%4;
+    let x,z;
+    if(zone===0){x=-184+280*beds();z=23+54*beds();}
+    if(zone===1){z=-168+195*beds();x=-144+9*Math.sin(z*.071)+(i%8<4?-1:1)*(9+29*beds()**2);}
+    if(zone===2){x=-172+273*beds();z=-109-58*beds();}
+    if(zone===3){x=-114+216*beds();z=-166-61*beds();}
+    const y=floor(x,z),s=.54+beds()**2*1.45;
+    if(y> -3.1||REGIONS.some(r=>Math.abs(z-r.z)<3.2&&Math.abs(x-r.x)<12))continue;
+    counts.channelBeds++;
+    const tint=zone===2?'#596280':zone===1?'#985b51':'#a59878';
+    if(i%3===0||zone===1)rocks.add(at(x,y+.05,z),[s*1.5,s*.86,s],[.23,i,.15],tint);
+    for(let j=0;j<(economy?3:6);j++){
+      const px=x+6*beds()-3,pz=z+6*beds()-3,py=floor(px,pz);
+      if(py> -2.3)continue;
+      const a=at(px,py-.08,pz),r=.3+s*beds()*.6;
+      if(!zone){
+        for(let k=0;k<3;k++)grass.add(at(px+.19*k,py-.06,pz),[1,.6+.47*beds(),1],[0,i+k,.32*beds()],j%2?'#6ead63':'#a3be46');
+        if(!j)brains.add(a,[s*.82,s*.56,s*.78],[0,i,0],'#dea557');
+      }else if(zone===1){
+        whips.add(a,[1,1.2+1.5*beds(),1],[0,i,.4*beds()],j%2?'#ff6842':'#edab53');
+        if(!j&&i%3===0)seaFan(a,s*1.34,'#ec5463',i);
+      }else if(zone===2){
+        if(j<2){
+          baskets.push([px,py-.06,pz,r*2.4,i+j,'#66d7ef']);
+          glow.add(at(px,py+r*2.1,pz),[r*.26,.15,r*.26],null,'#85e3ff');
+        }else carpets.add(a,[r,.23,r],[0,i,0],'#584676');
+      }else{
+        plates.add(at(px,py+.18,pz),[r*1.41,.19,r],[.12,i,.12],['#fb7b68','#e69765','#eabd8c'][j%3]);
+        if(!j&&i%3===0)staghorn(a,r*1.26,'#ff927a');
+      }
+    }
   }
   glassGarden(root,baskets,economy);
   return {counts,collide(world){

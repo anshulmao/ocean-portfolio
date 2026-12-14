@@ -36,7 +36,7 @@ dialog.dive-plan::backdrop{background:#031e2bf0}
 .plan-board{width:min-content;padding:11px 11px 9px}
 .plan-post{position:absolute;bottom:0;left:21%;width:8px;height:42px;border:1px solid var(--holo-dim);border-top:0;background:linear-gradient(var(--holo-tint),var(--holo-tint)),repeating-linear-gradient(0deg,#8ff4ff1c 0 1px,#0000 1px 4px)}
 .plan-post+.plan-post{left:auto;right:21%}
-.plan-chart{position:relative;width:max(210px,min(440px,48vw,calc((100dvh - 325px)*1.51)));aspect-ratio:212/140}
+.plan-chart{position:relative;width:max(210px,min(440px,48vw,calc((100dvh - 325px)*.94)));aspect-ratio:312/332}
 .outer-sites{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:12px}
 .outer-sites button{display:flex;align-items:center;gap:6px;min-height:38px;border-radius:10px;border:1px solid #afefef29;background:#061e2e7a;color:#eaffff;padding:5px 7px;font:500 12px/1.22 var(--o-display);text-align:left;cursor:pointer}
 .outer-sites button:hover,.outer-sites button[aria-pressed=true]{background:#145268;border-color:var(--signal)}
@@ -49,7 +49,7 @@ dialog.dive-plan::backdrop{background:#031e2bf0}
 .plan-north{left:9px;top:9px}
 .plan-north i{width:16px;height:1px;background:currentColor;position:relative}
 .plan-north i::before{content:"";position:absolute;left:0;top:-3px;width:6px;height:6px;border-left:1px solid;border-bottom:1px solid;rotate:45deg}
-.plan-entry{left:41.51%;top:10.71%;translate:-50% -95%;flex-direction:column;gap:4px;font-size:8px;opacity:.85}
+.plan-entry{left:58.97%;top:46.39%;translate:-50% -95%;flex-direction:column;gap:4px;font-size:8px;opacity:.85}
 .plan-entry i{width:0;height:0;border-left:4px solid #0000;border-right:4px solid #0000;border-top:6px solid currentColor}
 .plan-mark{position:absolute;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--signal);translate:-50% -50%;cursor:pointer}
 .plan-mark i{position:relative;display:block;width:18px;height:18px;transition:scale var(--journey-quick,180ms) var(--journey-ease)}
@@ -145,3 +145,13 @@ dialog.dive-prompt::backdrop{background:#031e2b8f}
   dialog.dive-plan[data-closing="true"] .plan-wrap{animation:plan-leave 240ms var(--journey-out) forwards}
   dialog.dive-plan[data-closing="true"]::backdrop{opacity:0;transition:opacity 240ms var(--journey-out)}
 }
+.plan-chart .plan-entry{translate:-50% -122%}
+.plan-chart .plan-mark span{pointer-events:none}
+.plan-chart .plan-mark[data-kind=primary]{z-index:1;width:28px;height:28px}
+.plan-chart .plan-mark[data-kind=primary] span{top:50%;translate:16px -50%;left:50%;font-size:9px}
+.plan-chart .plan-mark[data-kind=scenic]{width:18px;height:18px}
+.plan-chart .plan-mark[data-kind=scenic]:is(:focus-visible,:hover){z-index:2}
+.plan-chart .plan-mark[aria-pressed=true] i:before{background:currentColor}
+.plan-chart .plan-marks .plan-mark[data-kind=primary] i:before{background:currentColor}
+.plan-chart .island-name{pointer-events:none;position:absolute;translate:-50% -50%;font:600 9px/1.1 var(--holo-font);color:#163b3d;white-space:nowrap;letter-spacing:.025em}
+@media(max-width:760px){.plan-chart .plan-mark[data-kind=primary] span{font-size:8px;letter-spacing:.02em}}

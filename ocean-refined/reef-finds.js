@@ -19,7 +19,7 @@ import { look } from './ocean-look.js';
 export const FINDS = [
   { key: 'compass', name: 'Gold compass', x: -20, z: -10, line: 'Its needle still hunts for a north it has not seen in two hundred years.' },
   { key: 'hat', name: 'Gold pirate hat', x: 23, z: -29, line: 'A captain’s tricorne, cast in gold, from beside the wreck.' },
-  { key: 'sextant', name: 'Gold sextant', x: -31, z: -52, line: 'For reading the height of the sun, and from it where the ship was.' },
+  { key: 'sextant', name: 'Gold sextant', x: -31, z: -46, line: 'For reading the height of the sun, and from it where the ship was.' },
   { key: 'medallion', name: 'Gold medallion', x: 36, z: -67, line: 'A star struck on both faces, and a loop for a chain long gone.' },
   { key: 'conch', name: 'Gold conch', x: -29, z: -94, line: 'A shell cast in gold, found on the deep sand by the nautilus.' },
   {key:'bell',name:'Brass bell',x:-84,z:7,area:'Turtle meadow',line:'A patch of verdigris marks the spot where a rope once hung.'},

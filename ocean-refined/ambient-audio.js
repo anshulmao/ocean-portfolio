@@ -319,16 +319,16 @@ function steer(g, s, at, glide = GLIDE) {
   set(g.bus.gain, s.open ? DUCK.gain : 1, .2);
   // Above the water the underwater layers cannot be heard, so they are left where they are.
   if (s.under < .002) return;
-  set(g.waterLP.frequency, lerp(5900, 1150, deep));
+  set(g.waterLP.frequency, lerp(5200, 1300, deep));
   set(g.droneBP.frequency, lerp(260, 140, deep) * (1 + .16 * Math.sin(at * .11 + 2 * Math.sin(at * .037))));
   // Once the recorded sea is playing it carries the bed, and the synthesised drone only colours it.
   const recordedSea = has(g, 'sea');
-  set(L.drone.gain, LEVEL.drone * (recordedSea ? .24 : .84) * (1 - .2 * deep) * (.85 + .15 * Math.sin(at * .071 + 1)));
+  set(L.drone.gain, LEVEL.drone * (recordedSea ? .35 : 1) * (1 - .2 * deep) * (.85 + .15 * Math.sin(at * .071 + 1)));
   set(L.sea.gain, recordedSea ? RECORDED.level.sea * (1 - .3 * deep) : 0);
   set(L.tone.gain, LEVEL.tone * (.45 + .55 * deep) * (.6 + .4 * Math.sin(at * .09)));
   set(g.humB.detune, 8 * Math.sin(at * .05));
   set(g.rushBP.frequency, 320 + 520 * pace);
-  set(L.rush.gain, LEVEL.rush * pace ** 1.36 * (.87+.12*gust));
+  set(L.rush.gain, LEVEL.rush * pace ** 1.2);
   set(g.motorTone.frequency, (96 + 34 * s.scooter) * (1 + (s.scooter ? .012 * Math.sin(at * 9.1) : 0)));
   set(g.motorLP.frequency, 320 + 380 * s.scooter);
   set(L.motor.gain, LEVEL.motor * s.scooter ** 1.2);

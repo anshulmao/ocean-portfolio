@@ -27,8 +27,9 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
       if(material===shore){
         shader.uniforms.uBreeze=breeze;
         shader.uniforms.uSandDetail={value:valueTexture()};
-        shader.vertexShader='attribute float flex; uniform float uBreeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        shader.vertexShader='attribute float flex,surfaceKind,canopyShade; varying vec2 vKind; varying vec3 vBank; uniform float uBreeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
           #include <begin_vertex>
+          vKind=vec2(surfaceKind,canopyShade);vBank=position;
           float gust=sin(position.x*.21+uBreeze*.82)+.36*sin(position.z*1.4+uBreeze*2.3);
           transformed.x+=flex*gust*.69;
           transformed.y+=flex*gust*.24;
@@ -47,17 +48,47 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
         outgoingLight=mix(outgoingLight,coastSky*coastSky*4.0,coastHaze);
         #include <opaque_fragment>`);
       if(material===shore){
-        shader.fragmentShader='uniform sampler2D uSandDetail;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        shader.fragmentShader='uniform sampler2D uSandDetail; varying vec2 vKind; varying vec3 vBank;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
           #include <color_fragment>
-          vec3 islandP=vCoastRay+cameraPosition;
-          vec2 st=islandP.xz+islandP.y*vec2(.43,.29);
-          float patchy=texture2D(uSandDetail,st*.009).r;
-          float ripple=texture2D(uSandDetail,st*.087+patchy*.064).r;
-          float grain=texture2D(uSandDetail,st*.93).r;
-          float shadow=smoothstep(.55,.83,patchy+.32*ripple)*smoothstep(.38,2.5,islandP.y);
-          float sun=.68+.29*patchy+.22*ripple+.21*(grain-.5);
-          diffuseColor.rgb*=sun*(1.-shadow*vec3(.32,.26,.16));
-          diffuseColor.rgb+=vec3(.15,.12,.071)*smoothstep(.78,.96,grain)*ripple;
+          // Work in bank coordinates so wind never slides the grain across a leaf.
+          vec2 st=vBank.xz+vBank.y*vec2(.51,.39);
+          float broad=texture2D(uSandDetail,st*.0063).r;
+          float mottle=texture2D(uSandDetail,st*.032+broad*.037).r;
+          float pores=texture2D(uSandDetail,st*.39+mottle*.013).r;
+          float grain=texture2D(uSandDetail,st*3.2).r;
+          float nearby=1.-smoothstep(22.,75.,length(vCoastRay));
+          vec3 base=diffuseColor.rgb;
+          if(vKind.x<.5){
+            float wet=1.-smoothstep(.03,.94,vBank.y+.43*mottle-.22);
+            float grit=texture2D(uSandDetail,st*6.93+vec2(.1,.3)).r;
+            float gritBand=smoothstep(.36,.79,mottle*.55+broad*.45);
+            float fleck=smoothstep(.76,.93,grain)*gritBand;
+            float wind=sin(15.*st.y+3.*st.x+5.*mottle+14.*broad+.35*pores);
+            base*=.89+.13*broad+.1*mottle+.21*(pores-.5)+.09*wind*gritBand;
+            base*=mix(vec3(1.),vec3(.51,.54,.6),wet);
+            base*=1.+nearby*(.36*(grain-.5)+.41*(grit-.5)-.53*fleck);
+            base+=vec3(.24,.2,.14)*smoothstep(.84,.97,grit)*nearby;
+            float sunspots=smoothstep(.22,.72,mottle*.57+pores*.43);
+            base*=mix(vec3(1.),vec3(.31,.43,.51),vKind.y*(.52+.48*sunspots));
+          }else if(vKind.x<1.5){
+            vec2 leafUv=vec2(vBank.x-vBank.z,vBank.y*1.31+.35*(vBank.x+vBank.z));
+            float leaf=texture2D(uSandDetail,leafUv*.28+mottle*.076).r;
+            float speckle=texture2D(uSandDetail,vec2(st.y,st.x)*.74+leaf*.021).r;
+            base*=vec3(.65,.72,.54)+vec3(.56,.54,.31)*smoothstep(.28,.71,leaf*.63+pores*.37);
+            base*=.45+mottle*.43+.53*speckle+.25*grain;
+          }else if(vKind.x<2.5){
+            float crack=abs(texture2D(uSandDetail,st*.04+pores*.005).r-.5);
+            base*=.56+.44*broad+.36*pores+.21*(grain-.5)-.21*(1.-smoothstep(.0,.037,crack));
+            base*=mix(vec3(.34,.51,.44),vec3(1.),smoothstep(.03,.71,vBank.y+.21*mottle));
+          }else if(vKind.x<3.5){
+            float ring=fract(vBank.y*3.4+.19*pores+.53*mottle);
+            float fibre=texture2D(uSandDetail,(vBank.xz+vBank.y*.061)*1.48).r;
+            base*=.71+.51*fibre+.17*mottle-.37*smoothstep(.77,.98,ring)+.29*(1.-smoothstep(.0,.14,ring));
+          }else{
+            float vein=sin((st.x+st.y)*68.+mottle*4.);
+            base*=.83+.37*pores+.12*vein*nearby;
+          }
+          diffuseColor.rgb=base;
         `);
       }
     };
@@ -165,6 +196,21 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   // An open-sided thatched landing, just outside the navigable reef.
   const timber=new THREE.MeshStandardMaterial({color:'#744632',roughness:1});
   const thatch=new THREE.MeshStandardMaterial({color:'#c59053',roughness:1,side:THREE.DoubleSide});
+  for(const mat of [timber,thatch]){
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.uFibre={value:valueTexture()};
+      shader.vertexShader='varying vec3 vTimber;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTimber=position;');
+      shader.fragmentShader='varying vec3 vTimber; uniform sampler2D uFibre;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 woodP=vTimber.xz+vec2(.041,.072)*vTimber.y;
+        float warp=texture2D(uFibre,woodP*.11).r;
+        float lines=texture2D(uFibre,woodP*vec2(.13,2.3)+warp*.022).r;
+        float joint=abs(fract((abs(woodP.x+78.)<2.76?woodP.y:woodP.x)*3.)-.5);
+        diffuseColor.rgb*=.6+lines*.48+.28*warp-.42*smoothstep(.45,.5,joint);
+      `);
+    };
+    mat.customProgramCacheKey=()=>'jetty-grain';
+  }
   const lamps=new THREE.MeshBasicMaterial({color:'#ffeacc',fog:false});
   const posts=[box(-70,1.42,42,17,.32,2.4),box(-78,1.42,50,5.5,.32,18)];
   const lights=[];
@@ -244,11 +290,14 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
     counts.meshes++;
     counts.triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3;
   });
-  function update(elapsed, night, underwater) {
+  function update(elapsed, night, underwater, eye) {
     root.visible = underwater < .4;
     if (!root.visible) return;
     // Very slow bounded crossings avoid jumps on long-running previews.
     lamps.color.setRGB(.65+3.3*night,.39+.28*night,.1-.04*night);
+    // Both islands share a single buffer. Omit fine leaves until in range.
+    const near=eye&&(eye.z>1||eye.z< -149);
+    bank.setDrawRange(0,near?Infinity:bank.userData.baseCount);
     breeze.value=elapsed;
     yacht.position.set(-28 + Math.sin(elapsed * .009) * 4.2, 0, 5);
     freighter.position.set(132 - Math.sin(elapsed * .0009) * 36, 0, -355);
