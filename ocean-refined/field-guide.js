@@ -4,6 +4,22 @@
 // species: both orca models are one orca. `habitat` picks the backdrop a portrait is shown on: open blue, reef or floor;
 // `view: 'above'` frames the portrait from above, for the animals that are best known flat on the bottom.
 export const SPECIES = [
+  // Live shader models use the same mesh builders for their guide portraits.
+  // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/sea-nettle
+  { id:'sea-nettle', name:'Pacific sea nettle', scientific:'Chrysaora fuscescens', real:.45, measure:'Bell to 45 cm', habitat:'open', procedural:true,
+    fact:'Long tentacles catch drifting prey. Look beneath the bell for four ruffled arms that bring food to the mouth.' },
+  // https://animaldiversity.org/accounts/Sepioteuthis_lessoniana/
+  { id:'reef-squid', name:'Bigfin reef squid', scientific:'Sepioteuthis lessoniana', real:.3, measure:'Mantle 20–30 cm', habitat:'reef', procedural:true,
+    fact:'Broad fins ripple down nearly the entire mantle. Tiny pigment organs called chromatophores let the squid change colour in an instant.' },
+  // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/comb-jelly
+  { id:'comb-jelly', name:'Comb jelly', scientific:'Ctenophora', real:0, measure:'Varies by species', habitat:'open', procedural:true,
+    fact:'Eight rows of tiny beating hairs propel a comb jelly. Light passing through them splits into travelling rainbows.' },
+  // https://fishesofaustralia.net.au/home/family/281
+  { id:'silversides', name:'Silversides', scientific:'Atherinidae', real:0, measure:'Varies by species', habitat:'open', procedural:true,
+    fact:'A bright stripe runs along each flank. When the school turns, hundreds of these little mirrors flash together.' },
+  // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/sea-pen
+  { id:'sea-pen', name:'Sea pen', scientific:'Ptilosarcus spp.', real:.46, measure:'Up to 46 cm', habitat:'floor', procedural:true,
+    fact:'The feather is a whole colony. One large polyp anchors it in soft sediment and supports the small polyps along the branches.' },
   { id: 'right-whale', name: 'Southern right whale', scientific: 'Eubalaena australis', real: 14, habitat: 'open',
     fact: 'The rough pale patches on its head are callosities, and no two whales have the same pattern.' },
   { id: 'whale-shark', name: 'Whale shark', scientific: 'Rhincodon typus', real: 9.5, habitat: 'open',

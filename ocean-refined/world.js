@@ -1,3 +1,6 @@
+import {prepareShore} from './tropical-shore.js';
+import {createIslandWalk} from './island-walk.js';
+import { across, down, REGIONS, regionAt } from './reef-regions.js';
 import { createExperienceMetrics } from './experience-performance.js';
 import { markerBox } from './look-indicator.js';
 import { icon } from './ui-icons.js';
@@ -6,7 +9,7 @@ import { createWaterlineSplash } from './waterline-splash.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import {createDiveScooter} from './scooter.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import { createExpeditionUI, drawReefChart } from './expedition-ui.js';
+import { createExpeditionUI, drawReefChart, REEF_CHART } from './expedition-ui.js';
 import { drawPreparedChart, preparedChartsReady } from './prepared-charts.js';
 import * as THREE from './vendor/three.module.min.js';
 import { createClouds, seededRandom, shareSteps, setPacer } from './assets.js';
@@ -14,8 +17,9 @@ import { createDiver } from './diver.js';
 import { createDiverAnimator } from './diver-animation.js';
 import { createDiverProfile } from './diver-profile.js';
 import { createWristComputer } from './wrist-computer.js';
-import { reefSteps, LANDMARKS, RESUME_SITE, ARCH, NURSERY_SITE, terrainHeightAt } from './reef.js';
+import { reefSteps, LANDMARKS, RESUME_SITE, terrainHeightAt } from './reef.js';
 import { marineLifeSteps } from './marine-life.js';
+import { bloomUniforms, responseGLSL, releaseBloom, wave, period } from './bioluminescence.js';
 import { underwaterLifeSteps } from './underwater-life.js';
 import { createDistantScenery } from './distant-scenery.js';
 import { createSeabirds } from './seabirds.js';
@@ -63,6 +67,7 @@ let setPieces=null,heroFormations=null,livingWorld=null;
 // Weather drifts on its own unless the visitor holds it; a locked clock stops the automatic day/night advance only.
 let weather=null,timeLocked=false;try{timeLocked=localStorage.getItem('ocean-time-lock')==='1';}catch{}
 let userCreatures=null,userCorals=null;
+let islandWalk=null;
 let largeMarine=null,extraLife=null,distantScenery=null,birds=null,modelScene=null,modelsLoading=false,modelsBusy=0,optionalModelsStarted=false,interactionTargets=[];
 // The surface is on screen first; the world under the water is built behind it, in steps (see buildUnderwater).
 // built: every part exists. underReady: its shaders have linked as well, so a dive can go under without waiting on one.
@@ -177,7 +182,7 @@ function getMode(){return exploration.state.transition||Math.abs(dive-diveTarget
 function getTransition(){return exploration.state.transition||Math.abs(dive-diveTarget)>DIVE_SETTLE;}
 function syncControlSuspension(){
   movementPanelOpen=Boolean($('#movement-panel')?.open);
-  exploration.setInterfaceOpen(interfaceOpen||movementPanelOpen||settingsMenuOpen);wake();
+  exploration.setInterfaceOpen(interfaceOpen||movementPanelOpen||settingsMenuOpen||Boolean(islandWalk?.active));wake();
 }
 function setInterfaceOpen(value){interfaceOpen=Boolean(value);syncControlSuspension();}
 function setSettingsMenuOpen(value){settingsMenuOpen=Boolean(value);syncControlSuspension();}
@@ -274,7 +279,7 @@ function afterFrame(){
   // gap settles at what the frame itself takes (the gap is frame plus work): frames come at most half as often while the
   // dive is held, and no task runs over 50 ms.
   let budget=waiting?workBudget(Math.max(interval,jobGap),ticking?0:used,Math.min(50,Math.max(14,jobGap/2)),jobsStarved):workBudget(interval,ticking?0:used,jobFrameDrew&&diagnostic.renderBudget==='full'?(hurry?6:4):9,jobsStarved);
-  if(waiting)budget=Math.max(budget,9);
+  if(waiting)budget=Math.min(14,Math.max(budget,6));
   else if(jobDebt>0){jobDebt-=Math.max(budget,2);budget=0;}
   if(budget<=0){jobsStarved++;idleSlices();return;}
   jobsStarved=0;runJobs(budget,'cpu');
@@ -331,6 +336,7 @@ function* compileSteps(root,linking=null){
   root.traverse(node=>{if(node.isMesh||node.isPoints||node.isLine||node.isSprite)nodes.push(node);});
   for(const node of nodes){
     const list=[node.material].flat().filter(Boolean);
+    if(list.every(m=>materials.has(m)&&renderer.properties.get(m).currentProgram))continue;
     yield list.some(material=>!renderer.properties.get(material).currentProgram)?3:.3;
     renderer.compile(node,camera,scene);for(const material of list)materials.add(material);
   }
@@ -490,7 +496,7 @@ function beginModels(){
     scene.add(modelScene.root);if(modelScene.surface)scene.add(modelScene.surface);interactionTargets=modelScene.landmarks||[];
     return modelScene.load().then(async result=>{stylizeImported(modelScene.root,{glow:'near'});if(modelScene.surface)stylizeImported(modelScene.surface);const ready=prepare(modelScene.root,true);
       await worldBuilt;for(const box of deferred)reef.userData.collisions.addBox(...box);deferred.length=0;
-      if(setPieces)await later('landmark props',()=>{const props=setPieces.place(modelScene.landmarks)||[];stylizeTree(setPieces.root);diagnostic.setPieces=setPieces.counts;for(const mesh of props){mesh.userData.waiting=true;mesh.visible=false;}showWhenReady(props);},{cost:20});modelScene.update(0,elapsed,playerPosition,night);diagnostic.modelLoading=false;diagnostic.modelsLoaded=result.loaded;diagnostic.modelsFailed=result.failed;for(const item of reefLabels){const placed=modelScene.landmarks.find(p=>p.id===item.landmark.id);if(placed){item.anchor.fromArray(placed.position).add(new THREE.Vector3(0,1.2,0));const marker=document.querySelector(`[data-landmark="${placed.id}"]`);if(marker){marker.style.left=`${(placed.position[0]+62)/124*100}%`;marker.style.top=`${(placed.position[2]+105)/140*100}%`;}item.label.querySelector("span").textContent=`Seafloor landmark · ${Math.round(toDisplayDepth(-placed.position[1]))} m`;}}diagnostic.reefFishCount=result.reefFishCount;diagnostic.reefFishGroups=result.reefFishGroups;return ready.then(()=>{diagnostic.landmarksReady=true;startup.landmarksReadyAt=Math.round(performance.now());experienceMetrics.mark('landmarksReady');});});
+      if(setPieces)await later('landmark props',()=>{const props=setPieces.place(modelScene.landmarks)||[];stylizeTree(setPieces.root);diagnostic.setPieces=setPieces.counts;for(const mesh of props){mesh.userData.waiting=true;mesh.visible=false;}showWhenReady(props);},{cost:20});modelScene.update(0,elapsed,playerPosition,night);diagnostic.modelLoading=false;diagnostic.modelsLoaded=result.loaded;diagnostic.modelsFailed=result.failed;for(const item of reefLabels){const placed=modelScene.landmarks.find(p=>p.id===item.landmark.id);if(placed){item.anchor.fromArray(placed.position).add(new THREE.Vector3(0,1.2,0));const marker=document.querySelector(`[data-landmark="${placed.id}"]`);if(marker){marker.style.left=`${across(placed.position[0])*100}%`;marker.style.top=`${down(placed.position[2])*100}%`;}item.label.querySelector("span").textContent=`Seafloor landmark · ${Math.round(toDisplayDepth(-placed.position[1]))} m`;}}diagnostic.reefFishCount=result.reefFishCount;diagnostic.reefFishGroups=result.reefFishGroups;return ready.then(()=>{diagnostic.landmarksReady=true;startup.landmarksReadyAt=Math.round(performance.now());experienceMetrics.mark('landmarksReady');});});
   }).catch(error=>{console.warn('Optional landmark models could not load:',error);diagnostic.modelLoading=false;}).finally(()=>{modelsLoading=false;diagnostic.landmarksSettled=true;wake();}));
   // Keep the first dive's essential destinations ahead of optional model parsing and texture uploads.
   // Existing generated schools/coral are already part of the reef; optional packs enrich them afterward.
@@ -504,7 +510,7 @@ function beginModels(){
     diagnostic.optionalModels='loading';startup.optionalModelsAt=Math.round(performance.now());
   // The creature set (user-creatures.js): residents on the reef, schools by the coral, and big animals that come and go.
   const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,{toon:.25,rim:.22,caustics:.45});return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
-  const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
+  const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{coral:true,toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
 
   // The schooling fish's species shapes and skins (marine-life.js, school-fish.js): until now their meshes draw nothing.
   const schoolsLoad=marine.loadLooks().then(()=>prepare(marine.root)).catch(error=>console.warn('School fish unavailable:',error));
@@ -545,6 +551,14 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   startDive(options){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
   surface(options){if(options?.instant)return surfaceNow();if(diveTarget!==1||exploration.state.mode!=='diver')return false;window.oceanTour?.stop();mapDestination=null;const started=exploration.beginAscent(reef?.userData.safeAscentRoute,true);wake();return started;},
   skipSafetyStop(){exploration.skipSafetyStop();},
+  wildlife(){return [...(userCreatures?.sites?.()||[]),...(extraLife?.sites()||[]),...(marine?.sites()||[])];},
+  unobstructed(from,to){return reef?.userData.collisions?.segmentClear(from,to,.04)??true;},
+  get bloomRemaining(){return Math.max(0,wave.value.w+period-elapsed);},
+  bloom(){
+    const nav=exploration.state;
+    if(!diagnostic.submerged||nav.mode!=='diver'||nav.transition||nav.suspended||paused||!releaseBloom(playerPosition,elapsed))return false;
+    dispatchEvent(new Event('oceanbloom'));wake();return true;
+  },
   get nav(){return exploration.state;},get settings(){return settings;},get landmarks(){return modelScene?.landmarks||null;},get formations(){return heroFormations?.sites||[];},get life(){return livingWorld;},get creatures(){return userCreatures;},
   get flashlight(){return exploration.state.lamp;},set flashlight(value){exploration.setLamp(value);},get scooter(){return exploration.state.scooter;},
   get setPieces(){return setPieces;},get models(){return modelScene;},get reef(){return reef;},setInterfaceOpen,setSettingsMenuOpen,setComputerOpen,setSafetyStop,recapture:()=>exploration.recapture(),toggleCamera}});
@@ -582,7 +596,9 @@ function frameSurface(phaseValue=null){
   // Start facing the reef, as the guided dive expects. Back and resize retain the
   // chosen heading; an explicit time selection can turn the surface composition.
   const sun=phaseValue===null?null:skySystem.getState(phaseValue).sunDirection;
-  const target=sun?(sun[2]<=0?0:Math.PI):(surfaceHeading?.target??surfaceFramingYaw);
+  // Keep a low sun beside the portfolio copy, with room for its reflection.
+  const target=sun?(Math.abs(sun[1])<.08?Math.atan2(-sun[0],-sun[2])+(mobile?.115:.24)
+    :sun[2]<=0?0:Math.PI):(surfaceHeading?.target??surfaceFramingYaw);
   const turn=Math.atan2(Math.sin(target-surfaceFramingYaw),Math.cos(target-surfaceFramingYaw));
   if(diagnostic.ready&&!reducedMotion&&Math.abs(turn)>.001){
     if(!surfaceHeading||surfaceHeading.target!==target)surfaceHeading={from:surfaceFramingYaw,turn,target,time:0};
@@ -668,6 +684,7 @@ function makeWater(){
     for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setXYZ(i,(x*.015+Math.pow(x,5)*.985)*1600,0,(z*.015+Math.pow(z,5)*.985)*1600-45);}
     geo.computeBoundingSphere();return geo;};
   // From below the swell is seen through haze: the economy grid carries it there with a third of the vertices.
+  uniforms.uSwimmer={value:new THREE.Vector2()};
   const geo=waterFine=grid(quality==='economy'?96:160);waterCoarse=quality==='economy'?geo:grid(96);
   // Calm water is a program without foam streaks and rain rings; the weather one waits on a hidden mesh so both compile at start-up.
   waterCalm=new THREE.ShaderMaterial({uniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
@@ -693,7 +710,7 @@ function makeLandmarkMarks(){
     marker.title=item.siteName + ' · ' + landmark.title;
     marker.setAttribute('aria-label','Swim to ' + marker.title);
     marker.dataset.landmark=landmark.id;
-    marker.style.left=`${(landmark.position[0]+62)/124*100}%`;marker.style.top=`${(landmark.position[2]+105)/140*100}%`;
+    marker.style.left=`${across(landmark.position[0])*100}%`;marker.style.top=`${down(landmark.position[2])*100}%`;
     const visit=()=>{if(!diagnostic.submerged)return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}.`;};
     marker.addEventListener('click',visit);$('#map-chart').append(marker);
     const legend=document.createElement('button');
@@ -707,12 +724,15 @@ function makeLandmarkMarks(){
     legend.addEventListener('click',visit);
     $('#map-legend').append(legend);
   }
-  for(const [name, site] of [['Coral nursery', NURSERY_SITE], ['Limestone arch', ARCH]]){
+  for(const site of REGIONS){
+    const name=site.name;
     const place=document.createElement('span');
     place.className='atlas-place';
     place.textContent=name;
-    place.style.left=((site.x+62)/124*100)+'%';
-    place.style.top=((site.z+105)/140*100)+'%';
+    if(site.x>80)place.classList.add('atlas-east');
+    if(name==='Ribbon canyon')place.classList.add('atlas-west');
+    place.style.left=(across(site.x)*100)+'%';
+    place.style.top=(down(site.z)*100)+'%';
     $('#map-chart').append(place);
   }
 }
@@ -722,8 +742,8 @@ function* chartSteps(){
   // The prepared chart is checked against its sources as the page loads (prepared-charts.js): wait for that to settle.
   yield preparedChartsReady;
   if(drawPreparedChart('hud',document.querySelector('#reef-bathymetry'))){diagnostic.preparedChart=true;return;}
-  const size=400,span=240,half=span/2,centreZ=-35,xs=new Float64Array(size),zs=new Float64Array(size),heights=new Float64Array(size*size);
-  for(let i=0;i<size;i++){xs[i]=(i+.5)/size*span-half;zs[i]=(i+.5)/size*span-half+centreZ;}
+  const {size,span,centreX,centreZ}=REEF_CHART,half=span/2,xs=new Float64Array(size),zs=new Float64Array(size),heights=new Float64Array(size*size);
+  for(let i=0;i<size;i++){xs[i]=(i+.5)/size*span-half+centreX;zs[i]=(i+.5)/size*span-half+centreZ;}
   for(let y=0;y<size;y++){for(let x=0;x<size;x++)heights[y*size+x]=terrainHeightAt(xs[x],zs[y]);if(y%4===3)yield;}
   let next=0;yield 30;
   drawReefChart((x,z)=>{const i=next++;return i<heights.length&&x===xs[i%size]&&z===zs[(i/size)|0]?heights[i]:terrainHeightAt(x,z);});
@@ -739,10 +759,10 @@ function* buildUnderwater(linking){
   // First the programs of the surface that its first frame did not need (see boot).
   buildStage='spares';yield* compileSteps(scene,linking);
   buildStage='reef';yield;
-  reef=yield* reefSteps({economy});reef.visible=false;scene.add(reef);
+  reef=yield* reefSteps({economy});reef.matrixAutoUpdate=false;reef.updateMatrixWorld(true);reef.visible=false;scene.add(reef);
   exploration.setCollisions(reef.userData.collisions);if(modelsWanted)beginModels();
   diagnostic.collisionPieces=reef.userData.collisions?.count??0;diagnostic.habitats=reef.userData.habitatCounts;
-  yield;stylizeTree(reef,{glow:'near'});yield* compileSteps(reef,linking);
+  yield;stylizeTree(reef,{coral:true,glow:'near'});yield* compileSteps(reef,linking);
   buildStage='chart';yield* chartSteps();
   buildStage='animals';yield 8;
   marine=yield* marineLifeSteps({economy,terrainHeightAt,collisions:reef.userData.collisions});marine.root.visible=false;scene.add(marine.root);diagnostic.fishCount=marine.count;
@@ -753,7 +773,7 @@ function* buildUnderwater(linking){
   // The polyp glows reach about fifteen metres: only what stands inside that takes them (see ocean-look.js). The diver, who swims through them, takes one colour.
   buildStage='formations';yield;
   const formations=yield* heroFormationSteps({terrainHeightAt,collisions:reef.userData.collisions,economy});
-  yield;stylizeTree(formations.root,{glow:'near'});formations.root.visible=false;scene.add(formations.root);heroFormations=formations;diagnostic.heroFormations=heroFormations.counts;
+  yield;stylizeTree(formations.root,{coral:true,glow:'near'});formations.root.visible=false;scene.add(formations.root);heroFormations=formations;diagnostic.heroFormations=heroFormations.counts;
   yield* compileSteps(formations.root,linking);
   // Built after the formations so its height map sees their collision boxes; nothing in it is solid.
   buildStage='living';yield;
@@ -773,11 +793,37 @@ function* buildUnderwater(linking){
   const air=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,6),bubbleMaterial,72);air.instanceMatrix.setUsage(THREE.DynamicDrawUsage);air.frustumCulled=false;air.visible=false;scene.add(air);
   for(let i=0;i<72;i++)bubbleData.push({birth:-100,position:new THREE.Vector3(),size:.04,drift:0});
   yield;
-  const positions=[];for(let i=0;i<(mobile?420:850);i++){const x=(rng()-.5)*120,z=30-rng()*135;positions.push(x,terrainHeightAt(x,z)+2+rng()*15,z);}
+  // A sparse volume of suspended plankton follows the camera. Wrap in
+  // world space beyond the visible sphere so swimming creates parallax.
+  const positions=[];
+  for(let i=0;i<(mobile?920:2050);i++)positions.push(rng()*32,rng()*32,rng()*32);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  const dust=new THREE.Points(geo,new THREE.ShaderMaterial({uniforms:{uTime:uniforms.uTime,uRatio:uniforms.uRatio},transparent:true,depthWrite:false,
-    vertexShader:`uniform float uTime;uniform float uRatio;varying float vAlpha;void main(){vec3 p=position;p.x+=sin(uTime*.16+position.z*.06)*1.3;p.z+=sin(uTime*.11+position.x*.08)*.9;p.y+=sin(uTime*.19+position.x*.1)*.25;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(100.*uRatio/max(1.,-mv.z),1.,7.);vAlpha=.25*exp(-length(mv.xyz)*.026);}`,
-    fragmentShader:`varying float vAlpha;void main(){vec2 p=(gl_PointCoord-.5)*vec2(1.,2.8);float a=exp(-dot(p,p)*8.);gl_FragColor=vec4(.68,.86,.91,a*vAlpha);}`}));dust.visible=false;scene.add(dust);
+  const dust=new THREE.Points(geo,new THREE.ShaderMaterial({
+    uniforms:{...uniforms,...bloomUniforms}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      ${responseGLSL}
+      uniform float uTime,uRatio,uDive;
+      varying float vAlpha, vFlash;
+      void main(){
+        vec3 p=position+vec3(.67*sin(.27*uTime+position.y),-.064*uTime,.58*cos(.22*uTime+position.x));
+        vec3 rel=mod(p-cameraPosition+16.,32.)-16.;
+        float d=length(rel);
+        vec3 world=cameraPosition+rel;
+        vFlash=max(bloomAt(world,uTime),.54*(1.-smoothstep(.6,3.,distance(world,uSwimmerPosition))));
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        gl_PointSize=clamp((23.+137.*vFlash)*uRatio/max(1.,d),1.25,26.);
+        vAlpha=uDive*smoothstep(.45,1.8,d)*(1.-smoothstep(6.,16.,d))*(.14+.11*sin(position.z+uTime*.68)+vFlash);
+      }`,
+    fragmentShader:`
+      varying float vAlpha, vFlash;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        float r=dot(p,p);
+        float core=1.-smoothstep(.001,mix(.25,.022,vFlash),r);
+        gl_FragColor=vec4(mix(vec3(.5,.9,1.),vec3(.13,1.,.91),vFlash),vAlpha*(core+.38*vFlash*exp(-r*17.)));
+      }`
+  }));
+  dust.frustumCulled=false;dust.visible=false;scene.add(dust);
   beamGroup=shafts;bubbleMesh=air;motes=dust;
   yield* compileSteps(shafts,linking);yield* compileSteps(air,linking);yield* compileSteps(dust,linking);
   // Meshes built with unshared vertices are shared now, a few thousand vertices a step (see assets.js), before anything of theirs is uploaded.
@@ -821,7 +867,7 @@ function updateBubbles(underwater){
   if(underwater>.5&&bubbleClock!==elapsed){
     if(elapsed>=nextBubble){
       // The regulator's world position is only needed at the moment of a burst.
-      diver.root.updateMatrixWorld(true);
+      // getWorldPosition updates just the regulator's chain of parents.
       if(diver.regulator)diver.regulator.getWorldPosition(emitter);else emitter.copy(diver.root.position);
       const burst=Math.sin(elapsed*2.1)>.1?5:2;
       for(let i=0;i<burst;i++){const b=bubbleData[bubbleCursor++%bubbleData.length];b.birth=elapsed;b.position.copy(emitter);b.size=.027+rng()*.047;b.drift=rng()*Math.PI*2;}
@@ -901,36 +947,36 @@ function labelVisible(worldPosition,item,alpha,padding=35){
 // 1.5 % of its colour, so reef cells, schools and animals out there are skipped.
 function refreshView(){
   // Clearer water (look.uLookClarity) reaches further, so what is drawn reaches as far.
-  view.eye.copy(camera.position);view.range=4.2*look.uLookClarity.value/(THREE.MathUtils.lerp(.021,.034,look.uLookDepth.value)+.008);
+  view.eye.copy(camera.position);view.range=4.2*look.uLookClarity.value/(THREE.MathUtils.lerp(.034,.05,look.uLookDepth.value)+.008);
   view.frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
 }
 function cullWorld(dt){
   // The orbit viewer looks at the whole reef from far away: nothing is culled there.
   const culling=viewerOrbit?null:view;
   reef.userData.cull(view.eye,culling?view.range:Infinity);heroFormations?.cull(culling);setPieces?.cull(culling);
-  marine.update(dt,elapsed,playerPosition,culling);extraLife.update(dt,elapsed,playerPosition,culling);largeMarine?.update(dt,culling);modelScene?.update(dt,elapsed,playerPosition,night,culling);reef.userData.update?.(elapsed,night,uniforms.uDepth.value);
+  marine.update(dt,elapsed,playerPosition,culling);extraLife.update(dt,elapsed,playerPosition,culling);largeMarine?.update(dt,culling);modelScene?.update(dt,elapsed,playerPosition,night,culling);reef.userData.update?.(elapsed,night,uniforms.uDepth.value,view.eye);
 }
 function paintHud(nav,submerged,depth,edge,skyState){
   const ascending=nav.mode==='transition';
-  setText(hud('#look-hint'),nav.mode==='transition'?`Ascending · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} m remaining`:nav.pointerLocked?(submerged?(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · Space/Shift depth · E scooter · Q light · Esc / ; frees mouse':'Look around · Mouse or arrow keys · Esc / ; releases mouse'):submerged?'Click ocean to aim · '+(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · E scooter · Q light':'Click the ocean to look around · Esc / ; releases mouse');
+  setText(hud('#look-hint'),nav.mode==='transition'?`Ascending · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} m remaining`:nav.pointerLocked?(submerged?(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · Space/Shift depth · E scooter · Q light · Esc / ; frees mouse':'Aim at a beach · F to swim · Esc for cursor'):submerged?'Click ocean to aim · '+(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · E scooter · Q light':'Click to look · Aim at a beach to swim ashore');
   setText(hud('#depth-value'),`${String(Math.round(toDisplayDepth(depth))).padStart(2,'0')} M`);
   // The marker moves by whole pixels of its track (measured once, and again after a resize): a tenth of a percent was a layout write every six centimetres of depth.
   if(!depthTrack)depthTrack=hud('#depth-marker')?.parentElement?.clientHeight||-1;
   setStyle('#depth-marker','top',depthTrack>0?`${Math.round(Math.min(toDisplayDepth(depth)/DISPLAY_MAX_DEPTH,1)*depthTrack)}px`:`${Math.round(Math.min(toDisplayDepth(depth)/DISPLAY_MAX_DEPTH,1)*100)}%`);
   setHidden(hud('#capture-hint'),!(submerged&&!nav.exploring&&!nav.pointerLocked&&!ascending));
-  setHidden(hud('#crosshair'),!(nav.pointerLocked&&(nav.mode==='diver'||nav.mode==='surface')));
+  setHidden(hud('#crosshair'),!((nav.pointerLocked||nav.mode==='surface'&&nav.exploring)&&(nav.mode==='diver'||nav.mode==='surface')));
   const cameraButton=hud('#camera-toggle');if(cameraButton){setHidden(cameraButton,!submerged);setAttribute(cameraButton,'aria-pressed',String(nav.perspective==='third'));setText(cameraButton,nav.perspective==='third'?'First-person view · V':'Third-person view · V');}
   const diveButton=hud('#dive');if(diveButton.disabled!==ascending)diveButton.disabled=ascending;
   const ascentStatus=hud('#ascent-status');if(ascentStatus){setHidden(ascentStatus,!ascending);setText(ascentStatus,`ASCENDING · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} M TO SURFACE`);}
   setText(hud('#scene-location'),submerged?(edge?'REEF DROP-OFF':'CORAL GARDENS'):'AT THE SURFACE');
   // In the round minimap the stylesheet pins the marker and hud.js steers it: these three are only written for the full chart.
-  if(hud('.reef-map')?.dataset.view!=='round'){setStyle('#map-player','left',`${((playerPosition.x+62)/124*100).toFixed(2)}%`);setStyle('#map-player','top',`${((playerPosition.z+105)/140*100).toFixed(2)}%`);setStyle('#map-player','--heading',`${(-nav.yaw).toFixed(3)}rad`);}
+  if(hud('.reef-map')?.dataset.view!=='round'){setStyle('#map-player','left',`${(across(playerPosition.x)*100).toFixed(2)}%`);setStyle('#map-player','top',`${(down(playerPosition.z)*100).toFixed(2)}%`);setStyle('#map-player','--heading',`${(-nav.yaw).toFixed(3)}rad`);}
   const bearing=((90-Math.atan2(-viewDirection.x,-viewDirection.z)*180/Math.PI)%360+360)%360;
   setText(hud('#heading-value'),`${String(Math.round(bearing)).padStart(3,'0')}°`);
   setText(hud('#heading-cardinal'),CARDINALS[Math.round(bearing/45)%8]);
   setAttribute(hud('.heading-indicator'),'aria-label',`Heading ${Math.round(bearing)} degrees. North is ${Math.round((360-bearing)%360)} degrees clockwise.`);
   setText(hud('#speed-value'),`${nav.speed.toFixed(1)} M/S`);
-  setText(hud('#reef-zone'),nav.colliding?'CORAL NEARBY':nav.atBoundary?'EXPLORATION LIMIT':edge?'OUTER SLOPE':'REEF SHELF');
+  setText(hud('#reef-zone'),nav.colliding?'CORAL NEARBY':nav.atBoundary?'EXPLORATION LIMIT':regionAt(playerPosition.x,playerPosition.z)?.name.toUpperCase() || (edge?'OUTER SLOPE':'REEF SHELF'));
   const skyTime=skyState.date?skyClock(skyState.date):'';
   setText(hud('#sky-clock'),`KL ${skyTime} · ${paused?'PAUSED':'72× TIME'}`);
   setAttribute(hud('#sky-clock'),'title','Kuala Lumpur sky · current lunar phase · 20 minutes per simulated day');
@@ -1086,7 +1132,7 @@ function updateWorld(dt,clockDt=dt){
   if(easedDive>.95&&!ascending&&nav.roll!==undefined)aimQuaternion.multiply(scratchQ.setFromAxisAngle(axisZ,nav.roll*(firstPerson?.3:.22)+nav.lean));
   // The view the diver steers is eased where it is made (exploration.js), so in a settled dive the camera stays with it; the dive and the ascent keep their slow, rate-limited swing.
   const aimAngle=camera.quaternion.angleTo(aimQuaternion),aimBlend=1-Math.exp(-dt*(settledView?THREE.MathUtils.lerp(settings.cameraResponse*(firstPerson?4:1.5),8,Math.min(1,cameraShift*1.6)):3));
-  camera.quaternion.slerp(aimQuaternion,turningSurface||reducedMotion||snapCamera||diagnostic.frames===0?1:settledView?aimBlend:Math.min(aimBlend,dt*2.8/Math.max(.0001,aimAngle)));snapCamera=false;}else{viewerOrbit.update();diagnostic.cameraMoving=true;}
+  camera.quaternion.slerp(aimQuaternion,(settledView&&nav.mode==='surface'&&nav.exploring)||turningSurface||reducedMotion||snapCamera||diagnostic.frames===0?1:settledView?aimBlend:Math.min(aimBlend,dt*2.8/Math.max(.0001,aimAngle)));snapCamera=false;}else{viewerOrbit.update();diagnostic.cameraMoving=true;}
   if(surfaceReturn){
     if(nav.mode!=='surface'||diveTarget!==0||nav.exploring||lookHeld||viewerOrbit)surfaceReturn=null;
     else{
@@ -1103,15 +1149,25 @@ function updateWorld(dt,clockDt=dt){
       if(progress===1)surfaceReturn=null;
     }
   }
+  islandWalk?.update(camera,dt,elapsed,reducedMotion);
   camera.getWorldDirection(viewDirection);camera.updateMatrixWorld(true);
   underwater=THREE.MathUtils.smoothstep(-camera.position.y,-.12,1.2);uniforms.uDive.value=underwater;
   splashState.cameraY=camera.position.y;splashState.transition=dive!==diveTarget||nav.mode==='transition'||surfaceLandingTime>0;splashState.reducedMotion=reducedMotion;waterlineSplash?.update(splashState);
-  const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed);
+  islandWalk?.landings.update(camera,!islandWalk.active&&diveTarget===0&&nav.mode==='surface'&&!getTransition()&&!interfaceOpen&&!settingsMenuOpen&&!movementPanelOpen&&!preludeOn);
+  const stillSky=reducedMotion||(!motionPreference&&motionMedia.matches);
+  const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed,viewDirection,stillSky);
   // Weather sets the sea state before anything below reads waveHeight(), and its light before the lighting is built.
   weather.update(paused?0:dt,elapsed,camera.position,underwater,night);
   const waterNow=uniforms.uSea.value.w>.01||uniforms.uWeather.value.x>.01?waterRough:waterCalm;if(water.material!==waterNow)water.material=waterNow;
   const waterGrid=underwater>=.999?waterCoarse:waterFine;if(water.geometry!==waterGrid)water.geometry=waterGrid;
-  skySystem.bake(renderer,weather.flash>0||weather.fading||phaseTarget!==null||paused||Boolean(expeditionUI?.isScrubbing()));
+  // Below the swell, only rays above horizontal can see the waterline.
+  // Include the top corners when the camera banks. Snell's window uses
+  // the sky map, so refresh it immediately when looking back up.
+  const m=camera.matrixWorld.elements,top=viewDirection.y+
+    (Math.abs(m[5])+camera.aspect*Math.abs(m[1]))/camera.projectionMatrix.elements[5];
+  const wasVisible=water.visible;
+  water.visible=camera.position.y> -2||top>-.015;
+  if(water.visible)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||paused||Boolean(expeditionUI?.isScrubbing()));
   const depthLight=THREE.MathUtils.smoothstep(Math.max(0,-camera.position.y),22,60)*underwater;
   uniforms.uDepth.value=depthLight;diagnostic.depthLighting=depthLight;
   scene.fog.color.copy(fogDay).lerp(fogNight,night).lerp(fogDeep,underwater).lerp(fogAbyss,depthLight);// Underwater haze is painted by the shared look so it can absorb colour.
@@ -1123,9 +1179,9 @@ function updateWorld(dt,clockDt=dt){
   look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
-  ambient.intensity=(.55+solar*1.3)*(1-underwater*.18)*(1-depthLight*.62);
+  ambient.intensity=(.64+solar*1.19)*(1-underwater*.17)*(1-depthLight*.47);
   sunlight.color.copy(lightDay).lerp(lightNight,night).lerp(depthTint,depthLight*.55);
-  sunlight.intensity=(sunHeight>0?.35+solar*2.1:lunar*.65)*Math.exp(-Math.max(0,-camera.position.y)*.026);
+  sunlight.intensity=(solar*2.53+.34*THREE.MathUtils.smoothstep(sunHeight,0,.13)+lunar*.82*(1-THREE.MathUtils.smoothstep(sunHeight,-.06,.08)))*Math.exp(-Math.max(0,-camera.position.y)*.026);
   sunlight.position.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value).multiplyScalar(100);
   weather.applyLighting({fog:scene.fog,sunlight,ambient,underwater});
   // Light shafts are only drawn underwater, so they are only posed there.
@@ -1140,19 +1196,21 @@ function updateWorld(dt,clockDt=dt){
   diagnostic.surfaceLight=surfaceLight;diagnostic.brightnessBoost=settings.brightnessBoost;diagnostic.exposure=renderer.toneMappingExposure;diagnostic.ambientIntensity=ambient.intensity;
   const golden=(1-THREE.MathUtils.smoothstep(Math.abs(uniforms.uSun.value.y),.025,.24))*(1-night*.65);
   clouds?.update(camera.position,underwater);birds?.update(elapsed,camera.position,night,underwater);
-  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater);modelScene?.updateSurface?.(elapsed);
+  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater,camera.position);modelScene?.updateSurface?.(elapsed);
   // The scooter widens the lens a little. Its boost is already eased, so the field of view follows it directly.
   const fovGoal=settings.cameraFov+(mobile?7:0)+(reducedMotion?0:nav.scooter*5);if(Math.abs(camera.fov-fovGoal)>.01){camera.fov=fovGoal;camera.updateProjectionMatrix();}
-  const scale=settings.diverScale*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);
+  const scale=settings.diverScale*(1+.17*(1-easedDive))*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);
   diver.root.scale.setScalar(scale);
-  diver.root.visible=safetyStop.blend>.01||ascending||diveTarget===0||!(firstPerson&&easedDive>.92);
+  diver.root.visible=!islandWalk?.active&&(safetyStop.blend>.01||ascending||diveTarget===0||!(firstPerson&&easedDive>.92));
   const surfaceX=Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect*7.2*.66;
   const framingYaw=surfaceFramingYaw;
   relative.set(surfaceX,0,-7.2).applyAxisAngle(axisY,framingYaw);
   const surfaceWorldX=surfaceAnchor?.x??(playerPosition.x+10*Math.sin(framingYaw)+relative.x),surfaceWorldZ=surfaceAnchor?.z??(playerPosition.z+10*Math.cos(framingYaw)+relative.z);
-  const surfaceY=waveHeight(surfaceWorldX,surfaceWorldZ,elapsed)-.06;
+  const surfaceY=waveHeight(surfaceWorldX,surfaceWorldZ,elapsed)-.016;
   const diverBlend=ascending?1-ascentLanding:easedDive;
   diver.root.position.set(THREE.MathUtils.lerp(surfaceWorldX,playerPosition.x,diverBlend),THREE.MathUtils.lerp(surfaceY,playerPosition.y,diverBlend),THREE.MathUtils.lerp(surfaceWorldZ,playerPosition.z,diverBlend));
+  if(islandWalk?.active)uniforms.uSwimmer.value.set(camera.position.x,camera.position.z);
+  else uniforms.uSwimmer.value.set(diver.root.position.x,diver.root.position.z);
   // Deliberate trim change followed by small alternating fin kicks.
   // The body, not the view: under the guide's free look they differ (exploration.js: bodyYaw, bodyPitch).
   const swimPitch=Math.PI/2-settings.diverTrim-nav.bodyPitch-(nav.pitchLead||0);
@@ -1173,14 +1231,14 @@ function updateWorld(dt,clockDt=dt){
   diverAnimationState.safetyStop=safetyStop.blend;diverAnimationState.wristOpen=computerOpen;
   diverAnimationState.kickFrequency=settings.kickFrequency;diverAnimationState.kickAmplitude=settings.kickAmplitude;
   diverAnimationState.reducedMotion=reducedMotion;diverAnimationState.paused=paused;
-  diverAnimator?.update(dt,diverAnimationState);
+  if(!islandWalk?.active)diverAnimator?.update(dt,diverAnimationState);
   scooterModel?.update(dt,{active:nav.scooter,allowed:nav.mode==='diver'&&underwater>.55&&!getTransition()&&!interfaceOpen&&!movementPanelOpen&&!viewerOrbit,firstPerson,reducedMotion,wristOpen:computerOpen});
   if(largeMarine)largeMarine.root.visible=underwater>.01&&largeMarine.diagnostics.loaded&&prepared.has(largeMarine.root);
   if(built){extraLife.root.visible=Boolean(viewerOrbit)||underwater>.01;reef.visible=Boolean(viewerOrbit)||underwater>.01;marine.root.visible=Boolean(viewerOrbit)||underwater>.01;beamGroup.visible=underwater>.01;motes.visible=underwater>.01;}
   if(modelScene)modelScene.root.visible=prepared.has(modelScene.root)&&(Boolean(viewerOrbit)||underwater>.01);
   refreshView();
   // The module hides its own underwater and surface casts, so it runs above and below the surface.
-  livingWorld?.update(paused?0:dt,elapsed,{player:playerPosition,camera,view:viewerOrbit?null:view,underwater,night,depth:depthLight,weather:weather.intensity,lamp:nav.lamp,paused,aim:swimDirection,diver:diver.root.position});
+  livingWorld?.update(paused?0:dt,elapsed,{player:islandWalk?.active?camera.position:playerPosition,camera,view:viewerOrbit?null:view,underwater,night,depth:depthLight,weather:weather.intensity,lamp:nav.lamp,paused,aim:islandWalk?.active?viewDirection:swimDirection,diver:islandWalk?.active?camera.position:diver.root.position});
   if(heroFormations){heroFormations.root.visible=Boolean(viewerOrbit)||underwater>.01;if(heroFormations.root.visible)heroFormations.update(elapsed,night,depthLight);}
   if(setPieces){setPieces.root.visible=Boolean(viewerOrbit)||underwater>.01;if(setPieces.root.visible)setPieces.update(elapsed,camera.position,night,depthLight,uniforms.uRatio.value,settings.auraBrightness/100);}
   if(userCreatures){userCreatures.root.visible=prepared.has(userCreatures.root)&&(Boolean(viewerOrbit)||underwater>.01);if(userCreatures.root.visible)userCreatures.update(paused?0:dt,playerPosition,viewerOrbit?null:view);}
@@ -1216,6 +1274,7 @@ function updateWorld(dt,clockDt=dt){
     }
   }
   const submerged=nav.mode==='transition'||underwater>.55;
+  if(!submerged)wave.value.w=-100;
   if(diagnostic.submerged!==submerged){diagnostic.submerged=submerged;scaler.state.costs.length=0;document.body.dataset.submerged=String(submerged);$('.deep-copy').setAttribute('aria-hidden',String(!submerged));$('.surface-copy').setAttribute('aria-hidden',String(submerged));$('.reef-map').hidden=!submerged;$('.swim-controls').hidden=!submerged;window.dispatchEvent(new Event('oceanmediumchange'));}
   const depth=nav.mode==='surface'?0:Math.max(0,-diver.root.position.y),edge=Math.abs(playerPosition.x)>32||playerPosition.z< -65||playerPosition.z>15;
   wristComputer?.update(dt,{open:computerOpen,allowed:firstPerson&&nav.mode==='diver'&&easedDive>.95&&!getTransition()&&!interfaceOpen&&!movementPanelOpen,reducedMotion,depth,location:edge?'REEF DROP-OFF':'CORAL GARDENS',data:diagnostic.diveComputer});
@@ -1245,7 +1304,7 @@ function classifyGpuName(name){
   return 'unknown';
 }
 function startingScale(){
-  const [ratioLimit,pixelLimit]=gpuTier==='discrete'?[1.5,2.2e6]:gpuTier==='integrated'?[1,1.3e6]:[1.25,1.8e6],full=fullRatio(),area=innerWidth*innerHeight;
+  const [ratioLimit,pixelLimit]=gpuTier==='discrete'?[1.5,2.2e6]:gpuTier==='integrated'?[1,1.06e6]:[1.25,1.8e6],full=fullRatio(),area=innerWidth*innerHeight;
   let step=0;while(step<(quality==='economy'?2:RENDER_SCALES.length-1)&&(full*RENDER_SCALES[step]>ratioLimit+.03||area*(full*RENDER_SCALES[step])**2>pixelLimit*1.05))step++;
   return step;
 }
@@ -1275,6 +1334,7 @@ function gpuPoll(){
   if(!disjoint&&ms>0&&ms<500){gpuSum+=ms;gpuCount++;diagnostic.gpuMs=+ms.toFixed(2);}
 }
 function renderBudget(){
+  if(islandWalk?.active)return 'full';
   if(budgetAsked!=='auto')return budgetAsked;
   if(performance.now()<viewMovingUntil&&!diveHeldFor)return 'full';
   // A panel open over the reef: the picture behind it is idle. Not before it is up (a landmark's reveal plays first).
@@ -1331,7 +1391,7 @@ function frame(now){
   }else{frameCount=0;tickCount=0;perfDuration=0;drawCount=0;lastDraw=0;windowBusy=false;gpuSum=0;gpuCount=0;}
   // Background work for this thread follows the frame in a task of its own (see afterFrame).
   if(jobs.length&&diagnostic.ready){jobFrameAt=ticking?performance.now():now;jobGap=raw*1000;jobFrameDrew=draw;jobsAt=performance.now();if(ticking)afterFrame();else if(!jobPosted){jobPosted=true;jobPort.port2.postMessage(0);}}
-  if(paused&&!diagnostic.transition&&!exploration.state.moving&&!diagnostic.cameraMoving&&!wristComputer?.diagnostics.animating){running=false;lastFrame=0;pump();return;}
+  if(paused&&!islandWalk?.active&&!diagnostic.transition&&!exploration.state.moving&&!diagnostic.cameraMoving&&!wristComputer?.diagnostics.animating){running=false;lastFrame=0;pump();return;}
   raf=requestAnimationFrame(frame);
 }
 function wake(){if(!running&&renderer&&focused&&started&&!diagnostic.error){running=true;lastFrame=0;raf=requestAnimationFrame(frame);}}
@@ -1344,6 +1404,7 @@ paintTheme(selectedNight);updateMotionUI();
 // under the water is built behind that frame (see buildUnderwater); the dive button works from the start (see updateWorld).
 async function boot(){
   mark('setup');
+  const bankReady=prepareShore(quality==='economy');
   // The landmark and prepared coral files, which a first dive waits for, start downloading now (not parsed until the
   // surface is up, see startUnderwater): on a slow connection they are the longest wait. Not with Save-Data on.
   if(!navigator.connection?.saveData)import('./model-scene.js').then(({fetchLandmarkFiles})=>fetchLandmarkFiles(quality==='economy')).catch(()=>{});
@@ -1359,17 +1420,24 @@ async function boot(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:antialias==='msaa',alpha:false,powerPreference:'high-performance'});if(gpuTier==='unknown')gpuTier=classifyGpu(renderer.getContext());scaler.state.step=scaler.state.origin=startingScale();diagnostic.gpuTier=gpuTier;diagnostic.antialias=antialias;
   renderer.info.autoReset=false;if(antialias==='smooth')makePost();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.debug.onShaderError=()=>fail(new Error('A scene shader could not compile'));
   try{gpuTimer=renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');}catch{}diagnostic.gpuTimer=Boolean(gpuTimer);
-  scene=new THREE.Scene();scene.fog=new THREE.FogExp2(fogDay,.0048);camera=new THREE.PerspectiveCamera(47,innerWidth/innerHeight,.05,1800);scene.add(camera);
+  scene=new THREE.Scene();scene.matrixAutoUpdate=false;scene.fog=new THREE.FogExp2(fogDay,.0048);camera=new THREE.PerspectiveCamera(47,innerWidth/innerHeight,.05,1800);scene.add(camera);
   ambient=new THREE.HemisphereLight('#c8e7e6','#294e55',1.85);scene.add(ambient);sunlight=new THREE.DirectionalLight('#ffe6bf',2.3);scene.add(sunlight);
-  const rim=new THREE.DirectionalLight('#7acecd',.65);rim.position.set(8,3,3);scene.add(rim);
+  const rim=new THREE.DirectionalLight('#83d9ee',.73);rim.position.set(8,3,3);scene.add(rim);
   diveLamp=new THREE.SpotLight('#fff7ed',0,65,.30,.48,1.0);scene.add(diveLamp,diveLamp.target);
   for(const light of [ambient,sunlight,rim,diveLamp])light.layers.enable(1);// the warm-up camera sees layer 1 only, and must see the same lights
   // What has been handed to the browser to compile so far: the first frame waits for these to link.
   // Only what the first frame shows: the spare programs (the sea in a storm, the sky seen from under it, the forearm
   // computer, the rain) are handed over behind it, with the world under the water (see buildUnderwater).
+  const compiled=new WeakSet();
   const linking=new Set(),early=(root,eye=camera,stage=scene)=>{
-    const visit=node=>{if(!node.visible)return;if(node.isMesh||node.isPoints||node.isLine||node.isSprite)for(const material of renderer.compile(node,eye,stage))linking.add(material);for(const child of node.children)visit(child);};
-    visit(root);
+    // Compile a batch with one pass over the scene lights. Keep the original
+    // parents and transforms intact and skip nodes seen in earlier stages.
+    const batch=new THREE.Group();
+    root.traverseVisible(node=>{
+      if(compiled.has(node)||!(node.isMesh||node.isPoints||node.isLine||node.isSprite))return;
+      compiled.add(node);batch.children.push(node);
+    });
+    if(batch.children.length)for(const material of renderer.compile(batch,eye,stage))linking.add(material);
   };
   const stage=async name=>{mark(name);await nextTask();if(diagnostic.error)throw new Error(diagnostic.error);markAt=performance.now();};
   if(post)early(post.stage,post.camera,post.stage);
@@ -1385,23 +1453,37 @@ async function boot(){
   window.oceanProfile=diverProfile;
   early(diver.root);
   await stage('diver');
-  skySystem=createSkySystem(uniforms,rng);scene.add(skySystem.root);expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,setPhase:value=>{phase=value;phaseTarget=null;wake();},frameSurface:phaseValue=>returnSurfaceView(phaseValue)});
+  const preparedBank=await bankReady;
+  startup.shoreWorker=Boolean(preparedBank);
+  skySystem=createSkySystem(uniforms,rng,quality==='economy');scene.add(skySystem.root);expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,setPhase:value=>{phase=value;phaseTarget=null;wake();},frameSurface:phaseValue=>returnSurfaceView(phaseValue)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
   phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}
   early(skySystem.root);for(const material of skySystem.prepare(renderer))linking.add(material);
   await stage('sky');
   weather=createWeather({uniforms,scene,economy:quality==='economy',onChange:detail=>{diagnostic.weather=detail;wake();}});diagnostic.timeLocked=timeLocked;
-  makeWater();distantScenery=createDistantScenery({economy:quality==='economy',skyMap:uniforms.uSkyMap});scene.add(distantScenery.root);diagnostic.distantScenery=distantScenery.counts;birds=createSeabirds({economy:quality==='economy'});scene.add(birds.root);diagnostic.cloudImpostorsRemoved=true;
+  makeWater();early(scene);
+  await stage('water');
+  distantScenery=createDistantScenery({preparedBank,economy:quality==='economy',skyMap:uniforms.uSkyMap});scene.add(distantScenery.root);diagnostic.distantScenery=distantScenery.counts;
+  await stage('coast');
+  birds=createSeabirds({economy:quality==='economy'});scene.add(birds.root);diagnostic.cloudImpostorsRemoved=true;
   early(scene);
   await stage('sea');
   makeLandmarkMarks();exploration.setTerrain(terrainHeightAt);resize();
   scooterModel=createDiveScooter(camera,diver.root);diagnostic.scooterModel=scooterModel.diagnostics;
+  await stage('equipment');
   waterlineSplash=createWaterlineSplash();diagnostic.waterlineSplash=waterlineSplash.diagnostics;
   wristComputer=createWristComputer(camera,diver.materials);diagnostic.wristComputer=wristComputer.diagnostics;
   // The orbit viewer looks at the whole reef: it is all there before its first frame.
   if(window.oceanViewer){viewerOrbit=new OrbitControls(camera,canvas);viewerOrbit.enableDamping=true;viewerOrbit.dampingFactor=.08;viewerOrbit.minDistance=1;viewerOrbit.maxDistance=250;viewerOrbit.addEventListener('change',wake);exploration.suspend(true);finishUnderwater();beginModels();}
   early(scene);mark('fittings');
+  if(!viewerOrbit){
+    islandWalk=createIslandWalk({coast:distantScenery,wake,onChange:active=>{
+      if(!active)snapCamera=true;
+      syncControlSuspension();
+    }});
+    window.oceanShore=islandWalk;
+  }
   await programsLinked(linking);
   if(diagnostic.error)return;
   mark('shaders');

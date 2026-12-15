@@ -114,7 +114,7 @@ try {
         await shot(page, `settings-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#settings-menu').waitFor({state:'hidden'});
-        const compact = await page.locator('#surface-choices').isVisible();
+        const compact = await page.evaluate(() => matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px)').matches);
         if (compact) await page.evaluate(() => oceanArchive.open('projects'));
         else await page.locator('#logbook-link').click();
         await page.locator('#landmark-dialog[open]').waitFor();

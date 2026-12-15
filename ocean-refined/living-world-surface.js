@@ -41,11 +41,11 @@ export function createSurfaceLife({ kit, random, emit, economy = false }) {
   const formation = [[0, 0], [-2.3, -2.6], [2.5, -3.1], [-4.4, -6.2], [4.7, -6.6], [.6, -9]];
   const pod = { active: false, t: 0, x: 0, z: 0, heading: 0, speed: 7.4, stage: 0, bow: false, orbit: 0, laps: 0, turn: 1, w1x: 0, w1z: 0, w2x: 0, w2z: 0, cx: 0, cz: 0, leaving: false, heard: false, deep: 0 };
   const pack = [];
-  for (let i = 0; i < DOLPHINS; i++) pack.push({ side: formation[i][0], back: formation[i][1], cycle: random(), period: rr(2.7, 3.3), height: rr(1.15, 1.65), leap: 0, lead: 1 + i * .6 + random(), scale: rr(2.05, 2.5), above: false, y: -2 });
+  for (let i = 0; i < DOLPHINS; i++) pack.push({ side: formation[i][0], back: formation[i][1], cycle: random(), period: rr(2.7, 3.3), height: rr(1.05, 1.73), leap: 0, lead: 1 + i * .6 + random(), scale: rr(2.05, 2.5), above: false, y: -2 });
   function startDolphins(env, { bow = random() < .45, overhead = false } = {}) {
-    if (pod.active || env.storm > .55) return false;
+    if (pod.active || env.storm > .55 || globalThis.oceanShore?.state.land) return false;
     const sign = random() < .5 ? -1 : 1, fx = env.fwdX, fz = env.fwdZ, sx = fz, sz = -fx;
-    const from = env.underwater > .5 ? Math.min(120, env.range * .85) : 150, a0 = sign * rr(.85, 1.2), a1 = -sign * rr(.9, 1.3);
+    const from = env.underwater > .5 ? Math.min(120, env.range * .85) : 82, a0 = sign * rr(.85, 1.2), a1 = -sign * rr(.9, 1.3);
     pod.x = env.eye.x + (fx * Math.cos(a0) + sx * Math.sin(a0)) * from; pod.z = env.eye.z + (fz * Math.cos(a0) + sz * Math.sin(a0)) * from;
     if (overhead) { pod.cx = env.focusX; pod.cz = env.focusZ; pod.w1x = pod.cx + sx * sign * 5; pod.w1z = pod.cz + sz * sign * 5; }
     else {
@@ -87,12 +87,19 @@ export function createSurfaceLife({ kit, random, emit, economy = false }) {
       const u = d.cycle - Math.floor(d.cycle), sink = (1 - d.leap) * .9 + pod.deep;
       let y, vy;
       // A leap and the dive that follows it meet at the surface with the same slope.
-      if (u < .42) { const v = u / .42; y = Math.sin(Math.PI * v) * d.height * d.leap - sink; vy = Math.PI * Math.cos(Math.PI * v) * d.height * d.leap / (.42 * d.period); }
+      if(u<.42){
+        const v=u/.42,apex=d.height*d.leap;
+        y=4*v*(1-v)*apex-sink;
+        vy=4*(1-2*v)*apex/(.42*d.period);
+      }
       else { const w = (u - .42) / .58, depth = d.height * 1.38 * (.4 + .6 * d.leap); y = -Math.sin(Math.PI * w) * depth - sink; vy = -Math.PI * Math.cos(Math.PI * w) * depth / (.58 * d.period); }
-      const x = pod.x + hz * d.side + hx * d.back, z = pod.z - hx * d.side + hz * d.back, wave = waveHeight(x, z, time) * .6;
+      const lateral=d.side+.57*Math.sin(pod.t*.77+i*2.5);
+      const x = pod.x + hz*lateral + hx*d.back,z=pod.z-hx*lateral+hz*d.back,wave=waveHeight(x,z,time)*.6;
+      const shoals=clamp(Math.max(z-17,-143-z)/16,0,1);
+      y-=Math.max(0,y+2)*shoals;vy*=1-shoals;
       const above = y > .12;
       if (above !== d.above) { d.above = above; if (away < 130 && env.eye.y > -6) splash(x + hx * (above ? .8 : 1.1), z + hz * (above ? .8 : 1.1), above ? .8 : 1.1, time); }
-      pose(dolphins, i, x, y + wave, z, pod.heading, Math.atan2(vy, speed), pod.stage === 1 ? pod.turn * -.25 : 0, d.scale);
+      pose(dolphins, i, x, y + wave, z, pod.heading, Math.atan2(vy, speed), pod.stage === 1 ? pod.turn * -.25 : .11*Math.sin(d.cycle*TAU+i), d.scale);
       dolphins.geometry.attributes.aLife.array[i * 4 + 2] = .35 + .4 * d.leap;
     }
     dolphins.instanceMatrix.needsUpdate = true; dolphins.geometry.attributes.aLife.needsUpdate = true;

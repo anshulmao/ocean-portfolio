@@ -35,6 +35,13 @@ const skinNoise = (c, scale) => noise(c.t * scale + Math.cos(c.a ?? 0) * scale *
 const mottle = (colour, c, amount = .06, scale = 30) => shadeBy(colour, 1 + amount * ((skinNoise(c, scale) - .5) * 1.6 + (skinNoise(c, scale * 3.3) - .5) * .8));
 const finNoise = (colour, c, amount = .05) => shadeBy(colour, 1 + amount * (noise(c.u * 9, c.s * 9) - .5) * 2);
 
+// Five curved slits behind the cheek, cut into the skin atlas on both sides.
+function gillSlits(color, c, start, step) {
+  const t = (c.t - start + .016 * (c.h - .1) ** 2) / step;
+  const slit = 1 - ss(Math.abs(t - Math.round(t)), .055, .21);
+  return blend(color, '#132634', slit * .84 * band(t, -.4, 4.4) * band(c.h, -.24, .39, .09));
+}
+
 const fork = (len, height, { root = .012, fork: cut = .62, sweep = 1, lower = 1 } = {}) => ({
   upper: [[0, -root * .4], [0, root], [len * .42 * sweep, height * .55], [len, height], [len * .9, height * .72], [len * (1 - cut * .55), height * .2], [len * (1 - cut), 0]],
   lower: [[0, root * .4], [0, -root], [len * .42 * sweep * lower, -height * .55 * lower], [len * lower, -height * lower], [len * .9 * lower, -height * .72 * lower], [len * (1 - cut * .55), -height * .2 * lower], [len * (1 - cut), 0]]
@@ -110,7 +117,7 @@ const rightWhale = {
 const whaleShark = {
   id: 'whale-shark', name: 'Whale shark', scientific: 'Rhincodon typus', real: 9.5, group: 'shark',
   note: 'A broad flat head with the mouth across its front, pale spots and bars in a checkerboard, a tall crescent tail.',
-  body: { K: 10, ex: .78, ey: .9, maxGap: .075, stations: [
+  body: { K: 18, ex: .78, ey: .9, maxGap: 0.043, stations: [
     [0, .056, .01, .012, -.004], [.02, .074, .024, .024, -.002], [.06, .086, .04, .036], [.13, .092, .056, .046], [.22, .09, .068, .054], [.32, .08, .072, .058],
     [.44, .064, .066, .054], [.56, .046, .052, .044], [.66, .03, .038, .032], [.74, .019, .026, .022], [.79, .013, .02, .016], [.812, .009, .014, .012]] },
   fins: [
@@ -127,16 +134,18 @@ const whaleShark = {
   mouth: { t: .03, size: [.05, .006, .02], drop: -.004, color: '#1d1a1c' },
   spots(random) {
     const list = [];
-    for (let t = .045; t < .79; t += .028) for (const a of [12, 34, 56, 78, 100]) {
+    for (let t = .045; t < .79; t += .028) for (const a of [9, 29, 49, 68, 87, 105]) {
       if (random() < .08) continue;
-      list.push({ t: t + (random() - .5) * .012, a: a + (random() - .5) * 8, r: (.0042 + random() * .0024) * (t > .6 ? .8 : 1), color: random() < .5 ? '#e4ecea' : '#d3e0e2', opacity: .92 });
+      list.push({ t: t + .004*Math.sin(a*.1+t*15) + (random() - .5) * .012, a: a + (random() - .5) * 8, r: (.0032 + random() * .0043) * (t > .6 ? .8 : 1), color: random() < .5 ? '#e4ecea' : '#d3e0e2', opacity: .92 });
     }
     return list;
   },
   paint: c => {
     if (!body(c)) {
       if (c.name === 'pectoral' && c.up < 0) return blend('#c7d4d6', '#7f98a6', ss(c.s, .7, 1));
-      return finNoise(blend('#3f5b74', '#5e7a90', ss(c.s, .75, 1) * .6), c);
+      const speck = Math.hypot((c.u*7)%1-.5, (c.s*12 + .2*Math.sin(c.u*17))%1-.5);
+      const fin = blend('#253f57', '#6497a2', ss(c.s, .55, 1));
+      return finNoise(blend(fin, '#cdece3', (1-ss(speck,.085,.2))*.78), c);
     }
     // The mouth: a dark slit across the front, closing to the lips at either corner.
     if (c.cap === 'front') return blend('#16191c', '#45607a', ss(Math.abs(c.h + .08), .14, .32) + ss(Math.abs(c.lat), .9, 1));
@@ -145,7 +154,8 @@ const whaleShark = {
     if (c.t > .1 && c.t < .76 && c.h > -.3) col = blend(col, '#a3b8c3', ss(1 - Math.abs((c.t / .028) % 1 - .5) * 2, .88, .96) * .55 * ss(c.h, -.3, -.1));
     // A slit of mouth line round the front of the head.
     if (c.t < .03) col = blend(col, '#16191c', band(c.h, -.12, -.02, .03));
-    return mottle(col, c, .05, 22);
+    const ridges = ss(Math.cos((c.h + .08*Math.sin(c.t*7))*18),.76,.99) * band(c.t,.24,.76,.05) * band(c.h,.06,.85);
+    return mottle(gillSlits(shadeBy(col, 1 + .31*ridges), c, .138, .016), c, .075, 22);
   },
   rig: { root: .34, head: .14, spine: [.44, .56, .67, .76, .8, .9], jaw: { hinge: .055, line: -.003 } },
   clips: k => swimmerClips(k,
@@ -166,7 +176,7 @@ const whaleShark = {
 const orca = (cow = false) => ({
   id: cow ? 'orca-cow' : 'orca', name: cow ? 'Orca (female)' : 'Orca (bull)', scientific: 'Orcinus orca', real: cow ? 5.6 : 6.6, group: 'whale',
   note: cow ? 'A shorter, back-curved dorsal fin; a calf is the cow at half size.' : 'The bull carries a dorsal fin as tall as a diver, with a grey saddle behind it.',
-  body: { K: 10, maxGap: .08, stations: [
+  body: { K: 16, maxGap: 0.046, stations: [
     [0, 0, 0, 0, -.01], [.015, .022, .02, .022, -.008], [.05, .045, .04, .045, -.004], [.11, .068, .062, .07], [.2, .086, .085, .088], [.3, .094, .098, .094], [.4, .09, .098, .09],
     [.52, .074, .085, .078], [.64, .05, .064, .06], [.75, .028, .045, .042], [.84, .014, .03, .028], [.9, .008, .018, .016], [.955, .004, .008, .007]] },
   fins: [
@@ -214,7 +224,7 @@ const orca = (cow = false) => ({
 const dolphin = {
   id: 'bottlenose-dolphin', name: 'Bottlenose dolphin', scientific: 'Tursiops aduncus', real: 2.7, group: 'whale',
   note: 'A short beak under a rounded melon, a hooked dorsal fin and a three-tone grey coat with a darker cape.',
-  body: { K: 10, maxGap: .08, stations: [
+  body: { K: 16, maxGap: .046, stations: [
     [0, 0, 0, 0, -.014], [.02, .012, .01, .012, -.014], [.06, .019, .015, .017, -.012], [.086, .03, .04, .022, -.007], [.12, .048, .062, .04], [.2, .07, .08, .062], [.3, .08, .09, .074],
     [.4, .078, .09, .074], [.52, .062, .078, .066], [.64, .04, .058, .052], [.76, .022, .04, .036], [.86, .011, .026, .023], [.92, .006, .015, .013], [.965, .003, .007, .006]] },
   fins: [
@@ -230,7 +240,10 @@ const dolphin = {
     col = blend(col, '#3f5065', ss(c.h, .45, .8) * band(c.t, .1, .52, .06));                     // the dark cape over the back
     if (c.t < .1) col = blend(col, c.h > -.25 ? '#6a7c90' : '#e3e6e2', ss(.1 - c.t, 0, .02));    // the beak
     col = blend(col, '#4a5b6e', band(c.h, .05, .14, .03) * band(c.t, .11, .24, .02));             // a faint stripe from eye to flipper
-    return mottle(col, c, .04, 24);
+    // Pale shoulder sweep, a fine jaw line and the blowhole on the melon.
+    col = blend(col, '#d7e6e2', .44*band(c.h+.24*Math.cos(8*c.t),-.07,.06,.08)*band(c.t,.16,.68,.08));
+    col = blend(col, '#1b2c39', band(c.h,-.26,-.14,.025)*(1-ss(c.t,.08,.13)));
+    return mottle(blend(col,'#162737',patch(c.p,0,.069,.15,.016,.01,.007)), c, .05, 24);
   },
   rig: { root: .34, head: .16, spine: [.46, .58, .7, .8, .905] },
   clips: k => swimmerClips(k,
@@ -253,7 +266,7 @@ const dolphin = {
 const blacktip = {
   id: 'blacktip-reef-shark', name: 'Blacktip reef shark', scientific: 'Carcharhinus melanopterus', real: 1.6, group: 'shark',
   note: 'Every fin dipped in black, the dorsal tip underlined in white, and a pale wedge along the flank.',
-  body: { K: 10, ey: .9, maxGap: .08, stations: [
+  body: { K: 16, ey: .9, maxGap: 0.048, stations: [
     [0, 0, 0, 0, -.004], [.02, .02, .011, .012, -.004], [.07, .042, .03, .028, -.002], [.16, .056, .052, .048], [.28, .06, .068, .062], [.42, .055, .066, .06],
     [.56, .042, .05, .046], [.68, .026, .032, .03], [.76, .014, .02, .018], [.8, .008, .014, .012]] },
   fins: [
@@ -276,7 +289,7 @@ const blacktip = {
     }
     let col = grade(c.h, [[-1, '#f6f3ea'], [-.25, '#eeeadf'], [-.1, '#b7ae98'], [.35, '#9a917a'], [1, '#867e6a']]);
     col = blend(col, '#ebe6d8', patch(c.p, c.w * .85, -.006, .6, .06, .022, .1, .4));             // the pale wedge pushing into the flank
-    return mottle(col, c, .05, 28);
+    return mottle(gillSlits(col,c,.177,.017), c, .065, 30);
   },
   rig: { root: .32, head: .15, spine: [.42, .54, .65, .74, .8, .9] },
   clips: k => swimmerClips(k,
@@ -723,7 +736,23 @@ const gardenEel = {
 
 // --- Small reef fish ----------------------------------------------------------------------------------------------
 // One pattern cut to each species' proportions: D the deepest half-height, W the widest half-width.
-function reefFish({ id, name, scientific, real, note, D, W, K = 8, snout = 0, tail = 'fork', dorsal = .5, dorsalFrom = .24, anal = .45, paint, eye = [.1, 62, .017], period = .32, amp = .6, swimShader, extraFins = [], pectoral = .25, extra }) {
+// The fine chevrons break up specular bands when a shoal turns. Keep
+// each species' bars and patches visible beneath the scale pattern.
+function reefSkin(paint,c){
+  if(!body(c)){
+    const ray = c.part==='fin' ? Math.pow(.5+.5*Math.cos(48*c.u),5)*ss(c.s,.18,.83) : 0;
+    return blend(finNoise(paint(c),c,.04),'#ffe9bd',.18*ray);
+  }
+  const base=mottle(paint(c),c,.036,27);
+  const field=band(c.t,.21,.75,.04)*band(c.h,-.78,.73,.11);
+  const row=(c.h+.07*Math.cos(6*c.t))*16;
+  const arc=Math.cos(c.t*179+Math.cos(row)*1.42);
+  const scales=ss(arc,.53,.98)*field;
+  const cover=band(c.t-.043*Math.cos(c.h*3),.158,.166,.006)*band(c.h,-.53,.54,.07);
+  const shine=band(c.h-.085*Math.sin(7*c.t),.12,.19,.026)*field;
+  return blend(blend(base,'#082f48',cover*.39),'#d8fff7',.1*scales+.12*shine);
+}
+function reefFish({ id, name, scientific, real, note, D, W, K = 10, snout = 0, tail = 'fork', dorsal = .5, dorsalFrom = .24, anal = .45, paint, eye = [.1, 62, .017], period = .32, amp = .6, swimShader, extraFins = [], pectoral = .25, extra }) {
   const stations = [[0, 0, 0, 0, -snout * .4], [.04, W * .3, D * .26, D * .3, -snout * .3], [.13, W * .78, D * .72, D * .72], [.3, W, D, D], [.46, W * .95, D * .95, D * .92], [.6, W * .7, D * .68, D * .64], [.72, W * .4, D * .36, D * .34], [.8, W * .24, Math.min(D * .2, .03), Math.min(D * .2, .03)]];
   const high = D * dorsal, low = D * anal, t0 = dorsalFrom, tails = {
     fork: () => { const f = fork(.19, Math.max(.12, D * .78), { root: .018, fork: .6 }); return [{ outline: f.upper, core: [.085, D * .3] }, { outline: f.lower, core: [.085, -D * .3] }]; },
@@ -732,9 +761,9 @@ function reefFish({ id, name, scientific, real, note, D, W, K = 8, snout = 0, ta
   };
   return {
     id, name, scientific, real, note, group: 'small', school: true,
-    body: { K, lodK: 6, maxGap: .2, stations },
+    body: { K, lodK: 6, maxGap: .135, stations },
     fins: [
-      { name: 'dorsal', plane: 'side', root: [t0], thick: .004, embed: .3, core: [(.72 - t0) * .5, high * .35], outline: [[0, 0], [.03, high * .8], [(.72 - t0) * .55, high], [(.72 - t0) * .9, high * .6], [.74 - t0, 0]] },
+      { name: 'dorsal', plane: 'side', root: [t0], thick: .004, embed: .3, core: [(.72 - t0) * .5, high * .35], outline: [[0, 0], [.028, high * .73], [(.72 - t0) * .25, high * .94], [(.72 - t0) * .56, high], [(.72 - t0) * .86, high * .77], [.72 - t0, high * .37], [.74 - t0, 0]] },
       { name: 'anal', plane: 'side', down: true, root: [.5], thick: .004, embed: .3, outline: [[0, 0], [.03, low * .9], [.14, low], [.22, low * .5], [.24, 0]] },
       { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.24, 100, .25], span: [.6, -.25, -.76], chord: [0, -.8, -.5], thick: .003, hinge: .05, stiff: .4, outline: [[0, 0], [0, .06], [.03, .12], [.06, .09], [.055, 0]] },
       { name: 'pelvic', mirror: true, root: [.3, 165, .3], span: [.25, -.85, -.45], thick: .003, outline: [[0, 0], [.01, .06], [.04, .07], [.045, 0]] },
@@ -742,7 +771,7 @@ function reefFish({ id, name, scientific, real, note, D, W, K = 8, snout = 0, ta
       ...extraFins
     ],
     eyes: { at: [eye[0], eye[1]], r: eye[2], ring: eye[3] },
-    paint: c => body(c) ? mottle(paint(c), c, .035, 26) : finNoise(paint(c), c, .04), rig: { root: .36, head: .17, spine: [.5, .62, .72, .79] },
+    paint: c => reefSkin(paint,c), rig: { root: .36, head: .17, spine: [.5, .62, .72, .79] },
     swimShader: swimShader || { amp: .09, waves: .75, power: 2 },
     clips: k => swimmerClips(k,
       { name: 'swim', period, amp, mode: 'carangiform', follow: .1, pectoral },
@@ -754,19 +783,24 @@ function reefFish({ id, name, scientific, real, note, D, W, K = 8, snout = 0, ta
 }
 
 const smallFish = [
-  reefFish({ id: 'anthias', name: 'Sea goldie', scientific: 'Pseudanthias squamipinnis', real: .1, D: .15, W: .06, tail: 'lyre', dorsal: .55, note: 'Orange clouds over every coral head; they drop into the branches when a shadow passes.',
+  reefFish({ id: 'anthias', name: 'Sea goldie', scientific: 'Pseudanthias squamipinnis', real: .1, D: .164, W: .067, K: 14, eye: [.105,65,.021], tail: 'lyre', dorsal: .62, note: 'Orange clouds over every coral head; they drop into the branches when a shadow passes.',
     paint: c => {
       if (!body(c)) return c.name === 'caudal' ? blend('#f2a03c', '#c8457a', ss(c.s, .8, 1)) : blend('#e9713a', '#d4508a', ss(c.s, .75, 1) * .7);
       // A violet streak from the eye down to the pectoral.
       const streak = band(c.h - (.25 - (c.t - .08) * 2.4), -.06, .06, .03) * band(c.t, .08, .28, .02);
       return blend(grade(c.h, [[-1, '#f8be74'], [0, '#f59a45'], [1, '#ee7f38']]), '#b45ad0', streak * .8);
     } }),
-  reefFish({ id: 'chromis', name: 'Blue-green chromis', scientific: 'Chromis viridis', real: .08, D: .2, W: .07, note: 'Pale sea-glass fish that hang above branching coral in a loose shimmer.',
-    paint: c => body(c) ? grade(c.h, [[-1, '#d2f2e6'], [0, '#93dccb'], [1, '#62c0bd']]) : blend('#7fd0c4', '#c9efe6', ss(c.s, .7, 1)) }),
-  reefFish({ id: 'fusilier', name: 'Yellow-and-blueback fusilier', scientific: 'Caesio teres', real: .3, D: .13, W: .065, period: .36, note: 'Streamlined blue fish with a yellow back and tail, pouring along the reef edge in ribbons.',
+  reefFish({ id: 'chromis', name: 'Blue-green chromis', scientific: 'Chromis viridis', real: .08, D: .212, W: .083, K: 14, eye: [.112,67,.023], note: 'Pale sea-glass fish that hang above branching coral in a loose shimmer.',
+    paint: c => {
+      if(!body(c))return blend('#559eaf','#d1f7ef',ss(c.s,.37,.93));
+      const cheek=band(c.t,.055,.2,.04)*band(c.h,-.15,.52,.1);
+      const blue=grade(c.h,[[-1,'#e9faef'],[-.24,'#9bebe1'],[.2,'#56ccc9'],[1,'#1b6897']]);
+      return blend(blue,'#1973bb',.76*cheek*ss(Math.cos(33*c.t+5*c.h),.2,.85));
+    } }),
+  reefFish({ id: 'fusilier', name: 'Yellow-and-blueback fusilier', scientific: 'Caesio teres', real: .3, D: .122, W: .061, K: 14, snout: .009, period: .42, note: 'Streamlined blue fish with a yellow back and tail, pouring along the reef edge in ribbons.',
     paint: c => {
       if (!body(c)) return c.name === 'caudal' || c.name === 'dorsal' ? '#f1cb34' : '#dfe7ec';
-      const yellow = Math.max(ss(c.t, .7, .78), ss(c.h, .05, .25) * ss(c.t, .38, .5));
+      const yellow = Math.max(ss(c.t, .69, .78), ss(c.h+.18*Math.sin(5*c.t), .02, .16) * ss(c.t, .34, .51));
       return blend(grade(c.h, [[-1, '#e9eef2'], [-.35, '#a7cdec'], [.15, '#4b9cdf'], [1, '#2c7bc6']]), '#f3cf38', yellow);
     } }),
   reefFish({ id: 'sergeant-major', name: 'Indo-Pacific sergeant', scientific: 'Abudefduf vaigiensis', real: .15, D: .27, W: .075, note: 'Five black bars on silver, with a wash of yellow along the back.',
@@ -846,13 +880,13 @@ const radial = (count, offset, make) => Array.from({ length: count }, (_, k) => 
 const greenTurtle = {
   id: 'green-turtle', name: 'Green sea turtle', scientific: 'Chelonia mydas', real: 1, group: 'turtle',
   note: 'A domed olive shell of fused plates streaked with amber, a small rounded head, long paddle forelimbs and short rear flippers.',
-  body: { K: 12, ex: .9, maxGap: .07, stations: [
+  body: { K: 18, ex: .9, maxGap: 0.031, stations: [
     [0, 0, 0, 0, .004], [.02, .032, .028, .022, .004], [.06, .052, .05, .036, .004], [.12, .056, .05, .038, .002], [.17, .045, .042, .036],
-    [.22, .17, .09, .05], [.3, .27, .145, .055], [.45, .315, .165, .06], [.6, .3, .155, .058], [.74, .24, .12, .05], [.85, .14, .07, .035], [.92, .05, .03, .02], [.965, 0, .004, .004]] },
+    [.22, .17, .09, .05], [.3, .27, .145, .055], [.38, .305, .16, .059], [.48, .319, .174, .061], [.6, .3, .155, .058], [.72, .26, .126, .052], [.79, .205, .095, .046], [.85, .14, .07, .035], [.92, .05, .03, .02], [.965, 0, .004, .004]] },
   fins: [
     // The forelimbs are the engine: long, curved paddles, held a little below the shell's rim.
     { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.25, 100, .3], span: [1, -.12, .08], chord: [0, 0, -1], thick: .016, hinge: .04, stiff: .3,
-      outline: [[0, 0], [-.012, .07], [-.006, .19], [.03, .32], [.085, .43], [.12, .42], [.115, .3], [.1, .16], [.085, .05], [.075, 0]] },
+      outline: [[0,0],[-.018,.07],[-.01,.18],[.021,.282],[.08,.393],[.123,.45],[.141,.443],[.138,.397],[.096,.274],[.101,.15],[.096,.063],[.078,0]] },
     { name: 'pelvic', mirror: true, bone: 'pelvic', root: [.8, 112, .3], span: [.7, -.18, -.68], chord: [0, 0, -1], thick: .009, hinge: .04, stiff: .3,
       outline: [[0, 0], [-.004, .06], [.03, .12], [.08, .135], [.1, .08], [.085, 0]] }
   ],
@@ -875,11 +909,14 @@ const greenTurtle = {
     // The carapace: a row of plates down the spine, four either side, and a rim of small ones; each plate streaked
     // amber from its centre, its seams dark.
     const x = Math.abs(c.p.x), z = c.p.z, rim = 1 - ss(c.h, .12, .3);
-    const off = x > .075 ? .5 : 0, zz = (z + 1) / .15 + off, dz = Math.abs(zz - Math.round(zz)) * .15, lineX = Math.min(Math.abs(x - .075), Math.abs(x - .2));
-    const seam = (1 - ss(Math.min(lineX, dz), .004, .011)) * (1 - rim) + (1 - ss(Math.abs(c.h - .21), .01, .025));
+    const off = x > .075 ? .5 : 0, zz = (z + 1) / .15 + off + .11*Math.sin(x*28+z*5), dz = Math.abs(zz - Math.round(zz)) * .15;
+    const boundary = Math.min(Math.abs(x - .075 - .4*dz), Math.abs(x - .2 + .35*dz), dz);
+    const seam = (1 - ss(boundary, .002, .008)) * (1 - rim) + (1 - ss(Math.abs(c.h - .21), .01, .025));
     const streak = ss(noise(Math.atan2(zz - Math.round(zz), (x - (x > .2 ? .26 : x > .075 ? .14 : 0)) * 6) * 2.2 + x * 9, Math.round(zz) * 3.1 + (x > .075 ? 5 : 0)) * 1.25, .55, .9);
-    let col = blend('#5b4e2f', '#a07a3c', streak * .75);
-    col = blend(col, '#7d6a3e', rim);
+    const growth = ss(Math.cos(boundary*311+2.6*noise(x*38,z*48)), .41, .98);
+    let col = blend('#344634', '#d69844', .12 + .55*streak + .19*growth);
+    const rimScale=ss(Math.cos(Math.atan2(x,z)*44),.83,.99);
+    col=blend(col,blend('#8a7340','#372f22',rimScale*.86),rim);
     return mottle(blend(col, '#2d2716', Math.min(1, seam) * .8), c, .07, 26);
   },
   rig: { root: .45, head: .13, spine: [.9, .95] },
@@ -950,10 +987,10 @@ const cuttleArms = radial(8, .5, (sx, cy, k) => {
 const cuttlefish = {
   id: 'broadclub-cuttlefish', name: 'Broadclub cuttlefish', scientific: 'Sepia latimanus', real: .5, group: 'cephalopod',
   note: 'An oval mantle fringed by a rippling fin, big W-pupilled eyes and a cone of arms; it flickers brown, cream and white as it watches.',
-  body: { K: 12, maxGap: .07, stations: [
+  body: { K: 18, maxGap: .037, stations: [
     [0, .062, .055, .052], [.04, .095, .08, .075], [.12, .118, .088, .08], [.2, .1, .078, .072], [.26, .145, .1, .09], [.45, .168, .114, .1], [.65, .155, .105, .094], [.82, .112, .08, .072], [.94, .05, .04, .036], [1, 0, .004, .004]] },
   fins: [1, 2, 3].map(k => ({ name: `skirt${k}`, mirror: true, bone: `skirt${k}`, root: [[.25, .48, .71][k - 1], 92, .12], span: [1, -.06, 0], chord: [0, 0, -1], thick: .003, hinge: .02, stiff: .35,
-    outline: k < 3 ? [[0, 0], [.006, .045], [.06, .06], [.17, .06], [.226, .045], [.232, 0]] : [[0, 0], [.006, .045], [.08, .05], [.18, .03], [.25, 0]] })),
+    outline: k<3 ? [[0,0],[.006,.043],[.035,.059],[.086,.066],[.148,.058],[.213,.062],[.25,.047],[.258,0]] : [[0,0],[.006,.046],[.06,.057],[.13,.048],[.19,.036],[.23,.019],[.25,0]] })),
   limbs: cuttleArms,
   eyes: { at: [.105, 74], r: .024, ring: '#d9c58e', out: .006 },
   spots(random) {
@@ -968,7 +1005,9 @@ const cuttlefish = {
     // Mottled zebra bands across the back, fading to a pale belly; the head darker round the eyes.
     const bands = ss(Math.sin((c.t * 15 + noise(c.t * 9, c.a * 3) * 1.6) * Math.PI), -.2, .6) * ss(c.h, .05, .4);
     let col = grade(c.h, [[-1, '#f1e7d2'], [-.3, '#e5d4b4'], [0, '#a98663'], [1, '#7d5a3e']]);
-    col = blend(col, '#5a3d29', bands * .55);
+    col=blend(col,'#462e22',bands*.64);
+    const flare=ss(Math.sin(61*c.t+2*noise(c.t*11,c.h*8)),.74,.96)*band(c.h,.15,.63,.15);
+    col=blend(col,'#ead5a7',.64*flare);
     return mottle(col, c, .1, 18);
   },
   rig: { root: .42, head: .14, spine: [.62, .82] },
@@ -990,23 +1029,28 @@ const cuttlefish = {
 
 // An octopus is drawn crawling: mantle raised behind its eyes and leading (+Z, the way it jets), arms sprawled round it.
 const octopusArms = radial(8, .5, (sx, cz, k) => {
-  const reach = .44 + .07 * Math.sin(k * 2.1), curl = .3 + .15 * Math.sin(k * 1.3), points = [];
-  for (let i = 0; i <= 4; i++) { const s = i / 4, a = Math.atan2(sx, cz) + curl * s * s, r = .04 + reach * s; points.push([Math.sin(a) * r, .035 + .03 * Math.sin(Math.PI * s) - .08 * s ** 1.6, -.14 + Math.cos(a) * r]); }
-  return { name: `arm${k + 1}`, slot: 'arm', parent: 'root', K: 6, wide: 1.1, flat: .8, r: [.05, .04, .028, .015, .003], path: points };
+  const reach=.43+.088*Math.sin(k*2.1),curl=(k%3?-1:1)*(.58+.29*Math.sin(k*1.3)),points=[];
+  for(let i=0;i<=6;i++){
+    const s=i/6,a=Math.atan2(sx,cz)+curl*s**2,r=.04+reach*s-.033*s**5;
+    const y=.035+.025*Math.sin(Math.PI*s)-.079*s**1.6+.023*s**5*(1+Math.cos(k));
+    points.push([Math.sin(a)*r,y,-.14+Math.cos(a)*r]);
+  }
+  return { name: `arm${k + 1}`, slot: 'arm', parent: 'root', K: 10, wide: 1.1, flat: .8, r: [.054, .046, .037, .029, .019, .01, .002], path: points };
 });
 const octopus = {
   id: 'day-octopus', name: 'Day octopus', scientific: 'Octopus cyanea', real: 1, site: 1.3, group: 'cephalopod',
   note: 'A baggy mantle above two turret eyes and eight arms lined with pale suckers; its skin takes the colour and texture of the rock it sits on.',
-  body: { K: 10, maxGap: .05, stations: [
+  body: { K: 16, maxGap: .032, stations: [
     [.25, 0, 0, 0, .13], [.27, .07, .065, .055, .13], [.32, .115, .11, .09, .125], [.39, .12, .115, .092, .11], [.45, .095, .09, .072, .095],
     [.5, .078, .07, .06, .08], [.545, .085, .078, .062, .07], [.6, .075, .052, .06, .055], [.64, .05, .032, .042, .045]] },
   limbs: octopusArms,
   eyes: { at: [.545, 60], r: .021, ring: '#e9d9a6', out: .012 },
-  lumps: [0, 1, 2].map(n => ({ at: [.3 + n * .06, 20 + n * 25], size: [.012, .01, .014], color: '#b89a7c', mirror: true })),
+  lumps: Array.from({length:10},(_,n)=>({at:[.306+.034*(n%5),16+Math.floor(n/5)*46+10*Math.sin(n*3.7)],size:[.009,.006+.003*Math.sin(n*4),.011],color:n%3?'#c99c76':'#956d5a',mirror:true})),
   paint: c => {
     // Painted as a light, warm stone colour: on the reef the scene tints it to its rock, or flushes it red.
     if (c.part === 'limb') {
-      const sucker = band(Math.sin(c.u * 70), .4, 1.1, .2) * ss(-c.h, .35, .65);
+      const row=Math.abs(Math.sin(c.a));
+      const sucker=(1-ss(Math.hypot(Math.sin(c.u*65+.29*Math.sign(Math.sin(c.a)))*.27,row-.35),.09,.22))*ss(-c.h,.45,.68);
       return blend(blend(mottle(tone('#b8957a'), { t: c.u, a: c.a }, .14, 24), '#efdcc8', ss(-c.h, .15, .5)), '#fbefe2', sucker * .7);
     }
     if (c.cap) return '#a07f66';
@@ -1154,8 +1198,8 @@ const urchin = {
 const whitetip = {
   id: 'whitetip-reef-shark', name: 'Whitetip reef shark', scientific: 'Triaenodon obesus', real: 1.6, group: 'shark',
   note: 'Slim and grey with a broad, blunt snout; the first dorsal fin and the top of the tail are tipped in brilliant white.',
-  body: { K: 10, ey: .86, maxGap: .08, stations: [
-    [0, .008, .004, .004, -.006], [.02, .032, .01, .01, -.006], [.06, .046, .022, .022, -.004], [.14, .055, .042, .04], [.26, .058, .054, .05], [.4, .054, .055, .05],
+  body: { K: 16, ey: .86, maxGap: .046, stations: [
+    [0, .008, .004, .004, -.006], [.012, .028, .009, .009, -.006], [.031, .041, .015, .013, -.006], [.06, .046, .022, .022, -.004], [.14, .055, .042, .04], [.26, .058, .054, .05], [.4, .054, .055, .05],
     [.54, .042, .045, .041], [.66, .027, .03, .028], [.75, .015, .019, .017], [.79, .009, .013, .012]] },
   fins: [
     { name: 'dorsal', plane: 'side', root: [.42], thick: .007, outline: [[0, 0], [.03, .045], [.058, .08], [.08, .1], [.094, .094], [.094, .035], [.112, .006], [.096, 0]] },
@@ -1168,6 +1212,7 @@ const whitetip = {
     { name: 'caudal', plane: 'side', root: [.775, 0], thick: .005, outline: [[0, .006], [0, -.012], [.04, -.045], [.08, -.085], [.1, -.082], [.088, -.03], [.07, 0]] }
   ],
   eyes: { at: [.064, 80], r: .0065, ring: '#c3c6bd' },
+  mouth: {t:.047,size:[.029,.0027,.011],drop:-.014,color:'#392a2b'},
   spots(random) { const list = []; for (let i = 0; i < 16; i++) list.push({ t: .2 + random() * .5, a: 55 + random() * 50, r: .006 + random() * .006, color: '#4c5157', opacity: .7 }); return list; },
   paint: c => {
     const grey = '#7c8288', white = '#f4f5f2';
@@ -1176,7 +1221,8 @@ const whitetip = {
       if (c.name === 'caudal') return blend(grey, white, ss(c.s, .7, .8) * ss(c.u, .45, .6) * (c.s > 0 ? 1 : 1));
       return blend(c.up < 0 ? '#d9dcd8' : grey, '#5d6268', ss(c.s, .8, 1) * .4);
     }
-    return mottle(grade(c.h, [[-1, '#f3f2ec'], [-.3, '#e9e8e1'], [-.12, '#9aa0a4'], [.35, grey], [1, '#6b7177']]), c, .05, 26);
+    const skin=mottle(grade(c.h, [[-1, '#f3f2ec'], [-.3, '#e9e8e1'], [-.12, '#9aa0a4'], [.35, grey], [1, '#6b7177']]), c, .05, 26);
+    return gillSlits(skin,c,.164,.012);
   },
   rig: { root: .32, head: .15, spine: [.42, .54, .65, .74, .8, .9] },
   clips: k => swimmerClips(k,
@@ -1294,20 +1340,27 @@ const humphead = (() => {
 const manta = {
   id: 'manta-ray', name: 'Reef manta ray', scientific: 'Mobula alfredi', real: 3, group: 'ray', span: 3.6,
   note: 'Black above with pale chevrons on its shoulders, white below; it flies on wings wider than a car, steering with two rolled horns either side of its mouth.',
-  body: { K: 12, shape: raySection(.22), maxGap: .04, stations: [
+  body: { K: 28, shape: raySection(.22), maxGap: 0.016, stations: [
     [0, .075, .012, .01], [.03, .1, .02, .014], [.08, .2, .03, .02], [.14, .38, .04, .026], [.19, .46, .044, .027], [.23, .44, .043, .026], [.29, .3, .04, .025], [.35, .16, .034, .022], [.41, .07, .026, .018], [.45, .03, .02, .014], [.47, .006, .008, .006]] },
   tail: { K: 4, maxGap: .1, stations: [[.42, .016, .014, .012], [.5, .012, .012, .01], [.62, .007, .007, .006], [.75, 0, 0, 0]] },
-  fins: [{ name: 'horn', mirror: true, bone: 'horn', root: [.012, 80, .05], span: [.25, -.25, .93], chord: [1, 0, 0], thick: .006, hinge: .1, stiff: .4, outline: [[0, 0], [-.012, .04], [-.006, .085], [.012, .1], [.03, .07], [.03, 0]] }],
+  fins: [{ name: 'horn', mirror: true, bone: 'horn', root: [.012, 80, .05], span: [.36, -.2, .93], chord: [1, 0, 0], thick: .006, hinge: .1, stiff: .4, outline: [[0, 0], [-.014, .038], [-.011, .083], [.004, .108], [.016, .105], [.022, .088], [.032, .059], [.03, 0]] }],
   eyes: { at: [.04, 82], r: .007, glint: false },
   paint: c => {
     if (c.part === 'tail') return '#1c2126';
     if (!body(c)) return c.up < 0 ? '#e8ebe8' : '#22272c';
     if (c.cap) return '#2a2f34';
     // Below: white, with a dark margin to the wings and a few dark spots between the gills.
-    if (c.h < -.05) return blend(blend('#eef0ec', '#3a3f45', ss(edgeOf(c), .82, .97)), '#2b3035', 1 - ss(Math.hypot((Math.abs(c.p.x) - .04) * 30, (c.p.z - .25) * 30), .5, .7));
+    if (c.h < -.05) {
+      const x = Math.abs(c.p.x), t = (c.t - .085 - .45*x) / .022;
+      const gills = (1-ss(Math.abs(t-Math.round(t)),.06,.22))*band(t,-.3,4.3)*band(x,.023,.082,.008);
+      const spots = ss(noise(x*88,c.t*86),.76,.9)*band(c.t,.18,.35)*band(x,.005,.11);
+      return blend(blend('#f6f2de', '#324552', ss(edgeOf(c), .77, .96)), '#1e333f', Math.max(gills,spots));
+    }
     // Above: black, a pale chevron on each shoulder sweeping back from behind the head.
-    const ax = Math.abs(c.p.x), chevron = band(ax - (c.p.z - .26) * -1.1, .06, .2, .03) * band(c.p.z, .22, .4, .03) * (1 - ss(edgeOf(c), .55, .7));
-    return mottle(blend('#1d2227', '#d6dbdc', chevron), c, .05, 18);
+    const ax=Math.abs(c.p.x);
+    const chevron=band(ax-.9*c.t+.025*Math.sin(c.t*31),.01,.114,.026)*band(c.t,.055,.247,.03)*(1-ss(edgeOf(c),.73,.93));
+    const edge = ss(edgeOf(c),.89,1);
+    return mottle(blend(blend('#101d31', '#497288', edge), '#e2f0e6', chevron), c, .09, 24);
   },
   rig: { kind: 'ray', centre: .19, halfSpan: .46, ribs: [40, 90, 140], radii: [.3, .68], tail: [.5, .6, .7] },
   clips: k => rayClips(k,
@@ -1324,15 +1377,24 @@ const manta = {
 const eagleRay = {
   id: 'spotted-eagle-ray', name: 'Spotted eagle ray', scientific: 'Aetobatus narinari', real: 2, group: 'ray', span: 1.9,
   note: 'Pointed wings dark as ink and dotted white, a duck-billed head, and a whip of a tail three times its body.',
-  body: { K: 12, shape: raySection(.28), maxGap: .03, stations: [
+  body: { K: 24, shape: raySection(.28), maxGap: 0.016, stations: [
     [0, 0, 0, 0, -.004], [.01, .016, .011, .01, -.004], [.04, .03, .02, .016, -.002], [.06, .05, .025, .018], [.1, .18, .03, .02], [.14, .3, .034, .022], [.17, .34, .034, .022], [.2, .27, .032, .021], [.24, .14, .03, .02], [.27, .06, .024, .016], [.29, .02, .018, .012], [.3, .004, .006, .005]] },
   tail: { K: 4, maxGap: .1, stations: [[.26, .014, .013, .011], [.32, .01, .01, .009], [.5, .006, .006, .005], [.75, .0035, .0035, .0035], [.92, .002, .002, .002], [1, 0, 0, 0]] },
   eyes: { at: [.042, 70], r: .006, glint: false },
-  spots(random) { const list = []; for (let i = 0; i < 90; i++) list.push({ t: .05 + random() * .24, a: 5 + random() * 80, r: .004 + random() * .004, color: '#f3f4ef' }); return list; },
+  spots(random) {
+    const list=[];
+    for(let row=0;row<10;row++)for(let col=0;col<12;col++){
+      const t=.066+row*.021+random()*.007;
+      if(random()<.14)continue;
+      list.push({t,a:4+col*6.9+random()*4,r:(.003+random()*.0037)*(.7+.3*Math.sin(t*10)),color:'#f1f8df'});
+    }
+    return list;
+  },
   paint: c => {
     if (c.part === 'tail') return blend('#1c2430', '#3b4552', ss(c.t, .6, 1));
     if (c.cap) return '#1d2531';
-    return c.h < -.05 ? blend('#f2f3ee', '#5a6370', ss(edgeOf(c), .85, 1)) : mottle(tone('#1b2431'), c, .06, 22);
+    const margin = ss(edgeOf(c),.83,1);
+    return c.h < -.05 ? blend('#f2f3ee','#456270',margin) : mottle(blend('#102039','#32888f',margin*.64),c,.085,25);
   },
   rig: { kind: 'ray', centre: .15, halfSpan: .34, ribs: [42, 90, 135], radii: [.3, .68], tail: [.36, .52, .7, .86] },
   clips: k => rayClips(k,

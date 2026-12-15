@@ -1,7 +1,9 @@
 /* Two immediate paths into the portfolio. Optional navigation unfolds in place,
    using the same quiet ocean palette rather than another overlay. */
 .surface-copy .lede{max-width:420px;font-size:14px;line-height:1.75;margin-top:23px;margin-bottom:9px}
-html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .surface-copy{color:var(--ink);text-shadow:none}
+html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .surface-copy{color:var(--ink)}
+html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .hero :is(h1,.lede,.hero-link){text-shadow:0 1px 5px #ffead598,0 0 20px #ffdcbb}
+html[data-sky-preset="night"] .hero :is(h1,.lede,.hero-link){text-shadow:0 1px 5px #06112a94,0 0 20px #07122b94}
 .surface-invitation{margin:0 0 24px;font-size:10px;line-height:1.6;letter-spacing:.03em;color:var(--muted)}
 .portfolio-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;pointer-events:auto}
 .portfolio-actions .dive-button{margin:0!important;gap:13px;min-height:48px;white-space:nowrap}

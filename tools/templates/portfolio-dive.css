@@ -531,7 +531,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-pill--dive{min-height:40px;padding:0 14px;font-size:13px}
   .dv-tabs a{font-size:clamp(11.5px,3.35vw,13.5px)}
   .dv-hero{padding-top:32px}
-  .dv-hero h1{margin-top:18px}
+  .dv-hero h1{margin-top:18px;font-size:clamp(24px,9.15cqi,104px)}
   .dv-lead{font-size:18px}
   .dv-hero .dv-pills{margin-top:26px}
   .dv-proof{gap:12px;margin-top:34px}

@@ -18,6 +18,12 @@ const PAGE = `<!doctype html><meta charset="utf-8"><script type="module">
 import * as THREE from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {SPECIES} from './field-guide.js';
+import {drifterMesh} from './drifters.js';
+import {moonJellies} from './moon-jellies.js';
+import {silversides} from './silversides.js';
+import {colonyMesh} from './coral-gardens.js';
+import {look} from './ocean-look.js';
+look.uLookUnder.value=1; look.uLookTime.value=.35; look.uLookClarity.value=4;
 const W = 1024, H = 768, renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
 renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0, 0);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, W / H, .01, 500);
@@ -34,11 +40,38 @@ function crop() {
   let w = (x1 - x0 + 1) * 1.12, h = (y1 - y0 + 1) * 1.12; if (w / h > 4 / 3) h = w * .75; else w = h * 4 / 3;
   const o = out.getContext('2d'); o.clearRect(0, 0, 480, 360);
   o.drawImage(work, (x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h, 0, 0, 480, 360);
+  if (x1 < x0) throw Error('Empty portrait');
   return out.toDataURL('image/webp', .86);
 }
-window.render = async () => {
+function livePortrait(id) {
+  let root;
+  if (id==='silversides') {
+    root=silversides(false).mesh;
+    const g=root.geometry;
+    g.instanceCount=5;
+    for(let i=0;i<5;i++){
+      g.attributes.school.setXYZW(i,Math.sin(i*3)*.38-.5,(i-2)*.137-.85*Math.sin(.51*.35-10),-10,10);
+      g.attributes.offsets.setXYZW(i,0,0,0,.48+i*.125);
+    }
+  } else if(id==='sea-pen') root=colonyMesh(true,1);
+  else if(id==='sea-nettle') root=moonJellies(false,1);
+  else root=drifterMesh(id,1);
+  const y=id==='sea-pen'?.5:id==='sea-nettle'?-.76:id==='comb-jelly'?-.14:0;
+  camera.position.set(...(id==='reef-squid'?[3.5,1.8,-1]:id==='sea-nettle'?[0,y,5.4]:[0,y,3.25]));
+  camera.lookAt(0,y,0);
+  if(root.material.blending===THREE.AdditiveBlending){
+    root.material.blending=THREE.CustomBlending;
+    root.material.blendSrc=THREE.SrcAlphaFactor; root.material.blendDst=THREE.OneFactor;
+    root.material.blendSrcAlpha=THREE.OneFactor; root.material.blendDstAlpha=THREE.OneMinusSrcAlphaFactor;
+  }
+  scene.add(root); renderer.render(scene,camera); scene.remove(root);
+  return crop();
+}
+window.render = async ids => {
   const loader = new GLTFLoader(), done = {};
   for (const item of SPECIES) {
+    if(ids.length && !ids.includes(item.id)) continue;
+    if(item.procedural){done[item.id]=livePortrait(item.id); continue;}
     const gltf = await loader.loadAsync('./assets/models/user-sets/sets/creature-set/' + (item.models?.[0] || item.id) + '.glb'), root = gltf.scene;
     const clip = gltf.animations.find(c => c.name === 'swim') || gltf.animations[0];
     if (clip) { const mixer = new THREE.AnimationMixer(root); mixer.clipAction(clip).play(); mixer.update(clip.duration * .3); }
@@ -68,7 +101,7 @@ try {
   page.on('pageerror', error => console.error(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/__portraits.html`);
   await page.waitForFunction(() => window.ready, null, {timeout: 60000});
-  const portraits = await page.evaluate(() => window.render());
+  const portraits = await page.evaluate(ids => window.render(ids), process.argv.slice(2));
   await fs.mkdir(output, {recursive: true});
   let bytes = 0;
   for (const [id, url] of Object.entries(portraits)) {

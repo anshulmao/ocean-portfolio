@@ -6,7 +6,8 @@ import { createSafetyStopClock, SAFETY_STOP_SECONDS, inSafetyStopRange } from '.
 import {sendFeedback} from './submissions.js';
 import {addPhoto, subjectInView} from './dive-log.js';
 import {track} from './analytics.js';
-import {FINDS, createReefFindsInSteps} from './reef-finds.js';
+import {catalogue,collection} from './collection.js';
+import {createReefFindsInSteps} from './reef-finds.js';
 import {seabedHeightAt} from './reef.js';
 
 // Visitor submissions are explicit; photos stay in memory for the dive summary unless shared from there.
@@ -31,8 +32,10 @@ const offerFill = stopButton.querySelector('i'), offerTime = stopButton.querySel
 let offerLeft=0, offerUsed=false, offerSecond=-1,returnOffer=false;
 function offerAvailable() { return offerLeft>0&&!dialog.open&&!ui.dialog&&!ui.panel&&!window.oceanControls?.nav?.suspended&&(window.oceanControls?.nav.returnPhase==='offer'||(!window.oceanDiagnostics?.nearbyLandmark&&!nearest)); }
 const point = new THREE.Vector3(), artifactPoint = new THREE.Vector3();
-// Five gold keepsakes to find (reef-finds.js makes and animates them); y is set once they are placed on the reef.
-const finds = FINDS.map(({name,x,z,line},id)=>({id,name,x,z,line,y:0,collected:false}));
+// Stable keys keep a reload in this tab from resetting a collecting trip.
+let kept=[];
+try { kept=JSON.parse(sessionStorage.getItem('reef-keepsakes')||'[]'); }catch{}
+const finds=catalogue.map((f,id)=>({...f,id,y:0,collected:Array.isArray(kept)&&kept.includes(f.key)}));
 let reefFinds = null, mesh = null, nearest = null, active = '', previousFocus = null, heldDepth = 0, noticeLeft = 0, elapsed = 0, photos = 0;
 let lastScore = -1, lastPrompt = '', lastSubmerged = null;
 let captureSequence = 0, previewTimer = 0;
@@ -91,6 +94,9 @@ function updateStopClock(dt) {
   renderStopClock();
 }
 function say(message) { notice.textContent = message; noticeLeft = 3; }
+addEventListener('oceanbloom',()=>{
+  if(!noticeLeft)say('Light pulse · Watch for a golden glow and wildlife reactions.');
+});
 function begin(title, contents, mode) {
   if (ui.dialog || ui.panel || dialog.open) return false;
   previousFocus = document.activeElement; active = mode;
@@ -166,12 +172,14 @@ function openStop() {
   });
 }
 function openInventory() {
-  const collected = finds.filter(item=>item.collected);
-  begin('Your reef finds', `<p>${collected.length} of ${finds.length} gold keepsakes · ${collected.length*100} discovery points</p><p>${collected.length === finds.length ? 'Every one of them. The ship’s gold is back together.' : 'These are imaginary finds. Enjoy collecting without disturbing the real reef.'}</p><ul class="artifact-list">${collected.length?collected.map(item=>`<li><span>◈</span>${item.name}<small>+100</small><em>${item.line}</em></li>`).join(''):`<li>No keepsakes collected yet. Look for gold objects above the sand; ${touchInput()?'tap Collect':'press F'} when in reach.</li>`}</ul><p class="feedback-privacy">Your keepsakes stay here until you reload or close this tab.</p>`, 'inventory');
+  begin('Your reef finds',collection(window.oceanDiveLog?.current,true),'inventory');
 }
 function collect() {
   if (!nearest || !mesh || dialog.open || ui.dialog || ui.panel) return false;
-  nearest.collected = true; reefFinds.take(nearest.id);
+  if(nearest.collected||!reefFinds.take(nearest.id))return false;
+  nearest.collected=true;
+  try {sessionStorage.setItem('reef-keepsakes',JSON.stringify(finds.filter(f=>f.collected).map(f=>f.key)));}catch{}
+  dispatchEvent(new CustomEvent('oceanfind',{detail:{id:nearest.key,name:nearest.name,area:nearest.area}}));
   track('artifact_collected',{artifact_id:nearest.id});
   const count = finds.filter(item=>item.collected).length;
   say(count === finds.length ? `${nearest.name} · all ${finds.length} found · +100 discovery points` : `${nearest.name} collected · ${count} of ${finds.length} · +100 discovery points`); nearest = null; prompt.hidden = true; return true;
@@ -218,6 +226,9 @@ function buildArtifacts(controls) {
     await pause();
     if (renderer?.compileAsync && camera) try { await renderer.compileAsync(built.root, camera, controls.getScene()); } catch {}
     await pause();
+    for(const item of finds)if(item.collected){
+      built.take(item.id);built.items[item.id].taken=1;built.items[item.id].group.visible=false;
+    }
     built.update(0, controls.getPlayerPosition(), Boolean(window.oceanDiagnostics?.submerged)); controls.getScene().add(built.root);
     reefFinds = built; mesh = built.root;
     for (const item of finds) item.y = built.items[item.id].y;
@@ -259,11 +270,14 @@ onTick(dt=> {
   }
   if (reefFinds) reefFinds.update(dt, controls.getPlayerPosition(), underwater);
   const count = finds.reduce((total,item)=>total+Number(item.collected),0);
-  if (count !== lastScore) { lastScore = count; score.textContent = String(count); }
+  if(count!==lastScore){
+    lastScore=count;score.textContent=String(count);
+    for(const el of document.querySelectorAll('[data-find-count]'))el.textContent=count+'/'+finds.length;
+  }
   elapsed += dt;
   if (elapsed < .2) return; elapsed = 0; nearest = null;
   if (underwater && controls.getMode() === 'diver' && !controls.getTransition() && !dialog.open && !ui.dialog && !ui.panel && !state.nearbyLandmark) {
-    point.copy(controls.getPlayerPosition()); let best = 2.8*2.8;
+    point.copy(controls.getPlayerPosition()); let best = 3.4*3.4;
     for (const item of finds) {
       if (item.collected) continue;
       const distance = (point.x-item.x)**2+(point.y-item.y)**2+(point.z-item.z)**2;
@@ -288,8 +302,11 @@ addEventListener('keydown',event=> {
   if(event.code==='Escape'&&window.oceanControls?.nav.returnPhase==='offer'&&!dialog.open&&!ui.dialog){event.preventDefault();event.stopImmediatePropagation();window.oceanControls.skipSafetyStop();offerLeft=0;stopButton.hidden=true;return;}
   if (event.code === 'KeyF' && offerAvailable() && inSafetyStopRange(toDisplayDepth(-window.oceanControls.getPlayerPosition().y))) { event.preventDefault(); event.stopImmediatePropagation(); openStop(); }
   else if(event.code==='KeyF'&&!dialog.open&&!ui.dialog&&window.oceanLandmarks?.interactNearby()){event.preventDefault();event.stopImmediatePropagation();}
+  else if(event.code==='KeyI'&&!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.target.closest?.('input,textarea,select,[contenteditable]')&&window.oceanControls?.getMode()==='diver'){
+    event.preventDefault();openInventory();
+  }
   else if(event.target.closest?.('button'))return;
   else if (event.code === 'KeyC' && !dialog.open && !ui.dialog) { event.preventDefault(); takePhoto(); }
   else if (event.code === 'KeyF' && nearest && !dialog.open && !ui.dialog && !window.oceanDiagnostics?.nearbyLandmark) { event.preventDefault(); event.stopImmediatePropagation(); collect(); }
 }, {capture:true});
-window.oceanExpedition = {openStop,openInventory,takePhoto,collect,get offerRemaining(){return offerLeft;},get safetyStop(){return {remaining:stopClock.remaining,completed:stopClock.completed,active:stopClock.active,paused:stopClock.paused};},get inventory(){return finds.filter(item=>item.collected).map(({id,name})=>({id,name}));},get locations(){return finds.map(({id,name,x,y,z})=>({id,name,x,y,z}));},get score(){return finds.filter(item=>item.collected).length*100;},get photos(){return photos;},get holding(){return active === 'stop';}};
+window.oceanExpedition = {openStop,openInventory,takePhoto,collect,get offerRemaining(){return offerLeft;},get safetyStop(){return {remaining:stopClock.remaining,completed:stopClock.completed,active:stopClock.active,paused:stopClock.paused};},get findsReady(){return Boolean(mesh);},get inventory(){return finds.filter(item=>item.collected).map(({id,name,area})=>({id,name,area}));},get locations(){return finds.map(({id,name,x,y,z})=>({id,name,x,y,z}));},get score(){return finds.filter(item=>item.collected).length*100;},get photos(){return photos;},get holding(){return active === 'stop';}};

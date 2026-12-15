@@ -1,3 +1,4 @@
+import {collection} from './collection.js';
 import { SPECIES, portraitURL } from './field-guide.js';
 import { SITES } from './journey.js';
 
@@ -20,7 +21,7 @@ function fill(root, number) {
   const dives = window.oceanDiveLog?.dives || [];
   const head = `<p class="holo-label">Dive log · This visit</p><h3 id="archive-entry-title">Dive log</h3>`;
   if (!dives.length) {
-    root.innerHTML = `<header class="dl-head" data-rise>${head}</header><p class="dl-empty" data-rise>No dives yet on this visit. Dive in, and each dive's depth, sites, animals and photos are logged here when you come back up.</p>`;
+    root.innerHTML = `<header class="dl-head" data-rise>${head}</header><p class="dl-empty" data-rise>No dives yet on this visit. Dive in, and each dive's depth, sites, animals and photos are logged here when you come back up.</p>${collection()}`;
     return;
   }
   const record = dives.find(item => item.number === number) || dives[dives.length - 1];
@@ -34,11 +35,13 @@ function fill(root, number) {
       <div><dt>Dive time</dt><dd>${clock(record.time)}</dd></div><div><dt>Max depth</dt><dd>${record.maxDepth.toFixed(1)} m</dd></div>
       <div><dt>Species</dt><dd>${seen.length} / ${SPECIES.length}</dd></div><div><dt>Photos</dt><dd>${photos.length}</dd></div>
       <div><dt>Safety stop</dt><dd>${record.safetyStop ? 'Done ✓' : 'Not made'}</dd></div></dl>
+    ${collection(record)}
     <figure class="dl-profile" data-rise>${sparkline(record)}</figure>
     <section class="dl-block" data-rise><h4 class="holo-label">Sites</h4><ul class="dl-sites">${sites.map(site =>
       `<li data-done="${Boolean(site.visit)}" style="--signal:${site.signal}"><b>${site.name}</b><span>${site.visit ? `Reached at ${clock(site.visit.t)} · ${site.visit.depth.toFixed(0)} m` : 'Not reached on this dive'}</span></li>`).join('')}</ul></section>
+    ${record.blooms ? `<p class="dl-note">${record.blooms} light ${record.blooms===1?'pulse':'pulses'} · ${Object.keys(record.responses).length} species responded in view</p>` : ''}
     <section class="dl-block" data-rise><h4 class="holo-label">Animals seen</h4>${seen.length ? `<ul class="dl-species">${seen.slice(0, SHOW_SPECIES).map(item =>
-      `<li><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async"><b>${esc(item.name)}</b><span>${record.seen[item.id].depth.toFixed(0)} m · ${esc(record.seen[item.id].place)}</span></li>`).join('')}</ul>${seen.length > SHOW_SPECIES ? `<p class="dl-note">And ${seen.length - SHOW_SPECIES} more in the full log.</p>` : ''}` : '<p class="dl-note">None counted on this dive. Animals count once they have been in view for a moment.</p>'}</section>
+      `<li><img src="${portraitURL(item.id)}" alt="" loading="lazy" decoding="async"><b>${esc(item.name)}</b><span>${record.seen[item.id].depth.toFixed(0)} m · ${record.responses?.[item.id]!=null ? "Responded to pulse" : esc(record.seen[item.id].place)}</span></li>`).join('')}</ul>${seen.length > SHOW_SPECIES ? `<p class="dl-note">And ${seen.length - SHOW_SPECIES} more in the full log.</p>` : ''}` : '<p class="dl-note">None counted on this dive. Animals count once they have been in view for a moment.</p>'}</section>
     ${photos.length ? `<section class="dl-block" data-rise><h4 class="holo-label">Photos</h4><ul class="dl-photos">${photos.slice(0, SHOW_PHOTOS).map(photo =>
       `<li><img src="${photo.url}" alt="Your photo: ${esc(photo.title)}, ${photo.depth.toFixed(0)} metres down" loading="lazy" decoding="async"></li>`).join('')}</ul>${photos.length > SHOW_PHOTOS ? `<p class="dl-note">And ${photos.length - SHOW_PHOTOS} more in the full log.</p>` : ''}</section>` : ''}
     <p class="dl-actions" data-rise><button type="button" class="holo-chip holo-chip--go" data-open-log="${record.number}">Open the full dive log <span aria-hidden="true">→</span></button></p>`;

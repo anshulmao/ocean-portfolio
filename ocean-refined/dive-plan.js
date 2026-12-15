@@ -1,3 +1,4 @@
+import { X0,Z0,LENGTH,WIDTH,across,down, REGIONS } from './reef-regions.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import { LANDMARKS, terrainHeightAt } from './reef.js';
 import { drawPreparedChart } from './prepared-charts.js';
@@ -24,12 +25,19 @@ const PRIMARY = [
 const CHARTED = [['Table coral tower', 38, -8, 6, 10.5], ['Brain coral dome', -42, -2, 8, 9.2], ['Pillar coral cathedral', 48, -28, 8, 10.5], ['Kelp grove', -50, -52, 8.5, 15], ['Giant clam', -9, -54, 3.5, 2.6], ['Soft coral spire', 50, -72, 6, 15], ['Lantern garden', 8, -86, 6.5, 5.5]];
 function scenery() {
   const live = controls()?.formations, sites = live?.length ? live.map(item => [item.name, item.position[0], item.position[2], item.radius, item.height]) : CHARTED;
-  return [...sites, ['The arch', 20, -83, 6, 8]].filter(([name]) => SCENERY[name]).map(([name, x, z, radius, height]) => ({ id: name, name, kind: 'scenic', signal: '#8ff4ff', section: 'Reef feature', position: [x, terrainHeightAt(x, z), z], radius, height, bullets: [SCENERY[name], 'Nothing to read here, just somewhere good to be'] }));
+  const original=[...sites, ['The arch', 20, -83, 6, 8]].filter(([name]) => SCENERY[name]).map(([name, x, z, radius, height]) => ({ id: name, name, kind: 'scenic', signal: '#8ff4ff', section: 'Reef feature', position: [x, terrainHeightAt(x, z), z], radius, height, bullets: [SCENERY[name], 'Nothing to read here, just somewhere good to be'] }));
+  return original.concat(REGIONS.map(r=>({...r,id:r.name,kind:'scenic',section:'Outer reef',
+    position:[r.x,terrainHeightAt(r.x,r.z),r.z],bullets:[r.description,r.clue]})));
 }
 let sites = [...PRIMARY, ...scenery()], selected = sites[0];
 
 // Where the diver ends up for a site, and what the camera frames there.
 function viewpoint(site) {
+  if(site.focus)return {point:site.entry,focus:site.focus,ready:true};
+  if(site.section==='Outer reef'){
+    const {x,z}=site,px=x-Math.sign(x)*10;
+    return {point:[px,Math.max(terrainHeightAt(px,z),terrainHeightAt(x,z))+4,z],focus:[x,terrainHeightAt(x,z)+(site.name==='Lantern basin'?5.4:2),z],ready:true};
+  }
   const [x, , z] = site.position, floor = terrainHeightAt(x, z);
   if (site.kind === 'primary') {
     const placed = controls()?.landmarks?.find(item => item.id === site.id);
@@ -87,8 +95,9 @@ const plan = node('dialog', 'dive-plan holo-deep', `<div class="plan-wrap">
   <header class="plan-head"><div><p class="holo-label">Plan your dive</p><h2 id="dive-plan-title">Site map</h2></div><button type="button" class="plan-close holo-chip" aria-label="Close the dive planner">Close <kbd>Esc</kbd></button></header>
   <div class="plan-main">
     <div class="plan-sign"><div class="plan-board holo">
-      <div class="plan-chart"><canvas width="372" height="420" role="img" aria-label="Depth chart of the reef with 5 metre contours. Shallow water at the bottom, the deep ledge at the top."></canvas><span class="plan-north" aria-hidden="true"><i></i>N</span><span class="plan-entry" aria-hidden="true"><i></i>Entry</span><div class="plan-marks" role="group" aria-label="Dive sites"></div></div>
+      <div class="plan-chart"><canvas width="624" height="664" role="img" aria-label="Depth chart of the reef with 5 metre contours. Palm Island below and North Cay above the deep basin."></canvas><span class="island-name" style="left:29%;top:92%">Palm Island</span><span class="island-name" style="left:79%;top:5.6%">North Cay</span><span class="plan-north" aria-hidden="true"><i></i>N</span><span class="plan-entry" aria-hidden="true"><i></i>Entry</span><div class="plan-marks" role="group" aria-label="Dive sites"></div></div>
       <p class="plan-key"><span class="key-ramp" aria-hidden="true"></span><span>0 m</span><span>20 m</span><span>40 m</span><span class="key-note">5 m contours</span><span class="key-note"><b class="key-x" aria-hidden="true"></b>Dive site</span><span class="key-note"><b class="key-dot" aria-hidden="true"></b>Reef feature</span></p>
+      <nav class="outer-sites" aria-label="Outer reef habitats"></nav>
     </div><i class="plan-post" aria-hidden="true"></i><i class="plan-post" aria-hidden="true"></i></div>
     <aside class="plan-info holo holo--reading" aria-live="polite" aria-atomic="true"><div class="plan-art"></div><p class="holo-label plan-kicker"></p><h3></h3><dl><div><dt>Depth</dt><dd class="plan-depth"></dd></div><div><dt class="plan-from">From the surface</dt><dd class="plan-swim"></dd></div></dl><ul></ul><button type="button" class="plan-start holo-chip holo-chip--go">Start dive here <span aria-hidden="true">→</span></button></aside>
   </div>
@@ -109,18 +118,19 @@ function release() { if (held) { held = false; controls()?.setInterfaceOpen(fals
 function drawChart() {
   if(drawPreparedChart('planner',plan.querySelector('canvas'))){charted=true;return;}
   const canvas = plan.querySelector('canvas'), width = canvas.width, height = canvas.height, context = canvas.getContext('2d'), image = context.createImageData(width, height), depths = new Float32Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) depths[y * width + x] = toDisplayDepth(-terrainHeightAt((x + .5) / width * 124 - 62, (y + .5) / height * 140 - 105));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) depths[y * width + x] = toDisplayDepth(-terrainHeightAt((x + .5) / width * WIDTH + X0, (y + .5) / height * LENGTH + Z0));
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x, depth = depths[i], band = Math.floor(depth / 5), shallow = 1 - Math.max(0, Math.min(1, depth / DISPLAY_MAX_DEPTH));
     const contour = x > 0 && y > 0 && (band !== Math.floor(depths[i - 1] / 5) || band !== Math.floor(depths[i - width] / 5));
     // Projected light: shallows glow brighter, contours are the brightest lines, nothing is opaque.
-    image.data.set(contour ? [201, 251, 255, band % 2 ? 120 : 215] : [64 + shallow * 91, 155 + shallow * 78, 191 + shallow * 64, 40 + shallow * 42], i * 4);
+    image.data.set(depth===0?[216,201,133,210]:contour ? [201, 251, 255, band % 2 ? 120 : 215] : [64 + shallow * 91, 155 + shallow * 78, 191 + shallow * 64, 40 + shallow * 42], i * 4);
   }
   context.putImageData(image, 0, 0); canvas.dataset.source = 'scene-terrain'; charted = true;
 }
 function select(site, focus = false) {
   selected = site;
   for (const button of marks.children) button.setAttribute('aria-pressed', String(button.dataset.site === site.id));
+  for(const button of plan.querySelectorAll('.outer-sites button'))button.setAttribute('aria-pressed',String(button.dataset.region===site.id));
   info.style.setProperty('--signal', site.signal); info.dataset.kind = site.kind;
   info.querySelector('.plan-art').innerHTML = ART[site.id] || ART['The arch'];
   info.querySelector('.plan-kicker').textContent = site.kind === 'primary' ? `Dive site 0${site.number} · ${site.section}` : site.section;
@@ -129,7 +139,9 @@ function select(site, focus = false) {
   info.querySelector('.plan-depth').textContent = `${depthOf(site)} m`;
   info.querySelector('.plan-from').textContent = trip.under ? 'From here' : 'From the surface';
   info.querySelector('.plan-swim').textContent = `${about(trip.seconds)} · ${metres(trip.distance)} m ${trip.under ? 'swim' : 'down'}`;
-  info.querySelector('ul').replaceChildren(...site.bullets.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  const recovered=window.oceanExpedition?.inventory.find(f=>f.area===site.name);
+  const notes=recovered&&site.section==='Outer reef'?[site.description, 'Collected · '+recovered.name]:site.bullets;
+  info.querySelector('ul').replaceChildren(...notes.map(text => Object.assign(document.createElement('li'), { textContent: text })));
   if (focus) marks.querySelector('[aria-pressed="true"]')?.focus();
 }
 function build() {
@@ -138,9 +150,15 @@ function build() {
     const button = node('button', 'plan-mark', site.kind === 'primary' ? `<i></i><span>${site.name}</span>` : '<i></i>');
     button.type = 'button'; button.dataset.site = site.id; button.dataset.kind = site.kind; button.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-label', `${site.name}. ${site.section}, ${depthOf(site)} metres.`);
-    button.style.cssText = `left:${((site.position[0] + 62) / 124 * 100).toFixed(2)}%;top:${((site.position[2] + 105) / 140 * 100).toFixed(2)}%;--signal:${site.signal};--order:${index}`;
+    button.style.cssText = `left:${(across(site.position[0]) * 100).toFixed(2)}%;top:${(down(site.position[2]) * 100).toFixed(2)}%;--signal:${site.signal};--order:${index}`;
     const choose = () => select(site);
     button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') choose(); }); button.addEventListener('focus', choose); button.addEventListener('click', choose);
+    return button;
+  }));
+  plan.querySelector('.outer-sites').replaceChildren(...sites.filter(s=>s.section==='Outer reef').map(site=>{
+    const button=node('button','',ART[site.id]+'<span>'+site.name+'</span>');
+    button.type='button';button.dataset.region=site.id;button.style.setProperty('--signal',site.signal);
+    button.addEventListener('click',()=>{ select(site); if(innerWidth<760)info.scrollIntoView({block:'nearest'}); });
     return button;
   }));
   const plan3 = tourPlan();
@@ -219,14 +237,14 @@ onFrame(follow);
 
 // Deep links: #helmet, #wreck, #nautilus, #tour and #plan (#anchor and #treasure, from before those landmarks changed,
 // still lead to the same sites).
-const LINKS = { helmet: 'about', wreck: 'projects', nautilus: 'experience', anchor: 'about', treasure: 'experience' };
+const LINKS = { cave:'Cathedral cave', kelp:'Kelp forest', meadow:'Turtle meadow', terrace:'Staghorn terrace', vents:'Ember vents', sponges:'Glass sponge garden', helmet: 'about', wreck: 'projects', nautilus: 'experience', anchor: 'about', treasure: 'experience' };
 function readLink() {
   const key = location.hash.slice(1).toLowerCase();
   if (!ready() || controls().getMode() !== 'surface' || plan.open || prompt.open) return;
   if (key === 'plan') openPlan();
   else if (key === 'tour') guided();
   else if (LINKS[key]) {
-    const site = PRIMARY.find(item => item.id === LINKS[key]);
+    const site = sites.find(item => item.id === LINKS[key]);
     prompt.style.setProperty('--signal', site.signal);
     prompt.querySelector('h2').textContent = `Dive straight to ${site.name}`;
     prompt.querySelector('.prompt-note').textContent = `${site.section} · ${depthOf(site)} m down. Your mouse will steer once you start.`;
