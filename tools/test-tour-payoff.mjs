@@ -50,9 +50,14 @@ try {
   await page.evaluate(() => window.oceanTour.next());
   await page.waitForFunction(() => window.oceanTour.status === 'travel', null, {timeout:150000});
   assert.equal(await visible('.reef-map'), true, 'the chart comes in with the swim');
-  // The dive's tools are one row: the computer, a photo and Clear screen. The Portfolio button is retired under water.
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.dive-tools > button')].map(button => button.id)), ['dive-computer-toggle', 'dive-photo', 'clear-ui-toggle']);
-  assert.equal(await page.locator('#dive-photo').isVisible(), true, 'the photo button is on the row');
+  // Check the order and visibility of the desktop dive tools, including the reef collection controls.
+  const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.bloom', '.finds-tool', '#clear-ui-toggle'];
+  const tools = page.locator('.dive-tools > button');
+  assert.equal(await tools.count(), toolSelectors.length);
+  for (const [index, selector] of toolSelectors.entries()) {
+    assert.equal(await tools.nth(index).evaluate((button, expected) => button.matches(expected), selector), true, selector);
+    assert.equal(await tools.nth(index).isVisible(), true, selector);
+  }
   assert.equal(await page.locator('#archive-toggle').isVisible(), false, 'no Portfolio button under water');
   await page.evaluate(() => window.oceanTour.next());
   await page.waitForFunction(() => window.oceanTour.status === 'dwell', null, {timeout:150000});

@@ -150,9 +150,9 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   }
   /** Open, fairly level sand near a wished-for spot: for the animals that lie on the bottom. strict: null when there is
    *  none within 16 m (otherwise the wished-for spot itself, open or not). */
-  function sand(x, z, radius = 2, strict = false) {
+  function sand(x, z, radius = 2, strict = false, limit = 58) {
     for (let ring = 0; ring <= 16; ring++) for (let k = 0, n = ring ? ring * 6 : 1; k < n; k++) {
-      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < HALF - 4 && pz > -100 && pz < 30;
+      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < limit && pz > -100 && pz < 30;
       for (let s = 0; ok && s < 6; s++) { const qx = px + Math.cos(s * TAU / 6) * radius, qz = pz + Math.sin(s * TAU / 6) * radius; ok = !solid(qx, qz) && Math.abs(terrain(qx, qz) - terrain(px, pz)) < radius * .45; }
       if (ok && !solid(px, pz)) return [px, pz];
     }
@@ -370,10 +370,11 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // Ribbon canyon's rising western shelf crosses the old open-water routes.
     // Curve offshore near it while keeping the pass near the diver in mid-reef.
     const west = out.x + 80;
-    const offshore = p.across ? smoothstep(-west, 0, 55) : 0;
-    const bend = Math.min(0, -115 - out.z);
+    const shelfWidth = 52;
+    const offshore = p.across ? smoothstep(-west, 0, shelfWidth) : 0;
+    const bend = Math.min(0, -125 - out.z);
     out.z += offshore * bend;
-    const slopeWest = west < 0 && west > -55 && p.across && bend < 0 ? -6 * (-west / 55) * (1 + west / 55) / 55 : 0;
+    const slopeWest = west < 0 && west > -shelfWidth && p.across && bend < 0 ? 6 * west / (shelfWidth ** 2) * (1 + west / shelfWidth) : 0;
     tangent.set(tx, 0, tz * (bend < 0 ? 1 - offshore : 1) + tx * slopeWest * bend).normalize();
   }
   const T = new THREE.Vector3();
@@ -401,7 +402,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       if (player) { C.copy(want).sub(player); const d = C.length(), room = 4 + a.L * .5; if (d < room && d > .01) { C.y *= .3; want.addScaledVector(C, (room - d) * .5 / d); } }
       const cruise = e.id === 'whale' ? whaleCruise(clock, c.phase, e.speed, c.cruise ??= {}) : null;
       const yaw = Math.atan2(T.x, T.z) + (c.lean ? Math.sin(clock * .7 + c.phase) * .08 : 0), climb = cruise?.pitch ?? (e.porpoise ? Math.cos(clock * .95 + c.phase) * .25 : 0);
-      a.ease = e.porpoise ? 2.6 : 1.2; place(a, want, yaw, climb, cruise?.roll ?? Math.sin(clock * .3 + c.phase) * .03, dt);
+      const bank = a.started ? clamp(-turnTo(a.yaw, yaw) * .7, -.19, .19) : 0;
+      a.ease = e.porpoise ? 2.6 : 1.2; place(a, want, yaw, climb, cruise?.roll ?? bank, dt);
       a.mixer.timeScale = clamp(e.speed / a.stride, .4, 2.2);
       if (cruise) play(a, cruise.clip, 2);
       const near = player ? a.pos.distanceTo(player) : 1e9;
@@ -483,7 +485,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const s = RESIDENTS.bluespots;
     if (gltfs.has(s.species)) for (const [x, z] of [...s.spots.slice(0, economy ? s.lean : s.spots.length),[-79,-91],[91,-96]]) {
       const a = actor(s.species, { clip: 'rest' }); if (!a) continue;
-      const spot = sand(x, z, 1.8, true);
+      const spot = sand(x, z, 1.8, true, HALF - 4);
       if (!spot) { a.active = false; continue; }
       const [px, pz] = spot; a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
       spotted.push({ actor: a, from: a.pos.clone(), to: a.pos.clone(), go: 0, yaw: a.yaw, pitch: [a.pitch, a.pitch], roll: [a.roll, a.roll] });
@@ -1100,7 +1102,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
         for (const m of g.members) {
           onPath(e, e.u - m.back / e.path.len, A, T);
           const x = A.x - T.z * m.side, z = A.z + T.x * m.side;
-          const y = Math.max(bandHeight(e, x, z, 0) + m.up, bed(x, z) + 1);
+          const y = Math.max(bandHeight(e, x, z, 0) + m.up, bed(x, z) + e.clearance);
           write(k, x, y, z, Math.atan2(T.x, T.z) + Math.sin(t * m.w1 + m.p1) * .05, 0, 0, m.scale, m.beat);
         }
       }
@@ -1135,6 +1137,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const placing = performance.now(); await placeSeabed(); diagnostics.loading.seabed = Math.round(performance.now() - placing);
     timed('schools', buildSchools); await turn();
     diagnostics.loading.total = Math.round(performance.now() - started);
+    for (const g of herds) driveHerd(g, 0, clock, null);
     update(0); diagnostics.ready = true;
     return diagnostics;
   }
