@@ -322,7 +322,7 @@ function glassGarden(root,plants,low){
   mesh.name='Glass sponge garden · silica baskets';root.add(mesh);
 }
 
-export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains}) {
+export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains,inRock}) {
   const random=seededRandom(49381),boxes=[],vents=[],baskets=[];
   const grit=seededRandom(310);
   const counts={regions:REGIONS.length,outerBeds:0};
@@ -382,7 +382,7 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     counts.outerBeds++;
     for(let n=0;n<5;n++){
       const px=x+random()*3-1.5,pz=z+random()*3-1.5;
-      rubble.add(at(px,floor(px,pz),pz),[.12,.1,.16],[0,n,0],dark?'#282835':'#b9ae92');
+      if(!inRock(px,pz))rubble.add(at(px,floor(px,pz),pz),[.12,.1,.16],[0,n,0],dark?'#282835':'#b9ae92');
     }
     if(region.name==='Turtle meadow'){
       for(let j=0;j<(economy?19:39);j++){

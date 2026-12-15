@@ -812,9 +812,12 @@ export function* reefSteps({ economy = false } = {}) {
         const angle = random() * TAU;
         const offset = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
         const barrelScale = plantScale * (.72 + random() * .18);
-        barrels.add(origin.clone().addScaledVector(offset, plantScale * .18),
-          [barrelScale, plantScale * (1.02 + random() * .18), barrelScale],
-          [0, angle, (random() - .5) * .08], index % 2 ? '#c58b79' : '#d1a36f');
+        const barrel = origin.clone().addScaledVector(offset, plantScale * .18);
+        const scale = [barrelScale, plantScale * (1.02 + random() * .18), barrelScale];
+        const rotation = [0, angle, (random() - .5) * .08];
+        if (Math.hypot(barrel.x - RESUME_SITE.position[0], barrel.z - RESUME_SITE.position[2]) > barrelScale + 3) {
+          barrels.add(barrel, scale, rotation, index % 2 ? '#c58b79' : '#d1a36f');
+        }
         const tubePoint = origin.clone().add(new THREE.Vector3(
           -offset.z * plantScale * .42, plantScale * .04, offset.x * plantScale * .42
         ));
@@ -1013,7 +1016,7 @@ export function* reefSteps({ economy = false } = {}) {
     outerReefPatches++;
   }
   const outer=yield* outerReefSteps({root,economy,floor:(x,z)=>seabedHeightAt(x,z,economy),
-    rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains});
+    rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains,inRock});
   root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches,...outer.counts };
   yield;
 

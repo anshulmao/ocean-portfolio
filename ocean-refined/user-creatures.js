@@ -152,7 +152,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
    *  none within 16 m (otherwise the wished-for spot itself, open or not). */
   function sand(x, z, radius = 2, strict = false) {
     for (let ring = 0; ring <= 16; ring++) for (let k = 0, n = ring ? ring * 6 : 1; k < n; k++) {
-      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < 58 && pz > -100 && pz < 30;
+      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < HALF - 4 && pz > -100 && pz < 30;
       for (let s = 0; ok && s < 6; s++) { const qx = px + Math.cos(s * TAU / 6) * radius, qz = pz + Math.sin(s * TAU / 6) * radius; ok = !solid(qx, qz) && Math.abs(terrain(qx, qz) - terrain(px, pz)) < radius * .45; }
       if (ok && !solid(px, pz)) return [px, pz];
     }
@@ -349,7 +349,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // own course is straight (or bows as it says): up to a fifth of the pass out either way at random, and the whale shark it
     // frames could come by 26 m nearer or further than planned.
     const bow = course ? course.bow ?? 0 : rr(-1, 1) * e.bulge * R;
-    e.path = { sx: cx - dx * R, sz: cz - dz * R, ex: cx + dx * R, ez: cz + dz * R, nx, nz, len: 2 * R, bulge: across ? -Math.sign(nz) * Math.abs(bow) : bow };
+    e.path = { across, sx: cx - dx * R, sz: cz - dz * R, ex: cx + dx * R, ez: cz + dz * R, nx, nz, len: 2 * R, bulge: across ? -Math.sign(nz) * Math.abs(bow) : bow };
     e.u = course?.ahead === undefined ? 0 : clamp(.5 - course.ahead / e.path.len, 0, .5); e.y0 = y0; e.next = clock + rr(4, 8);
     for (const c of e.cast) { c.actor.active = true; c.actor.started = false; play(c.actor, 'swim', 0); }
     for (const r of e.riders) { r.actor.active = true; r.actor.started = false; }
@@ -367,7 +367,14 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const p = e.path, k = clamp(u, 0, 1), bow = Math.sin(Math.PI * k) * p.bulge, slope = Math.PI * Math.cos(Math.PI * k) * p.bulge;
     const tx = p.ex - p.sx + p.nx * slope, tz = p.ez - p.sz + p.nz * slope;
     out.x = p.sx + (p.ex - p.sx) * k + p.nx * bow + tx * (u - k); out.z = p.sz + (p.ez - p.sz) * k + p.nz * bow + tz * (u - k);
-    tangent.set(tx, 0, tz).normalize();
+    // Ribbon canyon's rising western shelf crosses the old open-water routes.
+    // Curve offshore near it while keeping the pass near the diver in mid-reef.
+    const west = out.x + 80;
+    const offshore = p.across ? smoothstep(-west, 0, 55) : 0;
+    const bend = Math.min(0, -115 - out.z);
+    out.z += offshore * bend;
+    const slopeWest = west < 0 && west > -55 && p.across && bend < 0 ? -6 * (-west / 55) * (1 + west / 55) / 55 : 0;
+    tangent.set(tx, 0, tz * (bend < 0 ? 1 - offshore : 1) + tx * slopeWest * bend).normalize();
   }
   const T = new THREE.Vector3();
   function bandHeight(e, x, z, phase) {
@@ -476,7 +483,9 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const s = RESIDENTS.bluespots;
     if (gltfs.has(s.species)) for (const [x, z] of [...s.spots.slice(0, economy ? s.lean : s.spots.length),[-79,-91],[91,-96]]) {
       const a = actor(s.species, { clip: 'rest' }); if (!a) continue;
-      const [px, pz] = sand(x, z, 1.8); a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
+      const spot = sand(x, z, 1.8, true);
+      if (!spot) { a.active = false; continue; }
+      const [px, pz] = spot; a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
       spotted.push({ actor: a, from: a.pos.clone(), to: a.pos.clone(), go: 0, yaw: a.yaw, pitch: [a.pitch, a.pitch], roll: [a.roll, a.roll] });
     }
     const n = RESIDENTS.sleeper;
@@ -744,6 +753,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       if (a.tintBase && p.tint) a.mesh.material.color.setRGB(p.tint.r / a.tintBase.r, p.tint.g / a.tintBase.g, p.tint.b / a.tintBase.b);
     }
   }
+  const herdStep = 1 / 60;
+  let herdTime = 0;
   function driveResidents(dt, player) {
     if (grazers) {
       grazers.timer -= dt;
@@ -759,7 +770,11 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       g.pace += ((near ? .35 : glide ? .6 : 1) - g.pace) * ease(dt, .8);
       if (a.clip !== (glide ? 'idle' : 'swim')) play(a, glide ? 'idle' : 'swim', 1.2);
     }
-    for (const g of herds) driveHerd(g, dt, clock, player);
+    // Keep obstacle probes and steering on the same simulation steps at every display rate.
+    while (herdTime + herdStep <= clock + 1e-9) {
+      herdTime += herdStep;
+      for (const g of herds) driveHerd(g, herdStep, herdTime, player);
+    }
     for (const g of cruisers) if (g.gliding || g.pace < .7) g.members[0].actor.mixer.timeScale = 1;
     driveSleepers(dt, player);
     if (nurse) driveNurse(dt, player);
@@ -1082,7 +1097,12 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
         }
       } else if (g.kind === 'encounter') {
         const e = casts.get('tuna');
-        for (const m of g.members) { onPath(e, e.u - m.back / e.path.len, A, T); write(k, A.x - T.z * m.side, bandHeight(e, A.x, A.z, 0) + m.up, A.z + T.x * m.side, Math.atan2(T.x, T.z) + Math.sin(t * m.w1 + m.p1) * .05, 0, 0, m.scale, m.beat); }
+        for (const m of g.members) {
+          onPath(e, e.u - m.back / e.path.len, A, T);
+          const x = A.x - T.z * m.side, z = A.z + T.x * m.side;
+          const y = Math.max(bandHeight(e, x, z, 0) + m.up, bed(x, z) + 1);
+          write(k, x, y, z, Math.atan2(T.x, T.z) + Math.sin(t * m.w1 + m.p1) * .05, 0, 0, m.scale, m.beat);
+        }
       }
     }
     for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { k.mesh.instanceMatrix.needsUpdate = true; k.beats.needsUpdate = true; } }
