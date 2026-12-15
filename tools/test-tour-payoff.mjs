@@ -51,7 +51,7 @@ try {
   await page.waitForFunction(() => window.oceanTour.status === 'travel', null, {timeout:150000});
   assert.equal(await visible('.reef-map'), true, 'the chart comes in with the swim');
   // Check the order and visibility of the desktop dive tools, including the reef collection controls.
-  const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.bloom', '.finds-tool', '#clear-ui-toggle'];
+  const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.finds-tool', '.bloom', '#clear-ui-toggle'];
   const tools = page.locator('.dive-tools > button');
   assert.equal(await tools.count(), toolSelectors.length);
   for (const [index, selector] of toolSelectors.entries()) {
