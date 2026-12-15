@@ -12,14 +12,14 @@ const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
 export function createIslandWalk({coast,wake,onChange}){
   const ui=document.createElement('section');
   const landings=shoreTargets(coast,i=>open(window.oceanControls.getCamera(),i));
-  ui.id='island-walk';ui.hidden=true;ui.setAttribute('aria-label','Island exploration');
+  ui.id='island-walk';ui.hidden=true;ui.tabIndex=-1;ui.setAttribute('aria-label','Island exploration');
   ui.innerHTML=`<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
     <header><button id="leave-shore">← Back</button><button id="shore-log"></button></header>
     <div id="trail"><strong></strong><span></span></div>
     <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
     <output id="shore-note" role="status"></output>
     <div id="shore-stick"><i></i></div>
-    <footer><small>WASD to move · Click to look · Esc for cursor</small>
+    <footer><small>WASD to move · Space to jump · Click to look · Esc for cursor</small>
     <button id="gear"></button><button id="shore-action"></button></footer>`;
   document.body.append(ui);
   const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
@@ -27,6 +27,7 @@ export function createIslandWalk({coast,wake,onChange}){
   const keys=new Set(),stick={x:0,y:0},look={id:null};
   const props=new T.Group();props.name='Island trails';props.visible=false;coast.root.add(props);
   let active=false,propsReady,goal=null,wearing=true,land=false,ground=-2,here=0;
+  let jumpY=null,jumpSpeed=0;
   let yaw=0,pitch=0,clock=0,noticeUntil=0,step=0,speed=0,near=null,point=null,eye=1.6;
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   const note=text=>{write(el('#shore-note'),text);noticeUntil=clock+4;};
@@ -89,13 +90,13 @@ export function createIslandWalk({coast,wake,onChange}){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanDiagnostics.transition)return;
     propsReady??=createIslandProps(props,coast.shores);
     position.copy(camera.position);wearing=true;propsReady.gear.visible=false;
-    active=true;land=false;ground=-2;eye=position.y;pitch=-.04;step=speed=0;
+    active=true;land=false;ground=-2;eye=position.y;pitch=-.04;step=speed=0;jumpY=null;jumpSpeed=0;
     startIsland=here=index;
     props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
     headTo(propsReady.items.find(e=>e.item.isle===here));
     yaw=Math.atan2(point.point.x-position.x,point.point.z-position.z);
     note(matchMedia('(pointer:coarse)').matches?'Drag to look. Use the stick to steer.':'Swim to shore · Steer with WASD or the arrow keys');
-    journal.focus({preventScroll:true});
+    ui.focus({preventScroll:true});
   }
   el('#leave-shore').onclick=close;
   function toggleJournal(){
@@ -159,7 +160,18 @@ export function createIslandWalk({coast,wake,onChange}){
   action.onclick=interact;
   function key(e){
     if(!active||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.code==='Tab'||e.code==='Enter'||e.code==='Space')return;
+    if(e.code==='Tab'||e.code==='Enter')return;
+    if(e.code==='Space'){
+      if(!list.hidden)return;
+      const aiming=document.pointerLockElement===ui;
+      if(!aiming&&e.target.closest?.('button, input, select, textarea, a[href], [contenteditable]'))return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if(e.type==='keydown'&&!e.repeat&&land&&jumpY===null){
+        goal=null;jumpY=ground;jumpSpeed=4.25;wake();
+      }
+      return;
+    }
     e.stopImmediatePropagation();
     if(e.type==='keyup'){keys.delete(e.code);return;}
     if(e.repeat)return;
@@ -272,11 +284,19 @@ export function createIslandWalk({coast,wake,onChange}){
       land=!land;cue('splash');
       if(land)note(islands[here]+' · You can leave your gear on the sand');
     }
+    if(!land)jumpY=null;
+    if(jumpY!==null&&dt>0){
+      const gravity=12;
+      jumpY+=jumpSpeed*dt-.5*gravity*dt*dt;
+      jumpSpeed-=gravity*dt;
+      if(jumpY<=ground)jumpY=null;
+    }
+    const jumpLift=jumpY===null?0:Math.max(0,jumpY-ground);
     step+=speed*dt;
     const wave=waveHeight(position.x,position.z,time);
     const lift=Math.max(ground+1.59,.79+wave*.66);
     eye+=(lift-eye)*(1-Math.exp(-dt*10));
-    camera.position.set(position.x,Math.max(eye,wave+.39)+(calm?0:Math.min(speed*.012,.047)*Math.sin(step*3)),position.z);
+    camera.position.set(position.x,Math.max(eye,wave+.39)+jumpLift+(calm||jumpY!==null?0:Math.min(speed*.012,.047)*Math.sin(step*3)),position.z);
     camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ');
     propsReady.animate(time,position);
     near=propsReady.items.find(e=>e.obj.visible&&distance(e.point)<2.8);

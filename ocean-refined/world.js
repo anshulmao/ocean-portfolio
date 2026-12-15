@@ -1176,7 +1176,7 @@ function updateWorld(dt,clockDt=dt){
   const solar=THREE.MathUtils.smoothstep(sunHeight,0,.6),lunar=moonHeight*Math.sqrt(skyState.moonIllumination??0);
   const surfaceLight=weather.surfaceLight(solar+lunar*.12),boost=settings.brightnessBoost/100;
   uniforms.uSurfaceLight.value=surfaceLight;
-  look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
+  look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookNight.value=night;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
   ambient.intensity=(.64+solar*1.19)*(1-underwater*.17)*(1-depthLight*.47);
@@ -1224,8 +1224,11 @@ function updateWorld(dt,clockDt=dt){
     diver.root.position.y+=reducedMotion?0:Math.sin(elapsed*1.35)*.07*hold;
   }
   diver.root.quaternion.slerp(diverPoseGoal,!reducedMotion&&(ascending||surfaceLandingTime>0)?1-Math.exp(-dt*5):1);
-  diveLamp.position.copy(playerPosition);diveLamp.position.y+=.4;diveLamp.intensity=nav.lamp?underwater*((night>.5?70:55)+depthLight*18):0;
-  diveLamp.target.position.copy(playerPosition).addScaledVector(swimDirection,45);
+  diveLamp.position.copy(playerPosition);diveLamp.position.y+=.4;
+  diveLamp.intensity=nav.lamp?underwater*(55+105*night+depthLight*18):0;
+  diveLamp.angle=.30+.14*night;
+  diveLamp.penumbra=.48+.24*night;
+  diveLamp.target.position.copy(diveLamp.position).addScaledVector(swimDirection,45);
   diagnostic.flashlightRange=diveLamp.distance;diagnostic.flashlightIntensity=diveLamp.intensity;diagnostic.neutralBrightness=look.uLookBrightness.value;
   diverAnimationState.dive=easedDive;diverAnimationState.moving=nav.moving;diverAnimationState.ascending=ascending?(nav.ascentLaunch||0):0;
   diverAnimationState.safetyStop=safetyStop.blend;diverAnimationState.wristOpen=computerOpen;
