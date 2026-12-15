@@ -79,6 +79,7 @@ html[data-input="touch"] body .dive-tools>button:is(.bloom,.finds-tool,#dive-pho
   .wildlife-note img{width:30px;height:30px}
   .wildlife-note small{font-size:8px}
 }
+@media(max-width:600px){body:has(.tour-caption[data-show="true"]) .wildlife-note{display:none}}
 @media(max-height:550px){.wildlife-note{display:none}}
 html body dialog.ds .ds-panel .ds-detail .bloom-note{color:#8ef6e3;line-height:1.5;letter-spacing:.04em;font-size:12px}
 html body dialog.ds .ds-panel .ds-detail{border:1px solid #80f3e229;border-radius:15px;overflow:hidden}
