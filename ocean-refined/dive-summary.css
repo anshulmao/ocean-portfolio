@@ -75,8 +75,8 @@ dialog.ds[data-closing="true"]::backdrop{opacity:0;transition:opacity var(--moti
 /* Where you went: a large reef chart with the swim, the three sites as pins and the features as their own line
    drawings; beside it short chips, and one card with the detail of whatever is picked (progressive disclosure). */
 .ds-sites-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:18px;align-items:start}
-/* The chart (dive-chart.js): north up, the swim area landscape, 140 m by 124 m. */
-.ds-map{position:relative;aspect-ratio:140/124;width:100%;border:1px solid var(--holo-dim);border-radius:4px;overflow:hidden;background:#0b2a54;box-shadow:inset 0 0 0 1px #021a2655,0 10px 30px #021a2666}
+/* The chart (dive-chart.js): north up, the swim area north up, 332 m by 312 m. */
+.ds-map{position:relative;aspect-ratio:332/312;width:100%;border:1px solid var(--holo-dim);border-radius:4px;overflow:hidden;background:#0b2a54;box-shadow:inset 0 0 0 1px #021a2655,0 10px 30px #021a2666}
 .ds-map canvas{position:absolute;inset:0;width:100%;height:100%}
 .ds-map::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 40px #021a2680;border-radius:inherit}
 .ds-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}

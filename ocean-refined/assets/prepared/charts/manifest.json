@@ -1,8 +1,9 @@
 {
  "sources": {
-  "reef.js": "ac13a30d0bc730987ab40a5eaeeaa0a30c318439e7ac43193a9ef916b2db0ecc",
-  "expedition-ui.js": "4687a9d9c08e4b66ed6a660e71f526286819226854452177e8352ef7e8d0a26c",
-  "dive-plan.js": "68cf8eddfecc39c95909ed19a816d410b686a9d91e50a11b248e1ba97e63bc42",
+  "reef.js": "6dcd94dfcb0a91a77ad7a50fdccf8973578b79eac276d27f0feaab9cb8b73950",
+  "reef-regions.js": "caf87ef8c48d0214b4b7b2cb7f088f5e1b70b639147539c783fb09c98da43f57",
+  "expedition-ui.js": "87780820631147a52358f432555cc1092fd476dbb80b84b0217302d615841cb7",
+  "dive-plan.js": "98f3d2eb81c826b212211212d7793d66ef185e9a17a7eec2ddf3498c21258c61",
   "depth-metrics.js": "a1e9348e3da8f3e419dd6dce32c5db65f1d063c93abde4499fafb9c1364a2f07"
  },
  "charts": {
@@ -13,8 +14,8 @@
   },
   "planner": {
    "file": "planner.rgba",
-   "width": 372,
-   "height": 420
+   "width": 624,
+   "height": 664
   }
  }
 }

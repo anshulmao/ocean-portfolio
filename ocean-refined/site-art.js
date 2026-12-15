@@ -1,7 +1,9 @@
+import { REGIONS } from './reef-regions.js';
 // The line drawings of the sites and reef features, and a line about each feature: shared by the dive planner
 // (dive-plan.js) and the dive log's chart (dive-summary.js).
 const art = paths => `<svg viewBox="0 0 96 64" aria-hidden="true">${paths}<path class="art-floor" d="M6 59h84"/></svg>`;
 export const ART = {
+  ...Object.fromEntries(REGIONS.map(r=>[r.name,art(`<path d="${r.icon}"/>`)])),
   about: art('<circle cx="48" cy="11" r="5"/><path d="M48 16v38M36 25h24M24 37c2 12 12 17 24 17s22-5 24-17M20 42l4-7 6 5M76 42l-4-7-6 5"/>'),
   experience: art('<path d="M8 38h62l16-9-7 25H19zM33 38V12M53 38V19M33 18h13M53 25h10M33 12l-12 22M22 46h2M34 46h2M46 46h2M58 46h2"/>'),
   projects: art('<path d="M12 35h32v20H12zM12 35c0-12 32-12 32 0M25 41h6v7h-6zM52 41h30v14H52zM52 41c0-10 30-10 30 0M64 45h6v5h-6zM66 10v10M61 15h10M82 22v6M79 25h6"/>'),
@@ -16,6 +18,7 @@ export const ART = {
 };
 
 export const SCENERY = {
+  ...Object.fromEntries(REGIONS.map(r=>[r.name,r.description])),
   'Table coral tower': 'Plates of table coral spiral up a leaning stone trunk.',
   'Brain coral dome': 'A wide dome on a stone ledge, with a swim-through underneath.',
   'Pillar coral cathedral': 'Organ-pipe columns in a horseshoe, tallest at the back.',

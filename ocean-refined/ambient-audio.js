@@ -1,3 +1,4 @@
+import {lagoonScore} from './lagoon-score.js';
 import { intensity } from './weather.js';
 import { onTick } from './ui-ticker.js';
 import { createRainTexture, rainMix } from './rain-acoustics.js';
@@ -259,7 +260,7 @@ function build(ctx, whole = false) {
     return jobs.length > 0;
   };
   if (whole) while (draw());
-  return { ctx, buffers, draw, open, count, limiter, master, bus, duck, airLP, air, waterLP, water, windBP, waveLP, rainHP, rainLP, thunderLP, droneBP, humB, rushBP, motorTone, motorLP,
+  return { score:lagoonScore(ctx,bus,buffers.white), ctx, buffers, draw, open, count, limiter, master, bus, duck, airLP, air, waterLP, water, windBP, waveLP, rainHP, rainLP, thunderLP, droneBP, humB, rushBP, motorTone, motorLP,
     reg, inA, inB, exLP, flutterOsc, bubbleLoop, splashLP, surgeLP, washBP, voices, seaLoop, far, recorded: [],
     layers: { wind, wave, rain, patter, thunder, drone, tone: hum, rush, motor, inhale, exhale, bubbles, splash, surge, wash, fizz, breaths, sea, peal, ...Object.fromEntries(Object.entries(voices).map(([id, voice]) => [id, voice.level])) },
     aim: new Map(), breathAt: 0, pace: 1 };
@@ -306,7 +307,7 @@ function steer(g, s, at, glide = GLIDE) {
   set(g.windBP.frequency, (360 + 520 * blow) * (1 + .15 * gust));
   set(L.wind.gain, LEVEL.wind * (.23 + .5 * blow ** 1.3 + .08 * s.storm) * (1 + (.2 + .2 * blow) * gust));
   set(g.waveLP.frequency, (1500 + 1300 * sea) * (.7 + .6 * swell));
-  set(L.wave.gain, LEVEL.wave * (.6 + .2 * sea) * (.3 + .7 * swell * (.55 + .45 * lapping)));
+  set(L.wave.gain, LEVEL.wave * (s.onSand ? .42 : .57 + .27 * sea) * (.3 + .7 * swell * (.55 + .45 * lapping)));
   const rain = rainMix(s.rain, s.wind, at);
   set(g.rainHP.frequency, rain.highpass); set(g.rainLP.frequency, rain.lowpass);
   set(L.rain.gain, rain.bed); set(L.patter.gain, rain.drops);
@@ -450,6 +451,7 @@ const read = key => { try { return localStorage.getItem(key); } catch { return n
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click'], scene = { under: 0, depth: 0, wind: .18, rain: 0, storm: 0, speed: 0, scooter: 0, open: false, first: false, breathing: 1 };
 // On unless the visitor turned it off; the browser still holds it back until their first click or key (start, arm).
+let music=clamp(Number(read('ocean-music')??.38)||0,0,1);
 let enabled = read('ocean-sound') !== 'off', volume = clamp(Number(read('ocean-sound-volume') ?? .7) || 0, 0, 1);
 // The breathing's own level, on top of the volume: the whole regulator (inhale, valve, exhale and bubbles). Full unless set.
 let breathing = clamp(Number(read('ocean-sound-breathing') ?? 1), 0, 1);
@@ -464,6 +466,9 @@ function tick() {
   scene.under = smoothstep(-y, -.12, 1.2); scene.depth = Math.max(0, -y);
   scene.wind = intensity.wind; scene.rain = intensity.rain; scene.storm = intensity.storm;
   scene.speed = diving ? nav.speed : 0; scene.scooter = diving ? nav.scooter : 0; scene.open = Boolean(panel?.open); scene.first = state?.cameraMode === 'first'; scene.breathing = breathing;
+  const shore=window.oceanShore?.state;
+  graph.score.tick(now,scene,music,shore);
+  scene.onSand=shore?.active&&shore.land;
   steer(graph, scene, now, steered ? GLIDE : 0); steered = true;
   if (scene.under > .02) { if (graph.breathAt < now) graph.breathAt = now + 1; breathe(graph, effortOf(scene), now + 1.5); }
   // The animals are heard only underwater, and not while the records are open.
@@ -556,6 +561,9 @@ document.addEventListener('visibilitychange', () => { if (!enabled) return; if (
 $('#motion')?.addEventListener('click', () => setTimeout(() => { held = Boolean(window.oceanDiagnostics?.paused); if (enabled) { if (held) rest(); else start(true); } paint(); }));
 calm.addEventListener('change', () => { held = false; if (enabled) start(); });
 addEventListener('oceanlightning', event => { if (timer && !calm.matches) { thunderAt = ctx.currentTime + span(THUNDER.delay); thunderPower = (event.detail?.power ?? 1) * intensity.storm; } });
+addEventListener('islandcue',e=>{if(timer)graph.score.cue(e.detail);});
+addEventListener('oceanfind',()=>{if(timer)graph.score.cue('find');});
+addEventListener('oceanbloom',()=>{if(timer)graph.score.cue('pulse');});
 addEventListener('oceanlamp', () => { if (timer) play(graph, 'lamp'); });
 // The look-there marker found a big animal: the note leans a little towards the side it is on. One animal is marked at
 // most once every SIGHTING seconds, however often the marker comes back to it.
@@ -572,13 +580,17 @@ addEventListener('oceansighting', ({ detail }) => {
 const group = document.createElement('section');
 group.className = 'settings-subgroup'; group.id = 'sound-settings'; group.setAttribute('aria-labelledby', 'settings-sound-title');
 group.innerHTML = '<div class="settings-inline-control setting-quick-control"><h3 id="settings-sound-title" class="quick-setting-title">Volume</h3><button id="sound-mute" class="time-cycle sound-mute" type="button" aria-label="Unmute ambient sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4Z"/><g class="sound-on"><path d="M14.5 9.2a4 4 0 0 1 0 5.6M17 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="sound-off"><path d="m15 9.5 5 5m0-5-5 5"/></g></svg></button><output id="sound-quick-reading" class="settings-change-value" aria-live="polite" aria-hidden="true"></output></div>'
-  + '<label class="holo-switch"><input id="sound-switch" type="checkbox" role="switch"><i aria-hidden="true"></i><span>Ambient sound</span><small>Sea, weather, breathing and wildlife</small></label>'
+  + '<label class="holo-switch"><input id="sound-switch" type="checkbox" role="switch"><i aria-hidden="true"></i><span>Ambient sound</span><small>Music, waves, breathing and wildlife</small></label>'
   + '<div class="movement-field sound-volume"><label for="sound-volume">Volume</label><output class="movement-output" for="sound-volume"></output><input id="sound-volume" type="range" min="0" max="100" step="1"></div>'
+  + '<div class="movement-field sound-volume"><label for="sound-music">Music</label><output class="movement-output" for="sound-music"></output><input id="sound-music" type="range" min="0" max="100" step="1"></div>'
   + '<div class="movement-field sound-volume"><label for="sound-breathing">Breathing</label><output id="sound-breathing-output" class="movement-output" for="sound-breathing"></output><input id="sound-breathing" type="range" min="0" max="100" step="1"></div>';
+const scoreControl=group.querySelector('#sound-music'),scoreReading=group.querySelector('output[for="sound-music"]');
+scoreControl.addEventListener('input',()=>{music=Number(scoreControl.value)/100;write('ocean-music',String(music));paint();});
 const toggle = group.querySelector('#sound-switch'), slider = group.querySelector('#sound-volume'), reading = group.querySelector('output[for="sound-volume"]'), quickReading=group.querySelector('#sound-quick-reading');
 const breath = group.querySelector('#sound-breathing'), breathReading = group.querySelector('#sound-breathing-output');
 const mute=group.querySelector('#sound-mute');let lastAudibleVolume=volume||.7;
 function paint() {
+  scoreControl.value=String(Math.round(music*100));scoreReading.textContent=music?scoreControl.value+'%':'Off';
   toggle.checked = enabled; slider.value = String(Math.round(volume * 100)); reading.textContent = `${Math.round(volume * 100)}%`;
   breath.value = String(Math.round(breathing * 100)); breathReading.textContent = `${Math.round(breathing * 100)}%`;
   const muted=!enabled||volume===0;
@@ -607,7 +619,7 @@ if (read('ocean-sound-hint') !== '1') addEventListener('oceanmediumchange', hint
 // measured without listening; whole: false builds the graph the way the enabling click does, leaving the deferred
 // buffers undrawn, so that click's cost can be timed; recorded: false leaves the recordings out, to hear the synthesis
 // they stand in for. probe(): an analyser on the live output.
-async function render(seconds = 6, state = {}, { solo = null, events = [], rate = 44100, level = volume, whole = true, recorded = true } = {}) {
+async function render(seconds = 6, state = {}, { solo = null, events = [], rate = 44100, level = volume, whole = true, recorded = true, score = 0 } = {}) {
   const offline = new OfflineAudioContext(2, Math.round(seconds * rate), rate), g = build(offline, whole), still = { under: 0, depth: 0, wind: .18, rain: 0, storm: 0, speed: 0, scooter: 0, open: false, first: false, breathing: 1 };
   g.master.gain.value = MASTER * loudness(level); g.breathAt = .3;
   if (recorded) await record(g);
@@ -625,11 +637,13 @@ async function render(seconds = 6, state = {}, { solo = null, events = [], rate 
   for (let t = 0; t < seconds; t += TICK / 1000) {
     const s = { ...still, ...(typeof state === 'function' ? state(t) : state) };
     steer(g, s, t, t ? GLIDE : 0);
+    if(score)g.score.tick(t,s,score,s.shore);
     if (s.under > .02) { if (g.breathAt < t) g.breathAt = t + 1; breathe(g, effortOf(s), t + 1.5); }
   }
   for (const [name, at = .5, value] of events) {
     const id = voiceOf(name);
-    if (name === 'thunder') thunder(g, at, value ?? 1); else if (name === 'splash') splash(g, at, value ?? true); else if (name === 'crest') crest(g, at, value ?? 1);
+    if(['find','pulse','gear'].includes(name))g.score.cue(name,at);
+    else if (name === 'thunder') thunder(g, at, value ?? 1); else if (name === 'splash') splash(g, at, value ?? true); else if (name === 'crest') crest(g, at, value ?? 1);
     else if (id) play(g, name, g.voices[id].input, 1, at);
     else play(g, name, name.startsWith('whale') || ['gruntA', 'gruntB', 'crunch'].includes(name) ? g.waterLP : g.master, 1, at);
   }
@@ -646,7 +660,7 @@ window.oceanAudio = {
   status() {
     const round = value => Math.round(value * 10000) / 10000, layers = {};
     if (graph) for (const [name, node] of Object.entries(graph.layers)) layers[name] = round(node.gain.value);
-    return { enabled, volume, breathing, context: ctx?.state ?? 'none', running: Boolean(timer), waiting: armed, paused: held, reducedMotion: calm.matches, nodes: graph?.count ?? 0, tick: TICK,
+    return { enabled, volume, music, breathing, context: ctx?.state ?? 'none', running: Boolean(timer), waiting: armed, paused: held, reducedMotion: calm.matches, nodes: graph?.count ?? 0, tick: TICK,
       master: graph ? round(graph.master.gain.value) : 0, air: graph ? round(graph.air.gain.value) : 0, water: graph ? round(graph.water.gain.value) : 0, mix: graph ? round(graph.bus.gain.value) : 0,
       airCutoff: graph ? Math.round(graph.airLP.frequency.value) : 0, waterCutoff: graph ? Math.round(graph.waterLP.frequency.value) : 0, mixCutoff: graph ? Math.round(graph.duck.frequency.value) : 0,
       limiting: graph ? round(graph.limiter.reduction) : 0, recorded: graph ? [...graph.recorded] : [], layers, scene: { ...scene } };

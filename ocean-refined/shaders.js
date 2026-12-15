@@ -77,6 +77,70 @@ export function valueTexture(size = 256, cells = 32) {
   return valueMap;
 }
 
+// Distant cumulus grows vertically above a common condensation level.
+// Bake the rounded lobes once in azimuth/elevation space. Store thickness,
+// light on the crown and the side normal for the moving sun.
+let cloudBank;
+function cumulusBank(){
+  const width=2048,height=160,scale=width/(2*Math.PI);
+  const pixels=new Uint8Array(width*height*4);
+  let seed=1509;
+  const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+  function puff(cx,cy,r,aspect){
+    const ry=r*aspect;
+    for(let y=Math.max(1,Math.floor(cy-ry));y<=Math.min(height-1,cy+ry);y++){
+      const v=(y-cy)/ry;
+      for(let x=Math.floor(cx-r);x<=cx+r;x++){
+        const u=(x-cx)/r,d=1-u*u-v*v;
+        if(d<=0)continue;
+        const index=4*(y*width+((x+width)%width));
+        const z=Math.sqrt(d),density=Math.min(255,z*r*18);
+        const shade=Math.min(255,66+83*v+58*z+Math.min(44,y*.57));
+        const mix=Math.min(1,density/112);
+        pixels[index]=Math.max(pixels[index],density);
+        pixels[index+1]+=(shade-pixels[index+1])*mix;
+        pixels[index+2]+=(127+u*126-pixels[index+2])*mix;
+        pixels[index+3]=255;
+      }
+    }
+  }
+  for(const [bearing,top,span] of [[-.58,.115,.29],[-.28,.067,.17],[.048,.092,.24],[.41,.30,.47],[.76,.17,.39],
+    [1.2,.26,.61],[1.78,.125,.35],[2.29,.32,.63],[2.83,.13,.36],[3.24,.23,.42],[3.86,.16,.52],[4.25,.34,.59],[5.06,.24,.71]]){
+    const floor=.035+random()*.038;
+    for(let j=0;j<26;j++){
+      const u=random()-.5,r=span*(.05+random()*.155);
+      const x=bearing+u*span,y=floor+Math.max(0,top-floor-r)*(1-4*u*u)*(.43+.57*random());
+      puff(x*scale,y*scale,r*scale,.75+random()*.36);
+      for(let k=0;k<6;k++){
+        const a=random()*Math.PI;
+        puff((x+r*.82*Math.cos(a))*scale,(y+r*.71*Math.sin(a))*scale,r*scale*(.14+.26*random()),.9);
+      }
+    }
+  }
+  const map=new THREE.DataTexture(pixels,width,height);
+  map.wrapS=THREE.RepeatWrapping;
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  return map;
+}
+
+// Worker and main-thread fallback share the exact same noise fields.
+export function surfaceFields(){
+  return [noiseTexture(),valueTexture(),cumulusBank()].map(t=>t.image.data);
+}
+export function installSurfaceFields([noise,values,bank]){
+  function field(data,width,height,format=THREE.RGBAFormat){
+    const map=new THREE.DataTexture(data,width,height,format);
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps=true;map.needsUpdate=true;
+    return map;
+  }
+  noiseMap=field(noise,512,512);
+  valueMap=field(values,256,256,THREE.RedFormat);
+  cloudBank=field(bank,2048,160);cloudBank.wrapT=THREE.ClampToEdgeWrapping;
+}
+
 // Every shader here reads these; they must exist before the first compile.
 // Defaults describe clear weather, so a scene without weather.js is unchanged.
 export function weatherUniforms(uniforms) {
@@ -102,6 +166,7 @@ export function weatherUniforms(uniforms) {
   uniforms.uDeckLow ??= { value: new THREE.Vector3(.6, .65, .68) };
   uniforms.uDeckHigh ??= { value: new THREE.Vector3(.52, .57, .62) };
   uniforms.uNoiseMap ??= { value: noiseMap ??= noiseTexture() };
+  uniforms.uCloudBank ??= {value:cloudBank??=cumulusBank()};
   uniforms.uValueMap ??= { value: valueTexture() };
   uniforms.uSkyMap ??= { value: null }; // baked by the sky system, see skyMapFragment
   return uniforms;
@@ -145,7 +210,7 @@ vec3 waterNormal(vec2 p) {
 // Snell's window read that map: one texture read where each evaluated the
 // whole sky per pixel. skyDetail() adds what needs the pixel grid.
 export const SKY_MAP = 256;
-const atmosphere = /* glsl */ `
+export const atmosphere = /* glsl */ `
 uniform float uTime;
 uniform float uNight;
 uniform float uDive;
@@ -155,6 +220,11 @@ uniform vec3 uMoon;
 uniform vec3 uMoonLight;
 uniform float uMoonFraction;
 uniform vec3 uMilkyWay;
+uniform vec3 uGalacticAxis;
+uniform vec2 uTwilight; // redness of the low sun and depth of the haze
+uniform vec4 uComet;
+uniform bool uMeteor;
+uniform vec3 uTailAxis;
 uniform vec3 uLookSun;
 uniform float uSurfaceLight;
 uniform vec4 uWeather;
@@ -172,6 +242,7 @@ uniform vec4 uFlash;
 uniform vec3 uDeckLow;
 uniform vec3 uDeckHigh;
 uniform sampler2D uNoiseMap;
+uniform sampler2D uCloudBank;
 uniform sampler2D uValueMap;
 uniform sampler2D uSkyMap;
 ${noise}
@@ -180,7 +251,11 @@ float valueNoise(vec2 p,float lod){return textureLod(uValueMap,p*.03125,lod).r;}
 // The glow close round the sun: warm while it is low, a near-white blue once it is well up (on a deep blue sky a warm
 // glow reads violet). skySmooth bakes it under the clouds and skyDetail puts back the share a cloud covers.
 vec3 sunHalo(vec3 ray) {
-  return mix(vec3(.70,.47,.17),vec3(.48,.56,.66),smoothstep(.12,.42,uSun.y))*pow(max(dot(ray,uSun),0.0),70.0)*(1.0-uNight)*(1.0-uWeather.w*.85);
+  return mix(vec3(.65,.31,.076),vec3(.48,.56,.66),smoothstep(.12,.42,uSun.y))*pow(max(dot(ray,uSun),0.0),70.0)*(1.0-uNight)*(1.0-uWeather.w*.85);
+}
+float twilightStrength(){return smoothstep(-.21,-.045,uSun.y)*(1.-smoothstep(.04,.32,uSun.y));}
+vec3 sunsetLight(){
+  return mix(vec3(1.,.414,.084),vec3(1.,.124,.018),uTwilight.x);
 }
 vec3 skySmooth(vec3 ray) {
   float h=max(ray.y,0.0),over=uWeather.w,open=1.0-over;
@@ -189,31 +264,58 @@ vec3 skySmooth(vec3 ray) {
   // its dark text), deep overhead. ACES flattens a pale sky to white, so these keep red low and let blue run past 1.
   float day=smoothstep(.12,.42,uSun.y);
   vec3 low=mix(vec3(.48,.70,.81),vec3(.055,.26,.48),pow(min(h*2.5,1.0),.55));
-  vec3 high=mix(mix(vec3(.13,.46,1.50),vec3(.08,.33,1.22),smoothstep(0.0,.24,h)),vec3(.025,.11,.46),smoothstep(.18,.85,h));
+  vec3 high=mix(mix(vec3(.35,.71,1.08),vec3(.046,.306,1.19),smoothstep(0.,.26,h)),vec3(.008,.105,.48),smoothstep(.18,.76,h));
   vec3 color=mix(low,high,day);
   color+=vec3(.14,.085,.025)*pow(max(dot(ray,uSun),0.0),5.0)*(1.0-day*.7);
-  color=mix(color,mix(vec3(.038,.072,.128),vec3(.003,.006,.028),pow(h,.45)),uNight);
-  // Sunset/sunrise follows the moving sun along the horizon, including reflections.
-  float twilight=(1.0-smoothstep(.02,.32,abs(uSun.y)));
-  float warmDirection=pow(max(dot(normalize(vec3(ray.x,.03,ray.z)),normalize(vec3(uSun.x,.03,uSun.z))),0.0),6.0);
-  float horizonGlow=exp(-h*8.0)*twilight*warmDirection;
-  float belt=exp(-pow(abs(h-.12)/.23,2.0))*twilight;
-  color=mix(color,vec3(.105,.045,.24),belt*.62*(1.0-warmDirection*.65));
-  color=mix(color,vec3(.86,.21,.045),horizonGlow*.93);
-  color+=vec3(.17,.04,.006)*exp(-h*19.0)*twilight*warmDirection;
+  vec3 midnight=mix(vec3(.015,.032,.058),vec3(.0018,.004,.009),smoothstep(0.,.62,h));
+  midnight+=vec3(.011,.018,.019)*exp(-h*10.);
+  color=mix(color,midnight,uNight);
+  // Sunset light falls off quickly with elevation. Above the warm air
+  // near the horizon, keep the same blue sky that led into the evening.
+  float twilight=twilightStrength();
+  float bearing=dot(normalize(vec3(ray.x,.03,ray.z)),normalize(vec3(uSun.x,.03,uSun.z)));
+  float warmDirection=pow(max(bearing,0.),3.);
+  float haze=uTwilight.y;
+  float glow=exp(-h*mix(9.2,6.9,haze))*(.17+.83*warmDirection);
+  vec3 sunset=mix(vec3(.26,.256,.185),vec3(.033,.10,.182),smoothstep(.02,.42,h));
+  vec3 sunlight=sunsetLight();
+  sunset=mix(sunset,sunlight*.62,min(1.,glow*1.9));
+  sunset+=sunlight*glow*(.44+.21*haze);
+  sunset+=vec3(.74,.345,.05)*exp(-h*22.)*warmDirection;
+  sunset+=mix(vec3(1.,.59,.16),sunlight,.63)*pow(max(dot(ray,uSun),0.),55.)*.78;
+  // Crepuscular rays fan out from the moving sun, fading before the zenith.
+  vec3 tangent=ray-uSun*dot(ray,uSun);
+  vec2 cone=vec2(dot(tangent,vec3(uSun.z,0.,-uSun.x)),tangent.y);
+  float rayAngle=atan(abs(cone.y),cone.x+.00001);
+  float beams=valueNoise(vec2(rayAngle*11.,uCloudDrift.x*.15),0.)-.5;
+  sunset+=sunlight*.095*beams*warmDirection*smoothstep(.025,.14,h)*(1.-smoothstep(.16,.6,h));
+  color=mix(color,sunset,twilight);
   // Overcast flattens the gradient into the weather's grey deck; lightning lifts it for a moment.
   color=mix(color,mix(uDeckLow,uDeckHigh,pow(min(h*3.0,1.0),.6)),over*.9);
   color+=vec3(.46,.54,.74)*uFlash.w*(.2+.8*pow(max(dot(ray,uFlash.xyz),0.0),3.0));
   color+=sunHalo(ray);
   color+=vec3(.11,.15,.22)*pow(max(dot(ray,uMoon),0.0),100.0)*uNight*uMoonFraction*open;
-  // Smooth broad dust lanes stay continuous when looking toward the zenith.
-  float latitude=dot(ray,uMilkyWay);
-  vec2 dustUv=ray.xy+ray.z*vec2(.71,-.63);
-  float grain=valueNoise(dustUv*32.,0.)+.45*valueNoise(dustUv*87.,0.)-.725;
-  float lane=latitude+.047*grain;
-  float band=exp(-lane*lane*54.)*(1.-.66*exp(-lane*lane*1400.));
-  float dust=.50+.22*sin(dot(ray,vec3(19.,13.,31.)))+.15*sin(dot(ray,vec3(-37.,23.,11.)))+.09*cos(dot(ray,vec3(27.,-43.,17.)));
-  color+=vec3(.044,.049,.081)*band*max(.05,.22+.82*dust+.65*grain)*smoothstep(.55,.95,uNight)*smoothstep(.0,.12,ray.y)*(1.0-smoothstep(.12,.62,over));
+  // Work in the same rotating frame as the catalogue. Continuous coordinates
+  // on the sphere keep the dust lanes joined across the azimuth seam.
+  if(uNight>.22 && open>.02){
+    float lat=dot(ray,uMilkyWay);
+    vec2 disk=vec2(dot(ray,uGalacticAxis),dot(ray,cross(uMilkyWay,uGalacticAxis)));
+    vec2 p=disk*(1.+lat);
+    vec3 wisps=textureLod(uNoiseMap,p*.42,0.).rgb-.5;
+    vec2 uv=p+.094*wisps.rg;
+    float knots=valueNoise(uv*8.,0.)-.5;
+    float grain=valueNoise(uv*28.,0.)-.5;
+    float fold=lat+.098*wisps.r+.043*grain+.041*knots;
+    float broad=exp(-fold*fold*28.);
+    float lane=fold+.022*sin(disk.y*27.+wisps.g*6.)-.019;
+    float ridge=exp(-abs(lane)*10.)*(1.-.98*exp(-lane*lane*1110.));
+    float density=max(.02,.57+knots*.83+wisps.g*1.45+grain*.45);
+    // Faint unresolved starlight. Let moonlight wash out the dust lanes.
+    float moonlight=uMoonFraction*smoothstep(0.,.5,uMoon.y);
+    float strength=smoothstep(.5,.96,uNight)*smoothstep(.025,.23,h)*(1.-smoothstep(.06,.7,over));
+    vec3 dust=vec3(.019,.023,.028)*broad+vec3(.078,.08,.081)*ridge;
+    color+=dust*density*strength*(1.-.62*moonlight);
+  }
   return color;
 }
 vec2 skyUv(vec3 ray) {
@@ -225,7 +327,9 @@ vec3 skyBase(vec3 ray) { vec3 c=textureLod(uSkyMap,skyUv(ray),0.0).rgb; return c
 // The baked colour, and in w the cloud climate baked with it.
 vec4 skyBaked(vec3 ray) { vec4 c=textureLod(uSkyMap,skyUv(ray),0.0); return vec4(c.rgb*c.rgb*4.0,c.a); }
 vec3 skySun(vec3 color,vec3 ray) {
-  return mix(color,vec3(3.8,2.5,1.05),smoothstep(.99966,.99978,dot(ray,uSun))*(1.0-uNight)*(1.0-smoothstep(.12,.62,uWeather.w)));
+  float low=1.-smoothstep(.04,.22,uSun.y);
+  vec3 sun=mix(vec3(3.8,2.5,1.05),vec3(7.4,5.2,1.71)*mix(vec3(1.,.55,.19),vec3(1.),smoothstep(-.005,.057,ray.y)),low);
+  return mix(color,sun,smoothstep(.99974-.000045*low,.99984-.000045*low,dot(ray,uSun))*(1.-smoothstep(.12,.62,uWeather.w)));
 }
 // Where cumulus gathers on the sky just now, 0 (a few scattered puffs) to 1 (a bank): a broad field with its own slow
 // drift (uCloudClimate) and a coverage that wanders over the visit (uCloudShape.z). It only varies over tens of degrees,
@@ -235,10 +339,36 @@ float cloudClimate(vec3 ray) {
   float n=textureLod(uNoiseMap,c,0.0).a*.7+textureLod(uNoiseMap,c*2.3+vec2(.37,.61),0.0).r*.3;
   return smoothstep(.45,.70,n+uCloudShape.z);
 }
-// climate: cloudClimate() for this ray, from the baked map.
-vec3 skyDetail(vec3 color,vec3 ray,float climate) {
-  float over=uWeather.w,open=1.0-over,twilight=(1.0-smoothstep(.02,.32,abs(uSun.y)));
-  if(ray.y>.005 && (uNight<.999 || over>.001)) {
+vec3 cumulus(vec3 color,vec3 ray,float twilight,inout float transmission){
+  if(ray.y>.46 || ray.y<=.0 || uWeather.w>.995)return color;
+  float az=atan(-ray.x,ray.z)+uCloudDrift.x*.061;
+  vec2 q=vec2(az,ray.y);
+  vec3 roll=textureLod(uNoiseMap,vec2(sin(az),cos(az))*.69+ray.y*vec2(.52,-.71)+uCloudDrift*.014,0.).rgb-.47;
+  vec2 warp=roll.rg*.064+(textureLod(uNoiseMap,ray.xy*3.2+uCloudDrift*.046,0.).gb-.47)*.018;
+  vec3 bank=textureLod(uCloudBank,(q+warp)*vec2(.15915494,2.03718),0.).rgb;
+  float face=dot(uSun.xz,vec2(-ray.z,ray.x));
+  float shade=clamp(bank.g+.29*face*(bank.b-.5)+roll.b*.29-.095+.18*smoothstep(.06,.29,ray.y),0.,1.);
+  float cover=smoothstep(.025,.08,ray.y+warp.y*.47)*smoothstep(.02,.95,bank.r);
+  vec3 cloud=mix(vec3(.27,.43,.67),vec3(1.62,1.59,1.51),smoothstep(.19,.88,shade));
+  float rim=smoothstep(.12,.8,shade+.18*(1.-cover));
+  float facing=pow(max(dot(ray,uSun),0.),4.);
+  vec3 evening=mix(vec3(.065,.076,.082),vec3(.214,.206,.185),rim);
+  evening+=sunsetLight()*rim*rim*(.25+.82*facing);
+  float silver=pow(max(dot(ray,uMoon),0.),9.)*uMoonFraction;
+  vec3 nightCloud=mix(vec3(.004,.008,.014),vec3(.021,.033,.049),rim*rim);
+  nightCloud+=vec3(.092,.124,.17)*silver*rim;
+  cloud=mix(mix(cloud,nightCloud,uNight),evening,twilight);
+  cover*=mix(.93,1.,uNight)*(1.-uWeather.w);
+  transmission*=1.-cover;
+  return mix(color,cloud,cover);
+}
+// The dome, star points and constellation guides sample exactly the same
+// drifting clouds. The point shader only needs the remaining transmission.
+vec3 skyClouds(vec3 color,vec3 ray,float climate,out float transmission) {
+  float over=uWeather.w,open=1.0-over;
+  float twilight=twilightStrength();
+  transmission=1.;
+  if(ray.y>.005) {
     vec2 base=ray.xz/max(ray.y,.035),p=base*2.4+uCloudDrift;
     float lod=max(0.0,log2(.031/(ray.y*ray.y))-.5),lift=smoothstep(.025,.13,ray.y);
     // Each visit turns, shifts and scales the cumulus field its own way; the wind still carries it (uCumulus, uCloudShift).
@@ -249,25 +379,63 @@ vec3 skyDetail(vec3 color,vec3 ray,float climate) {
     float cloud=smoothstep(threshold,threshold+soft,field.r)*lift*mix(mix(.30,.72,climate),.94,over);
     float shade=field.g*(1.0-.3*climate*smoothstep(threshold+.08,threshold+.28,field.r)*open);
     vec3 cloudColor=mix(vec3(.63,.77,.83),vec3(1.0,.96,.85),smoothstep(.40,.68,shade));
-    cloudColor=mix(cloudColor,vec3(.077,.105,.18)+shade*.05,uNight);
-    cloudColor=mix(cloudColor,mix(vec3(.52,.22,.32),vec3(1.0,.67,.38),shade),twilight*.68);
+    cloudColor=mix(cloudColor,vec3(.003,.006,.01)+vec3(.022,.032,.05)*shade,uNight);
+    cloudColor=mix(cloudColor,vec3(.082,.104,.127)+sunsetLight()*(.18+.54*max(dot(ray,uSun),0.))*shade*shade,twilight);
     cloudColor=mix(cloudColor,mix(uDeckLow*.80,uDeckHigh*1.10,smoothstep(.30,.66,shade)),over);
-    float cover=cloud*(1.0-uNight*open);
+    float cover=cloud*mix(mix(.44,.94,uNight),1.,over);
+    transmission*=1.-cover;
     color=mix(color,cloudColor,cover);
+    color=cumulus(color,ray,twilight,transmission);
     if(uWeather.z>.01)color*=1.0-uWeather.z*.36*lift*smoothstep(.36,.62,textureLod(uNoiseMap,p*.0055+uCloudDrift*.004,max(0.0,lod-2.0)).a);
     // The sun's glow is baked beneath this layer; it shines through cloud, so the covered share is put back.
     color+=sunHalo(ray)*cover;
     // Thin high cirrus, distinct from the lower cumulus field; hidden above the deck. It is higher, so it moves slower
     // across the sky; its streaks lie along a direction of each visit's own, and it is thickest in the clear gaps.
-    if(open>.01&&uNight<.999){
+    if(open>.01){
       float cirrus=pow(textureLod(uNoiseMap,mat2(uCirrus)*base+uCloudShift.zw,lod+1.2).b,4.0)*.38*uCloudShape.y*(1.0-.55*climate);
-      color=mix(color,mix(vec3(.96,.95,.89),vec3(.11,.15,.22),uNight),cirrus*smoothstep(.1,.5,ray.y)*(1.0-uNight)*open);
+      cirrus*=smoothstep(.1,.5,ray.y)*open;
+      transmission*=1.-cirrus;
+      color=mix(color,mix(vec3(.96,.95,.89),vec3(.057,.063,.146),uNight),cirrus);
     }
   }
+  return color;
+}
+float skyVisibility(vec3 ray) {
+  float transmission;
+  skyClouds(vec3(0.),ray,skyBaked(ray).a,transmission);
+  return smoothstep(.12,.95,transmission)*(1.-smoothstep(.9997,.99979,dot(ray,uMoon)));
+}
+vec3 skyDetail(vec3 color,vec3 ray,float climate) {
+  float over=uWeather.w;
   color=skySun(color,ray);
   if(uNight>.001){
+    // Most of the galaxy lives in the shared sky map. A little texture
+    // breaks up the brightest parts of the dust without tinting the sky.
+    float lat=dot(ray,uMilkyWay);
+    if(abs(lat)<.4 && ray.y>.02 && over<.69){
+      vec2 disk=vec2(dot(ray,uGalacticAxis),dot(ray,cross(uMilkyWay,uGalacticAxis)));
+      float grain=textureLod(uNoiseMap,disk*(1.+lat)*3.8,0.).r-.5;
+      float mist=exp(-lat*lat*33.)*smoothstep(.5,.95,uNight)*smoothstep(.02,.2,ray.y)*(1.-smoothstep(.06,.69,over));
+      color*=1.+mist*.32*grain;
+    }
+    // The nucleus, narrow blue ion tail and curved fan of dust all sit
+    // behind the moon and the clouds. Only shade rays close to the head.
+    if(uComet.w>0. && dot(uComet.xyz,ray)>.87){
+      vec2 p=vec2(dot(ray,uTailAxis),dot(ray,cross(uComet.xyz,uTailAxis)));
+      float r=length(p),t=max(p.x,0.);
+      float trail=smoothstep(-.002,.012,p.x)*(1.-smoothstep(.04,.43,t));
+      float ion=exp(-abs(p.y)/(.0012+.017*t));
+      float fan=exp(-abs(p.y-.24*t*t)/(.002+.066*t));
+      vec3 tail=trail*(vec3(.12,.16,.21)*ion+vec3(.1,.095,.082)*fan)*exp(-t*10.);
+      vec3 coma=vec3(.12,.16,.18)*exp(-r*174.)+vec3(1.31,1.35,1.29)*exp(-r*590.);
+      if(uMeteor){
+        float streak=exp(-abs(p.y)*810.)*smoothstep(-.002,.004,p.x)*(1.-smoothstep(.01,.19,t));
+        color+=uComet.w*(vec3(.24,.26,.28)*streak+vec3(1.5,1.13,.74)*exp(-r*490.));
+      }else color+=(tail+coma)*uComet.w;
+    }
     float moon=dot(ray,uMoon);
     float moonDisk=smoothstep(.99978,.99981,moon);
+    color+=vec3(.19,.28,.44)*uNight*uMoonFraction*(1.-over)*pow(max(moon,0.),990.);
     // Reconstruct the visible lunar hemisphere and light it from the actual Sun.
     // The terminator follows the sky orientation rather than a fixed crescent cutout.
     vec3 tangent=ray-uMoon*moon;
@@ -278,11 +446,12 @@ vec3 skyDetail(vec3 color,vec3 ray,float climate) {
     float lunarTexture=.90+.045*sin(onDisk.x*37.0+onDisk.y*29.0)+.025*cos(onDisk.z*63.0+onDisk.x*23.0);
     // Earthshine is faint and shares the surrounding atmospheric color,
     // rather than drawing an opaque near-black sticker behind the crescent.
-    vec3 moonShadow=color*.985+vec3(.002,.003,.004)*uNight;
-    vec3 moonSurface=mix(moonShadow,vec3(.92,.97,1.0)*lunarTexture,lunarDay);
+    vec3 moonShadow=vec3(.008,.012,.035)+color*.14;
+    vec3 moonSurface=mix(moonShadow,vec3(1.31,1.43,1.72)*lunarTexture,lunarDay);
     color=mix(color,moonSurface,moonDisk*uNight*(1.0-smoothstep(.12,.62,over)));
   }
-  return color;
+  float transmission;
+  return skyClouds(color,ray,climate,transmission);
 }
 `;
 
@@ -344,6 +513,7 @@ ${atmosphere}
 ${waveGLSL}
 varying vec3 vWorld;
 varying vec3 vHaze;
+uniform vec2 uSwimmer;
 // One expanding ring per cell, and only in some cells at a time: a raindrop for three hashes.
 float rainRings(vec2 p,float t){
   vec2 cell=floor(p);float h=hash(cell);
@@ -364,6 +534,23 @@ void main(){
   // As a pixel spans several wavelets, blend their slopes toward the mean.
   float spread=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
   normal=normalize(mix(normal,vec3(0.,1.,0.),.88*smoothstep(.28,3.5,spread)));
+  // Small wave trains spread from the surfacing diver. The same slope bends
+  // the sky reflection and the broken flecks of foam along the crests.
+  vec2 wake=vWorld.xz-uSwimmer;
+  float radius=length(wake);
+  float ring=0.;
+  if(gl_FrontFacing && radius<2.9){
+    // Two small disturbances from the shoulders advect with the chop.
+    // Vary the pace with breathing and let most of the arc break up.
+    vec2 drift=wake+chop*.095+vec2(.06*sin(uTime*1.52),.08*cos(uTime*1.35));
+    vec2 left=drift+vec2(.21,.045),right=drift-vec2(.21,.045);
+    float a=length(left)*12.-uTime*4.1+.55*sin(uTime*1.3);
+    float b=length(right)*14.1-uTime*4.74+chop.y;
+    float strength=smoothstep(.12,.4,radius)*(1.-smoothstep(.41,2.52,radius))*(1.-uDive);
+    vec2 slope=left*cos(a)/max(.14,length(left))+right*cos(b)/max(.14,length(right));
+    normal=normalize(normal+vec3(slope.x,0.,slope.y)*strength*.062);
+    ring=smoothstep(.88,1.87,sin(a)+sin(b))*strength*smoothstep(-.42,.3,chop.y+normal.x);
+  }
   float facing=clamp(abs(dot(view,normal)),0.,1.);
   float fresnel=.021+.979*pow(1.0-facing,5.0);
   float rain=uWeather.x,storm=uWeather.z,over=uWeather.w,foam=uSea.w;
@@ -382,11 +569,35 @@ void main(){
     float undulation=.5+.5*sin(vWorld.x*.38+vWorld.z*.20+uSeaTime*.65);
     float swellTint=.5+.5*sin(vWorld.x*.071-vWorld.z*.053+uSeaTime*.09);
     base+=mix(mix(vec3(.0,.014,.030),vec3(.0,.030,.026),swellTint),vec3(.001,.004,.009),uNight)*undulation*(1.0-over*.6);
+    // Sand shoals under the clear blue water. Patches deepen offshore
+    // and lose their colour under rain and as the sun leaves the sky.
+    float daySea=smoothstep(.025,.35,uSun.y)*(1.-over);
+    float shoal=textureLod(uNoiseMap,vWorld.xz*.0019+chop*.003,0.).g;
+    float shelf=smoothstep(2.,16.,distanceToEye)*(1.-smoothstep(27.,88.,distanceToEye+23.*(shoal-.5)));
+    base+=vec3(.001,.245,.181)*daySea*(.17+.9*shelf)*(.34+shoal);
     vec3 sky=skyBase(reflected);
+    // Only near-horizontal reflections look towards the palm shoreline.
+    // Intersect the reflected direction with each island's shoreline.
+    float south=cameraPosition.x+reflected.x*(48.-cameraPosition.z)/max(.1,reflected.z);
+    float north=cameraPosition.x+reflected.x*(-198.-cameraPosition.z)/min(-.1,reflected.z);
+    float coast=smoothstep(.17,.39,reflected.z)*smoothstep(32.,62.,-south)*(1.-smoothstep(162.,200.,-south))
+      +smoothstep(.25,.43,-reflected.z)*smoothstep(0.,22.,north)*(1.-smoothstep(76.,110.,north));
+    float island=coast*(1.-smoothstep(.038,.18,reflected.y+.052*chop.x));
+    sky=mix(sky,vec3(.012,.097,.074),daySea*island*.91);
+    float cloudReflect=textureLod(uCloudBank,vec2(atan(-reflected.x,reflected.z)*.15915494+uCloudDrift.x*.0097,
+      min(.99,reflected.y*2.03718)),min(6.,2.2+log2(1.+footprint))).r;
+    float sunset=twilightStrength();
+    vec3 mirrored=mix(mix(vec3(.97,1.05,1.17),vec3(.015,.025,.041),uNight),vec3(.12,.135,.15)+sunsetLight()*.24,sunset);
+    sky=mix(sky,mirrored,cloudReflect*(1.-over)*.37*(1.-island)*smoothstep(.015,.07,reflected.y));
+    sky*=mix(vec3(1.),vec3(.86,.86,.85),sunset*(1.-over));
+    sky+=vec3(.033,.039,.062)*uNight*pow(max(dot(reflected,uMoon),0.),17.)*uMoonFraction*(1.-over);
+    base=mix(base,vec3(.012,.038,.057),.74*sunset*(1.-over));
     // Light through thin crests, strongest against the sun.
     float through=smoothstep(-.22,.38,vWorld.y)*(.25+.75*max(dot(-view,uSun),0.));
     base+=vec3(.002,.112,.084)*through*(1.-uNight)*(1.-over);
-    color=mix(base,sky,fresnel*.79);
+    base*=vec3(.68,.88,.85);
+    color=mix(base,sky,fresnel*.74);
+    color+=mix(vec3(.08,.28,.32),vec3(.02,.38,.40),uNight)*ring*(.23+.38*max(0.,chop.y));
     // A single rough-surface highlight; solar disk is not reflected twice.
     float alpha2=.00052+.0011*storm;
     float sunVisibility=smoothstep(-.025,.09,uSun.y)*(1.0-over)*(1.0-over);
@@ -395,7 +606,7 @@ void main(){
     // Only a light that is up, and not behind cloud, glints.
     if(sunVisibility>.001){
       float sunN=max(dot(normal,normalize(view+uSun)),0.0),sunD=sunN*sunN*(alpha2-1.0)+1.0;
-      glint+=vec3(1.0,.78,.48)*sunVisibility*alpha2/(3.14159*sunD*sunD);
+      glint+=mix(vec3(1.0,.78,.48),vec3(1.43,.7,.28)+sunsetLight()*.54,sunset)*sunVisibility*alpha2/(3.14159*sunD*sunD);
     }
     if(moonVisibility>.001){
       float moonN=max(dot(normal,normalize(view+uMoon)),0.0),moonD=moonN*moonN*(alpha2-1.0)+1.0;
@@ -407,6 +618,14 @@ void main(){
     float grain=log2(max(footprint*4.0,1.0));
     float crest=smoothstep(.22,.42,level)*(.4+.6*valueNoise(vWorld.xz*2.0,grain));
     color+=mix(vec3(.13,.23,.25),vec3(.025,.049,.067),uNight)*crest*.19;
+    // After sunset the disturbed surface glows in broken ribbons. The
+    // swimmer's wake and the swell excite the same patches of plankton.
+    if(uNight>.02 && distanceToEye<38.){
+      float patchLight=valueNoise(vWorld.xz*1.6+chop.xy*.3+vec2(.09,-.07)*uSeaTime,grain);
+      float sparks=smoothstep(.59,.85,valueNoise(vWorld.xz*15.+chop.xy+uSeaTime*.12,grain+1.));
+      float agitation=crest*.46+ring*1.75+(.18+.28*ring)*exp(-radius*.82);
+      color+=vec3(.008,.84,.74)*agitation*(.14+patchLight*patchLight+sparks)*uNight*(1.-smoothstep(14.,38.,distanceToEye));
+    }
     // Fine broken froth only on the highest nearby wave crests; wind spreads it into whitecaps.
     float froth=smoothstep(.345-.19*foam,.43-.10*foam,level)*smoothstep(.54-.22*foam,.78+.1*foam,valueNoise(vWorld.xz*4.2+vec2(uSeaTime*.08,-uSeaTime*.06),grain+1.0));
     vec3 white=mix(vec3(.66,.80,.78),vec3(.10,.18,.24),uNight)*mix(1.0,.74,over);
@@ -427,7 +646,7 @@ void main(){
     float haze=1.0-exp(-distanceToEye*.007*(1.0+rain*2.0));
     color=mix(color,vHaze,haze*mix(mix(.52,.92,rain),1.0,smoothstep(550.0,850.0,distanceToEye)));
   }else{
-    float veil=1.0-exp(-distanceToEye*mix(.021,.034,uDepth));
+    float veil=1.0-exp(-distanceToEye*mix(.034,.05,uDepth));
     color=oceanBackdrop(-view,uLookSun,uSurfaceLight,uDepth);
     // Past the haze the surface is backdrop alone; nearer, it is drawn in full.
     if(veil<.995){
@@ -445,13 +664,13 @@ void main(){
       float turbulence=textureLod(uNoiseMap,(surfaceUv*.55+vec2(uTime*.22,-uTime*.17))*.03125,log2(max(footprint*8.8,1.0))).r;
       // A storm sea churns across far more of its underside.
       float churn=smoothstep(.58-.13*storm,.76-.11*storm,turbulence+length(normal.xz)*.7);
-      vec3 underside=mix(vec3(.015,.16,.25),vec3(.07,.35,.42),caustic*.55*(1.0-over*.5)+mottling*.17+fresnel*.16);
+      vec3 underside=mix(vec3(.008,.136,.268),vec3(.074,.46,.64),caustic*.72*(1.0-over*.5)+mottling*.13+fresnel*.16);
       underside+=vec3(.017,.042,.050)*pow(caustic,2.0)*(1.0-over*.7);
       // Snell's window shows the baked sky and the sun's disc; outside it nothing is transmitted.
       vec3 transmitted=refract(-view,-normal,1.333);
       if(dot(transmitted,transmitted)>=.01){
         transmitted=normalize(transmitted+vec3(0.,.0001,0.));
-        underside=mix(underside,skySun(skyBase(transmitted),transmitted),.56);
+        underside=mix(underside,skySun(skyBase(transmitted),transmitted),.54*smoothstep(.01,.16,transmitted.y));
       }
       underside+=vec3(.18,.28,.30)*churn*.65;
       #ifdef WATER_WEATHER
@@ -461,7 +680,7 @@ void main(){
         underside=underside*(1.0-rings*rain*.3)+vec3(.12,.20,.23)*rings*rain;
       }
       #endif
-      underside*=(.16+.84*smoothstep(0.0,.75,uSurfaceLight))*mix(1.0,.36,uDepth);
+      underside*=(.16+.84*smoothstep(0.0,.75,uSurfaceLight))*mix(1.0,.51,uDepth);
       color=mix(underside,color,veil);
     }
   }
@@ -472,23 +691,34 @@ void main(){
 `;
 
 export const starsVertex = /* glsl */ `
-uniform float uTime;uniform float uNight;uniform float uDive;uniform float uRatio;uniform vec4 uWeather;
+${atmosphere}
+uniform float uRatio;
+uniform float uStarlightTime;
 attribute float aSize;attribute float aSeed;attribute vec3 aColor;
-varying float vAlpha;varying vec3 vColor;
+varying float vAlpha;varying vec3 vColor;varying float vShine;
 void main(){
   vec4 p=modelViewMatrix*vec4(position,1.0);gl_Position=(projectionMatrix*p).xyww;
-  gl_PointSize=max(2.,aSize*1.85*uRatio);
-  float horizon=normalize((modelMatrix*vec4(position,0.0)).xyz).y;
-  vAlpha=smoothstep(.30,.88,uNight)*(1.0-uDive)*smoothstep(.01,.16,horizon)*(.91+(.13-.09*max(horizon,0.))*sin(uTime*(1.1+.14*aSeed)+aSeed));
-  // Stars go out behind the weather.
-  vAlpha*=1.0-smoothstep(.08,.55,uWeather.w);
-  vColor=aColor*mix(.66,1.15,smoothstep(1.,3.5,aSize));
+  vec3 ray=normalize((modelMatrix*vec4(position,0.0)).xyz);
+  float visible=smoothstep(.25,.87,uNight)*(1.-uDive)*smoothstep(.012,.15,ray.y)*(1.-smoothstep(.08,.55,uWeather.w));
+  if(visible<=0.||p.z>=0.||any(greaterThan(abs(gl_Position.xy),vec2(1.04*gl_Position.w)))){
+    gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+  }
+  float time=uStarlightTime*(.85+.23*aSeed);
+  float pulse=.5+.5*sin(time+aSeed*7.)*cos(time*.71+aSeed);
+  vShine=smoothstep(2.,5.,aSize);
+  gl_PointSize=max(2.,aSize*(1.96+.12*pulse)*uRatio);
+  vAlpha=visible*skyVisibility(ray)*(.76+.32*pulse);
+  vColor=mix(vec3(1.),aColor,.56)*mix(.38,1.19,smoothstep(.68,2.35,aSize));
 }
 `;
 export const starsFragment = /* glsl */ `
-varying float vAlpha;varying vec3 vColor;
-void main(){float d=length(gl_PointCoord-.5);float alpha=(exp(-d*d*43.)+.17*exp(-d*d*12.))*(1.-smoothstep(.38,.5,d))*vAlpha;
-gl_FragColor=vec4(vColor,alpha);}
+varying float vAlpha;varying vec3 vColor;varying float vShine;
+void main(){
+  float d=length(gl_PointCoord-.5);
+  float core=exp(-d*d*(28.+vShine*24.));
+  float alpha=(core+(.08+.09*vShine)*exp(-d*d*14.))*(1.-smoothstep(.36,.5,d))*vAlpha;
+  gl_FragColor=vec4(vColor,alpha);
+}
 `;
 
 // Edge smoothing for GPUs where multisampling costs a fifth of the frame: the scene is drawn once without it and this
@@ -531,7 +761,8 @@ void main(){
 export const beamFragment = /* glsl */ `
 uniform float uTime;uniform float uDive;uniform float uNight;uniform float uSurfaceLight;uniform vec4 uWeather;varying vec2 vUv;
 void main(){
-  float edge=pow(sin(vUv.x*3.14159),2.0);
+  // A light sheet seen edge-on used to collapse into a bright line.
+  float edge=pow(max(0.,sin(vUv.x*3.14159)),2.)*(1.-smoothstep(.023,.17,fwidth(vUv.x)));
   // Streaks drift sideways so each shaft reads as many thin rays.
   float ray=vUv.x+.017*sin(vUv.x*17.+uTime*.28);
   float streak=.54+.29*sin(ray*23.+uTime*.35)*sin(ray*9.-uTime*.21)
@@ -540,6 +771,6 @@ void main(){
   streak=mix(streak,.55,uWeather.w*.7);
   float fade=smoothstep(0.0,.12,1.0-vUv.y)*pow(vUv.y,1.32);
   float shimmer=.8+.2*sin(vUv.y*6.0-uTime*.5);
-  gl_FragColor=vec4(.61,.94,.87,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.31);
+  gl_FragColor=vec4(.55,.82,1.,edge*streak*fade*shimmer*uDive*min(uSurfaceLight,1.2)*(1.0-uWeather.w*.6)*.26);
 }
 `;

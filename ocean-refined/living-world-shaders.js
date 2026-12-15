@@ -211,13 +211,26 @@ function seahorseGeometry() {
 
 /** Dolphin, one unit long. rig: x flex toward the flukes (vertical). */
 function dolphinGeometry() {
-  const m = new Mesher(), back = tone('#44607a'), belly = tone('#dfe8ea');
-  const stations = [[.5, -.02, .008, .008], [.44, -.02, .03, .028], [.36, 0, .07, .085], [.2, 0, .105, .12], [0, 0, .11, .125], [-.2, 0, .085, .095], [-.36, .005, .04, .05], [-.46, .01, .018, .03]];
-  const rig = (x, y, z) => [Math.pow(clamp01((.1 - z) / .6), 1.3), 0, 0, 0];
-  m.sweep(stations.map(s => [0, s[1], s[0]]), stations.map(s => [s[2], s[3]]), 8, (x, y) => blend(belly, back, smooth(y, -.05, .02)), rig, { capStart: false });
-  m.fan([[0, .118, .03], [0, .255, -.1], [0, .215, -.145], [0, .112, -.17]], back, rig);
-  for (const side of [-1, 1]) m.fan([[side * .085, -.07, .19], [side * .225, -.15, .06], [side * .15, -.135, .15]], back, rig);
-  m.fan([[0, .012, -.44], [.175, .012, -.565], [.06, .012, -.53], [0, .012, -.505], [-.06, .012, -.53], [-.175, .012, -.565]], back, rig);
+  const m=new Mesher(),back=tone('#304e66'),flank=tone('#829ba8'),belly=tone('#e6ebe5');
+  // Rostrum, melon, shoulders, peduncle and narrow stock into the flukes.
+  const stations=[[.52,-.021,.011,.009],[.494,-.02,.022,.018],[.422,-.018,.034,.023],
+    [.397,.005,.053,.055],[.36,.012,.071,.076],[.304,.009,.087,.092],
+    [.2,0,.099,.107],[.067,.002,.105,.119],[-.08,.004,.092,.103],
+    [-.226,.007,.068,.077],[-.36,.012,.032,.052],[-.463,.014,.018,.023],[-.49,.012,.019,.012]];
+  const rig=(x,y,z)=>[Math.pow(clamp01((.1-z)/.6),1.3),0,0,0];
+  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),14,(x,y,z)=>{
+    const stripe=y+.02*Math.sin(8*z)-.01;
+    return blend(blend(belly,flank,smooth(stripe,-.052,-.012)),back,smooth(stripe,.0,.057));
+  },rig);
+  m.fan([[0,.115,.07],[0,.182,-.008],[0,.225,-.071],[0,.245,-.139],[0,.193,-.108],[0,.14,-.108],[0,.094,-.166]],back,rig);
+  for(const side of [-1,1]){
+    m.blob(side*.078,.006,.332,.012,.011,.016,7,5,tone('#091b29'),rig);
+    m.sweep([[side*.021,-.022,.495],[side*.034,-.024,.427],[side*.061,-.016,.374]],[.002,.003,.002],4,back,rig);
+    m.fan([[side*.077,-.046,.24],[side*.156,-.095,.168],[side*.22,-.134,.075],[side*.214,-.144,.038],[side*.136,-.102,.11],[side*.073,-.063,.144]],back,rig);
+    m.fan([[0,.011,-.442],[side*.081,.014,-.459],[side*.16,.015,-.506],[side*.187,.006,-.554],
+      [side*.139,.01,-.536],[side*.032,.009,-.54],[0,.013,-.515]],back,rig);
+  }
+  m.blob(0,.104,.27,.017,.004,.01,7,4,back,rig);
   return m.build();
 }
 
@@ -326,7 +339,10 @@ vLifePos = position; vLifeTint = aTint; vLifeInfo = vec4(aLife.w, aLife.y, aLife
     transformed.x += sin(lt * 1.2 + ph + position.y * 9.0) * .012 * aRig.x;
     transformed.z += sin(lt * .8 + ph * 1.3) * .01 * aRig.x;
   } else if (kind < 79.5) {
-    transformed.y += sin(position.z * 2.4 + lt * 6.5 + ph) * (.012 + .07 * pr) * aRig.x;
+    float beat=lt*6.5+ph+position.z*4.7;
+    transformed.y+=sin(beat)*(.012+.081*pr)*aRig.x;
+    transformed.y+=cos(beat)*.11*abs(position.x)*aRig.x;
+    transformed.x+=sin(beat*.5)*.013*aRig.x;
   } else if (kind < 89.5) {
     transformed.x *= mix(.12, 1.0, mix(1.0, st, step(.001, aRig.x)));
     transformed.y += sin(lt * 38.0 + ph) * .012 * aRig.x * st;
