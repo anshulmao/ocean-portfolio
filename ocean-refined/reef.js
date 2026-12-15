@@ -887,12 +887,14 @@ export function* reefSteps({ economy = false } = {}) {
   // The limestone outcrops already laid, on a 4 m grid: rubble and bank growth keep out of them (dropped inside a rock
   // they are buried, and the audit says so).
   const rockGrid = new Map(), rockKey = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
-  for (const { matrix } of rocks.entries) {
+  const indexRock = ({ matrix }) => {
     const e = matrix.elements, radius = 1.3 * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
     for (let x = Math.floor((e[12] - radius) / 4); x <= Math.floor((e[12] + radius) / 4); x++) for (let z = Math.floor((e[14] - radius) / 4); z <= Math.floor((e[14] + radius) / 4); z++) {
       const key = `${x},${z}`; let list = rockGrid.get(key); if (!list) rockGrid.set(key, list = []); list.push([e[12], e[14], radius]);
     }
-  }
+  };
+  rocks.entries.forEach(indexRock);
+  const indexedRocks = rocks.entries.length;
   // (The grottos' side walls are laid later, below: their sites are kept clear as a whole.)
   const inRock = (x, z, pad = .2) => grottoSites.some(([gx, gz, radius, length]) => Math.abs(x - gx) < radius + 2 + pad && Math.abs(z - gz) < length + 1 + pad)
     || (rockGrid.get(rockKey(x, z)) || []).some(([rx, rz, r]) => (x - rx) ** 2 + (z - rz) ** 2 < (r + pad) ** 2);
@@ -1239,6 +1241,11 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   // Collision proxies focus on substantial masses. Delicate branches, fans,
   // ribs and whips stay swimmable, avoiding thousands of tiny boxes.
   yield;
+  // The outer shelves add the last outcrops after the shell beds have been scattered.
+  for (let i = indexedRocks; i < rocks.entries.length; i++) indexRock(rocks.entries[i]);
+  const exposedRubble = rubble.entries.filter(({ matrix }) => !inRock(matrix.elements[12], matrix.elements[14]));
+  rubble.entries.length = 0;
+  for (const entry of exposedRubble) rubble.entries.push(entry);
   rocks.finish('Limestone outcrops', 'solid'); branches.finish('Branching staghorn coral'); tips.finish('Pale growing coral tips');
   plates.finish('Layered table corals');carpets.finish('Encrusting coral carpets'); rubble.finish('Sand rubble and shells'); fans.finish('Lacy branching sea fans');
   grass.finish('Curved sea grass'); tentacles.finish('Anemone tentacles'); domes.finish('Anemone cushions', 'solid');
