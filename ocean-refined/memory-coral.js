@@ -12,7 +12,7 @@ export function encodeDive(record) {
   const sectors = Array.from({length:arms}, () => [0, 0, 0]);
   for (let i = 0; i < track.length; i++) {
     const [x,z] = track[i], [px,pz] = track[i-1] || track[i];
-    const [time, depth] = profile[i+1];
+    const [time, depth] = profile[i+1] || profile.at(-1);
     const part = sectors[clamp(Math.floor(arms*time/record.time), 0, arms-1)];
     const dx=x-px, dz=z-pz;
     distance += Math.hypot(dx,dz);

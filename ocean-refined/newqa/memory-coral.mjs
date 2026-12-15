@@ -22,6 +22,14 @@ test('a compact reef record reproduces exactly the same fan without saving the l
   assert.notDeepEqual(palette(shape),palette(encodeDive(log(track,30))));
 });
 
+test('track points beyond the depth profile still contribute to the fan', () => {
+  const record = log([[0, 0], [3, 4], [6, 8]], 12);
+  record.profile = [[0, 0], [2, 12], [record.time, 0]];
+  const shape = encodeDive(record);
+  assert.equal(shape.distance, 10);
+  assert.ok(growFan(shape).tips.length > 0);
+});
+
 test('a four-second float and a long swim both grow from root to tip within the print',()=>{
   for(const track of [[[0,0]],Array.from({length:900},(_,i)=>[i%28,Math.sin(i/30)*12])]){
     const record=log(track,track.length===1?0:36);
