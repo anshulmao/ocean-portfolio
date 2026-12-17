@@ -366,6 +366,7 @@ html body:is([data-clear-ui="true"],[data-safety-stop="true"]) .site-card{visibi
 @media (prefers-reduced-motion:reduce){html body .site-card,html body .site-card[data-show="true"]{scale:1;transition:opacity 120ms linear,visibility 0s}}
 
 @media (pointer:coarse) and (min-width:600px) and (min-height:500px){
-  html body :is(.dive-computer-toggle,.tour-more,.tour-card footer button,.site-card-actions button,.site-card-work button){min-height:var(--o-tap)}
+  html body :is(.dive-computer-toggle,.tour-card footer button,.site-card-actions button,.site-card-work button),
+  html body .tour-card .tour-more{min-height:var(--o-tap)}
   html body .site-card-close{min-width:var(--o-tap);min-height:var(--o-tap)}
 }
