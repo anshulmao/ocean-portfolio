@@ -148,6 +148,17 @@ export const STEPS = [
     // The slate, the line up to the buoy, and the wreck below.
     pan: [[32.6, -7.9, -37], [33, -1.5, -37], [18, -22, -39], [32.6, -7.9, -37]] },
 ];
+// The phone route includes the charted formations and comes straight to the wreck's west side.
+const kelp = { key: 'kelp', title: 'The kelp grove', line: 'Tall kelp fronds rise from the slope.', at: [-38, -18, -52], look: [-50, -24, -52], reach: 6 };
+const spire = { key: 'spire', title: 'The soft coral spire', line: 'Soft corals cover the rock below the bait ball.', at: [46, -38, -80], look: [50, -37, -72], reach: 5 };
+const clam = { key: 'clam', title: 'The giant clam', line: 'Look for the glowing mantle inside the shell.', at: [-17, -24, -59], look: [-9, -30, -54], reach: 5 };
+export const PHONE_STEPS = STEPS.map(step => {
+  if (step.key === 'about') return { ...step, via: step.via.flatMap(item => item.key === 'scooter' ? [item, kelp] : [item]) };
+  if (step.key === 'experience') return { ...step, via: step.via.map(item => Array.isArray(item) && item[0] === 46 ? spire : item) };
+  if (step.key === 'projects') return { ...step, via: [step.via[0], [-12, -40, -73], clam, [-15, -21, -46]] };
+  if (step.site === 'resume') return { ...step, pan: [step.pan[0]] };
+  return step;
+});
 // Shown on the At a glance page, only while the tour is on (D6).
 export const WELCOME = 'Hi, I’m Anshul. Welcome to my portfolio: a dive world I made for you to explore my work. You’re free to swim off, or continue the guided dive from here.';
 // The fly-bys of a step's scenic route, and where any route point is.

@@ -1,3 +1,4 @@
+import { phoneLayout } from './mobile-surface.js';
 // The diver at the surface is Anshul. Pointing at them (the cursor, or the crosshair while looking around) lights
 // them up a little; a click or a tap opens a short profile card over their head. The light is two uniforms the diver's
 // materials already have (ocean-look.js: the rim and the flat glow), so no shader is rebuilt for it.
@@ -46,7 +47,7 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   </div>
   <i class="diver-profile-tail" aria-hidden="true"></i>`;
   const tabs = card.querySelector('.diver-profile-tabs'), pages = { dive: card.querySelector('#diver-profile-page-dive'), about: card.querySelector('#diver-profile-page-about') };
-  let page = 'about', hasDive = false;
+  let page = 'about', hasDive = false, inviteLastDive = false;
   function showPage(name) {
     page = name === 'dive' && hasDive ? 'dive' : 'about';
     for (const [id, node] of Object.entries(pages)) node.hidden = id !== page;
@@ -57,7 +58,10 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   }
   // The dive's page: its content (a node), or null for none.
   function setDive(node) {
-    hasDive = Boolean(node); pages.dive.replaceChildren(...(node ? [node] : [])); tabs.hidden = !hasDive;
+    hasDive = Boolean(node);
+    inviteLastDive = hasDive && phoneLayout.matches;
+    availableFor = 0;
+    pages.dive.replaceChildren(...(node ? [node] : [])); tabs.hidden = !hasDive;
     showPage(hasDive ? 'dive' : 'about');
   }
   // Light or dark (round 21, the owner's notes): a small sliding switch on the card. A press anywhere on it turns it
@@ -171,6 +175,7 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   function open(which) {
     if (shown) { if (which) showPage(which); return true; }
     if (!available()) return false;
+    inviteLastDive = false;
     showPage(which ?? (hasDive ? 'dive' : 'about'));
     track('profile_opened', { input: touchInput() ? 'touch' : locked() ? 'crosshair' : 'mouse' });
     if (!met) { met = true; try { localStorage.setItem(MET, '1'); } catch {} }
@@ -258,10 +263,11 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
     }
     // The invitation, on a touch screen that has not met the diver yet: placed once as it appears, like the card.
     availableFor = can && !shown ? availableFor + dt : 0;
-    const invite = !met && availableFor > INVITE_AFTER && touchInput();
+    const cue = inviteLastDive || (!hasDive && !met && touchInput());
+    const invite = cue && availableFor > INVITE_AFTER && availableFor < INVITE_AFTER + 2 * PULSE;
     if (invite !== inviting) {
       inviting = invite; ping.hidden = !invite; ping.dataset.still = String(reducedMotion());
-      hint.textContent = invite ? 'Tap to say hi' : 'Say hi to Anshul';
+      hint.textContent = hasDive ? 'Your last dive' : invite ? 'Tap to say hi' : 'Say hi to Anshul';
       hint.hidden = !(invite || hovered);
     }
     // Unlike the card, the invitation rides with the head: it marks what to tap, and the surface view is still settling

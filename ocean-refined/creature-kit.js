@@ -18,7 +18,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // Polygon budget against the first version of the set: about half as many faces again (girth and length each 1.22x).
-const DETAIL = 1.22;
+const DETAIL = 1.52;
 
 const tones = new Map();
 /** A shared colour for a hex string. */
@@ -80,7 +80,7 @@ function ringTimes(body, lod) {
 
 function loft(body, lod) {
   const profile = sampler(body.stations), ts = ringTimes(body, lod), base = body.K ?? 10;
-  const K = lod > 1 ? 4 : lod ? Math.max(4, body.lodK ?? Math.round(base * .6 / 2) * 2) : Math.max(base + 2, Math.round(base * DETAIL / 2) * 2);
+  const K = lod > 1 ? 4 : lod ? Math.max(6, body.lodK ?? Math.round(base * .6 / 2) * 2) : Math.max(base + 4, Math.round(base * DETAIL / 2) * 2);
   const ex = body.ex ?? 1, ey = body.ey ?? 1, pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   const at = (s, a, t) => {
     if (body.shape) { const [x, y] = body.shape(a, s, t); return V(x, s[4] + y, .5 - t); }
@@ -147,10 +147,22 @@ function paintSkin(spec, lay, body, tail, fins, limbs) {
     for (let y = Math.max(0, r.y0 - lay.PAD); y < Math.min(H, r.y1 + lay.PAD); y++) for (let x = Math.max(0, r.x0 - lay.PAD); x < Math.min(W, r.x1 + lay.PAD); x++)
       put(x, y, shade(clamp((x + .5 - r.x0) / (r.x1 - r.x0), 0, 1), clamp((y + .5 - r.y0) / (r.y1 - r.y0), 0, 1)));
   };
+  // Pigment along the lateral line and fine texture follow the skin's
+  // own coordinates, so markings stay attached as the animal bends.
+  const tinted=new THREE.Color();
+  const scaled=spec.group==='small' || ['bumphead-parrotfish','yellowfin-tuna','giant-trevally','great-barracuda'].includes(spec.id);
+  const shelled=/crab|turtle|urchin|star/.test(spec.id);
   const surface = (loftOf, part) => (u, v) => {
     const t = lerp(loftOf.t0, loftOf.t1, u), a = v * TAU, s = loftOf.profile(t);
     p.copy(loftOf.at(s, a, t));
-    return paint({ part, t, a, h: Math.cos(a), lat: Math.sin(a), side: Math.sin(a) >= 0 ? 1 : -1, p, w: s[1], up: s[2], down: s[3], y: s[4], L: spec.length });
+    const base=paint({ part, t, a, h: Math.cos(a), lat: Math.sin(a), side: Math.sin(a) >= 0 ? 1 : -1, p, w: s[1], up: s[2], down: s[3], y: s[4], L: spec.length });
+    const h=Math.cos(a);
+    const texture=scaled? Math.cos(245*t+1.34*Math.cos(a*36)) : Math.cos(t*112+Math.sin(a*14)*1.6);
+    const flank=(1-h*h)*smoothstep(t,.08,.28)*(1-smoothstep(t,.72,.96));
+    const pores=noise(t*207,Math.sin(a)*77+Math.cos(a)*44)-.5;
+    const relief=1+(shelled?.126:.06)*pores+(scaled?.056:.012)*texture*flank;
+    const shine=scaled ? .035*flank*Math.exp(-((h-.12)**2)*150) : 0;
+    return tinted.copy(asColor(base)).multiplyScalar(relief*(.94+.06*h)).addScalar(shine);
   };
   fill(lay.regions.body, surface(body, spec.rig.kind === 'ray' ? 'disc' : 'spine'));
   if (tail) fill(lay.regions.tail, surface(tail, 'tail'));
@@ -297,8 +309,9 @@ function addExtras(out, spec, body, lod, lay) {
     // out: an eye that stands off the skin, on a stalk (a crab's) or a turret.
     if (eye.out) f.p.addScaledVector(f.n, eye.out);
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), f.n);
-    if (eye.ring && !lod) addSolid(out, OCT, V().copy(f.p).addScaledVector(f.n, -r * .5), V(r * 1.55, r * .62, r * 1.55), q, swatch(lay, eye.ring), skin);
-    addSolid(out, lod ? OCT : ICO1, V().copy(f.p).addScaledVector(f.n, -r * .35), V(r, r * .75, r), q, swatch(lay, eye.color || '#0d1418'), skin);
+    if (eye.ring && !lod) addSolid(out, ICO1, V().copy(f.p).addScaledVector(f.n,-r*.38),V(r*1.33,r*.58,r*1.33),q,swatch(lay,eye.ring),skin);
+    if(!lod && !eye.ring && !eye.out) addSolid(out,ICO,V().copy(f.p).addScaledVector(f.n,-r*.41),V(r*1.31,r*.58,r*1.31),q,swatch(lay,'#385055'),skin);
+    addSolid(out, lod ? ICO : ICO1, V().copy(f.p).addScaledVector(f.n, -r * .35), V(r, r * .75, r), q, swatch(lay, eye.color || '#0d1418'), skin);
     if (eye.glint !== false && !lod) addSolid(out, OCT, V().copy(f.p).addScaledVector(f.n, r * .3).addScaledVector(f.along, -r * .3).addScaledVector(V(0, 1, 0), r * .3), V(r * .26, r * .26, r * .26), q, swatch(lay, '#eef6f8'), skin);
   }
   for (const lump of spec.lumps || []) for (const side of sides(lump)) {
@@ -345,7 +358,7 @@ function addLimb(out, limb, side, rig, lod, lay) {
   if (boned) names.forEach((name, k) => { if (!rig.index.has(name)) rig.add(name, k ? rig.index.get(names[k - 1]) : (rig.index.get(limb.parent || 'root') ?? 0), pts[k].clone()); });
   const curve = n > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : null;
   const at = (i, f) => curve ? curve.getPoint(Math.min(1, (i + f) / (n - 1))) : V().lerpVectors(pts[0], pts[1], f);
-  const sub = lod ? 1 : (limb.sub ?? 2), K = lod > 1 ? 3 : lod ? Math.max(3, (limb.K ?? 5) - 2) : (limb.K ?? 5);
+  const sub = lod ? 1 : (limb.sub ?? 3), K = lod > 1 ? 3 : lod ? Math.max(3, (limb.K ?? 5) - 2) : (limb.K ?? 5)+2;
   const samples = [];
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < sub; j++) samples.push([i, j / sub]);
   samples.push([n - 2, 1]);
@@ -618,6 +631,7 @@ export function buildCreature(spec, { lod = 0, paint = true } = {}) {
     // Every plain colour the solids will ask for, whatever level of detail is built first.
     for (const item of [...[].concat(spec.eyes || []), ...(spec.lumps || []), ...(spec.mouth ? [spec.mouth] : [])]) for (const colour of [item.ring, item.color || (item.r ? '#0d1418' : '#2a1717')]) if (colour) swatch(lay, colour);
     for (const limb of spec.limbs || []) for (const stud of limb.studs || []) swatch(lay, stud.color || '#2a1717');
+    if([].concat(spec.eyes||[]).some(eye=>!eye.ring&&!eye.out))swatch(lay,'#385055');
     swatch(lay, '#eef6f8');
     skin.limbs = new Map((spec.limbs || []).map(limb => [limb.slot || limb.name, limb]));
     skins.set(spec, skin);

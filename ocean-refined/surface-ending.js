@@ -1,3 +1,4 @@
+import { phoneLayout } from './mobile-surface.js';
 import { PORTFOLIO_CONTENT } from './portfolio-content.js';
 import { SITES } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
@@ -71,7 +72,7 @@ function fill(record) {
 // Opened once the diver is back at the surface with nothing over it: the ascent done, no page or dialog open.
 function settle(sites) {
   const controls = window.oceanControls, busy = !controls || controls.getMode?.() !== 'surface' || controls.getTransition?.() || document.querySelector('dialog[open]') || document.body.dataset.menu === 'open';
-  if (document.body.dataset.submerged === 'true') return;
+  if (phoneLayout.matches || document.body.dataset.submerged === 'true') return;
   // The card says no while the surface is not ready for it (the diver not yet drawn, a transition still ending): it is
   // asked again, like the rest, until it opens or GIVE_UP has passed.
   // Nor does it open before the diver is on screen: the view is still coming round to the surface for a few seconds
@@ -85,7 +86,7 @@ addEventListener('oceandivelog', ({ detail }) => {
   clearTimeout(timer);
   if (!profile()?.setDive) return;
   const sites = fill(detail); profile().setDive(card);
-  if (detail.time < WORTH && !sites) { toured = finished = false; return; }
+  if (phoneLayout.matches || (detail.time < WORTH && !sites)) { toured = finished = false; return; }
   waitedFor = 0; timer = setTimeout(settle, SETTLE, sites);
 });
 card.addEventListener('click', event => {

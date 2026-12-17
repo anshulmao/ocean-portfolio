@@ -1,3 +1,4 @@
+import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
@@ -78,7 +79,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   // --- The seabed, as the animals see it ------------------------------------------------------------------------
   // A one-metre height map of the terrain and every collision box on it, widened and softened, so an animal keeping
   // its height above it rises over a coral head in a curve instead of a step. Built once, a few rows at a time.
-  const GX = -64, GZ = -108, GW = 129, GH = 146, hard = new Float32Array(GW * GH), soft = new Float32Array(GW * GH);
+  const GX = -HALF-2, GZ = -108, GW = 1-2*GX, GH = 146, hard = new Float32Array(GW * GH), soft = new Float32Array(GW * GH);
   // The sand as it is drawn (reef.js seabedHeightAt), up to 1.5 m off terrainHeightAt across a crease: what lies on the
   // bottom lies on this, and swimmers keep clear of both.
   const drawn = terrainHeightAt === reefTerrain ? (x, z) => seabedHeightAt(x, z, economy) : terrainHeightAt;
@@ -149,9 +150,9 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   }
   /** Open, fairly level sand near a wished-for spot: for the animals that lie on the bottom. strict: null when there is
    *  none within 16 m (otherwise the wished-for spot itself, open or not). */
-  function sand(x, z, radius = 2, strict = false) {
+  function sand(x, z, radius = 2, strict = false, limit = 58) {
     for (let ring = 0; ring <= 16; ring++) for (let k = 0, n = ring ? ring * 6 : 1; k < n; k++) {
-      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < 58 && pz > -100 && pz < 30;
+      const a = k / n * TAU + ring, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; let ok = Math.abs(px) < limit && pz > -100 && pz < 30;
       for (let s = 0; ok && s < 6; s++) { const qx = px + Math.cos(s * TAU / 6) * radius, qz = pz + Math.sin(s * TAU / 6) * radius; ok = !solid(qx, qz) && Math.abs(terrain(qx, qz) - terrain(px, pz)) < radius * .45; }
       if (ok && !solid(px, pz)) return [px, pz];
     }
@@ -348,7 +349,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // own course is straight (or bows as it says): up to a fifth of the pass out either way at random, and the whale shark it
     // frames could come by 26 m nearer or further than planned.
     const bow = course ? course.bow ?? 0 : rr(-1, 1) * e.bulge * R;
-    e.path = { sx: cx - dx * R, sz: cz - dz * R, ex: cx + dx * R, ez: cz + dz * R, nx, nz, len: 2 * R, bulge: across ? -Math.sign(nz) * Math.abs(bow) : bow };
+    e.path = { across, sx: cx - dx * R, sz: cz - dz * R, ex: cx + dx * R, ez: cz + dz * R, nx, nz, len: 2 * R, bulge: across ? -Math.sign(nz) * Math.abs(bow) : bow };
     e.u = course?.ahead === undefined ? 0 : clamp(.5 - course.ahead / e.path.len, 0, .5); e.y0 = y0; e.next = clock + rr(4, 8);
     for (const c of e.cast) { c.actor.active = true; c.actor.started = false; play(c.actor, 'swim', 0); }
     for (const r of e.riders) { r.actor.active = true; r.actor.started = false; }
@@ -366,7 +367,15 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const p = e.path, k = clamp(u, 0, 1), bow = Math.sin(Math.PI * k) * p.bulge, slope = Math.PI * Math.cos(Math.PI * k) * p.bulge;
     const tx = p.ex - p.sx + p.nx * slope, tz = p.ez - p.sz + p.nz * slope;
     out.x = p.sx + (p.ex - p.sx) * k + p.nx * bow + tx * (u - k); out.z = p.sz + (p.ez - p.sz) * k + p.nz * bow + tz * (u - k);
-    tangent.set(tx, 0, tz).normalize();
+    // Ribbon canyon's rising western shelf crosses the old open-water routes.
+    // Curve offshore near it while keeping the pass near the diver in mid-reef.
+    const west = out.x + 80;
+    const shelfWidth = 52;
+    const offshore = p.across ? smoothstep(-west, 0, shelfWidth) : 0;
+    const bend = Math.min(0, -125 - out.z);
+    out.z += offshore * bend;
+    const slopeWest = west < 0 && west > -shelfWidth && p.across && bend < 0 ? 6 * west / (shelfWidth ** 2) * (1 + west / shelfWidth) : 0;
+    tangent.set(tx, 0, tz * (bend < 0 ? 1 - offshore : 1) + tx * slopeWest * bend).normalize();
   }
   const T = new THREE.Vector3();
   function bandHeight(e, x, z, phase) {
@@ -393,7 +402,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       if (player) { C.copy(want).sub(player); const d = C.length(), room = 4 + a.L * .5; if (d < room && d > .01) { C.y *= .3; want.addScaledVector(C, (room - d) * .5 / d); } }
       const cruise = e.id === 'whale' ? whaleCruise(clock, c.phase, e.speed, c.cruise ??= {}) : null;
       const yaw = Math.atan2(T.x, T.z) + (c.lean ? Math.sin(clock * .7 + c.phase) * .08 : 0), climb = cruise?.pitch ?? (e.porpoise ? Math.cos(clock * .95 + c.phase) * .25 : 0);
-      a.ease = e.porpoise ? 2.6 : 1.2; place(a, want, yaw, climb, cruise?.roll ?? Math.sin(clock * .3 + c.phase) * .03, dt);
+      const bank = a.started ? clamp(-turnTo(a.yaw, yaw) * .7, -.19, .19) : 0;
+      a.ease = e.porpoise ? 2.6 : 1.2; place(a, want, yaw, climb, cruise?.roll ?? bank, dt);
       a.mixer.timeScale = clamp(e.speed / a.stride, .4, 2.2);
       if (cruise) play(a, cruise.clip, 2);
       const near = player ? a.pos.distanceTo(player) : 1e9;
@@ -460,10 +470,24 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     }
     const w = RESIDENTS.whipray;
     if (gltfs.has(w.species)) { const a = actor(w.species); if (a) whipray = a; if (a) herds.push({ route: route(...w.loop), height: over(w.height, -4), speed: w.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .6, bob: .12 }) }], look: 6, bank: .12 }); }
+    // The far shelves have their own resident patrols, independent of
+    // the timed encounters near the three portfolio landmarks.
+    for(const [id,x,z,rx,rz,y,speed] of [
+      ['manta-ray',-84,-83,14,10,-34,2.3],
+      ['whitetip-reef-shark',86,-91,12,6,-40,1.8],
+      ['spotted-eagle-ray',58,-91,9,8,-31,2.1]
+    ]){
+      if(!gltfs.has(id))continue;
+      const a=actor(id,{name:id+' · outer patrol'});
+      if(a)herds.push({route:route(x,z,rx,rz),height:level(y,1.6,29),speed,pace:1,
+        members:[{actor:a,...member(0,0,0,{drift:.6,bob:.3})}],look:6,bank:.19});
+    }
     const s = RESIDENTS.bluespots;
-    if (gltfs.has(s.species)) for (const [x, z] of s.spots.slice(0, economy ? s.lean : s.spots.length)) {
+    if (gltfs.has(s.species)) for (const [x, z] of [...s.spots.slice(0, economy ? s.lean : s.spots.length),[-79,-91],[91,-96]]) {
       const a = actor(s.species, { clip: 'rest' }); if (!a) continue;
-      const [px, pz] = sand(x, z, 1.8); a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
+      const spot = sand(x, z, 1.8, true, HALF - 4);
+      if (!spot) { a.active = false; continue; }
+      const [px, pz] = spot; a.yaw = rr(0, TAU); lie(px, pz, a.yaw, a.L, .1); a.pos.set(px, LIE.y, pz); a.pitch = LIE.pitch; a.roll = LIE.roll; a.started = true;
       spotted.push({ actor: a, from: a.pos.clone(), to: a.pos.clone(), go: 0, yaw: a.yaw, pitch: [a.pitch, a.pitch], roll: [a.roll, a.roll] });
     }
     const n = RESIDENTS.sleeper;
@@ -494,9 +518,10 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // Turtles, each cruising its own loop; one asleep on the sand.
     const tu = RESIDENTS.turtles;
     if (gltfs.has(tu.species)) {
-      for (let i = 0; i < pair(tu.count); i++) {
+      const loops=[...tu.loops.slice(0,pair(tu.count)),[-84,7,6,4],...(!economy?[[-92,18,7,5]]:[])];
+      for (let i = 0; i < loops.length; i++) {
         const a = actor(tu.species, { scale: rr(...tu.scale), name: `green turtle ${i + 1}` }); if (!a) continue;
-        const g = { route: route(...tu.loops[i % tu.loops.length], { wobble: .1 }), height: over(tu.height, -3), speed: tu.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .5, bob: .3 }) }], look: 5, bank: .1, stroke: rr(4, 9), gliding: false };
+        const g = { route: route(...loops[i], { wobble: .1 }), height: over(tu.height, -3), speed: tu.speed, pace: 1, members: [{ actor: a, ...member(0, 0, 0, { drift: .5, bob: .3 }) }], look: 5, bank: .1, stroke: rr(4, 9), gliding: false };
         herds.push(g); cruisers.push(g);
       }
       if (!economy) rest(tu.species, tu.sleeper, 3, .26, 'sleeping turtle');
@@ -730,6 +755,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       if (a.tintBase && p.tint) a.mesh.material.color.setRGB(p.tint.r / a.tintBase.r, p.tint.g / a.tintBase.g, p.tint.b / a.tintBase.b);
     }
   }
+  const herdStep = 1 / 60;
+  let herdTime = 0;
   function driveResidents(dt, player) {
     if (grazers) {
       grazers.timer -= dt;
@@ -745,7 +772,11 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       g.pace += ((near ? .35 : glide ? .6 : 1) - g.pace) * ease(dt, .8);
       if (a.clip !== (glide ? 'idle' : 'swim')) play(a, glide ? 'idle' : 'swim', 1.2);
     }
-    for (const g of herds) driveHerd(g, dt, clock, player);
+    // Keep obstacle probes and steering on the same simulation steps at every display rate.
+    while (herdTime + herdStep <= clock + 1e-9) {
+      herdTime += herdStep;
+      for (const g of herds) driveHerd(g, herdStep, herdTime, player);
+    }
     for (const g of cruisers) if (g.gliding || g.pace < .7) g.members[0].actor.mixer.timeScale = 1;
     driveSleepers(dt, player);
     if (nurse) driveNurse(dt, player);
@@ -899,6 +930,16 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     shoal(tr.species, route(bait.x - 1, bait.z, tr.radius * .9, tr.radius, { wobble: .1 }), level(bait.y + tr.lift, 1.6, 26), tr.speed, pair(tr.count), tr.spread);
     const ff = SCHOOLS.flyingFish;
     shoal(ff.species, route(...ff.loop, { wobble: .12 }), level(ff.y, .25, 9), ff.speed, pair(ff.count), ff.spread, { pose: ff.pose, drift: .3, bob: .05 });
+    // Outer shelf residents keep a low profile among the fronds. Cave
+    // residents stay below the vault and clear of both entry lanes.
+    for(const [species,x,z,h,n] of [
+      ['chromis',83,3,2.9,23],['butterflyfish',90,15,3,8],['yellow-tang',78,-9,2.1,12],
+      ['sergeant-major',-83,7,2,11],['chromis',-90,21,2.2,19],
+      ['anthias',-84,-39,3.7,22],['sergeant-major',-95,-47,6,10],['chromis',-77,-28,3,13],
+      ['fusilier',-78,-86,7.6,20],['chromis',-88,-74,4.8,13],['anthias',-68,-93,4.6,14],
+      ['fusilier',89,-90,5,18],['chromis',68,-87,6.6,16],['anthias',95,-80,5.7,11],
+      ['anthias',82,-55,5.1,15],['chromis',91,-42,2.9,9]
+    ])cloud(species,x,bed(x,z)+h,z,pair([n,Math.ceil(.55*n)]),[2.4,1.1,2.1],{within:true});
     // Added after the reef's other schools, so every school before them draws the same random numbers as it always did.
     // The wreck's and the nautilus's fish, placed from their charted spots (the landmarks themselves may still be loading).
     for (const [group, fallback] of [[SCHOOLS.wreck, { x: 18, z: -39 }], [SCHOOLS.nautilus, { x: -18, z: -82 }]]) {
@@ -1058,7 +1099,12 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
         }
       } else if (g.kind === 'encounter') {
         const e = casts.get('tuna');
-        for (const m of g.members) { onPath(e, e.u - m.back / e.path.len, A, T); write(k, A.x - T.z * m.side, bandHeight(e, A.x, A.z, 0) + m.up, A.z + T.x * m.side, Math.atan2(T.x, T.z) + Math.sin(t * m.w1 + m.p1) * .05, 0, 0, m.scale, m.beat); }
+        for (const m of g.members) {
+          onPath(e, e.u - m.back / e.path.len, A, T);
+          const x = A.x - T.z * m.side, z = A.z + T.x * m.side;
+          const y = Math.max(bandHeight(e, x, z, 0) + m.up, bed(x, z) + e.clearance);
+          write(k, x, y, z, Math.atan2(T.x, T.z) + Math.sin(t * m.w1 + m.p1) * .05, 0, 0, m.scale, m.beat);
+        }
       }
     }
     for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { k.mesh.instanceMatrix.needsUpdate = true; k.beats.needsUpdate = true; } }
@@ -1091,6 +1137,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const placing = performance.now(); await placeSeabed(); diagnostics.loading.seabed = Math.round(performance.now() - placing);
     timed('schools', buildSchools); await turn();
     diagnostics.loading.total = Math.round(performance.now() - started);
+    for (const g of herds) driveHerd(g, 0, clock, null);
     update(0); diagnostics.ready = true;
     return diagnostics;
   }

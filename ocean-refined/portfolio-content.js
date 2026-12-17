@@ -118,7 +118,7 @@ export const PORTFOLIO_CONTENT = {
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
         ],
         facts: ["16,854 sessions and 219 leads, 18 Aug – 30 Oct 2026", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
-        links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone" }]
+        links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone?utm_source=portfolio&utm_medium=portfolio&utm_campaign=rae-engage" }]
       },
       {
         id: "wattmana",
@@ -160,15 +160,14 @@ export const PORTFOLIO_CONTENT = {
   },
   resume: {
     title: "Resume",
-    subtitle: "The work on two pages.",
+    subtitle: "The work on one page.",
     entries: [{
-      id: "portfolio-resume", title: "The work on two pages.", tag: "Résumé · Forward deployed AI",
-      format: "PDF", issued: "October 2026",
-      summary: "Two versions, tailored to product and engineering opportunities.",
-      body: ["One is written for forward deployed product manager roles and one for forward deployed engineer roles. The history is the same; the emphasis differs."],
-      facts: ["Forward deployed AI", "PDF · October 2026"],
-      links: [{label:"Download product résumé",url:"./assets/portfolio/resume-forward-deployed-pm.pdf",download:true},{label:"Download engineering résumé",url:"./assets/portfolio/resume-forward-deployed-engineer.pdf",download:true}],
-      alternatives: []
+      id: "portfolio-resume", title: "The work on one page.", tag: "Résumé · AI Product Manager",
+      format: "PDF", issued: "November 28, 2026",
+      summary: "Product strategy, applied AI and hands-on delivery.",
+      body: ["This is my current AI Product Manager resume, dated November 28, 2026. Open it or download the PDF."],
+      facts: ["AI Product Manager", "PDF · November 28, 2026"],
+      links: [{label:"Download resume",url:"./assets/portfolio/portfolio-resume.pdf",download:true},{label:"Open PDF",url:"./assets/portfolio/portfolio-resume.pdf"}]
     }]
   }
 
@@ -315,7 +314,7 @@ export const PORTFOLIO_MEDIA = {
   'wattmana-bills': { src: './assets/portfolio/wattmana-bills.png', alt: 'Bills screen with the latest bill and a six-month chart of amounts due', caption: 'Six months of bills', description: 'Add a bill by scanning it; past bills show the trend.', kind: 'product', width: 780, height: 1688 },
   'wattmana-my-use': { src: './assets/portfolio/wattmana-my-use.png', alt: 'My Use screen splitting 929 kWh measured into 582 kWh covered by estimates and a 347 kWh gap', caption: 'Measured, covered and the gap', description: 'Device estimates never replace the metered total; the gap is shown.', kind: 'product', width: 780, height: 1688 },
   wattmana: { src: './assets/portfolio/wattmana-home.png', alt: 'Current WattMana mobile home with the bill total, metered usage, device estimates and unexplained usage', caption: 'WattMana · Current mobile demo · Sample data', kind: 'product', width: 780, height: 1688 },
-  'portfolio-resume': { src: './assets/portfolio/resume-fdpm-preview.png', alt: 'Preview of the forward deployed product manager résumé', caption: 'Forward deployed AI · October 2026', kind: 'document', width: 850, height: 1100 },
+  'portfolio-resume': { src: './assets/portfolio/resume.png', alt: 'Preview of the November 28, 2026 AI Product Manager resume', caption: 'AI Product Manager · November 28, 2026', kind: 'document', width: 850, height: 1100 },
 };
 
 // Alternative section introductions for the editor's reading-style selector (not shipped: the build removes the selector).

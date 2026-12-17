@@ -3,19 +3,21 @@ import assert from 'node:assert/strict';
 import {ping} from './supabase-keepalive.mjs';
 
 const project = {url: 'https://abcdefgh.supabase.co', key: 'sb_publishable_test'};
-const answers = status => ({fetcher: async () => ({status})});
+const answers = status => ({fetcher: async () => ({status, json: async () => true})});
 
-test('any answer below 500 means the project is awake', async () => {
-  for (const status of [200, 401, 403, 404]) assert.equal(await ping({...project, ...answers(status)}), status);
+test('requires a successful database response', async () => {
+  assert.equal(await ping({...project, ...answers(200)}), 200);
+  for (const status of [401, 403, 404]) await assert.rejects(ping({...project, ...answers(status)}), new RegExp(String(status)));
+  await assert.rejects(ping({...project, fetcher: async () => ({status: 200, json: async () => false})}), /did not confirm/);
 });
 test('a 5xx or a network failure fails the run', async () => {
   await assert.rejects(ping({...project, ...answers(503)}), /503/);
   await assert.rejects(ping({...project, fetcher: async () => { throw Error('fetch failed'); }}), /fetch failed/);
 });
-test('it reads one row with the public key and writes nothing', async () => {
+test('it invokes the read-only keepalive with the public key', async () => {
   let seen;
-  await ping({...project, fetcher: async (url, options) => { seen = {url, options}; return {status: 401}; }});
-  assert.match(seen.url, /\/rest\/v1\/portfolio_feedback\?select=id&limit=1$/);
+  await ping({...project, fetcher: async (url, options) => { seen = {url, options}; return {status: 200, json: async () => true}; }});
+  assert.match(seen.url, /\/rest\/v1\/rpc\/portfolio_keepalive$/);
   assert.equal(seen.options.method, undefined, 'a GET');
   assert.equal(seen.options.headers.apikey, project.key);
 });

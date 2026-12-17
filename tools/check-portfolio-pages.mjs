@@ -43,7 +43,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       await fs.access(resolved).catch(()=>assert.fail(`Broken local asset/link in ${file}: ${href}`));
       // World fragment routing is intentionally interpreted by its archive;
       // static reading anchors must exist without any JavaScript.
-      if(url.hash&&target!=='index.html'){
+      if(url.hash&&target!=='ocean.html'){
         const destination=await fs.readFile(resolved,'utf8');
         assert.ok(destination.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`),`Broken fragment ${href} in ${file}`);
       }

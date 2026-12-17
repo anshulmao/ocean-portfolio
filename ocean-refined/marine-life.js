@@ -358,7 +358,12 @@ export function* marineLifeSteps({ economy = false, terrainHeightAt = () => -54,
   }
 
   update(0, 0);
-  const api = { root, update, loadLooks, looks: looksState, count, schoolCount: schools.length, drawCalls: meshes.length, species: { ...capacity } };
+  function sites() {
+    return schools.flatMap(home=>home.shown && looks[home.species].ready
+      ? home.members.map(f=>({species:home.species,position:f.pose,kind:'school',seen:true,length:f.size,reach:13}))
+      : []);
+  }
+  const api = { root, sites, update, loadLooks, looks: looksState, count, schoolCount: schools.length, drawCalls: meshes.length, species: { ...capacity } };
   if (debug) api.inspect = () => ({
     nudges,
     schools: schools.map(s => ({ center: s.center.toArray(), target: s.target.toArray(), resident: s.resident, species: s.species, count: s.count, fear: s.fear, near: s.near, shown: s.shown })),

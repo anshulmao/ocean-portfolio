@@ -151,15 +151,14 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 /* The career track: a card that stays under the heading while the roles scroll past it. */
 #landmark-dialog .arc-track{position:sticky;top:-20px;z-index:4;margin-top:22px;padding:14px 0 12px}
 #landmark-dialog .arc-track::before{content:"";position:absolute;inset:0 -300px;z-index:-1;background:color-mix(in srgb,#101e3e,var(--tint) 7%);border-bottom:1px solid color-mix(in srgb,var(--tint),transparent 80%)}
-#landmark-dialog .arc-track-bar{position:relative;height:36px;margin:0 20px}
-#landmark-dialog .arc-track-bar::before{content:"";position:absolute;left:0;right:0;top:17px;height:2px;background:color-mix(in srgb,var(--tint),transparent 65%)}
-#landmark-dialog .arc-track-seg{position:absolute;top:0;width:40px;height:36px;translate:-50% 0;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
-#landmark-dialog .arc-track-seg::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;translate:-50% -50%;border:2px solid var(--tint);border-radius:50%;background:#17213c;transition:background-color 320ms var(--journey-ease),box-shadow 320ms var(--journey-ease),scale 320ms var(--journey-ease)}
-#landmark-dialog .arc-track-seg:is(:hover,:focus-visible)::before{background:var(--tint)}
+#landmark-dialog .arc-track-bar{position:relative;height:44px}
+#landmark-dialog .arc-track-bar::before{content:"";position:absolute;inset:14px 0;border-radius:999px;background:color-mix(in srgb,var(--tint),transparent 90%)}
+#landmark-dialog .arc-track-seg{position:absolute;inset-block:0;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+#landmark-dialog .arc-track-seg::before{content:"";position:absolute;inset:14px 1.5px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint),#fff 15%),var(--tint));opacity:.48;transition:opacity 200ms,scale 200ms}
+#landmark-dialog .arc-track-seg:is(:hover,:focus-visible,[data-active="true"])::before{opacity:1;scale:1 1.15}
 #landmark-dialog .arc-track-seg:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:4px}
-#landmark-dialog .arc-track-seg[data-active="true"]::before{background:var(--tint);scale:1.25;box-shadow:0 0 0 5px color-mix(in srgb,var(--tint),transparent 82%)}
 #landmark-dialog .arc-track-seg span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#landmark-dialog .arc-track-axis{position:relative;height:20px;margin:0 20px;font:400 12.5px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
+#landmark-dialog .arc-track-axis{position:relative;height:20px;font:400 12.5px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
 #landmark-dialog .arc-track-axis span{position:absolute;top:4px;translate:-50% 0;white-space:nowrap}
 #landmark-dialog .arc-track-axis span::before{content:"";position:absolute;left:50%;top:-10px;width:1px;height:6px;background:#ffffff33}
 #landmark-dialog .arc-track-axis [data-edge="start"]{left:0;translate:0 0}

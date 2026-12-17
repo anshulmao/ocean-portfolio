@@ -20,12 +20,16 @@ look();
 // A lost context does not bubble; the capture phase still passes through the document.
 document.addEventListener('webglcontextlost', () => once('world_failed', failedReport({ ...diagnostics(), error: 'WebGL context lost' }, innerWidth)), true);
 
-function noteError(filename, line) {
+function noteError(filename, line, error) {
+  const message = String(error?.message ?? error ?? '');
+  const reason = /failed to fetch|load failed|networkerror/i.test(message) ? 'network'
+    : error?.name === 'TimeoutError' ? 'timeout'
+    : ['TypeError', 'ReferenceError', 'SyntaxError', 'RangeError'].includes(error?.name) ? error.name : 'other';
   if (++scriptErrors > 3) return;   // the first few say where; a loop of them says nothing more
-  track('script_error', { file: errorFile(filename), line: Number.isFinite(line) ? line : 0 });
+  track('script_error', { file: errorFile(filename), line: Number.isFinite(line) ? line : 0, reason });
 }
-addEventListener('error', event => { if (event.filename || event.error) noteError(event.filename, event.lineno); });
-addEventListener('unhandledrejection', () => noteError('promise', 0));
+addEventListener('error', event => { if (event.filename || event.error) noteError(event.filename, event.lineno, event.error ?? event.message); });
+addEventListener('unhandledrejection', event => noteError('promise', 0, event.reason));
 
 // Leaving is the last moment the frame record is complete; on a phone that is the page being hidden, not unloaded.
 const leave = () => once('world_health', healthReport(diagnostics(), window.oceanExperienceMetrics?.snapshot(), innerWidth, { dived, scriptErrors }));

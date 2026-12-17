@@ -2,14 +2,14 @@ import * as THREE from './vendor/three.module.min.js';
 import { LANDMARKS, terrainHeightAt } from './reef.js';
 import { onFrame, setQuiet, discover, say, splash } from './journey.js';
 import { planGuidedRoute } from './guided-route.js';
-import { STEPS, SPEED, FLYBY, REACH, SLOW, BRIEF, WELCOME, flyBys, pointOf } from './guided-script.js';
+import { STEPS as DESKTOP_STEPS, PHONE_STEPS, SPEED, FLYBY, REACH, SLOW, BRIEF, WELCOME, flyBys, pointOf } from './guided-script.js';
 import { track } from './analytics.js';
 
 // The guided dive runs the steps in guided-script.js. Each leg is a scripted route, not a camera path: it hands
 // waypoints to the same autopilot the atlas uses, so the diver still collides and still routes over terrain. The
 // visitor keeps the view (free look: the mouse, a drag, the arrow keys and a look stick only look), and any input
 // that swims takes the controls straight back.
-export { STEPS };
+export let STEPS = DESKTOP_STEPS;
 // The portfolio sites among the steps: the tour's three stories.
 export const STOPS = STEPS.filter(step => step.kind === 'stop');
 // Analytics (only with consent; analytics-privacy.js declares what is kept): which step, by its key and number.
@@ -112,6 +112,17 @@ document.body.append(fade, caption, card);
 const part = name => card.querySelector(name), bar = part('.tour-progress i');
 // open: the visitor's own choice for this step (null follows the tour); more: the full caption on a phone.
 let open = null, more = false, shownFor = '';
+const guideMenu = document.createElement('button');
+guideMenu.type = 'button';
+guideMenu.textContent = 'Dive guide';
+guideMenu.hidden = true;
+document.querySelector('#settings-quick')?.append(guideMenu);
+guideMenu.addEventListener('click', () => {
+  window.oceanHud?.setMenu(false);
+  open = true;
+  paint();
+  part('.tour-head').focus();
+});
 
 // status: off · starting (waiting for the dive) · intro (the welcome) · travel (a leg, fly-bys and all) · dwell (a portfolio
 // site; waits for Continue) · free (visitor has the controls) · done (the ending)
@@ -240,11 +251,15 @@ function paint() {
   if (`${status}:${index}` !== shownFor) { shownFor = `${status}:${index}`; open = null; more = false; }
   // Open where there is something to read or decide; folded while the tour swims or waits on hold.
   const wide = open ?? (reading || routeIssue), small = compact.matches, fingers = touch();
-  document.body.dataset.tour = status; card.dataset.state = status; card.dataset.show = String(shown);
+  const siteCard = window.oceanSiteCard?.shown;
+  const tuckedAway = small && !open && !routeIssue && (status === 'travel' || status === 'free' || Boolean(siteCard && siteCard === (step.landmark ?? step.site)));
+  const visible = shown && !tuckedAway;
+  document.body.dataset.tour = status; card.dataset.state = status; card.dataset.show = String(visible);
+  if (guideMenu) guideMenu.hidden = !(small && shown);
   card.dataset.sheet = wide ? 'expanded' : 'collapsed';
   // The rest of the interface reads the sheet from the body: world labels and announcements keep out of its way.
-  if (shown) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
-  card.inert = !shown; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
+  if (visible) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
+  card.inert = !visible; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
   part('.tour-count').textContent = `${index + 1}/${STEPS.length}`;
   part('.tour-kicker').textContent = status === 'free' ? 'Guided dive · on hold' : status === 'travel' ? `Next · ${step.place}` : step.place;
   const head = part('.tour-head');
@@ -267,6 +282,7 @@ function paint() {
   // Folded, the row offers one action: the one the moment calls for.
   const primary = status === 'dwell' ? (step.landmark ? 'read' : 'next') : status === 'free' ? 'rejoin' : status === 'done' ? 'surface' : 'next';
   const show = { pause: status === 'travel', read: readable(), next: touring(), rejoin: status === 'free', surface: status === 'done', explore: status === 'done', exit: touring() || status === 'free' };
+  if (small && status === 'done') show.read = false;
   const near = status === 'travel' && show.read;
   // One place for a site's actions: while its card is up over it (site-cards.js: Open it, and Continue or Surface),
   // the sheet does not offer them again. Folded, it is then the progress row alone; with the card closed or out of
@@ -281,7 +297,7 @@ function paint() {
   part('.tour-pace').textContent = status === 'intro' ? ''
     : status === 'dwell' ? `${step.landmark ? (fingers ? 'Tap Open it to read it. ' : 'Press F to open it. ') : ''}Swim around it if you like; continue when you’re ready.`
     : status === 'travel' ? (routeIssue ? '' : paused ? 'Travel paused. Resume when you’re ready.' : 'You can skip this swim or take the controls at any time.')
-    : status === 'done' && step.site ? (fingers ? 'Tap Open it to read it.' : 'Press F to open it.') : '';
+    : status === 'done' && step.site && !small ? (fingers ? 'Tap Open it to read it.' : 'Press F to open it.') : '';
   setQuiet(touring() || status === 'starting');
   setBar(status === 'done' ? 1 : (index + (arrived === index ? 1 : 0)) / STEPS.length);
   const flyTip = paintCaption(fingers);
@@ -665,6 +681,7 @@ export function startTour() {
   const api = controls();
   if (!api || !window.oceanDiagnostics?.ready || status !== 'off') return false;
   if (api.getMode() !== 'surface' && api.getMode() !== 'diver') return false;
+  STEPS = compact.matches ? PHONE_STEPS : DESKTOP_STEPS;
   // From the surface the opening plays first; under water the tour starts where the diver is.
   // The ocean starts on what the dive will wait for now, not when the prelude ends 1.6 s from here (world.js expectDive).
   if (api.getMode() === 'surface') { prelude = 0; document.body.dataset.prelude = 'on'; api.expectDive?.(); }
@@ -678,7 +695,7 @@ export const tourStatus = () => status;
 export const DIVE_IN = 4.2;
 export function tourPlan() {
   let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = [0, -6, -2];
-  for (const item of STEPS) {
+  for (const item of status === 'off' && compact.matches ? PHONE_STEPS : STEPS) {
     if (item.kind === 'intro') continue;
     resolve(item, point, subject);
     for (const next of [...(item.via || []).map(pointOf), point]) { const d = from.fromArray(last).distanceTo(to.fromArray(next)); distance += d; seconds += d / (item.speed ?? SPEED); last = [...next]; }
@@ -839,7 +856,7 @@ addEventListener('keydown', event => {
 // An animal a fly-by ahead is about to show (the whale shark, called in early so it is there): big-life.js leaves it to the
 // tour, so the look-there marker does not point it out before the caption says to look.
 const reserved = id => status === 'travel' && sights.some(item => item.look?.visitor === id) && sight?.look?.visitor !== id;
-window.oceanTour = { start: startTour, stop, rejoin, next, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, STEPS, STOPS, get tried() { return [...used]; },
+window.oceanTour = { start: startTour, stop, rejoin, next, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, get STEPS() { return STEPS; }, STOPS, get tried() { return [...used]; },
   // The archive asks: At a glance carries the welcome only on the tour (SPEC D6), and a site opens the page its step names.
   get welcome() { return status === 'off' ? null : WELCOME; },
   opens(id) { const step = STEPS[index]; return status !== 'off' && step.landmark === id ? step.opens ?? null : null; },

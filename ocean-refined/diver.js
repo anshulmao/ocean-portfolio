@@ -32,8 +32,8 @@ function roundedBox(parent, material, position, size, radius = .025) {
   shape.lineTo(-w / 2, -h / 2 + r); shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(.001, d - bevel * 2), bevelEnabled: true,
-    bevelSegments: 2, steps: 1, bevelSize: bevel, bevelThickness: bevel,
-    curveSegments: 3
+    bevelSegments: w < .18 ? 1 : 2, steps: 1, bevelSize: bevel, bevelThickness: bevel,
+    curveSegments: w < .18 ? 2 : 4
   });
   geometry.translate(0, 0, -(d - bevel * 2) / 2);
   const mesh = new THREE.Mesh(geometry, material);
@@ -145,6 +145,47 @@ function corrugated(parent, material, collar, points, radius, count) {
 
 // Foot-space convention: toes and blades project along +Z, width is X.
 // The ankle supplies plantar flexion; fins never reverse direction in a pose.
+// A low-volume split mask. Its lower edge rises at the bridge of the
+// nose, and the outer edges wrap around the diver's temples.
+function maskWindow(head,material,side,scale,z) {
+  const frame=new THREE.Shape();
+  frame.moveTo(.01,.02);
+  frame.bezierCurveTo(.027,.06,.102,.066,.145,.043);
+  frame.bezierCurveTo(.16,.034,.151,-.023,.127,-.044);
+  frame.bezierCurveTo(.105,-.059,.056,-.057,.04,-.04);
+  frame.lineTo(.012,-.002);frame.closePath();
+  const g=new THREE.ExtrudeGeometry(frame,{depth:.01,bevelThickness:.004,bevelSize:.004,bevelSegments:1,curveSegments:7});
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=(p.getX(i)-.08)*scale+.08;
+    p.setXYZ(i,x,p.getY(i)*scale,p.getZ(i)-1.72*x*x);
+  }
+  g.computeVertexNormals();
+  // mergeRigid bakes transforms into one draw. Reverse each mirrored
+  // triangle before computing normals so both lenses face the diver's gaze.
+  if(side<0){
+    for(let i=0;i<p.count;i+=3){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      p.setXYZ(i,-p.getX(i+1),p.getY(i+1),p.getZ(i+1));
+      p.setXYZ(i+1,-x,y,z);p.setX(i+2,-p.getX(i+2));
+    }
+    g.computeVertexNormals();
+  }
+  const mesh=new THREE.Mesh(g,material);
+  mesh.position.set(0,.586,z);head.add(mesh);
+}
+function glove(wrist,side,rubber,gear,panel) {
+  ellipsoid(wrist,rubber,[0,-.05,.004],[.052,.069,.032],12);
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.022*side, end=[.166,.179,.17,.151][i];
+    tube(wrist,rubber,[[x,-.079,.004],[x*1.06,-.115,.005],[x*1.08,-end+.014,.017],[x*.98,-end,.036]],.0118,7);
+    ellipsoid(wrist,rubber,[x*.98,-end,.036],[.0117,.0117,.0117],7);
+    ellipsoid(wrist,gear,[x,-.092,-.011],[.01,.021,.009],7);
+  }
+  tube(wrist,rubber,[[-side*.028,-.045,.014],[-side*.056,-.071,.027],[-side*.051,-.109,.055]],.016,7);
+  tube(wrist,panel,[[-side*.036,-.05,-.016],[0,-.065,-.029],[side*.036,-.052,-.016]],.004,7);
+}
+
 function fin(parent, rubber, accent) {
   const shape = new THREE.Shape();
   shape.moveTo(-.065, 0);
@@ -155,6 +196,11 @@ function fin(parent, rubber, accent) {
   shape.quadraticCurveTo(.17, .58, .17, .45);
   shape.bezierCurveTo(.165, .29, .09, .10, .065, 0);
   shape.closePath();
+  for(const side of [-1,1]){
+    const slot=new THREE.Path();
+    slot.absellipse(side*.035,.135,.012,.052,0,Math.PI*2,false,side*-.22);
+    shape.holes.push(slot);
+  }
   const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {
     depth: .013, steps: 1, bevelEnabled: true, bevelThickness: .004,
     bevelSize: .006, bevelSegments: 1, curveSegments: 5
@@ -212,9 +258,23 @@ export function createDiver() {
   // Dusty navy suit with aqua panels sits inside the ocean palette; marigold
   // and a cream cylinder are the only warm notes, so the kit reads at a glance.
   const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const suit = mat('#315a75'), panel = mat('#58c9bf', .7), rubber = mat('#2f404d', .62), gear = mat('#5a7088', .8);
-  const accent = mat('#eab75b', .55), tank = mat('#f1ebd9', .45, .08), metal = mat('#c3d0d3', .4, .6), skin = mat('#dba586', .8);
-  const lens = mat('#93e4ee', .16, .1); lens.emissive.set('#1b6a7a'); lens.emissiveIntensity = .3;
+  const suit=mat('#213c50'), panel=mat('#23b5b2',.7), rubber=mat('#13222a',.62), gear=mat('#445a67',.8);
+  const accent=mat('#ffac32',.55), tank=mat('#d1dad7',.38,.28), metal=mat('#bdced1',.31,.63), skin=mat('#ba805f',.84);
+  const lens=mat('#093948',.09,.3);
+  lens.emissive.set('#104153');
+  lens.emissiveIntensity = .35;
+  // Reflect a sky gradient across the curved mask without rendering a second camera.
+  lens.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
+      float sky = smoothstep(-.22, .29, dot(glassRay, viewMatrix[1].xyz));
+      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
+      totalEmissiveRadiance += (vec3(.028,.26,.34) * sky + vec3(.58,.81,.95) * glint)
+        * (.16 + .84 * min(uLookLight, 1.));
+    `);
+  };
+  lens.customProgramCacheKey = () => 'diver-glass-v1';
   for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
   const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
 
@@ -230,25 +290,37 @@ export function createDiver() {
   // the hood, which leaves a clean oval opening without any boolean work.
   cylinder(body, suit, [0, .24, 0], .105, .19);
   const head = new THREE.Group(); head.name = 'Head and mask'; head.position.y = .28; rig.add(head);
-  ellipsoid(head, suit, [0, .56, .01], [.2, .235, .2], 28);
-  ellipsoid(head, skin, [0, .536, .088], [.166, .2, .16], 24);
+  ellipsoid(head,suit,[0,.558,.01],[.187,.224,.194],30);
+  ellipsoid(head,skin,[0,.536,.088],[.154,.192,.154],24);
+  ellipsoid(head,skin,[0,.409,.114],[.092,.072,.086],15);
   { const points = [];
     for (let i = 0; i <= 8; i++) { const a = -.72 + i / 8 * 3.25; points.push([0, .56 + Math.cos(a) * .232, .01 + Math.sin(a) * .197]); }
-    tube(head, panel, points, .02, 20).scale.x = 2.4; }
-  // One wide lens in a marigold frame over a dark skirt.
-  roundedBox(head, rubber, [0, .585, .228], [.325, .158, .064], .05);
-  roundedBox(head, accent, [0, .586, .261], [.312, .144, .034], .046);
-  roundedBox(head, rubber, [0, .586, .278], [.262, .098, .012], .034);
-  roundedBox(head, lens, [0, .586, .284], [.25, .087, .012], .03);
-  roundedBox(head, tank, [-.07, .606, .2915], [.05, .012, .003], .005).rotation.z = .5;
-  ellipsoid(head, rubber, [0, .528, .252], [.042, .046, .042], 12);
-  tube(head, rubber, [[.155, .586, .215], [.21, .586, .06], [.188, .586, -.1], [.1, .586, -.19], [0, .586, -.207], [-.1, .586, -.19], [-.188, .586, -.1], [-.21, .586, .06], [-.155, .586, .215]], .019, 30);
-  for (const side of [-1, 1]) roundedBox(head, accent, [side * .206, .586, .07], [.02, .05, .05], .008);
+    tube(head,panel,points,.011,22).scale.x=1.75; }
+  for (const side of [-1,1]) {
+    tube(head,gear,[[side*.128,.385,.089],[side*.171,.481,.085],[side*.17,.644,.039],[side*.105,.74,-.028],[side*.075,.737,-.083]],.007,16);
+    ellipsoid(head,rubber,[side*.116,.583,.19],[.061,.076,.053],14);
+    maskWindow(head,rubber,side,1.23,.235);
+    maskWindow(head,accent,side,1.11,.253);
+    maskWindow(head,rubber,side,.99,.26);
+    maskWindow(head,lens,side,.9,.265);
+    tube(head,tank,[[side*.042,.615,.276],[side*.063,.624,.273],[side*.103,.624,.262]],.003,7);
+    roundedBox(head,rubber,[side*.157,.585,.224],[.026,.05,.037],.007);
+    roundedBox(head,metal,[side*.158,.585,.244],[.014,.031,.006],.003);
+    for(const sign of [-1,1])tube(head,rubber,[[side*.155,.58,.22],[side*.193,.58,.035],[side*.167,.58+sign*.028,-.083],[side*.1,.58+sign*.044,-.159],[0,.58+sign*.051,-.189]],.012,18);
+    roundedBox(head,accent,[side*.189,.58,.057],[.015,.044,.048],.006);
+  }
+  ellipsoid(head,rubber,[0,.542,.24],[.045,.06,.056],16);
+  tube(head,accent,[[-.03,.62,.266],[0,.618,.263],[.03,.62,.266]],.008,6);
 
   // Second stage: round body, bright purge cover and exhaust tee.
   cylinder(head, rubber, [0, .437, .236], .064, .07).rotation.x = Math.PI / 2;
   cylinder(head, accent, [0, .437, .276], .046, .014).rotation.x = Math.PI / 2;
-  cylinder(head, metal, [0, .437, .282], .02, .01).rotation.x = Math.PI / 2;
+  cylinder(head,rubber,[0,.437,.284],.035,.011).rotation.x=Math.PI/2;
+  cylinder(head,metal,[0,.437,.293],.017,.009).rotation.x=Math.PI/2;
+  for(let k=0;k<8;k++){
+    const a=k*Math.PI/4;
+    cylinder(head,metal,[.027*Math.sin(a),.437+.027*Math.cos(a),.291],.003,.004).rotation.x=Math.PI/2;
+  }
   tube(head, rubber, [[-.11, .40, .17], [-.06, .392, .229], [0, .388, .242], [.06, .392, .229], [.11, .40, .17]], .021, 14);
   // Emitter is a retained Object3D, independent of merged equipment geometry.
   const regulator = new THREE.Object3D(); regulator.name = 'Regulator bubble outlet';
@@ -263,6 +335,9 @@ export function createDiver() {
     tube(body, gear, [[side * .195, .16, -.17], [side * .245, .225, -.02], [side * .245, .13, .155], [side * .205, -.18, .235], [side * .2, -.45, .19]], .042);
     tube(body, accent, [[side * .262, .2, .06], [side * .262, .1, .185], [side * .22, -.16, .268], [side * .214, -.4, .228]], .009, 18);
     ring(body, metal, [side * .2, -.085, .285], .026, .007, [.25, 0, 0], [1, 1.15, 1]);
+    roundedBox(body,rubber,[side*.212,-.023,.261],[.087,.053,.02],.006).rotation.z=-side*.13;
+    roundedBox(body,metal,[side*.212,-.023,.273],[.063,.012,.006],.003).rotation.z=-side*.13;
+    tube(body,rubber,[[side*.153,.127,.114],[side*.117,.027,.166],[side*.084,-.129,.175],[side*.044,-.39,.156]],.008,14);
     const pocket = roundedBox(body, gear, [side * .25, -.47, .11], [.15, .2, .13], .04);
     pocket.rotation.z = -side * .065;
     roundedBox(body, accent, [side * .262, -.4, .178], [.1, .014, .01], .004).rotation.z = -side * .065;
@@ -290,6 +365,10 @@ export function createDiver() {
   cylinder(body, gear, [0, -.6, -.365], .156, .07);
   cylinder(body, accent, [0, .105, -.365], .152, .07);
   cylinder(body, panel, [0, .05, -.365], .152, .018);
+  // Diver-down pennant on the back of the brushed cylinder.
+  roundedBox(body,accent,[0,-.218,-.515],[.112,.087,.006],.006);
+  roundedBox(body,tank,[0,-.218,-.52],[.133,.017,.004],.002).rotation.z=.578;
+  for(const y of [-.51,-.539]) cylinder(body,rubber,[0,y,-.365],.152,.012);
   cylinder(body, metal, [0, .304, -.365], .034, .1);
   roundedBox(body, metal, [.03, .335, -.365], [.15, .056, .066], .014);
   cylinder(body, rubber, [-.085, .335, -.365], .036, .05).rotation.z = Math.PI / 2;
@@ -335,8 +414,7 @@ export function createDiver() {
     cylinder(forearm, rubber, [0, -.303, 0], .052, .047);
     const wrist = new THREE.Group(); wrist.name = `${side < 0 ? 'Left' : 'Right'} wrist`;
     wrist.position.y = -.327; forearm.add(wrist);
-    ellipsoid(wrist, skin, [0, -.06, .004], [.052, .078, .035]);
-    ellipsoid(wrist, skin, [-side * .042, -.04, .025], [.023, .045, .023], 12);
+    glove(wrist,side,rubber,gear,panel);
     let computer = null;
     if (side < 0) {
       computer = new THREE.Group(); computer.name = 'Left wrist computer'; computer.position.set(0, -.263, .067); forearm.add(computer);
@@ -359,7 +437,8 @@ export function createDiver() {
     tube(hip, panel, [[side*.092,-.07,.008],[side*.099,-.2,.012],[side*.077,-.385,.015]], .026, 14);
     const shin = new THREE.Group(); shin.name = `${side < 0 ? 'Left' : 'Right'} knee`; shin.position.set(0, -.47, 0); hip.add(shin);
     ellipsoid(shin, suit, [0,-.012,0], [.071,.082,.073]);
-    ellipsoid(shin, panel, [0,-.018,.055], [.058,.075,.027]);
+    ellipsoid(shin,rubber,[0,-.018,.055],[.062,.094,.033]);
+    for(let k=-1;k<=1;k++)tube(shin,gear,[[-.043,k*.027-.019,.073],[0,k*.027-.026,.087],[.043,k*.027-.019,.073]],.006,6);
     shapedBody(shin, suit, [[.025,.058,.06],[-.12,.079,.08],[-.25,.067,.071],[-.39,.044,.047],[-.45,.042,.044]]);
     tube(shin, panel, [[side*.056,-.11,.016],[side*.063,-.22,.018],[side*.036,-.37,.014]], .02, 12);
     cylinder(shin, rubber, [0,-.412,0], .048, .05);
