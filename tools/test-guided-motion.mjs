@@ -198,12 +198,33 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   env.tick(2.5);
   assert.notEqual(env.state.tour.sight, 'scooter', 'and once tried, the fly-by goes on');
   // The lamp under the arch, the camera as the whale shark passes; the computer at the nautilus was tried in the welcome.
+  until(() => env.state.tour.sight === 'brain-coral');
+  assert.match(env.state.tour.flyTip, /Press B/);
+  window.dispatchEvent({ type: 'oceanbloom' });
+  assert.ok(window.oceanTour.tried.includes('pulse'));
+  until(() => env.state.tour.sight === 'compass');
+  assert.match(env.state.tour.flyTip, /Collect/);
+  env.tick(1);
+  key('KeyP'); env.tick(1);
+  assert.equal(env.state.tour.sight, 'compass', 'pausing preserves the collectible cue');
+  assert.ok(env.state.tour.paused);
+  key('KeyP'); env.tick(.5);
+  assert.equal(env.state.tour.sight, 'compass', 'resuming keeps the pickup opportunity');
+  window.dispatchEvent({ type: 'oceanfind', detail: { id: 'compass' } });
+  assert.ok(window.oceanTour.tried.includes('collect'));
+  assert.equal(env.state.tour.flyTip, '');
+  until(() => env.state.tour.sight === 'nursery');
+  assert.match(env.state.tour.flyTip, /Press I/);
+  until(() => env.state.tour.sight === 'tower');
+  assert.match(env.state.tour.flyTip, /Hold M/);
   until(() => env.state.tour.sight === 'arch');
   assert.equal(env.state.tour.flyTip, 'It’s dark under the arch. Press H for your lamp.');
   until(() => env.state.tour.key === 'experience' && tourStatus() === 'dwell');
   assert.equal(env.state.tour.tip, '', 'the computer was tried in the welcome');
   until(() => env.state.tour.sight === 'whale-shark');
-  assert.equal(env.state.tour.flyTip, 'Press C to take a photo of it.');
+  assert.equal(env.state.tour.flyTip, 'Press V for first person, then C for a photo.');
+  env.nav.togglePerspective(); env.tick(.1);
+  assert.equal(env.state.tour.flyTip, 'Press C to take a photo.');
   window.oceanExpedition = { photos: 1 }; env.tick(.1);
   assert.equal(env.state.tour.flyTip, '', 'a tried control is not taught again');
   window.oceanTour.stop(); env.nav.destroy(); delete window.oceanExpedition; delete window.oceanArchive;
@@ -242,9 +263,9 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   window.oceanTour.next();
   for (let frame = 0; frame < 60 * 25 && tourStatus() === 'intro'; frame++) slow.tick();
   assert.equal(tourStatus(), 'travel', 'never longer than ASSETS_WAIT');
-  assert.ok(slow.clock < 21.5, `led on after ${slow.clock.toFixed(1)} s`);
+  assert.ok(slow.clock < 4.5, `led on after ${slow.clock.toFixed(1)} s`);
   window.oceanTour.stop(); slow.nav.destroy();
-  console.log('PASS: Start waits for the creature set, at most 20 s.');
+  console.log('PASS: Start waits for the creature set, at most 3 s.');
 }
 
 // Build the production procedural reef and its collision geometry. Only the
@@ -354,6 +375,12 @@ for (const hz of [30, 60, 120]) {
       assert.ok(off > 4 && off < 9 && at[1] < -9, `beside the descent line's slate (${off.toFixed(1)} m off, at ${at[1].toFixed(1)})`);
       const tail = leg.slice(-Math.round(hz * 2)), heading = Math.atan2(tail.at(-1)[0] - tail[0][0], tail.at(-1)[2] - tail[0][2]), facing = Math.atan2(slate[0] - at[0], slate[2] - at[2]);
       assert.ok(Math.abs(Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing))) < .6, 'and comes in facing it');
+    }
+    if (step.key === 'about') {
+      const compass = [-20, terrainHeightAt(-20,-10) + .5, -10];
+      const seconds = leg.filter(p => distance(p, compass) < 3.4).length / hz;
+      assert.ok(seconds >= 4, `compass in collecting range for ${seconds.toFixed(1)} s`);
+      assert.equal(window.oceanTour.tried.includes('collect'), false, 'proximity is not collection');
     }
     // No leg swims through the wreck (its masts and sails have no collision volume) or crowds the barracuda off it.
     const wreck = Math.min(...leg.map(p => Math.hypot(...[0, 1, 2].map(k => Math.max(WRECK.min[k] - p[k], 0, p[k] - WRECK.max[k]))))), cuda = Math.min(...leg.map(beat));
@@ -534,8 +561,8 @@ for (const hz of [30, 60, 120]) {
   window.oceanTour.stop('The reef is yours.', 'explore');
   const steps = tracked.filter(([event]) => event === 'tour_step').map(([, p]) => p.index);
   assert.deepEqual(steps, STEPS.map((step, i) => i), 'a tour_step for every step, in order');
-  assert.deepEqual(tracked[0], ['tour_started', { from: 'underwater', tour_version: 11 }]);
-  assert.deepEqual(tracked.at(-1), ['tour_ended', { step: 'descent-line', index: STEPS.length - 1, how: 'explore', tour_version: 11 }]);
+  assert.deepEqual(tracked[0], ['tour_started', { from: 'underwater', tour_version: 12 }]);
+  assert.deepEqual(tracked.at(-1), ['tour_ended', { step: 'descent-line', index: STEPS.length - 1, how: 'explore', tour_version: 12 }]);
   for (const [event, properties] of tracked) assert.deepEqual(eventProperties(event, properties), properties, `${event} passes the privacy allowlist whole`);
   env.nav.destroy();
   console.log(`PASS: reduced motion runs the tour on fades with no pans; ${tracked.length} analytics events, all allowed.`);
@@ -801,4 +828,34 @@ console.log('PASS: passing orcas are turned to calmly, after a quiet spell, then
   window.oceanTour.stop();
   env.nav.destroy();
   console.log('PASS: phone route visits every fly-by and stops at the wreck and slate.');
+}
+
+// A shorter read follows the same real stops. It must not bypass the swim
+// controls from the island, place the diver after exit or persist into a replay.
+{
+  const env = environment(60);
+  document.body.dataset.roaming = 'true';
+  assert.equal(startTour(), false);
+  delete document.body.dataset.roaming;
+  assert.ok(startTour()); env.tick(1);
+  env.state.optionalModels = 'loading';
+  window.oceanTour.quick(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'about');
+  assert.equal(tourStatus(), 'dwell');
+  window.oceanTour.next(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'experience');
+  assert.equal(tourStatus(), 'dwell');
+  window.oceanTour.jump(4); env.tick(.5);
+  assert.equal(tourStatus(), 'done');
+  key('KeyJ'); env.tick(.5);
+  assert.equal(env.state.tour.key, 'projects');
+  window.oceanTour.back(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'experience');
+  const before = env.placed;
+  window.oceanTour.jump(4); window.oceanTour.stop(); env.tick(1);
+  assert.equal(before, env.placed, 'no cut after exit');
+  assert.ok(startTour()); env.tick(.5);
+  assert.equal(env.state.tour.stopsOnly, false, 'a fresh tour defaults to swimming');
+  window.oceanTour.stop(); env.nav.destroy();
+  console.log('PASS: island guard, stops only, chapter jumps, Back, cancellation and replay.');
 }
