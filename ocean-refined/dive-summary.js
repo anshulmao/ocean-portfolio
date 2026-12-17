@@ -1,3 +1,4 @@
+import { mountDiveSong } from './dive-song.js';
 import {collectionLink,openCollection,catalogue} from './collection.js';
 import { SITES, features } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
@@ -98,6 +99,7 @@ dialog.innerHTML = `<div class="ds-inner">
   <div class="ds-finds"></div>
 </div>`;
 document.body.append(dialog);
+const paintSong = mountDiveSong(dialog, { sites: SITES, clock, depthAt });
 const guidedButton = document.getElementById('guided-dive');
 if (guidedButton) guidedButton.after(button); else (document.querySelector('.portfolio-actions') || document.body).append(button);
 
@@ -142,6 +144,7 @@ function paintProfile() {
   svg.innerHTML = `<defs><linearGradient id="ds-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8ff4ff" stop-opacity=".02"/><stop offset="1" stop-color="#8ff4ff" stop-opacity=".2"/></linearGradient></defs>
     ${ticks}${times}${stop}<path d="${line}L${X(span)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#ds-fill)"/><path class="pf-line" d="${line}"/>
     <line class="pf-axis" x1="38" x2="628" y1="${Y(record.maxDepth)}" y2="${Y(record.maxDepth)}" stroke-dasharray="2 4"/><text class="pf-tick" x="626" y="${Y(record.maxDepth) - 4}" text-anchor="end">max ${record.maxDepth.toFixed(1)} m</text>${cams}${sites}`;
+  paintSong(record, svg, X, Y);
   const visited = Object.keys(record.sites).map(id => SITES[id].name);
   svg.setAttribute('aria-label', `Depth over ${clock(record.time)}, down to ${record.maxDepth.toFixed(1)} metres${visited.length ? `, by way of ${visited.join(' and ')}` : ''}${band ? ', with a safety stop near 5 metres' : ''}.`);
 }
