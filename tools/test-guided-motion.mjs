@@ -805,7 +805,7 @@ console.log('PASS: passing orcas are turned to calmly, after a quiet spell, then
 }
 
 // A scripted whale-shark shot cannot be interrupted by another passing animal
-// or by the whale swimming behind the diver. Keep the complete nine-second shot
+// or by the whale swimming behind the diver. Keep the complete authored shot
 // even while both are visible. The visitor's movement can still take over.
 {
   const env = environment(60); toTravel(env);
@@ -823,7 +823,8 @@ console.log('PASS: passing orcas are turned to calmly, after a quiet spell, then
   window.oceanControls.visitors = () => [
     {id:'orcas',x:55,y:-30,z:-70}, whale(), {id:'dolphins',x:40,y:-25,z:-85},
   ];
-  env.tick(8.5);
+  const shot = window.oceanTour.STEPS.flatMap(step => flyBys(step)).find(beat => beat.key === 'whale-shark');
+  env.tick(shot.hold - .5);
   assert.equal(env.state.tour.sight, 'whale-shark', 'scripted shot keeps the camera for its full hold');
   assert.ok(targets.length > 400 && targets.every(point => point && point[1] !== -30 && point[1] !== -25), 'only the scripted subject is followed');
   env.tick(.7);
