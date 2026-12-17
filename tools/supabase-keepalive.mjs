@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 export async function ping({url, key, fetcher = fetch}) {
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !key) throw Error('services-config.js has no Supabase project');
   const response = await fetcher(`${url}/rest/v1/rpc/portfolio_keepalive`, {
-    headers: {apikey: key, Authorization: `Bearer ${key}`}, signal: AbortSignal.timeout(20000),
+    headers: {apikey: key}, signal: AbortSignal.timeout(20000),
   });
   if (response.status !== 200) throw Error(`Supabase keepalive returned HTTP ${response.status}`);
   if (await response.json() !== true) throw Error('Supabase keepalive did not confirm a database response');
