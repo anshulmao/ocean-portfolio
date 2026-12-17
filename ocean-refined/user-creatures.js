@@ -476,11 +476,12 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // the timed encounters near the three portfolio landmarks.
     for(const [id,x,z,rx,rz,y,speed] of [
       ['manta-ray',-84,-83,14,10,-34,2.3],
-      ['whitetip-reef-shark',86,-91,12,6,-40,1.8],
+      // Stay above the north lip of the shelf at the shallow turn.
+      ['whitetip-reef-shark',86,-91,12,6,-29,1.8],
       ['spotted-eagle-ray',58,-91,9,8,-31,2.1]
     ]){
       if(!gltfs.has(id))continue;
-      const a=actor(id,{name:id+' Â· outer patrol'});
+      const a=actor(id,{name:id+' · outer patrol'});
       if(a)herds.push({route:route(x,z,rx,rz),height:level(y,1.6,29),speed,pace:1,
         members:[{actor:a,...member(0,0,0,{drift:.6,bob:.3})}],look:6,bank:.19});
     }

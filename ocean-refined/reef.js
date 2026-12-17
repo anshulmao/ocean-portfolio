@@ -704,6 +704,11 @@ export function* reefSteps({ economy = false } = {}) {
   // The colonies' rocks so far as ellipsoids, and the ground a coral grows from: the sand, or a rock where one stands.
   // (Set down on the sand alone, corals were left inside the rocks.)
   const stones = [], planted = [];
+  // Keep individual shoots back from the descent line's anchor and the two
+  // rock piers. Offsets, tilt and the search for footing can take them past
+  // their parent colony's margin. Do this after the seeded draws.
+  const clearOfSites = (x, z, r) => Math.hypot(x - DESCENT_LINE.x, z - DESCENT_LINE.z) > 1.8 + r
+    && (Math.abs(x - archX) > 4.8 + r || Math.abs(Math.abs(z - archZ) - 5.8) > 1.6 + r);
   // A rock's top over x,z: where the vertical line meets its (turned and tilted) ellipsoid, a little inside it.
   const stoneTop = (stone, x, z) => {
     const a = new THREE.Vector3(x - stone.x, 0, z - stone.z).applyQuaternion(stone.inverse), b = new THREE.Vector3(0, 1, 0).applyQuaternion(stone.inverse);
@@ -729,7 +734,7 @@ export function* reefSteps({ economy = false } = {}) {
   const footing = (x, z) => {
     const steep = (px, pz) => Math.hypot(seabedHeightAt(px + .5, pz, economy) - seabedHeightAt(px - .5, pz, economy), seabedHeightAt(px, pz + .5, economy) - seabedHeightAt(px, pz - .5, economy)) > .8;
     if (!steep(x, z)) return { x, z };
-    for (let d = .5; d <= 4; d += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * d, pz = z + Math.sin(k * Math.PI / 4) * d; if (!steep(px, pz)) return { x: px, z: pz }; }
+    for (let d = .5; d <= 6; d += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * d, pz = z + Math.sin(k * Math.PI / 4) * d; if (!steep(px, pz)) return { x: px, z: pz }; }
     return { x, z };
   };
   function staghorn(origin, scale, color) {
@@ -807,7 +812,7 @@ export function* reefSteps({ economy = false } = {}) {
       const radius = size * (.35 + random() * 1.8);
       let x = cx + Math.cos(a) * radius, z = cz + Math.sin(a) * radius;
       // Corals need a footing: one that falls on a face steeper than 40° (a pad's rim) moves to the nearest ground
-      // that is not, within 4 m. No draw from random(), so nothing else moves.
+      // that is not, within 6 m (the drop-off can extend past 4 m). No draw from random(), so nothing else moves.
       ({ x, z } = footing(x, z));
       // (The draws from random() in the order they always came.)
       const sink = random() * .1, plantScale = size * (.5 + random() * .55), reach = plantScale * .8;
@@ -859,7 +864,7 @@ export function* reefSteps({ economy = false } = {}) {
         ({ x: tubePoint.x, z: tubePoint.z } = clearOfRocks(tubePoint.x, tubePoint.z, plantScale * .2));
         tubePoint.y = ground(tubePoint.x, tubePoint.z) - .08;
         planted.push({ x: tubePoint.x, y: tubePoint.y, z: tubePoint.z, reach: plantScale * .15 });
-        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
+        if (clearOfSites(tubePoint.x, tubePoint.z, plantScale * .25)) sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
       } else if (type === 5) {
         for (let tube = 0; tube < (economy ? 3 : 5); tube++) {
           const angle = tube * 2.4, height = plantScale * (.75 + random() * .6);
@@ -870,8 +875,12 @@ export function* reefSteps({ economy = false } = {}) {
           // (On a rock, its middle: the lowest sand beyond the rock's edge would sink it inside.)
           const rim = plantScale * .75, middle = ground(point.x, point.z);
           point.y = (middle > seabedHeightAt(point.x, point.z, economy) + .1 ? middle : Math.min(middle, ground(point.x + rim, point.z), ground(point.x - rim, point.z), ground(point.x, point.z + rim), ground(point.x, point.z - rim))) - .12;
+          // A nearby drop must not sink the whole tube below the sand at its centre.
+          point.y = Math.max(point.y, middle - height * .5);
+          const lean = (random() - .5) * .2;
+          if (!clearOfSites(point.x, point.z, rim)) continue;
           planted.push({ x: point.x, y: point.y, z: point.z, reach: plantScale * .3 });
-          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#a98ad8' : '#ed865e');
+          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, lean], index % 2 ? '#a98ad8' : '#ed865e');
           glow.add(point.clone().add(new THREE.Vector3(0, height * .99, 0)), [plantScale * .08, .035, plantScale * .08], null, null);
         }
       } else if (type === 6) {
@@ -907,7 +916,8 @@ export function* reefSteps({ economy = false } = {}) {
         const gx = cx + (random() - .5) * size * 5, gz = cz + (random() - .5) * size * 4;
         const point = new THREE.Vector3(gx, seabedHeightAt(gx, gz, economy) + .02, gz);
         const h = .6 + random() * size;
-        grass.add(point, [1.3, h, 1.3], [0, random() * TAU, (random() - .5) * .22], g % 3 ? '#619e8e' : '#90b698');
+        const turn = [0, random() * TAU, (random() - .5) * .22];
+        if (clearOfSites(gx, gz, .6)) grass.add(point, [1.3, h, 1.3], turn, g % 3 ? '#619e8e' : '#90b698');
       }
     }
   }
@@ -983,7 +993,11 @@ export function* reefSteps({ economy = false } = {}) {
           if (bankRandom() < .45) {
             // Now and then a brain coral head set into the bank (it collides, as the reef's other heads do).
             const r = .35 + bankRandom() * .4, px = gx + (bankRandom() - .5) * 1.6, pz = gz + (bankRandom() - .5) * 1.6;
-            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) brains.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + r * .12, pz), [r, r * .7, r * .9], onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU)), bankRandom() < .5 ? '#d0bc7c' : '#8ebba7');
+            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) {
+              const turn = onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU));
+              const tone = bankRandom() < .5 ? '#d0bc7c' : '#8ebba7';
+              if (clearOfSites(px, pz, r)) brains.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + r * .12, pz), [r, r * .7, r * .9], turn, tone);
+            }
           }
           if (bankRandom() < .6) {
             // A plate shelf: level, its inner edge set into the bank, reaching out downhill.
@@ -1247,8 +1261,11 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
       }
     }
     for(const sign of [-1,1]){
-      const px=x+sign*radius,base=terrainHeightAt(px,z);
-      const top=floor+1;rocks.add(new THREE.Vector3(px,(base+top)*.5,z),[1.3,Math.max(.6,(top-base)*.5+.3),length],null,'#8092aa');
+      const px=x+sign*radius,base=seabedHeightAt(px,z,economy);
+      // On the uphill side the bank can already reach the rib.
+      const top=floor+1;
+      if(base>=top) continue;
+      rocks.add(new THREE.Vector3(px,(base+top)*.5,z),[1.3,Math.max(.6,(top-base)*.5+.3),length],null,'#8092aa');
     }
     for(let n=0;n<12;n++){
       const a=n*2.4,px=x+Math.cos(a)*(radius+1.9),pz=z+Math.sin(a)*length;   // just outside the side walls (at +1.2 the fans stood in them)

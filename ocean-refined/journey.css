@@ -323,6 +323,17 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card .tour-teach{margin-top:4px}
   html body section.tour-card[data-sheet="expanded"] footer{margin-top:6px}
   html body section.tour-card .tour-head{min-height:44px}
+  /* The welcome already has a control prompt and two route choices. Don't
+     repeat the welcome caption over the centre of the dive on a phone. */
+  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"] .tour-lines{display:none}
+  html body section.tour-card[data-state="intro"] .tour-stations{margin:0}
+  html body section.tour-card[data-state="intro"] .tour-stations svg{height:22px}
+  html body section.tour-card[data-state="intro"] .tour-stations button{padding:22px 0 4px}
+  html body section.tour-card[data-state="intro"] .tour-stations button::before{top:calc(var(--level) * 22 / 36)}
+}
+@media (max-width:599px) and (min-height:500px){
+  /* Use the gap above the stick without taking space from its touch target. */
+  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 14px)}
 }
 @media (min-width:600px) and (min-height:500px){
   html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{bottom:calc(170px + var(--o-safe-b));max-height:calc(100dvh - 220px)}
@@ -332,6 +343,10 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card .tour-head{min-height:40px}
   html body section.tour-card .tour-stations{margin:0}
   html body section.tour-card.holo--reading[data-state="intro"] .tour-lines{display:none}
+  html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{
+    grid-template-areas:"head actions" "body body";
+  }
+  html body section.tour-card[data-state="intro"][data-sheet="expanded"] footer{margin:0}
 }
 
 

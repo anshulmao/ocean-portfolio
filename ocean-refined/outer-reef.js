@@ -496,8 +496,8 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
       if(py> -2.3)continue;
       const a=at(px,py-.08,pz),r=.3+s*beds()*.6;
       if(!zone){
-        for(let k=0;k<3;k++)grass.add(at(px+.19*k,py-.06,pz),[1,.6+.47*beds(),1],[0,i+k,.32*beds()],j%2?'#6ead63':'#a3be46');
-        if(!j)brains.add(a,[s*.82,s*.56,s*.78],[0,i,0],'#dea557');
+        for(let k=0;k<3;k++)grass.add(at(px+.19*k,floor(px+.19*k,pz)-.06,pz),[1,.6+.47*beds(),1],[0,i+k,.32*beds()],j%2?'#6ead63':'#a3be46');
+        if(!j&&!inRock(px,pz,s*.82))brains.add(a,[s*.82,s*.56,s*.78],[0,i,0],'#dea557');
       }else if(zone===1){
         whips.add(a,[1,1.2+1.5*beds(),1],[0,i,.4*beds()],j%2?'#ff6842':'#edab53');
         if(!j&&i%3===0)seaFan(a,s*1.34,'#ec5463',i);
