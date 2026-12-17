@@ -110,7 +110,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // Projects: every find on one grid, each in its own colour.
   const find = (entry, i) => {
     const {kind, status} = split(entry);
-    return `<li class="dv-find-item" style="--n:${i % 3}"><a class="dv-find reading-project-card" href="./projects/${entry.id}/index.html" style="${accentStyle(entry.id)}"><span class="dv-find-art">${thumb(entry, './', i < 3)}</span><span class="dv-find-text"><span class="dv-find-kind">${icon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span></span><span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">Read the story ${icon('arrow')}</span></span></a></li>`;
+    return `<li class="dv-find-item" style="--n:${i % 3}"><a class="dv-find reading-project-card" href="./projects/${entry.id}/index.html" style="${accentStyle(entry.id)}"><span class="dv-find-art">${thumb(entry, './')}</span><span class="dv-find-text"><span class="dv-find-kind">${icon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span></span><span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">Read the story ${icon('arrow')}</span></span></a></li>`;
   };
   const work = section('projects', `${head('projects', escape(content.projects.title), escape(content.projects.subtitle))}<ul class="dv-grid" aria-label="Projects">${projects.map(find).join('')}</ul>`);
 

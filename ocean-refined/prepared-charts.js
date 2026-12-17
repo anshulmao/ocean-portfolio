@@ -1,10 +1,11 @@
 import { X0,X1,Z0,Z1 } from './reef-regions.js';
 // Prepared raster charts are exact exports of the terrain renderer, not a
 // substitute map. Any changed terrain or drawing source restores live drawing.
-import { modelBytes } from './assets.js';
-const images=new Map();
-export const preparedChartsReady=(async()=>{
+import { responseBytes } from './assets.js';
+const images=new Map();let pending;
+export const prepareCharts=()=>pending??=(async()=>{
   try{
+    if(navigator.connection?.saveData)return false;
     const base=new URL('./assets/prepared/charts/',import.meta.url);
     const response=await fetch(new URL('manifest.json',base));if(!response.ok)return false;
     const manifest=await response.json();
@@ -17,9 +18,8 @@ export const preparedChartsReady=(async()=>{
     if(valid.some(v=>!v))return false;
     await Promise.all(Object.entries(manifest.charts).map(async([kind,entry])=>{
       const url=new URL(entry.file,base);
-      let bytes=await modelBytes(url.href);
-      if(!bytes){const response=await fetch(url);if(!response.ok)throw new Error('Chart unavailable');bytes=await response.arrayBuffer();}
-      const data=new Uint8ClampedArray(bytes);
+      const response=await fetch(url,{priority:'low'});if(!response.ok)throw new Error('Chart unavailable');
+      const data=new Uint8ClampedArray(await responseBytes(response,url.pathname.endsWith('.gz')));
       images.set(kind,new ImageData(data,entry.width,entry.height));
     }));return true;
   }catch{return false;}

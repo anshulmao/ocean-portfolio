@@ -10,7 +10,7 @@ import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import {createDiveScooter} from './scooter.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import { createExpeditionUI, drawReefChart, REEF_CHART } from './expedition-ui.js';
-import { drawPreparedChart, preparedChartsReady } from './prepared-charts.js';
+import { drawPreparedChart, prepareCharts } from './prepared-charts.js';
 import * as THREE from './vendor/three.module.min.js';
 import { createClouds, seededRandom, shareSteps, setPacer } from './assets.js';
 import { createDiver } from './diver.js';
@@ -29,7 +29,7 @@ import { createExploration } from './exploration.js';
 import { createAscentComposition } from './ascent-composition.js';
 import { settings } from './movement-settings.js';
 import { createMovementPanel } from './movement-panel.js';
-import { look, stylize, stylizeTree, stylizeImported, lookGlowAt } from './ocean-look.js';
+import { look, stylize, stylizeTree, stylizeImported, lookGlowAt, prepareWaterLookIfNeeded } from './ocean-look.js';
 import { createSetPieces } from './set-pieces.js';
 import { heroFormationSteps } from './hero-formations.js';
 import { livingWorldSteps } from './living-world.js';
@@ -339,7 +339,7 @@ function* compileSteps(root,linking=null){
     const list=[node.material].flat().filter(Boolean);
     if(list.every(m=>materials.has(m)&&renderer.properties.get(m).currentProgram))continue;
     yield list.some(material=>!renderer.properties.get(material).currentProgram)?3:.3;
-    renderer.compile(node,camera,scene);for(const material of list)materials.add(material);
+    renderer.compile(node,camera,shaderScene);for(const material of list)materials.add(material);
   }
   if(!linking)yield programsLinked(materials);
 }
@@ -357,13 +357,14 @@ const programsLinked=materials=>new Promise(resolve=>{
 // passed, without blocking: this thread goes on with frames and the build meanwhile. (Not as each part is built: a
 // program drawn right after its compile was handed over is linked on this thread, at its first use, a tenth of a second
 // or so each; by the end of the build the browser has linked them on its own.)
-const warmedGeometry=new WeakSet(),geometryBytes=geometry=>{let n=geometry?.index?.array.byteLength||0;for(const attribute of Object.values(geometry?.attributes||{}))n+=attribute.array?.byteLength||0;return n;};
+const warmedGeometry=new WeakSet(),geometryBytes=geometry=>{let n=geometry?.index?.array?.byteLength||0;for(const attribute of Object.values(geometry?.attributes||{}))n+=attribute.array?.byteLength||0;return n;};
 const warmQueue=[],warmed=new WeakSet(),warmCamera=new THREE.PerspectiveCamera(120,1,.5,4000);
-let warmTarget=null,warming=false,warmListed=false;
+let warmTarget=null,warming=false,warmListed=false,shaderScene=null;
+const renderLights=[];
 warmCamera.position.set(0,170,-35);warmCamera.lookAt(0,-30,-35);warmCamera.layers.set(1);
 // Each root may itself be hidden (the reef is, above water); whatever is hidden inside it stays out.
 function warmLater(...roots){
-  for(const root of roots){const visit=node=>{if(node.isMesh||node.isPoints||node.isLine)warmQueue.push({node,root});for(const child of node.children)if(child.visible)visit(child);};if(root)visit(root);}
+  for(const root of roots){const visit=node=>{if(node.isMesh||node.isPoints||node.isLine)warmQueue.push({node});for(const child of node.children)if(child.visible)visit(child);};if(root)visit(root);}
   warmSoon();
 }
 // Settles once the graphics process has passed the fence (polled: asking does not wait).
@@ -382,27 +383,39 @@ function warmSoon(){
   }).catch(error=>{warming=false;console.warn('First draws stopped:',error);});
 }
 function warmStep(){
-  // Up to 96 draws whose programs have been used before, or exactly one that uses a new one. True when there was one.
-  const batch=[],hidden=[];let fresh=false;
-  // A draw also uploads its geometry the first time: while nobody has asked for a dive a step takes about a megabyte of
-  // that at most (the copy waits for room in the graphics process's transfer buffer, and the reef alone is twelve).
+  // Up to 96 draws whose programs have been used before, or exactly one
+  // new program; the byte cap protects the GPU transfer buffer.
+  const batch=[],selected=new Set();let fresh=false;
   let bytes=0;const room=hurry?Infinity:1e6;
   while(warmQueue.length&&batch.length<96){
     const item=warmQueue[0],geometry=item.geometry||item.node.geometry,size=warmedGeometry.has(geometry)?0:geometryBytes(geometry);
-    if(batch.length&&bytes+size>room)break;
-    warmQueue.shift();bytes+=size;warmedGeometry.add(geometry);
+    if(selected.has(item.node)||batch.length&&bytes+size>room)break;
+    warmQueue.shift();selected.add(item.node);bytes+=size;warmedGeometry.add(geometry);
     const material=[item.node.material].flat()[0];batch.push(item);if(material&&!warmed.has(material)){warmed.add(material);fresh=true;break;}
   }
-  for(const item of batch){
-    for(let node=item.root;node&&node!==scene;node=node.parent)if(!node.visible){node.visible=true;hidden.push(node);}
-    if(item.geometry){item.usual=item.node.geometry;item.node.geometry=item.geometry;}
-    item.node.layers.enable(1);
-  }
-  // The target is drawn into exactly as the frame is (see makePost), so the programs and their state are the frame's own.
+  // Compile/render the same objects and light/fog variants in a small
+  // staging scene. The live scene's visibility, tree, and transforms
+  // remain intact; in particular, we don't traverse the reef on each upload.
   if(!warmTarget){warmTarget=new THREE.WebGLRenderTarget(8,8,{depthBuffer:true,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});warmTarget.isXRRenderTarget=true;warmTarget.texture.colorSpace=THREE.SRGBColorSpace;warmTarget.texture.internalFormat='RGBA8';}
-  const target=renderer.getRenderTarget();renderer.setRenderTarget(warmTarget);renderer.render(scene,warmCamera);renderer.setRenderTarget(target);
-  for(const item of batch){item.node.layers.disable(1);if(item.geometry)item.node.geometry=item.usual;}
-  for(const node of hidden)node.visible=false;
+  const target=renderer.getRenderTarget();
+  try{
+    for(const item of batch){
+      const node=item.node;
+      item.layers=node.layers.mask;item.visible=node.visible;
+      if(item.geometry){item.usual=node.geometry;node.geometry=item.geometry;}
+      node.layers.enable(1);node.visible=true;
+      node.updateWorldMatrix(true,false);
+      shaderScene.children.push(node);
+    }
+    renderer.setRenderTarget(warmTarget);renderer.render(shaderScene,warmCamera);
+  }finally{
+    renderer.setRenderTarget(target);
+    shaderScene.children.length=renderLights.length;
+    for(const {node,layers,visible,geometry,usual} of batch){
+      if(layers!==undefined){node.layers.mask=layers;node.visible=visible;}
+      if(geometry&&usual)node.geometry=usual;
+    }
+  }
   return fresh;
 }
 // Anti-aliasing. Multisampling is close to free on a discrete GPU and on a phone's tile renderer, and a fifth of the
@@ -740,7 +753,7 @@ function makeLandmarkMarks(){
 // drawReefChart() in the order it asks for them; a sample it asks for anywhere else is simply computed.
 function* chartSteps(){
   // The prepared chart is checked against its sources as the page loads (prepared-charts.js): wait for that to settle.
-  yield preparedChartsReady;
+  yield prepareCharts();
   if(drawPreparedChart('hud',document.querySelector('#reef-bathymetry'))){diagnostic.preparedChart=true;return;}
   const {size,span,centreX,centreZ}=REEF_CHART,half=span/2,xs=new Float64Array(size),zs=new Float64Array(size),heights=new Float64Array(size*size);
   for(let i=0;i<size;i++){xs[i]=(i+.5)/size*span-half+centreX;zs[i]=(i+.5)/size*span-half+centreZ;}
@@ -756,6 +769,8 @@ function* chartSteps(){
 // they compile while the rest is being made.
 function* buildUnderwater(linking){
   const economy=quality==='economy';
+  // The first underwater caustics were never visible on the opening surface.
+  buildStage='caustics';yield* prepareWaterLookIfNeeded();
   // First the programs of the surface that its first frame did not need (see boot).
   buildStage='spares';yield* compileSteps(scene,linking);
   buildStage='reef';yield;
@@ -867,7 +882,7 @@ function finishUnderwater(){
 function listWarm(){
   if(warmListed||!built)return;warmListed=true;
   warmLater(reef,heroFormations.root,marine.root,extraLife.root,setPieces.root,beamGroup,motes,bubbleMesh,livingWorld.under,...Object.values(livingWorld.debug?.surface?.meshes||{}));scene.traverse(node=>{if(node.name.endsWith('program warm-up'))warmLater(node);});
-  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,root:reef,geometry:cell.distant});if(waterCoarse!==waterFine)warmQueue.push({node:water,root:water,geometry:waterCoarse});
+  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,geometry:cell.distant});if(waterCoarse!==waterFine)warmQueue.push({node:water,geometry:waterCoarse});
   warmSoon();
 }
 let bubblesAlive=true;
@@ -1421,9 +1436,6 @@ paintTheme(selectedNight);updateMotionUI();
 async function boot(){
   mark('setup');
   const bankReady=prepareShore(quality==='economy');
-  // The landmark and prepared coral files, which a first dive waits for, start downloading now (not parsed until the
-  // surface is up, see startUnderwater): on a slow connection they are the longest wait. Not with Save-Data on.
-  if(!navigator.connection?.saveData)import('./model-scene.js').then(({fetchLandmarkFiles})=>fetchLandmarkFiles(quality==='economy')).catch(()=>{});
   // The scene is GPU-bound; on a laptop with two GPUs the default hint picks the weak one. It changes nothing on a single integrated GPU.
   // The GPU is named before the canvas gets its context, since multisampling is fixed at that moment: a throwaway context asks, and is given back at once.
   // The page's first WebGL context costs a fifth of a second wherever it is made, so index.html asks from a worker while the
@@ -1440,7 +1452,11 @@ async function boot(){
   ambient=new THREE.HemisphereLight('#c8e7e6','#294e55',1.85);scene.add(ambient);sunlight=new THREE.DirectionalLight('#ffe6bf',2.3);scene.add(sunlight);
   const rim=new THREE.DirectionalLight('#83d9ee',.73);rim.position.set(8,3,3);scene.add(rim);
   diveLamp=new THREE.SpotLight('#fff7ed',0,65,.30,.48,1.0);scene.add(diveLamp,diveLamp.target);
-  for(const light of [ambient,sunlight,rim,diveLamp])light.layers.enable(1);// the warm-up camera sees layer 1 only, and must see the same lights
+  renderLights.push(ambient,sunlight,rim,diveLamp);
+  for(const light of renderLights)light.layers.enable(1);// the warm-up camera sees layer 1 only, and must see the same lights
+  shaderScene=new THREE.Scene();shaderScene.fog=scene.fog;
+  // Borrow references without reparenting the lights: they stay in the live scene.
+  shaderScene.children.push(...renderLights);shaderScene.matrixWorldAutoUpdate=false;
   // What has been handed to the browser to compile so far: the first frame waits for these to link.
   // Only what the first frame shows: the spare programs (the sea in a storm, the sky seen from under it, the forearm
   // computer, the rain) are handed over behind it, with the world under the water (see buildUnderwater).
@@ -1512,7 +1528,10 @@ async function boot(){
   early(scene);if(linking.size){await programsLinked(linking);if(diagnostic.error)return;}
   markAt=performance.now();drawFrame();mark('firstDraw');
   if(diagnostic.error)return;
-  experienceMetrics.mark('surfaceReady');started=true;diagnostic.ready=true;diagnostic.readyAt=Math.round(performance.now());document.body.dataset.ready='true';$('#dive').disabled=false;$('#guided-dive').disabled=false;$('#dive-label').textContent='Dive in';status.textContent='';preloadModels();
+  experienceMetrics.mark('surfaceReady');started=true;diagnostic.ready=true;diagnostic.readyAt=Math.round(performance.now());document.body.dataset.ready='true';$('#dive').disabled=false;$('#guided-dive').disabled=false;$('#dive-label').textContent='Dive in';status.textContent='';
+  // Do not compete with the first surface frame. Download the tiny, exact
+  // charts while the visitor is on the surface and the reef is being built.
+  prepareCharts();preloadModels();
   // The build starts with the first frame: its steps are paced around the frames (see afterFrame), and a visitor who
   // dives within the first seconds should find as much of it done as possible.
   if(!built)startUnderwater();
