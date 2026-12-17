@@ -1221,7 +1221,7 @@ function updateWorld(dt,clockDt=dt){
   diagnostic.surfaceLight=surfaceLight;diagnostic.brightnessBoost=settings.brightnessBoost;diagnostic.exposure=renderer.toneMappingExposure;diagnostic.ambientIntensity=ambient.intensity;
   const golden=(1-THREE.MathUtils.smoothstep(Math.abs(uniforms.uSun.value.y),.025,.24))*(1-night*.65);
   clouds?.update(camera.position,underwater);birds?.update(elapsed,camera.position,night,underwater);
-  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater,camera.position);modelScene?.updateSurface?.(elapsed);
+  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater,camera.position,reducedMotion);modelScene?.updateSurface?.(elapsed);
   // The scooter widens the lens a little. Its boost is already eased, so the field of view follows it directly.
   const fovGoal=settings.cameraFov+(mobile?7:0)+(reducedMotion?0:nav.scooter*5);if(Math.abs(camera.fov-fovGoal)>.01){camera.fov=fovGoal;camera.updateProjectionMatrix();}
   const scale=settings.diverScale*(1+.17*(1-easedDive))*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);

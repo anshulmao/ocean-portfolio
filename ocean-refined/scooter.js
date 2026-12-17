@@ -8,30 +8,42 @@ export function createDiveScooter(camera, diver) {
   const bins = [[], [], []];
   function part(geometry, bucket, position, scale, rotation = [0, 0, 0]) {
     const transform = new THREE.Object3D(); transform.position.set(...position); transform.scale.set(...scale); transform.rotation.set(...rotation); transform.updateMatrix();
-    const baked = geometry.toNonIndexed(); baked.applyMatrix4(transform.matrix); bins[bucket].push(baked); geometry.dispose();
+    const baked = geometry.index ? geometry.toNonIndexed() : geometry;
+    baked.applyMatrix4(transform.matrix); bins[bucket].push(baked); if(baked!==geometry)geometry.dispose();
   }
-  const red = new THREE.MeshStandardMaterial({color:0xd94236, roughness:.38, metalness:.2});
-  const rubber = new THREE.MeshStandardMaterial({color:0x142b35, roughness:.6, metalness:.12});
-  const alloy = new THREE.MeshStandardMaterial({color:0xb7d6db, roughness:.32, metalness:.65});
-  // Forward is local -Z. A rounded battery nose and a shrouded aft propeller.
-  part(new THREE.CylinderGeometry(.13,.15,.44,20),0,[0,0,-.08],[1,1,1],[Math.PI/2,0,0]);
-  part(new THREE.SphereGeometry(.13,20,12),0,[0,0,-.30],[1,1,.65]);
-  part(new THREE.TorusGeometry(.166,.027,8,24),1,[0,0,.20],[1,1,1]);
-  part(new THREE.TorusGeometry(.134,.012,6,20),2,[0,0,-.245],[1,1,1]);
-  part(new THREE.CylinderGeometry(.042,.042,.075,12),1,[0,0,.18],[1,1,1],[Math.PI/2,0,0]);
+  const red = new THREE.MeshStandardMaterial({color:0xe25b39, roughness:.31, metalness:.18});
+  const rubber = new THREE.MeshStandardMaterial({color:0x14212c, roughness:.5, metalness:.19});
+  const alloy = new THREE.MeshStandardMaterial({color:0xc5e5ec, roughness:.28, metalness:.58});
+  // One uninterrupted hydrodynamic shell. Deep intake and soft grip
+  // details form a crisp silhouette without adding draw calls.
+  const profile=[[0,-.167],[.096,-.167],[.132,-.143],[.149,-.084],
+    [.152,.006],[.144,.122],[.128,.229],[.094,.302],[.055,.346],[0,.357]];
+  part(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),24),0,[0,0,-.03],[1,.91,1],[-Math.PI/2,0,0]);
+  part(new THREE.TorusGeometry(.159,.021,8,22),1,[0,0,.204],[1,1,1]);
+  part(new THREE.TorusGeometry(.169,.008,6,22),2,[0,0,.217],[1,1,1]);
+  part(new THREE.TorusGeometry(.133,.012,6,20),1,[0,0,-.263],[1,.91,1]);
+  part(new THREE.TorusGeometry(.143,.006,5,20),2,[0,0,-.184],[1,.93,1]);
+  part(new THREE.CylinderGeometry(.037,.041,.089,12),1,[0,0,.181],[1,1,1],[Math.PI/2,0,0]);
+  const mount=new THREE.DodecahedronGeometry(.1,0);
   for (const side of [-1,1]) {
-    part(new THREE.BoxGeometry(.13,.032,.034),2,[side*.16,.055,.075],[1,1,1]);
-    part(new THREE.CylinderGeometry(.027,.027,.13,10),1,[side*.222,.055,.075],[1,1,1],[Math.PI/2,0,0]);
-    part(new THREE.BoxGeometry(.016,.15,.025),1,[side*.105,0,.20],[1,1,1],[0,0,side*Math.PI/4]);
+    part(mount.clone(),0,[side*.137,.036,.035],[.82,.53,1.2]);
+    part(new THREE.BoxGeometry(.075,.033,.084),2,[side*.178,.055,.096],[1,1,1],[0,side*.13,0]);
+    part(new THREE.CylinderGeometry(.025,.025,.15,11),1,[side*.219,.055,.083],[1,1,1],[Math.PI/2,side*.045,0]);
+    for(let i=0;i<3;i++)part(new THREE.TorusGeometry(.025,.003,4,9),2,[side*.219,.055,.057+i*.027],[1,1,1]);
+    part(new THREE.BoxGeometry(.016,.15,.022),1,[side*.102,.013,.189],[1,1,1],[0,0,side*Math.PI/4]);
+    part(new THREE.CylinderGeometry(.021,.021,.006,10),2,[side*.22,.055,.16],[1,1,1],[Math.PI/2,0,0]);
   }
-  part(new THREE.BoxGeometry(.054,.012,.085),1,[0,.135,-.09],[1,1,1]);
-  part(new THREE.BoxGeometry(.034,.005,.023),2,[0,.143,-.10],[1,1,1]);
+  mount.dispose();
+  part(new THREE.BoxGeometry(.065,.017,.098),1,[0,.136,-.109],[1,1,1],[-.11,0,0]);
+  part(new THREE.BoxGeometry(.041,.005,.034),2,[0,.147,-.122],[1,1,1],[-.11,0,0]);
+  for(let i=-1;i<=1;i++)part(new THREE.BoxGeometry(.008,.004,.008),2,[i*.017,.151,-.08],[1,1,1]);
   [red,rubber,alloy].forEach((material,i)=>{
     const geometry=mergeGeometries(bins[i]); const mesh=new THREE.Mesh(geometry,material); root.add(mesh); bins[i].forEach(g=>g.dispose());
   });
   const blades=[];
   for(let i=0;i<3;i++){
-    const g=new THREE.BoxGeometry(.11,.035,.014).toNonIndexed();
+    const blade=new THREE.BoxGeometry(.11,.027,.011);
+    const g=blade.toNonIndexed();blade.dispose();g.rotateX(.36);
     g.translate(.071,0,0);g.rotateZ(i*Math.PI*2/3); blades.push(g);
   }
   const propeller=new THREE.Mesh(mergeGeometries(blades),rubber); blades.forEach(g=>g.dispose()); propeller.position.z=.21; root.add(propeller);

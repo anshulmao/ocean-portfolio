@@ -40,7 +40,24 @@ try {
     await step(1);
     assert.equal((await state()).here,index);
     await fit('#island-walk');
+    const existed=(await state()).pitched;
     await tap('#shore-camp');await step(12);
+    if(!existed){
+      const initial=await state();
+      assert.ok(initial.placing&&!initial.pitched,'walking to the clearing opens the preview, not a pitched camp');
+      assert.ok(initial.campValid,await page.innerText('#camp-fit'));
+      await fit('#island-walk');
+      await tap('[data-rotate="1"]');await step(.3);
+      assert.notEqual((await state()).campHeading,initial.campHeading);
+      await tap('[data-rotate="-1"]');
+      // Pushing the layout inland far enough must hit a placement limit.
+      for(let i=0;i<14;i++)await tap('[data-nudge="0,-1"]');
+      assert.ok(!(await state()).campValid,'whole camp footprint is checked');
+      assert.ok(await page.locator('#camp-place').isDisabled());
+      for(let i=0;i<14;i++)await tap('[data-nudge="0,1"]');
+      assert.ok((await state()).campValid,await page.innerText('#camp-fit'));
+      await tap('#camp-place');await step(.5);
+    }
     assert.ok((await state()).camping);
     assert.ok(!(await state()).lit);
     await tap('#camp-fire');await tap('#camp-seat');await step(2);
@@ -72,6 +89,26 @@ try {
   await fit('#island-walk');await tap('#camp-walk');await step(1);
   assert.ok((await state()).pitched&&!(await state()).lit);
   await fit('#island-walk');
+  await tap('#shore-boat');await step(24);
+  const docked=await state();
+  assert.ok(docked.boat.riding, 'walk the pier and board '+JSON.stringify(docked));
+  await fit('#island-walk');
+  assert.equal(await page.evaluate(()=>window.oceanControls.startDive()),false);
+  const grip=await page.locator('#shore-stick').boundingBox();
+  const x=grip.x+grip.width*.5,y=grip.y+grip.height*.5;
+  const session=await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+17,y:y-41}]});
+  await step(2.3);
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await session.detach();
+  const sailing=await state();
+  assert.ok(Math.hypot(sailing.boat.x-docked.boat.x,sailing.boat.z-docked.boat.z)>3,'throttle moves the hull');
+  assert.ok(Math.abs(sailing.boat.yaw-docked.boat.yaw)>.3,'rudder turns the hull');
+  await fit('#island-walk');await tap('#leave-boat');await step(.4);
+  assert.ok(!(await state()).boat.riding&&!(await state()).land,'disembark into surface swim '+JSON.stringify(await state()));
+  await tap('#shore-boat');await step(.4);
+  assert.ok((await state()).boat.riding,'swimmer can board again');
   await tap('#leave-shore');
   console.log('Phone: Palm Island, photo exports and return to camp passed');
   await camp(1);
@@ -89,6 +126,8 @@ try {
   assert.equal(await page.innerText('#shore-stills-title'),'Palm Island');
   await tap('.coast-done');
   await camp(0);await tap('#camp-pack');await step(.5);await fit('#island-walk');
+  await tap('#shore-camp');await step(12);assert.ok((await state()).placing);
+  await tap('#camp-cancel');await step(.5);assert.ok(!(await state()).placing&&!(await state()).pitched);
   assert.deepEqual(errors,[]);
   console.log('Tablet: both orientations, swimming, album and pack up passed');
 }finally{await browser.close();}

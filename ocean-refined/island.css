@@ -170,3 +170,35 @@ body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
   #shore-stills .coast-photos p{font-size:11px;margin-top:5px}
   html body:not([data-submerged=true]) .mobile-surface-hints{display:none!important}
 }
+
+/* Camp surveying and tiller modes keep their own concise controls. */
+#island-walk #camp-placement,#island-walk #sailing-panel{
+  position:absolute;bottom:calc(14px + var(--o-safe-b));right:calc(12px + var(--o-safe-r));
+  display:grid;gap:6px;padding:7px;border:1px solid var(--glass-edge);border-radius:var(--ui-radius);
+  background:var(--shore-glass);
+}
+#island-walk #camp-placement{width:min(290px,calc(100vw - 24px - var(--o-safe-l) - var(--o-safe-r)))}
+#camp-placement output,#sailing-panel output{
+  color:var(--current);font-variant-numeric:tabular-nums;font-weight:600;padding:5px 7px;
+}
+#camp-placement[data-valid=false] output{color:#ffb697}
+#camp-placement .camp-nudge,#camp-placement .camp-confirm{display:grid;gap:5px}
+#camp-placement .camp-nudge{grid-template-columns:repeat(4,minmax(44px,1fr))}
+#camp-placement .camp-confirm{grid-template-columns:44px 44px 1fr 1fr}
+#island-walk #camp-placement button{padding:5px}
+#island-walk #camp-place{color:var(--lagoon);background:var(--current)}
+#island-walk #camp-place:disabled{opacity:.44;cursor:not-allowed}
+#island-walk #sailing-panel{grid-template-columns:auto auto;align-items:center;justify-content:end}
+#island-walk #sailing-panel span{grid-row:2;grid-column:1 / -1;text-align:right;opacity:.82;padding:0 4px 2px}
+#island-walk #sailing-panel button{grid-column:2;grid-row:1;background:var(--current);color:var(--lagoon)}
+#island-walk[data-placing] :is(footer,#shore-stick,#shore-jump,#trail,.crosshair,#shore-log,#check-gear,.coast-snap,.coast-roll,#shore-note),
+#island-walk[data-sailing] :is(footer,#shore-jump,#trail,#shore-log,#check-gear){display:none!important}
+@media(max-width:900px),(pointer:coarse){
+  #island-walk footer:has(#shore-boat:not([hidden])) #shore-action{grid-column:auto}
+  #island-walk footer:has(#shore-boat:not([hidden])) #surface-swim{grid-column:auto}
+  #island-walk #sailing-panel span{font-size:0}
+  #island-walk #sailing-panel span::before{content:'Stick to sail';font-size:12px}
+}
+@media(max-height:500px){
+  #island-walk #camp-placement{right:calc(8px + var(--o-safe-r));bottom:calc(8px + var(--o-safe-b))}
+}

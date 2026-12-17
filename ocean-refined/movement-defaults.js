@@ -13,7 +13,7 @@ export const movementDefaults = Object.freeze({
   "turnSpeed": 1.8,
   "turnEase": 0.12,
   "carve": 0.8,
-  "scooterBoost": 2.5,
+  "scooterBoost": 2.85,
   "swimTowardLook": true,
   "depthAssist": false,
   "mouseSmoothing": false,

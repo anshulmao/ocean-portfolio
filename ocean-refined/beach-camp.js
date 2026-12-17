@@ -94,7 +94,7 @@ function buildCamp(group){
   motes.setAttribute('position',new T.BufferAttribute(sparks,3));
   const points=new T.Points(motes,new T.PointsMaterial({color:'#ffd881',size:.025,toneMapped:false}));
   points.frustumCulled=false;fire.add(points);
-  return (time,lit,calm)=>{
+  return {tent,tick(time,lit,calm){
     fire.visible=lit;
     tent.material.emissive.setRGB(lit ? .18 : .03,lit ? .054 : .013,.004);
     if(!lit)return;
@@ -114,24 +114,85 @@ function buildCamp(group){
       sparks[i+2]=.12*Math.sin(i*5+u*8);
     }
     motes.attributes.position.needsUpdate=true;
-  };
+  }};
+}
+
+// Check the fly, guy ropes, hearth, log seat and player approach against
+// the same land sampler used by the walker. No colliders are allocated here.
+const footprint=[
+  [0,0],[-2.12,-1.78],[-2.12,1.12],[2.81,-2.52],[2.81,.46],
+  [.4,-2.5],[1.8,-2.3],[1.8,.2],[1.13,-.91],[-.54,.38],[-1.65,-.7],[0,2.55],[0,3.92],[-.46,3.68],[.46,3.68]
+];
+export function campPlacement({x,z,yaw},floor,clear){
+  if(!Number.isFinite(x+z+yaw))return {valid:false,reason:'Move onto the beach'};
+  const low=floor(x,z);
+  if(low<.57)return {valid:false,height:low,reason:'Move above the tide line'};
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  let min=low,max=low;
+  for(const [u,v] of footprint){
+    const px=x+u*c+v*s,pz=z-u*s+v*c,y=floor(px,pz);
+    if(y<.57)return {valid:false,height:low,reason:'Keep the whole camp on dry sand'};
+    const reason=clear(px,pz);
+    if(reason)return {valid:false,height:low,reason};
+    min=Math.min(min,y);max=Math.max(max,y);
+  }
+  if(max-min>.68)return {valid:false,height:low,reason:'Look for flatter ground'};
+  return {valid:true,height:low,reason:'Good spot · Place camp'};
 }
 
 export function createBeachCamp(parent,shore,index){
   const {x,z}=campClearing(index),site=new T.Group();
   site.name=islands[index]+' camp';
-  site.position.copy(shore.localToWorld(new T.Vector3(x,groundAt(shore.geometry,x,z),z)));
-  site.rotation.y=shore.rotation.y;parent.add(site);site.visible=false;
-  const at=(dx,dz)=>site.localToWorld(new T.Vector3(dx,0,dz));
-  const seat=at(0,3.92),tent=at(1.36,-1.1);
-  let paint=null,lit=false;
+  const origin=shore.localToWorld(new T.Vector3(x,groundAt(shore.geometry,x,z),z));
+  const facing=shore.rotation.y;
+  site.position.copy(origin);site.rotation.y=facing;parent.add(site);site.visible=false;
+  const point=new T.Vector3(),tent=new T.Vector3(),firePoint=new T.Vector3();
+  function landmarks(){
+    site.updateWorldMatrix(true,false);
+    site.localToWorld(point.set(0,0,3.92));
+    site.localToWorld(tent.set(1.36,0,-1.1));
+    site.localToWorld(firePoint.set(-.54,0,.38));
+  }
+  landmarks();
+  let model=null,ghost=null,lit=false,placed=false,editing=false;
+  const hologram=new T.MeshBasicMaterial({
+    color:'#72ffe6',transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide,toneMapped:false
+  });
+  function preview(candidate,result){
+    model??=buildCamp(site);
+    if(!ghost){
+      ghost=new T.Mesh(model.tent.geometry,hologram);
+      ghost.name='Campsite placement hologram';ghost.renderOrder=3;site.add(ghost);
+    }
+    editing=true;lit=false;
+    // The terrain intersects the ghost on invalid sloping sites so the
+    // overlay describes the actual footprint, not a floating platform.
+    site.position.set(candidate.x,Math.max(.35,result.height??origin.y)+.075,candidate.z);
+    site.rotation.y=candidate.yaw;site.visible=true;
+    model.tent.visible=false;ghost.visible=true;
+    hologram.color.set(result.valid?'#72ffe6':'#ff947c');
+    model.tick(0,false,true);landmarks();
+  }
   return {
-    item:{name:islands[index]+' camp',isle:index},point:seat,tent,
-    yaw:site.rotation.y+Math.PI,
-    get pitched(){return site.visible;},get lit(){return lit;},
-    pitch(){paint??=buildCamp(site);site.visible=true;},
-    light(){if(site.visible)lit=!lit;},
-    pack(){lit=false;site.visible=false;},
-    tick(time,calm){if(site.visible)paint(time,lit,calm);}
+    item:{name:islands[index]+' camp',isle:index},point,tent,firePoint,
+    get yaw(){return site.rotation.y+Math.PI;},
+    get home(){return {x:origin.x,z:origin.z,yaw:facing};},
+    get pitched(){return placed;},get lit(){return lit;},preview,
+    place(candidate,height){
+      if(!editing)return;
+      site.position.set(candidate.x,height,candidate.z);site.rotation.y=candidate.yaw;
+      placed=true;editing=false;ghost.visible=false;model.tent.visible=true;landmarks();
+    },
+    cancel(){
+      if(!editing)return;
+      editing=false;site.visible=placed;ghost.visible=false;model.tent.visible=true;
+      if(!placed){site.position.copy(origin);site.rotation.y=facing;landmarks();}
+    },
+    light(){if(placed)lit=!lit;},
+    pack(){
+      lit=placed=editing=false;site.visible=false;
+      site.position.copy(origin);site.rotation.y=facing;landmarks();
+    },
+    tick(time,calm){if(placed)model.tick(time,lit,calm);}
   };
 }

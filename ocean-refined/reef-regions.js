@@ -15,9 +15,9 @@ export const tipAt=x=>smooth(-x,31,61)*(1-smooth(-x,161,200));
 export function shoreWidth(x,cay){
   // Grow the backshore, keeping the reef-facing edge and jetty aligned. The
   // cay has two broad lobes and a waist; Palm swells out behind the point.
-  if(cay)return 21+30*bell((x+67)/27)+20*bell((x+154)/21)
-    +8*bell((x+115)/11)+3*Math.sin(.15*x);
-  const width=22+20*bell((x+116)/38)+12*bell((x+68)/19)+3*Math.sin(.12*x)
+  if(cay)return 23+34*bell((x+67)/28)+22*bell((x+152)/23)
+    +9*bell((x+115)/12)+3*Math.sin(.15*x)+1.1*Math.sin(.38*x);
+  const width=25+22*bell((x+116)/39)+13*bell((x+68)/20)+3*Math.sin(.12*x)
     +11*bell((x+137)/18)+6*bell((x+173)/13);
   return Math.min(width,92-beach(x));
 }
@@ -36,7 +36,8 @@ export function campDistance(x,z,cay){
 export function islandHeight(x,v,cay){
   const knoll=cay ? 1.3+6*bell((x+70)/18)+.9*Math.sin(x*.18+v*6)
     : 3+4*bell((x+123)/25)+1.7*Math.sin(x*.13)+1.1*Math.sin(x*.29+v*9)+.53*Math.sin(x*.52);
-  const hill=-1.1+tipAt(x)*(3.38*smooth(v,0,.28)+knoll*smooth(v,.28,.65))*(1-smooth(v,.72,1));
+  const terraces=.81*Math.sin(.22*x+v*11)*smooth(v,.41,.59)*(1-smooth(v,.8,.95));
+  const hill=-1.1+tipAt(x)*(3.38*smooth(v,0,.28)+knoll*smooth(v,.28,.65)+terraces)*(1-smooth(v,.72,1));
   if(Math.abs(x-(cay?caySite:palmSite).x)>11)return hill;
   const d=campDistance(x,shoreZ(x,v,cay),cay);
   return hill+(1.98-hill)*(1-smooth(d,4.1,6.9));

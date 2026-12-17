@@ -84,3 +84,20 @@ Evidence: `newqa/distributed-ecology.mjs`, `newqa/large-marine.mjs`, `newqa/expa
 - Studio workflow and file ownership: `STUDIO_GUIDE.md`. Browser captures and reports are in `qa/captures/`; development captures are excluded from the private source repository.
 
 - Final `newqa/crt-expedition.mjs` regression passed after the creature additions: local-time solar hemispheres, smooth dive/return, surface third-person and pointer reset, terrain atlas, archive and desktop/mobile overflow, with no browser errors.
+
+## Dry-land campsite and sailboat
+- Use **Visit shore → Palm Island** or **North Cay** from the 3D surface.
+- Walk to the clearing with **Set up camp**. Move the cyan tent-and-hearth
+  preview with the arrow buttons, WASD or the keyboard arrows. Q/E and the
+  rotate buttons turn the whole layout. A red preview and disabled **Place
+  camp** mean the footprint touches water, a slope, a plant, gear or a path.
+  Esc cancels; F confirms a valid preview. The camp is session-only.
+- On Palm Island, tap **Walk to sailboat** or press V to follow the jetty.
+  The helm uses W/S for speed and A/D for turns, or the same touch stick.
+  Step off at the dock, or into surface swim elsewhere. **Photo** still
+  works on the boat. Gear and dive rules are unchanged.
+- The guided welcome, arch reef, and portfolio aren't required to try these.
+  Camp, helm, wildlife and photo tests run against the built `/ocean.html`
+  with `ocean-refined/newqa/island-camp.mjs` (touch) and
+  `ocean-refined/newqa/island-boat-desktop.mjs` (keyboard). Standalone
+  terrain / placement / steering tests run in `npm test`.

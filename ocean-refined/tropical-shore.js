@@ -111,8 +111,9 @@ export function tropicalShore(economy,cay=false) {
     for(let j=0;j<13;j++){
       const x=cx+(rand()-.5)*size*6,r=size*(.18+rand()**2);
       const z=beach(x,cay)+rand()*6-2;
-      if(campDistance(x,z,cay)<4.3+r*1.4 || !cay&&Math.abs(x+76)<4.5&&z>53)continue;
+      if(campDistance(x,z,cay)<4.3+r*1.4 || !cay&&Math.abs(x+78)<4.4&&z>40&&z<61)continue;
       clump(x,r*.3-.15,z,r*1.38,r,r*1.08,tint(j%2?'#988571':'#baac92'));
+      if(r>.3&&campDistance(x,z,cay)>5+r*1.4)obstacles.push([x,z,r*1.08]);
     }
   }
   stone.dispose();
@@ -182,6 +183,51 @@ export function tropicalShore(economy,cay=false) {
   }
   for(let n=0;n<(economy?11:22);n++)palm(-58-rand()*110,.37+rand()*.51,8+rand()*10,rand()*8-4);
   const geo=new T.BufferGeometry();
+  // Creeping beach morning glory and upright pandan rosettes follow
+  // distinct tide bands. Kept in the canopy batch, not a transparent layer.
+  const flora=seededRandom(cay?4620:2769);
+  function leaf(x,y,z,angle,length,width,rise,dip,palette){
+    const c=Math.cos(angle),s=Math.sin(angle),color=tint(palette);
+    let previous;
+    for(let i=0;i<=4;i++){
+      const u=i/4,w=width*(.024+.976*Math.sin(Math.PI*u)**.72);
+      const px=x+c*length*u,pz=z+s*length*u,py=y+rise*u-dip*u*u;
+      const set=[vertex(px-s*w,py-w*.25,pz+c*w,color.clone().multiplyScalar(.83),u*u*.16),
+        vertex(px,py,pz,color.clone().multiplyScalar(1.13),u*u*.19),
+        vertex(px+s*w,py-w*.2,pz-c*w,color,u*u*.16)];
+      if(previous){quad(previous[0],previous[1],set[1],set[0]);quad(previous[1],previous[2],set[2],set[1]);}
+      previous=set;
+    }
+  }
+  for(let j=0;j<(economy?37:68);j++){
+    const x=-46-flora()*133,v=j%3===0?.33+flora()*.18:.15+flora()*.1;
+    const [,y,z]=terrain(x,v);
+    const clear=campDistance(x,z,cay)>6.7&&Math.min(Math.abs(x+65),Math.abs(x+98),Math.abs(x+146))>2.5;
+    if(!clear||y<.38||!cay&&Math.abs(x+78)<5&&z<57)continue;
+    const base=flora()*tau;
+    kind=4;
+    if(j%3===0){
+      for(let k=0;k<7;k++)leaf(x,y+.1,z,base+k*2.399,.62+flora()*.79,.065+flora()*.043,.84+flora()*.75,.35+flora()*.22,
+        k%2?'#688e42':'#477047');
+      // The bigger clump is a solid obstacle just as the nearby shrubs are.
+      obstacles.push([x,z,.48]);
+    }else{
+      for(let k=0;k<5;k++){
+        const a=base+k*2.399,l=.25+flora()*.45;
+        leaf(x,y+.035,z,a,l,.08+flora()*.035,.27,.16,k%2?'#4e8442':'#6f9e4a');
+      }
+      if(j%4!==0)continue;
+      kind=1;
+      const petals=['#d086b6','#edacd3','#edbadb'];
+      for(let k=0;k<5;k++){
+        const a=base+k*tau/5,b=a+.43,d=a-.43,m=y+.17;
+        const i=vertex(x,m,z,tint('#8d507c')),l=vertex(x+Math.cos(b)*.115,m+.04,z+Math.sin(b)*.115,tint(petals[k%3]));
+        const mid=vertex(x+Math.cos(a)*.15,m+.07,z+Math.sin(a)*.15,tint(petals[(k+1)%3]));
+        const r=vertex(x+Math.cos(d)*.115,m+.035,z+Math.sin(d)*.115,tint(petals[k%3]));
+        quad(i,l,mid,r);
+      }
+    }
+  }
   kind=4;
   // Split leaves along the margins of the ridge paths, in the existing draw.
   for(let j=0;j<(economy?72:152);j++){
