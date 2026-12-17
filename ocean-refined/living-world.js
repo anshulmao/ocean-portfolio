@@ -145,7 +145,7 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
   const inSight = (g, reach) => g.toEye < reach && (!view || view.frustum.intersectsSphere(g.sphere));
 
   // --- Particles: one draw call for bubbles, sand, ink, plankton, weed and eyeshine -------
-  const VENTS = [[-14, 12], [40, -66], [-42, -62], [-9, -99]];
+  const VENTS = [[-14, 12], [40, -66], [-42, -62], [-9, -99], [-48, -53], [34, -73], [46, -61], [-31, -89]];
   const VENT_BUBBLES = economy ? 8 : 12, LEAVES = economy ? 28 : 50, PLANKTON = economy ? 300 : 600, SHRIMP = 12, CRABS = economy ? 18 : 30, RING = economy ? 64 : 96;
   const fixed = VENTS.length * VENT_BUBBLES + LEAVES + PLANKTON + SHRIMP * 2 + CRABS * 2;
   const motes = createParticles({ count: fixed + RING, fixed, haze: .03, shared, name: 'Living world · bubbles, plankton and sand' });

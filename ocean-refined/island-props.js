@@ -48,7 +48,7 @@ export function createIslandProps(root,shores){
   },matte);
   gear.name='Dive kit · twin tanks, fins and mask';gear.visible=false;root.add(gear);
   const items=trail.map(item=>{
-    const shore=shores[item.isle],z=item.z??shoreZ(item.x,item.v);
+    const shore=shores[item.isle],z=item.z??shoreZ(item.x,item.v,item.isle);
     const y=item.z?1.58:groundAt(shore.geometry,item.x,z);
     const point=shore.localToWorld(new T.Vector3(item.x,y,z));
     const obj=assembly((box,post,part)=>{
@@ -72,22 +72,23 @@ export function createIslandProps(root,shores){
     obj.name=item.name;obj.position.copy(point);root.add(obj);
     return {item,point,obj};
   });
-  for(const shore of shores){
+  for(const [index,shore] of shores.entries()){
+    const localZ=(x,v)=>shoreZ(x,v,index);
     const landmark=assembly((box,post,part)=>{
       // A weathered trail sign, navigation cairn and a pair of
       // driftwood spars beside the trail to the lookout.
-      const ground=(x,v)=>groundAt(shore.geometry,x,shoreZ(x,v));
+      const ground=(x,v)=>groundAt(shore.geometry,x,localZ(x,v));
       for(const x of [-65,-98,-146]){
-        const y=ground(x,.285),z=shoreZ(x,.285);
+        const y=ground(x,.285),z=localZ(x,.285);
         post(x,y+.79,z,.078,1.76,wood);
         box(x,y+1.47,z,1.53,.32,.11,'#21635b',0,.035);
         box(x,y+1.46,z-.07,.6,.046,.03,'#ffeac1');
         for(const side of [-1,1])box(x-.28,y+1.46+side*.056,z-.07,.23,.052,.034,'#ffeac1',0,-side*.46);
       }
-      for(let k=0;k<5;k++)post(-100.6,ground(-100.6,.57)+k*.25,shoreZ(-100.6,.57),.81-k*.125,.31,k%2?'#7b7870':'#baa68a',.04*k);
-      for(let k=0;k<3;k++)post(-68+k*.62,ground(-68+k*.62,.18)+.12,shoreZ(-68+k*.62,.18),.2,2.2,wood,1.51+k*.07,.11);
+      for(let k=0;k<5;k++)post(-100.6,ground(-100.6,.57)+k*.25,localZ(-100.6,.57),.81-k*.125,.31,k%2?'#7b7870':'#baa68a',.04*k);
+      for(let k=0;k<3;k++)post(-68+k*.62,ground(-68+k*.62,.18)+.12,localZ(-68+k*.62,.18),.2,2.2,wood,1.51+k*.07,.11);
       for(let i=0;i<120;i++){
-        const x=-52-i*.99,v=.23+.041*Math.cos(i*.8),z=shoreZ(x,v);
+        const x=-52-i*.99,v=.23+.041*Math.cos(i*.8),z=localZ(x,v);
         const r=.043+.063*(1+Math.cos(i*3.71));
         part(new T.DodecahedronGeometry(r).scale(1,.5,1.36),i%3?'#c9ad82':'#f9d593',x,ground(x,v),z,i*3.1,i*.1);
       }

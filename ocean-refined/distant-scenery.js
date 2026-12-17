@@ -185,9 +185,7 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   combine(treeParts, green);
   const bank=preparedBank||tropicalShore(economy);
   mesh(bank,shore).name='Coconut palms and coral sand';
-  // The time presets can turn the opening camera north. The smaller
-  // offshore cay shares the shore buffer and sits beyond the deep shelf.
-  const cay=mesh(bank,shore);
+  const cay=mesh(tropicalShore(economy,true),shore);
   cay.name='North cay';
   cay.scale.set(.64,.68,.64);
   cay.rotation.y=Math.PI+.23;
@@ -297,7 +295,7 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
     lamps.color.setRGB(.65+3.3*night,.39+.28*night,.1-.04*night);
     // Both islands share a single buffer. Omit fine leaves until in range.
     const near=eye&&(eye.z>1||eye.z< -149);
-    bank.setDrawRange(0,near?Infinity:bank.userData.baseCount);
+    for(const geo of [bank,cay.geometry])geo.setDrawRange(0,near?Infinity:geo.userData.baseCount);
     breeze.value=elapsed;
     yacht.position.set(-28 + Math.sin(elapsed * .009) * 4.2, 0, 5);
     freighter.position.set(132 - Math.sin(elapsed * .0009) * 36, 0, -355);

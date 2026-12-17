@@ -3,10 +3,8 @@ import {surfaceFields,installSurfaceFields} from './shaders.js';
 import { seededRandom } from './assets.js';
 
 // Ground is sampled by the walker using the same triangulation as the beach.
-import {beach} from './reef-regions.js';
-export {beach};
-const tipAt=x=>T.MathUtils.smoothstep(-x,31,61)*(1-T.MathUtils.smoothstep(-x,161,200));
-export const shoreZ=(x,v)=>beach(x)+v*(26+11*tipAt(x));
+import {beach,shoreZ,islandHeight} from './reef-regions.js';
+export {beach,shoreZ};
 export function groundAt(geometry,x,z){
   const {cols,rows}=geometry.userData;
   if(x<=-200||x>=-31)return -2;
@@ -24,8 +22,8 @@ export function groundAt(geometry,x,z){
 
 // A scalloped sand spit on the near side of the high island. The leading
 // edge stays beyond the swim boundary, including at the lowest tide.
-export function tropicalShore(economy) {
-  const rand=seededRandom(24087), tau=Math.PI*2;
+export function tropicalShore(economy,cay=false) {
+  const rand=seededRandom(cay?41029:24087), tau=Math.PI*2;
   const positions=[],colors=[],indices=[],wind=[],obstacles=[],surface=[],shade=[];
   let kind=0;
   function vertex(x,y,z,tint,flex=0){
@@ -38,11 +36,7 @@ export function tropicalShore(economy) {
   function quad(a,b,c,d){indices.push(a,b,c,a,c,d);}
   const tint=(hex,f=1)=>new T.Color(hex).multiplyScalar(f);
   function terrain(x,v){
-    const tip=tipAt(x);
-    const knoll=4.6+1.9*Math.sin(x*.13)+1.1*Math.sin(x*.29+v*9)+.53*Math.sin(x*.52);
-    const height=-1.1+tip*(3.38*T.MathUtils.smoothstep(v,0,.28)+knoll*T.MathUtils.smoothstep(v,.28,.65))*(1-T.MathUtils.smoothstep(v,.72,1));
-    const z=shoreZ(x,v);
-    return [x,height,z];
+    return [x,islandHeight(x,v,cay),shoreZ(x,v,cay)];
   }
   const cols=economy?105:151,rows=22;
   for(let i=0;i<=cols;i++){
@@ -110,7 +104,7 @@ export function tropicalShore(economy) {
   for(const [cx,size] of [[-49,1.15],[-74,1.8],[-111,2.8],[-136,2.1],[-168,3.4]]){
     for(let j=0;j<13;j++){
       const x=cx+(rand()-.5)*size*6,r=size*(.18+rand()**2);
-      clump(x,r*.3-.15,beach(x)+rand()*6-2,r*1.38,r,r*1.08,tint(j%2?'#988571':'#baac92'));
+      clump(x,r*.3-.15,beach(x,cay)+rand()*6-2,r*1.38,r,r*1.08,tint(j%2?'#988571':'#baac92'));
     }
   }
   stone.dispose();
@@ -150,7 +144,7 @@ export function tropicalShore(economy) {
     }
   }
   for(const [x,h,lean] of [[-49,13,5.5],[-52,17,1.8],[-56,10,-3],[-68,16,-4],[-70,12,3],[-85,22,6],[-87,15,-2],[-96,18,-6],[-104,13,2],[-111,24,-4],[-125,18,5],[-127,14,-2],[-144,19,3],[-159,22,-4]]){
-    palm(x,.21+.09*rand(),h,lean);
+    palm(cay?-210-x:x,.21+.09*rand(),cay?h*.79:h,lean);
   }
   for(let n=0;n<(economy?11:22);n++)palm(-58-rand()*110,.37+rand()*.51,8+rand()*10,rand()*8-4);
   const geo=new T.BufferGeometry();

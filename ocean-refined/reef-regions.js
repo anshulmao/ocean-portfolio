@@ -4,17 +4,39 @@ export const HALF=106;
 export const X0=-202,X1=110,Z0=-244,Z1=88,WIDTH=X1-X0,LENGTH=Z1-Z0;
 export const down=z=>(z-Z0)/LENGTH;
 export const insideSea=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
-export const beach=x=>49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90);
+const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const bell=t=>Math.exp(-t*t);
+// The jetty anchors Palm's sheltered beach. North Cay hooks around a tidal inlet.
+export const beach=(x,cay=false)=>cay
+  ? 45+17*bell((x+108)/24)-13*bell((x+153)/17)+3*Math.sin(.19*x)+1.1*Math.sin(.47*x)
+  : 49+3.6*Math.cos(x*.158)+2*Math.sin(x*.32)+.07*(x+90)
+    -13*bell((x+133)/22)+8*bell((x+172)/15);
+export const tipAt=x=>smooth(-x,31,61)*(1-smooth(-x,161,200));
+export function shoreWidth(x,cay){
+  return cay ? 19+27*bell((x+67)/27)+11*bell((x+154)/20)+3*Math.sin(.15*x)
+    : 20+19*bell((x+116)/38)+10*bell((x+68)/19)+3*Math.sin(.12*x);
+}
+export const shoreZ=(x,v,cay=false)=>beach(x,cay)+v*shoreWidth(x,cay);
+export function islandHeight(x,v,cay){
+  const knoll=cay ? 1.3+6*bell((x+70)/18)+.9*Math.sin(x*.18+v*6)
+    : 3+4*bell((x+123)/25)+1.7*Math.sin(x*.13)+1.1*Math.sin(x*.29+v*9)+.53*Math.sin(x*.52);
+  return -1.1+tipAt(x)*(3.38*smooth(v,0,.28)+knoll*smooth(v,.28,.65))*(1-smooth(v,.72,1));
+}
 const cs=Math.cos(.23),sn=Math.sin(.23);
-// Signed distance to either shoreline in its own local coordinate system.
-// North Cay uses the same bank rotated by pi + .23 and scaled to 64%.
-export function shoreDistance(x,z){
-  if(z< -155){
+// Sample the same profiles as the two walkable meshes in island coordinates.
+export function shoreDistance(x,z,bed=false){
+  const cay=z< -145;
+  if(cay){
     const dx=x+18,dz=z+167;
     x=(-cs*dx+sn*dz)/.64;z=(-sn*dx-cs*dz)/.64;
-  }else if(z<10)return 100;
-  const v=z-beach(x);
-  return Math.max(-x-183,x+47,5.5-v,v-33);
+  }else if(z<0)return 100;
+  if(x< -230||x>0)return 100;
+  const width=shoreWidth(x,cay),a=z-beach(x,cay);
+  const dx=Math.max(-200-x,x+31),dz=Math.max(-a,a-width);
+  const d=Math.hypot(Math.max(dx,0),Math.max(dz,0))+Math.min(0,Math.max(dx,dz));
+  if(!bed)return d*(cay ? .64 : 1);
+  if(d<=0)return (islandHeight(x,a/width,cay)-.23)*(cay ? .68 : 1);
+  return -1.33*(cay ? .68 : 1)-.38*d;
 }
 export const crossingSites=[
   {name:'Palm Island',x:-68,z:34,radius:13,height:3,signal:'#f6db92',icon:'M7 55Q32 44 85 55M44 49Q29 19 58 15M29 32Q29 13 45 20Q59 5 73 25Q53 16 45 20',

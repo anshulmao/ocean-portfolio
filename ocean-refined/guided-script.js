@@ -79,7 +79,7 @@ export const STEPS = [
       // On to the dome's east side: the moray's den faces east (user-creature-routes.js dens, angle 1.5), and the view follows
       // it where it settled (user-creatures.js resting.moray). Under 30 m from the whipray's fly-by, so the view hands
       // straight across from the ray to the moray.
-      { at: [-26, -16, -12], key: 'brain-coral', title: 'The brain coral dome', line: 'A giant moray keeps a den at its foot. There, mouth open.',
+      { at: [-28, -13, -12], key: 'brain-coral', title: 'The brain coral dome', line: 'A giant moray keeps a den at its foot. There, mouth open.',
         look: { resident: 'moray', near: [-34.2, -21.2, -3.8] }, hold: 6, reach: 8 },
       // Up over the lip of the shelf the nursery stands on.
       [-16, -10.5, -6],

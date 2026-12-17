@@ -14,7 +14,7 @@ export function shoreTargets(coast,open){
     pin.innerHTML='<i></i><span>Visit '+islands[index]+' <b>↗</b></span>';
     pin.setAttribute('aria-label','Visit '+islands[index]);
     pin.hidden=true;document.body.append(pin);
-    const point=shore.localToWorld(index?new T.Vector3(-65,3,shoreZ(-65,.21)):new T.Vector3(-78,3.4,43));
+    const point=shore.localToWorld(index?new T.Vector3(-65,3,shoreZ(-65,.21,true)):new T.Vector3(-78,3.4,43));
     const nearPoint=index?point:shore.localToWorld(new T.Vector3(-49,2.6,shoreZ(-49,.2)));
     pin.onclick=e=>{
       if(e.detail&&e.pointerType==='touch'&&armed!==pin){

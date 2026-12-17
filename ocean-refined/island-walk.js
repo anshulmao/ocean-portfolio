@@ -48,9 +48,9 @@ export function createIslandWalk({coast,wake,onChange}){
     // Exit the ridge on the current island before plotting an ocean leg.
     if(land&&entry.item.isle!==here){
       const p=position.clone().applyMatrix4(inverses[here]);
-      if(p.z>shoreZ(p.x,.34)){
+      if(p.z>shoreZ(p.x,.34,here)){
         const x=[-65,-98,-146].sort((a,b)=>Math.abs(p.x-a)-Math.abs(p.x-b))[0];
-        plan({item:{isle:here},point:new T.Vector3(x,0,shoreZ(x,.2)).applyMatrix4(coast.shores[here].matrixWorld)});
+        plan({item:{isle:here},point:new T.Vector3(x,0,shoreZ(x,.2,here)).applyMatrix4(coast.shores[here].matrixWorld)});
       }
     }
 
@@ -58,12 +58,12 @@ export function createIslandWalk({coast,wake,onChange}){
     const i=entry.item.isle,shore=coast.shores[i];
     const to=entry.point.clone().applyMatrix4(inverses[i]);
     const from=position.clone().applyMatrix4(inverses[i]);
-    const via=(x,v)=>route.push(new T.Vector3(x,0,shoreZ(x,v)).applyMatrix4(shore.matrixWorld));
+    const via=(x,v)=>route.push(new T.Vector3(x,0,shoreZ(x,v,i)).applyMatrix4(shore.matrixWorld));
     if(land&&i===here){
       if(distance(entry.point)<4)return;
       if(!i&&from.z<shoreZ(from.x,.08)&&Math.abs(from.x+70)<12){
         from.x=-78;route.push(new T.Vector3(-78,0,42));via(-78,.22);
-      }else if(from.z>shoreZ(from.x,.34)){
+      }else if(from.z>shoreZ(from.x,.34,i)){
         const cut=[-65,-98,-146].sort((a,b)=>Math.abs(from.x-a)-Math.abs(from.x-b))[0];
         via(from.x,.57);
         for(let k=1;k<=Math.ceil(Math.abs(from.x-cut)/2);k++)via(T.MathUtils.lerp(from.x,cut,k/Math.ceil(Math.abs(from.x-cut)/2)),.57);
@@ -72,7 +72,7 @@ export function createIslandWalk({coast,wake,onChange}){
       const count=Math.ceil(Math.abs(from.x-to.x)/1.65);
       for(let k=1;k<count;k++)via(T.MathUtils.lerp(from.x,to.x,k/count),.22);
     }
-    if(entry.item.z||to.z>shoreZ(to.x,.34))via(to.x,.22);
+    if(entry.item.z||to.z>shoreZ(to.x,.34,i))via(to.x,.22);
   }
   const returnPoint={point:new T.Vector3(-18,0,-90),item:{name:'Reef dive point',isle:-1}};
   function headTo(entry){
@@ -89,7 +89,7 @@ export function createIslandWalk({coast,wake,onChange}){
   function open(camera,index){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanDiagnostics.transition)return;
     propsReady??=createIslandProps(props,coast.shores);
-    position.copy(coast.shores[index].localToWorld(new T.Vector3(-78,0,shoreZ(-78,.21))));wearing=true;propsReady.gear.visible=false;
+    position.copy(coast.shores[index].localToWorld(new T.Vector3(-78,0,shoreZ(-78,.21,index))));wearing=true;propsReady.gear.visible=false;
     active=true;land=false;ground=-2;eye=position.y;pitch=-.04;step=speed=0;jumpY=null;jumpSpeed=0;
     startIsland=here=index;
     props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
@@ -101,7 +101,7 @@ export function createIslandWalk({coast,wake,onChange}){
   el('#leave-shore').onclick=close;
   el('#surface-swim').onclick=()=>{
     if(!wearing){note('Pick up your gear before swimming.');return;}
-    position.copy(coast.shores[here].localToWorld(new T.Vector3(-78,0,shoreZ(-78,-.25))));
+    position.copy(coast.shores[here].localToWorld(new T.Vector3(-78,0,shoreZ(-78,-.25,here))));
     goal=null;land=false;eye=1.6;list.hidden=true;reset();note('Surface swim · Steer with the movement controls');wake();
   };
   function toggleJournal(){

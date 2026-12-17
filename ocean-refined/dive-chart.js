@@ -1,6 +1,6 @@
 import { X0,X1,Z0,Z1,LENGTH,WIDTH,insideSea } from './reef-regions.js';
 import { terrainHeightAt } from './reef.js';
-import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
+import { DEPTH_RATIO, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 
 // The dive log's reef chart (dive-summary.js): a dive-site briefing chart of the swim area, north up. The scene's north
 // is -x and its east -z (expedition-ui.js), so the chart runs east to the right (the deep ledge) and north up, and the
@@ -31,7 +31,7 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 let base = null, baseKey = '';
 function depthGrid() {
   const nu = CHART.width * RES + 1, nv = CHART.height * RES + 1, depth = new Float32Array(nu * nv);
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) depth[j * nu + i] = toDisplayDepth(-terrainHeightAt(CHART.north + j / RES, CHART.west - i / RES));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) depth[j * nu + i] = -DEPTH_RATIO*terrainHeightAt(CHART.north + j / RES, CHART.west - i / RES);
   return { nu, nv, depth };
 }
 // Contour segments for one level, in grid units, by marching squares.
@@ -79,10 +79,12 @@ function paintBase(pieces) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const gi = x / PX * RES, gj = y / PX * RES, d = sample(gi, gj);
     // Stepped bands with a little of the smooth ramp left in, so each band has depth of its own.
-    const stepped = Math.floor(d / 5) * 5 + 2.5, colour = d===0?[198,192,122]:tint(d * .82 + stepped * .18);
+    const stepped = Math.floor(d / 5) * 5 + 2.5;
+    const canopy = Math.min(1,Math.max(0,(-d-.34)*.96));
+    const colour = d<=0 ? [242-168*canopy,219-79*canopy,160-71*canopy] : tint(d*.87+stepped*.13);
     // Hill-shading: light from the north-west (up and left); the depth rising toward it lights the slope.
     const sx = sample(gi + 1, gj) - sample(gi - 1, gj), sy = sample(gi, gj + 1) - sample(gi, gj - 1);
-    const shade = Math.max(.45, Math.min(1.42, (1 + (sx + sy) * .7)/Math.sqrt(1 + .53*(sx*sx + sy*sy)))), grain = 1 + (hash(x, y) - .5) * .05;
+    const shade = Math.max(.57, Math.min(1.32, (1 + (sx + sy) * .54)/Math.sqrt(1 + .53*(sx*sx + sy*sy)))), grain = 1 + (hash(x, y) - .5) * .05;
     const o = (y * W + x) * 4; data[o] = colour[0] * shade * grain; data[o + 1] = colour[1] * shade * grain; data[o + 2] = colour[2] * shade * grain; data[o + 3] = 255;
   }
   context.putImageData(image, 0, 0);
