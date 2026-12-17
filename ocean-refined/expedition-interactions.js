@@ -189,6 +189,9 @@ function collect() {
 }
 function takePhoto() {
   const controls = window.oceanControls, state = window.oceanDiagnostics;
+  if (state?.ready && controls?.getMode() === 'surface' && window.oceanShore && !ui.dialog && !ui.panel) {
+    window.oceanShore.takePhoto(); return;
+  }
   if (!state?.submerged || state.cameraMode !== 'first' || controls?.getTransition() || ui.dialog || ui.panel) { say('Photos are available in first-person underwater. Press V to change view.'); return; }
   try {
     controls.render();
@@ -304,7 +307,7 @@ dock.querySelector('[data-photo]').addEventListener('click',takePhoto);
 deckPhoto?.addEventListener('click',takePhoto);
 dock.querySelector('[data-inventory]').addEventListener('click',openInventory);
 addEventListener('keydown',event=> {
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (window.oceanShore?.active || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if(event.code==='Escape'&&window.oceanControls?.nav.returnPhase==='offer'&&!dialog.open&&!ui.dialog){event.preventDefault();event.stopImmediatePropagation();window.oceanControls.skipSafetyStop();offerLeft=0;stopButton.hidden=true;return;}
   if (event.code === 'KeyF' && offerAvailable() && inSafetyStopRange(toDisplayDepth(-window.oceanControls.getPlayerPosition().y))) { event.preventDefault(); event.stopImmediatePropagation(); openStop(); }
   else if(event.code==='KeyF'&&!dialog.open&&!ui.dialog&&window.oceanLandmarks?.interactNearby()){event.preventDefault();event.stopImmediatePropagation();}

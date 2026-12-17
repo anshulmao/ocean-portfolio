@@ -63,7 +63,12 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
             float grit=texture2D(uSandDetail,st*6.93+vec2(.1,.3)).r;
             float gritBand=smoothstep(.36,.79,mottle*.55+broad*.45);
             float fleck=smoothstep(.76,.93,grain)*gritBand;
-            float wind=sin(15.*st.y+3.*st.x+5.*mottle+14.*broad+.35*pores);
+            // Low ripples at the tide line, pale shell deposits on dry sand.
+            float wind=sin(23.*st.y+3.*st.x+3.*mottle+11.*broad+.27*pores);
+            float tide=1.-smoothstep(.0,1.8,vBank.y);
+            float shells=smoothstep(.82,.94,grit)*smoothstep(.56,.68,pores);
+            base+=vec3(.54,.46,.37)*nearby*shells;
+            base*=1.+nearby*tide*(.12*wind-.16*pow(.5+.5*wind,6.));
             base*=.89+.13*broad+.1*mottle+.21*(pores-.5)+.09*wind*gritBand;
             base*=mix(vec3(1.),vec3(.51,.54,.6),wet);
             base*=1.+nearby*(.36*(grain-.5)+.41*(grit-.5)-.53*fleck);
@@ -81,12 +86,13 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
             base*=.56+.44*broad+.36*pores+.21*(grain-.5)-.21*(1.-smoothstep(.0,.037,crack));
             base*=mix(vec3(.34,.51,.44),vec3(1.),smoothstep(.03,.71,vBank.y+.21*mottle));
           }else if(vKind.x<3.5){
-            float ring=fract(vBank.y*3.4+.19*pores+.53*mottle);
+            float ring=fract(vBank.y*4.2+.09*pores+.28*mottle);
             float fibre=texture2D(uSandDetail,(vBank.xz+vBank.y*.061)*1.48).r;
-            base*=.71+.51*fibre+.17*mottle-.37*smoothstep(.77,.98,ring)+.29*(1.-smoothstep(.0,.14,ring));
+            base*=.65+.56*fibre+.22*mottle-.4*smoothstep(.71,.98,ring)+.33*(1.-smoothstep(.0,.16,ring))+.13*(grain-.5);
           }else{
             float vein=sin((st.x+st.y)*68.+mottle*4.);
-            base*=.83+.37*pores+.12*vein*nearby;
+            base*=.84+.4*pores+.14*vein*nearby;
+            base+=vec3(.04,.076,.008)*(.25+broad)*(.2+nearby*.8);
           }
           diffuseColor.rgb=base;
         `);

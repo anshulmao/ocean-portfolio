@@ -3,7 +3,7 @@ import {surfaceFields,installSurfaceFields} from './shaders.js';
 import { seededRandom } from './assets.js';
 
 // Ground is sampled by the walker using the same triangulation as the beach.
-import {beach,shoreZ,islandHeight} from './reef-regions.js';
+import {beach,shoreZ,islandHeight,campDistance} from './reef-regions.js';
 export {beach,shoreZ};
 export function groundAt(geometry,x,z){
   const {cols,rows}=geometry.userData;
@@ -38,13 +38,15 @@ export function tropicalShore(economy,cay=false) {
   function terrain(x,v){
     return [x,islandHeight(x,v,cay),shoreZ(x,v,cay)];
   }
-  const cols=economy?105:151,rows=22;
+  const cols=economy?113:157,rows=economy?23:29;
   for(let i=0;i<=cols;i++){
     const x=-200+169*i/cols;
     for(let j=0;j<=rows;j++){
       const v=j/rows,[,y,z]=terrain(x,v);
       const color=tint('#c69256').lerp(tint('#ffe5aa'),T.MathUtils.smoothstep(y,-.22,.83));
       color.lerp(tint('#526f32'),T.MathUtils.smoothstep(v,.21+.06*Math.sin(x*.4),.38));
+      const clearing=campDistance(x,z,cay);
+      color.lerp(tint('#f3d9a5'),1-T.MathUtils.smoothstep(clearing,3.8,5.9));
       const trail=Math.min(Math.abs(v-.57)*35,Math.abs(x+98),Math.abs(x+146),Math.abs(x+65));
       color.lerp(tint('#c3a260'),(1-T.MathUtils.smoothstep(trail,.6,2.4))*T.MathUtils.smoothstep(v,.23,.32));
       color.multiplyScalar(.94+.13*rand()-.25*T.MathUtils.smoothstep(v,.23,.34));
@@ -73,18 +75,22 @@ export function tropicalShore(economy,cay=false) {
   }
   kind=1;
   const leaves=seededRandom(88456),sprigs=[];
-  const canopy=['#143e2a','#457627','#699636','#285e2a','#397137','#678934','#214f2b'];
+  const canopy=cay ? ['#173b32','#478345','#71a447','#356345','#41743b','#8b9f47','#254934']
+    : ['#133b27','#437536','#7f9632','#285e2a','#517a2a','#859435','#1d5438'];
   for(let i=0;i<(economy?210:370);i++){
     const x=-52-rand()*132,v=.34+rand()*.5;
     const [,y,z]=terrain(x,v);
     const r=(.8+rand()*2.85)*(.53+v);
     const clear=Math.min(Math.abs(v-.57)*35,Math.abs(x+98),Math.abs(x+146),Math.abs(x+65))-2;
     if(clear<.1)continue;
-    const w=Math.min(clear*.78,r);
+    const w=Math.min(clear*.78,r,(campDistance(x,z,cay)-4.4)/(cay ? .64 : 1));
+    if(w<.16)continue;
     if(w>.9)obstacles.push([x,z,w*.84]);
-    const height=w*(.88+rand()*.65);
+    const height=w*(.96+rand()*.78);
     cast(x,z,w+1.1,.83);
-    clump(x,y+w*.18,z,w*.89,height*.88,w*.88,tint(canopy[i%canopy.length],.73));
+    clump(x,y+w*.18,z,w*.89,height*.88,w*.88,tint(canopy[i%canopy.length],.87));
+    // Break up the triangular silhouette with crowns on the upper branches.
+    if(w>1.5)clump(x+w*.4,y+height*.77,z+w*.22,w*.6,height*.45,w*.64,tint(canopy[(i+2)%7],.87));
     // Sprigs break up the outline and catch side light at walking height.
     for(let j=0;j<(economy?8:17);j++){
       const a=j*2.399+i,v=leaves()*1.37-.48,s=Math.sqrt(1-v*v);
@@ -104,46 +110,74 @@ export function tropicalShore(economy,cay=false) {
   for(const [cx,size] of [[-49,1.15],[-74,1.8],[-111,2.8],[-136,2.1],[-168,3.4]]){
     for(let j=0;j<13;j++){
       const x=cx+(rand()-.5)*size*6,r=size*(.18+rand()**2);
-      clump(x,r*.3-.15,beach(x,cay)+rand()*6-2,r*1.38,r,r*1.08,tint(j%2?'#988571':'#baac92'));
+      const z=beach(x,cay)+rand()*6-2;
+      if(campDistance(x,z,cay)<4.3+r*1.4 || !cay&&Math.abs(x+76)<4.5&&z>53)continue;
+      clump(x,r*.3-.15,z,r*1.38,r,r*1.08,tint(j%2?'#988571':'#baac92'));
     }
   }
   stone.dispose();
   function palm(x,v,h,lean){
     const [,y,z]=terrain(x,v),bend=rand()*2-1,spin=rand()*tau;
+    // Keep a clear view out from the tent, and off the two trailheads.
+    if(campDistance(x,z,cay)<5 || Math.abs(x+78)<1.8&&v<.26)return;
     kind=3;
     cast(x+lean-1.4,z-1,h*.37,.78);cast(x,z,1.7,.96);
     obstacles.push([x,z,.46]);
-    const sides=economy?7:11;
+    const sides=economy?7:10;
     for(let k=0;k<=10;k++){
-      const t=k/10,r=(.18+.12*(1-t)**2)*h/13;
+      const t=k/10,r=(.165+.15*(1-t)**3+.065*t**14+.009*Math.cos(k*4))*h/13;
       for(let j=0;j<sides;j++){
         const a=j*tau/sides;
-        const bark=tint(k%2?'#775334':'#93704b',1+.36*Math.sin(a));
+        const bark=tint(k>8?'#6b7136':k%2?'#947054':'#a88563',1+.31*Math.sin(a));
         const o=vertex(x+lean*(2*t-t*t)+Math.cos(a)*r,y-.48+t*h,z+bend*t*t+Math.sin(a)*r,bark,t*t*.25);
         if(k){const next=o+(j===sides-1?1-sides:1);quad(o-sides,o,next,next-sides);}
       }
     }
-    // Each frond has a central rib, folded pinnae and a drooping tip.
+    // A spine with paired, swept-back leaflets. Keep the gaps physical:
+    // the low sun can shine through without alpha maps or added draw calls.
     kind=4;
-    const steps=economy?8:15,n=economy?11:16;
+    const nearBeach=v<.34,steps=nearBeach?(economy?8:12):6,n=nearBeach?(economy?13:17):9;
+    const crowns=seededRandom(Math.floor((x+211)*941));
     for(let i=0;i<n;i++){
-      const a=spin+i*2.4,dx=Math.cos(a),dz=Math.sin(a),tier=i/n;
-      const length=(.35+.13*rand())*h*(1-.32*tier);
-      const rise=.34+.66*tier,drop=.95-.48*tier+rand()*.17;
-      const base=tint(['#37621a','#62912d','#83aa38','#395e23'][i%4],.7+.55*tier);
+      const angle=spin+i*2.4,dx=Math.cos(angle),dz=Math.sin(angle),tier=i/n;
+      const length=(.38+.09*crowns())*h*(1-.38*tier);
+      const rise=.46+.68*tier,drop=1.04-.68*tier+crowns()*.11;
+      const bow=(crowns()-.5)*length*.34;
+      const hue=i===0?'#967639':['#2e651e','#628836','#7f9e3a','#417229'][i%4];
+      const base=tint(hue,.76+.54*tier);
+      function blade(t,across,down,light){
+        const u=length*t,w=bow*t*t+across;
+        return vertex(x+lean+dx*u-dz*w,y+h-.48+length*t*(rise-drop*t)-down,
+          z+bend+dz*u+dx*w,base.clone().multiplyScalar(light),.25+t*t*.55);
+      }
+      let prev,edge;
       for(let j=0;j<=steps;j++){
-        const t=j/steps,reach=length*t;
-        const width=length*(.122+.034*Math.sin(j*4.5))*Math.sin(t*3.12)**.66;
-        const mid=y+h-.5+length*(rise*t-drop*t*t);
-        for(let k=-1;k<=1;k++){
-          const px=x+lean+dx*reach-dz*width*k,pz=z+bend+dz*reach+dx*width*k;
-          const o=vertex(px,mid-Math.abs(k)*width*.76,pz,base.clone().multiplyScalar((.63+.54*t)*(k===0?1.38:1)),.25+t*t*.6);
-          if(k>-1&&j)quad(o-4,o-3,o,o-1);
+        const t=j/steps,w=length*(1-t)*.015,lit=.77+.38*t;
+        const a=blade(t,0,0,lit*1.34),b=blade(t,w,.22*w,lit);
+        if(j){
+          quad(prev,edge,b,a);
+          for(const side of [-1,1]){
+            const middle=t-.5/steps;
+            const lengthAcross=length*(.105+.033*crowns())*Math.sin(middle*Math.PI)**.69;
+            const sweep=.088*Math.sin(middle*Math.PI);
+            const down=lengthAcross*(.47+.45*crowns());
+            const corner=blade(middle+sweep-.33/steps,side*lengthAcross*.88,down*.7,lit*(side>0 ? .93 : .76));
+            const tip=blade(middle+sweep+.42/steps,side*lengthAcross,down,lit*.87);
+            quad(prev,corner,tip,a);
+          }
         }
+        prev=a;edge=b;
+      }
+    }
+    if(nearBeach){
+      kind=3;
+      for(let n=0;n<3;n++){
+        const a=spin+n*2.094;
+        clump(x+lean+.24*Math.cos(a),y+h-.71-.10*n,z+bend+.24*Math.sin(a),.16,.22,.17,tint('#9c803f'));
       }
     }
   }
-  for(const [x,h,lean] of [[-49,13,5.5],[-52,17,1.8],[-56,10,-3],[-68,16,-4],[-70,12,3],[-85,22,6],[-87,15,-2],[-96,18,-6],[-104,13,2],[-111,24,-4],[-125,18,5],[-127,14,-2],[-144,19,3],[-159,22,-4]]){
+  for(const [x,h,lean] of [[-49,13,5.5],[-52,17,1.8],[-56,10,-3],[-66,16,-4],[-71,12,3],[-82,19,4],[-84,15,-2],[-96,18,-6],[-104,13,2],[-111,24,-4],[-125,18,5],[-127,14,-2],[-144,19,3],[-159,22,-4]]){
     palm(cay?-210-x:x,.21+.09*rand(),cay?h*.79:h,lean);
   }
   for(let n=0;n<(economy?11:22);n++)palm(-58-rand()*110,.37+rand()*.51,8+rand()*10,rand()*8-4);
@@ -154,6 +188,7 @@ export function tropicalShore(economy,cay=false) {
     let x=-55-117*rand(),v=.57+(j%2?-1:1)*(.071+.05*rand());
     if(j%3===0){x=[-65,-98,-146][j%9/3]+(j%2?-1:1)*(2+rand());v=.31+.2*rand();}
     const [,y,z]=terrain(x,v),size=.38+.91*rand();
+    if(campDistance(x,z,cay)<4.6)continue;
     for(let k=0;k<8;k++){
       const a=2.4*k+j,dx=Math.cos(a),dz=Math.sin(a),r=size*(.34+.65*rand());
       const c=tint(canopy[(j+k)%7],1.5),mid=y+size*(.37+.45*rand());
