@@ -9,6 +9,7 @@ import { PORTFOLIO_CONTENT, PORTFOLIO_MEDIA, PROJECT_SECTIONS } from './portfoli
 import { icon } from './ui-icons.js';
 import { openLightbox, closeLightbox, lightboxOpen } from './archive-lightbox.js';
 import { track as trackEvent } from './analytics.js';
+import { toDisplayDepth } from './depth-metrics.js';
 import { diveLogPage } from './dive-log-page.js';
 
 const panel = document.querySelector('#landmark-dialog');
@@ -17,13 +18,12 @@ const title = panel.querySelector('#landmark-title');
 const place = panel.querySelector('#archive-place');
 const live = panel.querySelector('#archive-live');
 
-// `site` is the landmark the section is read at, `where` tells a reader where the other sections are found. The
-// depths restate reef.js LANDMARKS (descriptions), kept here so reading never loads the world's modules.
+// Each section has a landmark. Surface readers can visit it even before the reef loads.
 export const SECTIONS = {
-  about: { hash: 'profile', label: 'About', site: 'The helmet', where: 'the diver’s helmet on the shallow reef, 8 m down' },
-  experience: { hash: 'log', label: 'Experience', site: 'The nautilus', where: 'the nautilus on the deep ledge, 45 m down' },
-  projects: { hash: 'finds', label: 'Projects', site: 'The wreck', where: 'the trawler wreck, 23 m down' },
-  resume: { hash: 'resume', label: 'Résumé', site: 'One page', where: 'the slate on the descent line, 5 m down' },
+  about: { hash: 'profile', label: 'About', site: 'The helmet', where: 'the diver’s helmet on the shallow reef' },
+  experience: { hash: 'log', label: 'Experience', site: 'The nautilus', where: 'the nautilus on the deep ledge' },
+  projects: { hash: 'finds', label: 'Projects', site: 'The wreck', where: 'the trawler wreck' },
+  resume: { hash: 'resume', label: 'Résumé', site: 'The slate', where: 'the slate on the descent line' },
   dives: { hash: 'dives', label: 'Dive log', site: 'This visit', where: null },
 };
 // The opening view, for callers with no section in mind (the HUD button, #records): About, which begins with who
@@ -153,7 +153,7 @@ function placeTabPill() {
   if (!tab || !tab.offsetWidth) return;
   tabPill.style.setProperty('--x', `${tab.offsetLeft}px`); tabPill.style.setProperty('--w', `${tab.offsetWidth}px`);
   if (!tabPill.dataset.ready) requestAnimationFrame(() => { tabPill.dataset.ready = 'true'; });
-  if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: tabPill.dataset.ready ? 'smooth' : 'auto' });
+  if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: tabPill.dataset.ready && !calm.matches ? 'smooth' : 'auto' });
 }
 // The end of every page: the way out, and where the other sections are on the reef.
 function foot(section) {
@@ -494,7 +494,7 @@ function findCard(find) {
 function renderProjects() {
   const section = PORTFOLIO_CONTENT.projects, list = projects();
   return [
-    head(section.title, section.subtitle, el('p', { class: 'arc-count', text: `${list.length} projects · choose one to see my work` })),
+    head(section.title, section.subtitle, el('p', { class: 'arc-count', text: `${list.length} projects` })),
     el('ul', { class: 'arc-grid', 'aria-label': 'Projects' }, list.map(findCard)),
     foot('projects'),
   ];
@@ -508,12 +508,13 @@ function renderProject(id) {
     el('nav', { class: 'arc-crumb', 'aria-label': 'Projects' },
       el('button', { type: 'button', class: 'arc-pill arc-pill--small', 'data-go': 'finds', 'data-focus': `.arc-find[data-entry="${entry.id}"]` }, glyph('back'), el('span', { text: 'All projects' })),
       el('span', { class: 'arc-crumb-count', text: `${find.number} of ${list.length}` })),
-    el('header', { class: 'arc-head arc-head--case' },
-      el('p', { class: 'arc-kind' }, el('span', { text: find.kind }), find.status && el('span', { class: 'arc-chip', text: find.status })),
-      el('h3', { id: 'archive-entry-title', text: entry.title }),
-      el('p', { class: 'arc-strap arc-strap--case', text: entry.summary })),
-    visual,
-    visual && screens.length > 1 && (entry.galleryTitle || entry.galleryIntro) && el('p', { class: 'arc-strip-lead' }, entry.galleryTitle && el('b', { text: entry.galleryTitle }), entry.galleryIntro && ` ${entry.galleryIntro}`),
+    el('div', { class: 'arc-project-intro' },
+      el('header', { class: 'arc-head arc-head--case' },
+        el('p', { class: 'arc-kind' }, el('span', { text: find.kind }), find.status && el('span', { class: 'arc-chip', text: find.status })),
+        el('h3', { id: 'archive-entry-title', text: entry.title }),
+        el('p', { class: 'arc-strap arc-strap--case', text: entry.summary })),
+      visual,
+      visual && screens.length > 1 && (entry.galleryTitle || entry.galleryIntro) && el('p', { class: 'arc-strip-lead' }, entry.galleryTitle && el('b', { text: entry.galleryTitle }), entry.galleryIntro && ` ${entry.galleryIntro}`)),
     story ? el('div', { class: 'arc-story' }, PROJECT_SECTIONS.filter(([key]) => story[key]).map(([key, label], step) =>
       el('section', { class: 'arc-block', 'aria-label': label }, el('h4', {}, el('span', { 'aria-hidden': 'true', text: pad(step + 1) }), label), [].concat(story[key]).map(line => el('p', { text: line })))))
       : el('div', { class: 'arc-prose arc-prose--lead' }, paragraphs(entry.body)),
@@ -561,7 +562,11 @@ let sectionId = GLANCE, entryId = 'overview', rendered = null, renderedIndex = 0
 const viewKey = stop => stop.section === 'projects' ? `projects:${stop.id}` : stop.section;
 function paint(stop) {
   const meta = SECTIONS[stop.section];
-  title.textContent = meta.label; place.textContent = meta.site;
+  title.textContent = meta.label;
+  // The placed terrain can move. Match the HUD's calibrated depth, or just show
+  // the site name if the reader opened the archive before the reef loaded.
+  const point = window.oceanControls?.models?.landmarks?.find(site => site.id === stop.section)?.position;
+  place.textContent = Number.isFinite(point?.[1]) ? meta.site + ' · ' + Math.round(toDisplayDepth(-point[1])) + ' m' : meta.site;
   panel.dataset.section = stop.section; panel.dataset.entry = stop.id; panel.dataset.mode = submerged() ? 'dive' : 'surface';
   syncArchiveDive();
   for (const tab of tabs.querySelectorAll('button')) { if (tab.dataset.section === stop.section) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current'); }

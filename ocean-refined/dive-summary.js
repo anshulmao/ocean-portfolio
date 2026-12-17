@@ -12,7 +12,7 @@ import { sendPhoto, wordCount, NOTE_WORDS } from './submissions.js';
 import { track } from './analytics.js';
 
 // The dive log page: once the diver is back at the surface a Dive log button beside Guided dive opens the last dive's
-// log (the record comes from dive-log.js as `oceandivelog`), and View more logs at the top turns to the visit's other dives. The page shows the numbers and the depth profile, the reef chart
+// log (the record comes from dive-log.js as `oceandivelog`), and Other dives at the top turns to the visit's other dives. The page shows the numbers and the depth profile, the reef chart
 // with the swim drawn over it and the sites ticked off, the photos as postcards, and a field guide to the animals seen.
 // Photos are in memory only; sharing one with Anshul, with a short note, is the only thing that leaves the device.
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -44,7 +44,7 @@ const dialog = document.createElement('dialog');
 dialog.className = 'ds'; dialog.id = 'dive-summary'; dialog.setAttribute('aria-labelledby', 'ds-title');
 dialog.innerHTML = `<div class="ds-inner">
   <header class="ds-head ds-step" style="--i:0"><div><p class="holo-label ds-kicker"></p><h2 id="ds-title"></h2><p class="ds-sub"></p></div>
-    <div class="ds-head-tools"><details class="ds-more" hidden><summary class="holo-chip">View more logs <span aria-hidden="true">▾</span></summary><ul class="ds-more-list" aria-label="Your dives this visit"></ul></details>
+    <div class="ds-head-tools"><details class="ds-more" hidden><summary class="holo-chip">Other dives <span aria-hidden="true">▾</span></summary><ul class="ds-more-list" aria-label="Your dives this visit"></ul></details>
     <button type="button" class="holo-chip ds-close">Close log <kbd>Esc</kbd></button></div></header>
   <nav class="log-jumps" aria-label="Dive log sections">
     <button data-jump="ds-sites">${logIcon("Route")}Route</button>
@@ -52,15 +52,15 @@ dialog.innerHTML = `<div class="ds-inner">
   </nav>
   <section class="ds-stats ds-step" style="--i:1" aria-label="Dive numbers">
     <dl class="ds-tiles"></dl>
-    <figure class="ds-panel ds-profile"><div class="ds-label"><span class="holo-label">Dive profile</span><span class="ds-average"></span></div>
+    <figure class="ds-panel ds-profile"><div class="ds-label"><span class="holo-label">Depth profile</span><span class="ds-average"></span></div>
       <svg viewBox="0 0 640 200" role="img"></svg>
       <figcaption><span><i style="--c:#7ff0cf"></i>Dive site</span><span><i style="--c:#eefdff"></i>Photo</span><span><i style="--c:#7ff0cf55"></i>Safety stop</span></figcaption></figure>
   </section>
   <section class="ds-panel ds-step ds-sites" style="--i:3" aria-labelledby="ds-sites-title">
     <div class="ds-label"><span class="holo-label" id="ds-sites-title">Where you went</span><span class="ds-sites-count"></span></div>
     <div class="map-layers" role="group" aria-label="Map layer">
-      <button data-layer="sites">Sites</button><button data-layer="features">Reef features</button>
-      <button data-layer="finds">Finds</button><button data-layer="photos">Photos</button><button data-layer="route">Route only</button>
+      <button data-layer="sites">Sites</button><button data-layer="features">Features</button>
+      <button data-layer="finds">Finds</button><button data-layer="photos">Photos</button><button data-layer="route">Route</button>
     </div>
     <div class="ds-sites-body">
       <div class="ds-map"><canvas width="840" height="744" aria-hidden="true"></canvas>
@@ -91,7 +91,7 @@ dialog.innerHTML = `<div class="ds-inner">
       <p class="ds-status" role="status"></p>
     </section>
   <section class="ds-panel ds-step ds-guide" style="--i:4" aria-labelledby="ds-guide-title">
-    <div class="ds-label"><span class="holo-label" id="ds-guide-title">Field guide · what you saw</span><span class="ds-filter" role="group" aria-label="Show"></span></div>
+    <div class="ds-label"><span class="holo-label" id="ds-guide-title">Wildlife guide</span><span class="ds-filter" role="group" aria-label="Show"></span></div>
     <article class="ds-detail" aria-live="polite"></article>
     <div class="ds-grid"></div>
   </section>
@@ -116,7 +116,7 @@ function paintStats() {
     ['Dive time', clock(record.time)], ['Max depth', `${record.maxDepth.toFixed(1)}<small> m</small>`], ['Sites', `${found}<small> / 3</small>`],
     ['Photos', taken], ['Species', `${seen}<small> / ${SPECIES.length}</small>`]
   ].map(([label, value]) => `<div><dt>${logIcon(label)}${label}</dt><dd>${value}</dd></div>`).join('') +
-    `<div><dt>${logIcon("Safety stop")}Safety stop</dt><dd data-ok="${record.safetyStop}">${record.safetyStop ? 'Done ✓' : 'Not made this time'}</dd></div>`;
+    `<div><dt>${logIcon("Safety stop")}Safety stop</dt><dd data-ok="${record.safetyStop}">${record.safetyStop ? 'Complete' : 'Not logged'}</dd></div>`;
   $('.ds-average', dialog).textContent = `average ${record.averageDepth.toFixed(1)} m`;
 }
 function depthAt(t) {
@@ -133,17 +133,20 @@ function stopBand() {
 }
 function paintProfile() {
   const svg = $('.ds-profile svg', dialog), span = Math.max(1, record.time), floor = Math.max(10, Math.ceil((record.maxDepth + 2) / 10) * 10);
-  const X = t => 38 + t / span * 590, Y = d => 14 + d / floor * 160;
+  const X = t => 54 + t / span * 574, Y = d => 14 + d / floor * 160;
   const line = record.profile.map(([t, d], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(d).toFixed(1)}`).join('');
-  const ticks = Array.from({ length: floor / 10 + 1 }, (_, i) => i * 10).map(d => `<line class="pf-axis" x1="38" x2="628" y1="${Y(d)}" y2="${Y(d)}"/><text class="pf-tick" x="30" y="${Y(d) + 3}" text-anchor="end">${d} m</text>`).join('');
+  const ticks = Array.from({ length: floor / 10 + 1 }, (_, i) => i * 10).map(d => `<line class="pf-axis" x1="54" x2="628" y1="${Y(d)}" y2="${Y(d)}"/><text class="pf-tick" x="46" y="${Y(d) + 3}" text-anchor="end">${d} m</text>`).join('');
   const times = [0, span / 3, span * 2 / 3, span].map((t, i) => `<text class="pf-tick" x="${X(t)}" y="194" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${clock(t)}</text>`).join('');
   const band = stopBand();
   const stop = band ? `<rect class="pf-stop" x="${X(band[0])}" y="${Y(3)}" width="${X(band[1]) - X(band[0])}" height="${Y(6.5) - Y(3)}" rx="2"/><text class="pf-tick" x="${(X(band[0]) + X(band[1])) / 2}" y="${Y(3) - 5}" text-anchor="middle">Safety stop ${clock(band[1] - band[0])}</text>` : '';
-  const sites = Object.entries(record.sites).map(([id, visit]) => `<g class="pf-mark"><circle cx="${X(visit.t)}" cy="${Y(visit.depth)}" r="5.5" fill="${SITES[id].signal}"/><text x="${X(visit.t) + 9}" y="${Y(visit.depth) + 16}">${SITES[id].name}</text></g>`).join('');
+  const sites = Object.entries(record.sites).map(([id, visit]) => {
+    const x = X(visit.t), y = Y(visit.depth), alignLeft = x > 510;
+    return `<g class="pf-mark"><circle cx="${x}" cy="${y}" r="5.5" fill="${SITES[id].signal}"/><text x="${x + (alignLeft ? -9 : 9)}" text-anchor="${alignLeft ? 'end' : 'start'}" y="${y + (y > 150 ? -9 : 16)}">${SITES[id].name}</text></g>`;
+  }).join('');
   const cams = photos.filter(photo => photo.dive === record.number).map(photo => `<path class="pf-cam" d="M${X(photo.t)} ${Y(depthAt(photo.t)) - 13}l4 4-4 4-4-4z"/>`).join('');
   svg.innerHTML = `<defs><linearGradient id="ds-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8ff4ff" stop-opacity=".02"/><stop offset="1" stop-color="#8ff4ff" stop-opacity=".2"/></linearGradient></defs>
     ${ticks}${times}${stop}<path d="${line}L${X(span)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#ds-fill)"/><path class="pf-line" d="${line}"/>
-    <line class="pf-axis" x1="38" x2="628" y1="${Y(record.maxDepth)}" y2="${Y(record.maxDepth)}" stroke-dasharray="2 4"/><text class="pf-tick" x="626" y="${Y(record.maxDepth) - 4}" text-anchor="end">max ${record.maxDepth.toFixed(1)} m</text>${cams}${sites}`;
+    <line class="pf-axis" x1="54" x2="628" y1="${Y(record.maxDepth)}" y2="${Y(record.maxDepth)}" stroke-dasharray="2 4"/><text class="pf-tick" x="626" y="${Y(record.maxDepth) - 4}" text-anchor="end">max ${record.maxDepth.toFixed(1)} m</text>${cams}${sites}`;
   paintSong(record, svg, X, Y);
   const visited = Object.keys(record.sites).map(id => SITES[id].name);
   svg.setAttribute('aria-label', `Depth over ${clock(record.time)}, down to ${record.maxDepth.toFixed(1)} metres${visited.length ? `, by way of ${visited.join(' and ')}` : ''}${band ? ', with a safety stop near 5 metres' : ''}.`);
@@ -361,7 +364,7 @@ function paintPhotos() {
   $('.ds-share', dialog).hidden = true; $('.ds-share-open', dialog).setAttribute('aria-expanded', 'false'); $('.ds-status', dialog).textContent = '';
   if (!photos.length) {
     track.removeAttribute('tabindex');
-    track.innerHTML = '<p class="ds-empty"><span>No photos taken on this dive.<br>On your next dive, press <kbd>C</kbd> underwater in first-person view, or tap the camera button on a touch screen.</span></p>';
+    track.innerHTML = '<p class="ds-empty"><span>No photos on this dive.<br>Next time, press <kbd>C</kbd> in first-person view or tap the camera underwater.</span></p>';
     $('.ds-count', dialog).textContent = ''; $('.ds-dots', dialog).innerHTML = '';
     return;
   }
@@ -515,12 +518,12 @@ function paint() {
   const time = date => date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('.ds-kicker', dialog).textContent = `Dive log · No. ${two(record.number)}`;
   $('#ds-title', dialog).textContent = 'Your dive';
-  $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · In at ${time(started)}, out at ${time(ended)}`;
+  $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${time(started)} to ${time(ended)}`;
   $('.ds-finds',dialog).innerHTML=collectionLink();
   $('.ds-story',dialog).open=false;
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }
-// View more logs: the visit's other dives, newest first, in a small list under the button.
+// Other dives: the visit's other dives, newest first, in a small list under the button.
 function paintMore() {
   const all = window.oceanDiveLog?.dives || [], more = $('.ds-more', dialog);
   more.hidden = all.length < 2; more.open = false;

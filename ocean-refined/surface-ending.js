@@ -28,8 +28,9 @@ card.innerHTML = `<p class="surface-ending-kicker"></p>
   <svg class="surface-ending-profile" viewBox="0 0 320 56" preserveAspectRatio="none" role="img" aria-label="Depth over the dive"><path class="fill"/><path class="line"/></svg>
   <p class="surface-ending-line"></p>
   <ul class="surface-ending-faces" aria-label="Animals met on this dive"></ul>
+  <p class="surface-ending-song">Play your dive song in the log.</p>
   <div class="surface-ending-actions"><button type="button" class="surface-ending-primary" data-ending="log">Open dive log</button><button type="button" data-ending="again">Dive again</button></div>
-  <p class="surface-ending-more"><button type="button" data-ending="work">See the work</button>${email ? `<a data-ending="email" href="${esc(email)}">Get in touch</a>` : ''}</p>`;
+  <p class="surface-ending-more"><button type="button" data-ending="work">See projects</button>${email ? `<a data-ending="email" href="${esc(email)}">Get in touch</a>` : ''}</p>`;
 const part = selector => card.querySelector(selector);
 
 // Whether the dive just ended was the guided one, and whether it reached its ending (guided-dive.js writes its state
@@ -46,6 +47,7 @@ const profile = () => window.oceanProfile;
 const shown = () => Boolean(profile()?.isOpen && profile().page === 'dive');
 function hide() { clearTimeout(timer); if (shown()) profile().close(false); }
 function fill(record) {
+  part('.surface-ending-song').hidden = !document.querySelector('#dive-summary .ds-profile .dive-song');
   const names = Object.keys(SITES), reached = names.filter(id => record.sites?.[id]), missed = names.filter(id => !record.sites?.[id]);
   const met = Object.keys(record.seen ?? {});
   part('.surface-ending-kicker').textContent = `Dive ${String(record.number).padStart(2,'0')} · Back at the surface`;
@@ -61,7 +63,7 @@ function fill(record) {
   part('.surface-ending-profile').style.display = points.length > 1 ? '' : 'none';
   // What is still down there is the reason to dive again.
   const line = part('.surface-ending-line');
-  line.textContent = missed.length ? `Next up · ${missed.map(id => SITES[id].name).join(' and ')}.` : record.safetyStop ? 'Every site reached, and the safety stop made.' : 'Every site reached.';
+  line.textContent = missed.length ? `Still to explore: ${missed.map(id => SITES[id].name).join(' and ')}.` : record.safetyStop ? 'You visited every site and completed the safety stop.' : 'Every site reached.';
   // The animals met, the ones new to this visitor first; the rest are counted.
   const known = met.filter(id => SPECIES.some(item => item.id === id)).sort((a, b) => Number(Boolean(record.seen[b].fresh)) - Number(Boolean(record.seen[a].fresh)));
   const faces = part('.surface-ending-faces');

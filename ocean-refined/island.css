@@ -12,7 +12,7 @@ body[data-roaming] > :not(#world,#island-walk,script,style,link){display:none!im
 .landing[hidden],body:not([data-ready=true]) .landing,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-clear-ui=true],[data-prelude=on]) .landing,body:has(dialog[open],.hero[data-choices-open]) .landing,#island-walk[hidden],#island-walk [hidden]{display:none!important}
 body[data-exploring=true]:not([data-submerged=true]) #crosshair,#island-walk .crosshair{--holo-ink:white;display:block;opacity:1;filter:drop-shadow(0 1px 2px #001e2a)}
 #island-walk{position:fixed;inset:0;z-index:101;overflow:hidden;touch-action:none;user-select:none;color:var(--foam);font:500 15px/1.4 var(--o-display),sans-serif;cursor:crosshair;background:linear-gradient(#021e32a1,transparent 18%,transparent 78%,#021b30a8)}
-#island-walk button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:10px 12px;min-height:44px;border-radius:9px}
+#island-walk button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:10px 12px;min-height:44px;border-radius:var(--ui-radius)}
 #island-walk header,#island-walk footer{position:absolute;inset:auto max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:flex;gap:12px;justify-content:flex-end;align-items:center;text-shadow:0 1px 5px #011f30}
 #island-walk header{bottom:auto;top:max(15px,env(safe-area-inset-top));justify-content:space-between}
 #island-walk header button,#island-walk footer button{text-shadow:inherit}
@@ -31,7 +31,7 @@ body[data-exploring=true]:not([data-submerged=true]) #crosshair,#island-walk .cr
 }
 #island-list{position:absolute;z-index:2;right:14px;top:calc(74px + env(safe-area-inset-top));max-height:calc(100dvh - 110px - env(safe-area-inset-top));width:min(370px,94vw);overflow:auto;touch-action:pan-y;padding:20px;border-radius:20px;background:#072536fa;border:1px solid var(--glass-edge)}
 #island-list h2{font-size:23px;margin:0}#island-list p{font-size:14px;color:#bfdfeb;margin:6px 0 14px}
-#island-list button{display:block;text-align:left;width:100%;border-radius:9px;margin:3px 0;border:1px solid var(--glass-edge)}
+#island-list button{display:block;text-align:left;width:100%;border-radius:var(--ui-radius);margin:3px 0;border:1px solid var(--glass-edge)}
 #island-list button:hover,#island-list #swim-back{color:var(--lagoon);background:var(--current);text-align:center}
 #island-walk:has(#island-list:not([hidden])) :is(footer,#shore-stick,#shore-note,#trail,.crosshair){display:none}
 #island-list button span{display:block;font-size:12px;margin-top:4px;opacity:.86}
@@ -53,7 +53,7 @@ html body .reef-collection button[aria-pressed=true],html body .dive-plan .plan-
 @media(max-height:480px){#trail{top:12px;font-size:12px}#shore-note{bottom:32%;max-width:48vw}}
 @media(prefers-reduced-motion:no-preference){body[data-ready=true] #world{animation:lagoon-in .53s ease both}@keyframes lagoon-in{from{opacity:.12}to{opacity:1}}}
 /* The surface and beach use the same controls and focus colours. */
-html body:not([data-submerged=true]) .portfolio-actions :is(#dive,#guided-dive,#explore,#surface-choices,.surface-read),html body:not([data-submerged=true]) #menu-toggle{border-radius:10px!important;box-shadow:none}
+html body:not([data-submerged=true]) .portfolio-actions :is(#dive,#guided-dive,#explore,#surface-choices,.surface-read),html body:not([data-submerged=true]) #menu-toggle{border-radius:var(--ui-radius);box-shadow:none}
 html body:not([data-submerged=true]) .portfolio-actions #dive{background:var(--lagoon);color:var(--foam);border:1px solid var(--glass-edge)}
 html body:not([data-submerged=true]) .portfolio-actions :is(#guided-dive,#surface-choices,.surface-read){color:var(--lagoon);background:#eef9f5ee}
 html body:not([data-submerged=true]) .portfolio-actions #dive:hover{background:var(--current);color:var(--lagoon)}
