@@ -1,8 +1,10 @@
+import {lagoonScore} from './lagoon-score.js';
 import { intensity } from './weather.js';
 import { onTick } from './ui-ticker.js';
+import { createRainTexture, rainMix } from './rain-acoustics.js';
 
-// Ambient sound, synthesised with the Web Audio API: no audio files and no
-// libraries. It is off until the visitor asks for it. One graph is built once
+// Ambient sound combines Web Audio textures with the attributed local clips.
+// It starts only after a visitor gesture. One graph is built once
 // from a few looped noise buffers and steered ten times a second on the
 // interface's shared clock (ui-ticker.js); while the sound is off there is no
 // AudioContext, no subscription and nothing scheduled. Like the HUD files it
@@ -26,14 +28,16 @@ import { onTick } from './ui-ticker.js';
 // each update takes to land; LOW: sample rate of the buffers that hold
 // nothing above a few kilohertz.
 const MASTER = 1.25;
-const LEVEL = { wind: .4, wave: .9, rain: .3, patter: .16, thunder: .26, drone: .14, tone: .012, rush: .4, motor: .02, inhale: .36, exhale: .2, valve: .03, bubbles: .07, splash: .42, cue: .042, whale: .024,
+const LEVEL = { wind: .4, wave: .9, thunder: .26, drone: .14, tone: .012, rush: .4, motor: .02, inhale: .36, exhale: .2, valve: .03, bubbles: .07, splash: .42, cue: .042, whale: .024,
   surge: .5, fish: .05, wash: .45, fizz: .1 };
 const BREATH = { cycle: 6, effort: .7, inhale: .3, hold: .06, exhale: .44, shallow: .12, deep: .14, pause: [.18, .8, 3] };
 const THUNDER = { delay: [.7, 2.8], attack: .45, tail: 6.5 };
 const WHALE = { first: [25, 60], gap: [65, 130], below: 12 };
 const SURF = { gap: [3.5, 9] }, FISH = { gap: [5, 16], below: 2.5 };
 const CALLS = {
-  whale: { range: 130, near: 35, level: .08, calls: [[['upcall', 'moan', 'groan'], [6, 14], ['whale0', 'whale1']]] },
+  // The visible animal is a right whale: its low contact calls are authored
+  // separately; the existing humpback recordings remain distant ocean ambience.
+  whale: { range: 130, near: 35, level: .09, calls: [[['upcall', 'moan', 'groan'], [10, 22]]] },
   orcas: { range: 100, near: 22, level: .09, calls: [[['orcaA', 'orcaB'], [2.5, 7]], [['clicksB'], [5, 11], ['clicks0', 'clicks1']]] },
   dolphins: { range: 70, near: 12, level: .1, calls: [[['clicksA', 'clicksB'], [.8, 3], ['clicks0', 'clicks1']], [['whistleA', 'whistleB', 'whistleC'], [1.8, 5.5], ['whistleA', 'whistleB', 'whistleC', 'chitter']]] }
 };
@@ -91,11 +95,8 @@ function bake(ctx) {
   for (let i = 0; i < rumble.length; i++) { rumble[i] = i < lap ? raw[i] * Math.sin(i / lap * PI / 2) + raw[rumble.length + i] * Math.cos(i / lap * PI / 2) : raw[i]; power += rumble[i] * rumble[i]; }
   scale(rumble, .2 / Math.sqrt(power / rumble.length));
   twin(white); twin(brown);
-  const rainfall = () => {
-    const patter = make(4);
-    for (let i = 0; i < 400; i++) { const f = 1300 * 2 ** (Math.random() * 2.3); ring(patter, Math.random() * patter.length | 0, f, f * .9, .002 + Math.random() * .006, Math.random() ** 3, Math.random()); }
-    return top(patter, 1);
-  };
+  let rainTexture = null;
+  const rainfall = key => (rainTexture ??= createRainTexture(ctx))[key];
   // Bubbles leave in small clusters; each one is a short blip that rises in pitch, and the big ones ring longer.
   const stream = () => {
     const bubbles = make(7, 2, LOW);
@@ -179,7 +180,7 @@ function bake(ctx) {
     lamp: cue(.3, [[0, 1900, .006, .5], [0, 240, .022, .8]]),
     // The demand valve cracking open at the start of a breath: a dry tick and the faintest whistle.
     valve: (() => { const buffer = make(.08, 1), data = buffer.getChannelData(0); ring(buffer, 0, 3300, 3000, .01, .35); for (let i = 0, level = 1; i < rate * .006; i++, level *= .996) data[i] += (Math.random() * 2 - 1) * level; return top(buffer, LEVEL.valve); })() };
-  const jobs = [['bubbles', stream], ['patter', rainfall], ['whaleA', () => call(170, .85, .35, 3.2)], ['whaleB', () => call(240, .25, 1, 3.8)],
+  const jobs = [['bubbles', stream], ['rainBed', () => rainfall('bed')], ['patter', () => rainfall('drops')], ['whaleA', () => call(170, .85, .35, 3.2)], ['whaleB', () => call(240, .25, 1, 3.8)],
     ['gruntA', () => grunt(130, 6, .07)], ['gruntB', () => grunt(190, 3, .11)], ['crunch', crunch],
     // A right whale's rising "up-call", a long moan and a low groan, each with the echoes of the far calls.
     ['upcall', () => call(72, 0, -1.3, 1.4, 1)], ['moan', () => call(105, .45, .7, 3.2, 1)], ['groan', () => call(58, .2, .4, 2.2, 1)],
@@ -211,11 +212,11 @@ function build(ctx, whole = false) {
   wire(airLP, air, bus); wire(waterLP, water, bus);
   // The patter and bubble loops are wired in now and start playing when their buffers have been drawn.
   const later = () => { const node = made(ctx.createBufferSource()); node.loop = true; return node; };
-  const white = loop(buffers.white), brownA = loop(buffers.brown), brownB = loop(buffers.brown, .5), patterLoop = later(), bubbleLoop = later();
+  const white = loop(buffers.white), brownA = loop(buffers.brown), brownB = loop(buffers.brown, .5), patterLoop = later(), rainLoop = later(), bubbleLoop = later();
 
-  const windBP = filter('bandpass', 400, .7), wind = gain(), waveLP = filter('lowpass', 900, -3), wave = gain(), rainBP = filter('bandpass', 2000, .5), rain = gain(), patter = gain();
+  const windBP = filter('bandpass', 400, .7), wind = gain(), waveLP = filter('lowpass', 900, -3), wave = gain(), rainHP = filter('highpass', 190, -3), rainLP = filter('lowpass', 8000, -3), rain = gain(), patter = gain();
   const thunderLP = filter('lowpass', 120), thunder = gain();
-  wire(brownA, windBP, wind, airLP); wire(white, waveLP, wave, airLP); wire(white, rainBP, rain, airLP); wire(patterLoop, patter, airLP); wire(brownB, thunderLP, thunder, airLP);
+  wire(brownA, windBP, wind, airLP); wire(white, waveLP, wave, airLP); wire(rainLoop, rainHP, rainLP, rain, airLP); wire(patterLoop, patter, airLP); wire(brownB, thunderLP, thunder, airLP);
 
   const droneBP = filter('bandpass', 240, .7), drone = gain(), humA = tone('sine', 73.4), humB = tone('sine', 110), hum = gain();
   const rushBP = filter('bandpass', 500, .8), rush = gain(), motorTone = tone('sawtooth', 96), motorLP = filter('lowpass', 320, 6), motor = gain();
@@ -250,7 +251,7 @@ function build(ctx, whole = false) {
   }
 
   // draw(): the next deferred buffer; true while more are waiting.
-  const loops = { patter: patterLoop, bubbles: bubbleLoop };
+  const loops = { rainBed: rainLoop, patter: patterLoop, bubbles: bubbleLoop };
   const draw = () => {
     const job = jobs.shift();
     if (!job) return false;
@@ -259,7 +260,7 @@ function build(ctx, whole = false) {
     return jobs.length > 0;
   };
   if (whole) while (draw());
-  return { ctx, buffers, draw, open, count, limiter, master, bus, duck, airLP, air, waterLP, water, windBP, waveLP, rainBP, thunderLP, droneBP, humB, rushBP, motorTone, motorLP,
+  return { score:lagoonScore(ctx,bus,buffers.white), ctx, buffers, draw, open, count, limiter, master, bus, duck, airLP, air, waterLP, water, windBP, waveLP, rainHP, rainLP, thunderLP, droneBP, humB, rushBP, motorTone, motorLP,
     reg, inA, inB, exLP, flutterOsc, bubbleLoop, splashLP, surgeLP, washBP, voices, seaLoop, far, recorded: [],
     layers: { wind, wave, rain, patter, thunder, drone, tone: hum, rush, motor, inhale, exhale, bubbles, splash, surge, wash, fizz, breaths, sea, peal, ...Object.fromEntries(Object.entries(voices).map(([id, voice]) => [id, voice.level])) },
     aim: new Map(), breathAt: 0, pace: 1 };
@@ -306,10 +307,10 @@ function steer(g, s, at, glide = GLIDE) {
   set(g.windBP.frequency, (360 + 520 * blow) * (1 + .15 * gust));
   set(L.wind.gain, LEVEL.wind * (.23 + .5 * blow ** 1.3 + .08 * s.storm) * (1 + (.2 + .2 * blow) * gust));
   set(g.waveLP.frequency, (1500 + 1300 * sea) * (.7 + .6 * swell));
-  set(L.wave.gain, LEVEL.wave * (.6 + .2 * sea) * (.3 + .7 * swell * (.55 + .45 * lapping)));
-  set(g.rainBP.frequency, 1700 + 1500 * s.rain);
-  set(L.rain.gain, LEVEL.rain * s.rain ** .9 * (1 - .2 * s.rain));
-  set(L.patter.gain, LEVEL.patter * Math.sqrt(s.rain) * (1 - .45 * s.rain));
+  set(L.wave.gain, LEVEL.wave * (s.onSand ? .42 : .57 + .27 * sea) * (.3 + .7 * swell * (.55 + .45 * lapping)));
+  const rain = rainMix(s.rain, s.wind, at);
+  set(g.rainHP.frequency, rain.highpass); set(g.rainLP.frequency, rain.lowpass);
+  set(L.rain.gain, rain.bed); set(L.patter.gain, rain.drops);
   // Below the surface the weather is a muffled ceiling that fades with depth.
   set(g.airLP.frequency, 600 * (g.open / 600) ** (1 - s.under));
   set(g.air.gain, 1 - s.under + s.under * .5 * Math.exp(-s.depth / 14));
@@ -450,6 +451,7 @@ const read = key => { try { return localStorage.getItem(key); } catch { return n
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click'], scene = { under: 0, depth: 0, wind: .18, rain: 0, storm: 0, speed: 0, scooter: 0, open: false, first: false, breathing: 1 };
 // On unless the visitor turned it off; the browser still holds it back until their first click or key (start, arm).
+let music=clamp(Number(read('ocean-music')??.38)||0,0,1);
 let enabled = read('ocean-sound') !== 'off', volume = clamp(Number(read('ocean-sound-volume') ?? .7) || 0, 0, 1);
 // The breathing's own level, on top of the volume: the whole regulator (inhale, valve, exhale and bubbles). Full unless set.
 let breathing = clamp(Number(read('ocean-sound-breathing') ?? 1), 0, 1);
@@ -464,6 +466,9 @@ function tick() {
   scene.under = smoothstep(-y, -.12, 1.2); scene.depth = Math.max(0, -y);
   scene.wind = intensity.wind; scene.rain = intensity.rain; scene.storm = intensity.storm;
   scene.speed = diving ? nav.speed : 0; scene.scooter = diving ? nav.scooter : 0; scene.open = Boolean(panel?.open); scene.first = state?.cameraMode === 'first'; scene.breathing = breathing;
+  const shore=window.oceanShore?.state;
+  graph.score.tick(now,scene,music,shore);
+  scene.onSand=shore?.active&&shore.land;
   steer(graph, scene, now, steered ? GLIDE : 0); steered = true;
   if (scene.under > .02) { if (graph.breathAt < now) graph.breathAt = now + 1; breathe(graph, effortOf(scene), now + 1.5); }
   // The animals are heard only underwater, and not while the records are open.
@@ -556,6 +561,9 @@ document.addEventListener('visibilitychange', () => { if (!enabled) return; if (
 $('#motion')?.addEventListener('click', () => setTimeout(() => { held = Boolean(window.oceanDiagnostics?.paused); if (enabled) { if (held) rest(); else start(true); } paint(); }));
 calm.addEventListener('change', () => { held = false; if (enabled) start(); });
 addEventListener('oceanlightning', event => { if (timer && !calm.matches) { thunderAt = ctx.currentTime + span(THUNDER.delay); thunderPower = (event.detail?.power ?? 1) * intensity.storm; } });
+addEventListener('islandcue',e=>{if(timer)graph.score.cue(e.detail);});
+addEventListener('oceanfind',()=>{if(timer)graph.score.cue('find');});
+addEventListener('oceanbloom',()=>{if(timer)graph.score.cue('pulse');});
 addEventListener('oceanlamp', () => { if (timer) play(graph, 'lamp'); });
 // The look-there marker found a big animal: the note leans a little towards the side it is on. One animal is marked at
 // most once every SIGHTING seconds, however often the marker comes back to it.
@@ -572,13 +580,17 @@ addEventListener('oceansighting', ({ detail }) => {
 const group = document.createElement('section');
 group.className = 'settings-subgroup'; group.id = 'sound-settings'; group.setAttribute('aria-labelledby', 'settings-sound-title');
 group.innerHTML = '<div class="settings-inline-control setting-quick-control"><h3 id="settings-sound-title" class="quick-setting-title">Volume</h3><button id="sound-mute" class="time-cycle sound-mute" type="button" aria-label="Unmute ambient sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4Z"/><g class="sound-on"><path d="M14.5 9.2a4 4 0 0 1 0 5.6M17 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="sound-off"><path d="m15 9.5 5 5m0-5-5 5"/></g></svg></button><output id="sound-quick-reading" class="settings-change-value" aria-live="polite" aria-hidden="true"></output></div>'
-  + '<label class="holo-switch"><input id="sound-switch" type="checkbox" role="switch"><i aria-hidden="true"></i><span>Ambient sound</span><small>Sea, weather, breathing and wildlife</small></label>'
+  + '<label class="holo-switch"><input id="sound-switch" type="checkbox" role="switch"><i aria-hidden="true"></i><span>Ambient sound</span><small>Music, waves, breathing and wildlife</small></label>'
   + '<div class="movement-field sound-volume"><label for="sound-volume">Volume</label><output class="movement-output" for="sound-volume"></output><input id="sound-volume" type="range" min="0" max="100" step="1"></div>'
+  + '<div class="movement-field sound-volume"><label for="sound-music">Music</label><output class="movement-output" for="sound-music"></output><input id="sound-music" type="range" min="0" max="100" step="1"></div>'
   + '<div class="movement-field sound-volume"><label for="sound-breathing">Breathing</label><output id="sound-breathing-output" class="movement-output" for="sound-breathing"></output><input id="sound-breathing" type="range" min="0" max="100" step="1"></div>';
+const scoreControl=group.querySelector('#sound-music'),scoreReading=group.querySelector('output[for="sound-music"]');
+scoreControl.addEventListener('input',()=>{music=Number(scoreControl.value)/100;write('ocean-music',String(music));paint();});
 const toggle = group.querySelector('#sound-switch'), slider = group.querySelector('#sound-volume'), reading = group.querySelector('output[for="sound-volume"]'), quickReading=group.querySelector('#sound-quick-reading');
 const breath = group.querySelector('#sound-breathing'), breathReading = group.querySelector('#sound-breathing-output');
 const mute=group.querySelector('#sound-mute');let lastAudibleVolume=volume||.7;
 function paint() {
+  scoreControl.value=String(Math.round(music*100));scoreReading.textContent=music?scoreControl.value+'%':'Off';
   toggle.checked = enabled; slider.value = String(Math.round(volume * 100)); reading.textContent = `${Math.round(volume * 100)}%`;
   breath.value = String(Math.round(breathing * 100)); breathReading.textContent = `${Math.round(breathing * 100)}%`;
   const muted=!enabled||volume===0;
@@ -607,7 +619,7 @@ if (read('ocean-sound-hint') !== '1') addEventListener('oceanmediumchange', hint
 // measured without listening; whole: false builds the graph the way the enabling click does, leaving the deferred
 // buffers undrawn, so that click's cost can be timed; recorded: false leaves the recordings out, to hear the synthesis
 // they stand in for. probe(): an analyser on the live output.
-async function render(seconds = 6, state = {}, { solo = null, events = [], rate = 44100, level = volume, whole = true, recorded = true } = {}) {
+async function render(seconds = 6, state = {}, { solo = null, events = [], rate = 44100, level = volume, whole = true, recorded = true, score = 0 } = {}) {
   const offline = new OfflineAudioContext(2, Math.round(seconds * rate), rate), g = build(offline, whole), still = { under: 0, depth: 0, wind: .18, rain: 0, storm: 0, speed: 0, scooter: 0, open: false, first: false, breathing: 1 };
   g.master.gain.value = MASTER * loudness(level); g.breathAt = .3;
   if (recorded) await record(g);
@@ -625,11 +637,13 @@ async function render(seconds = 6, state = {}, { solo = null, events = [], rate 
   for (let t = 0; t < seconds; t += TICK / 1000) {
     const s = { ...still, ...(typeof state === 'function' ? state(t) : state) };
     steer(g, s, t, t ? GLIDE : 0);
+    if(score)g.score.tick(t,s,score,s.shore);
     if (s.under > .02) { if (g.breathAt < t) g.breathAt = t + 1; breathe(g, effortOf(s), t + 1.5); }
   }
   for (const [name, at = .5, value] of events) {
     const id = voiceOf(name);
-    if (name === 'thunder') thunder(g, at, value ?? 1); else if (name === 'splash') splash(g, at, value ?? true); else if (name === 'crest') crest(g, at, value ?? 1);
+    if(['find','pulse','gear'].includes(name))g.score.cue(name,at);
+    else if (name === 'thunder') thunder(g, at, value ?? 1); else if (name === 'splash') splash(g, at, value ?? true); else if (name === 'crest') crest(g, at, value ?? 1);
     else if (id) play(g, name, g.voices[id].input, 1, at);
     else play(g, name, name.startsWith('whale') || ['gruntA', 'gruntB', 'crunch'].includes(name) ? g.waterLP : g.master, 1, at);
   }
@@ -646,7 +660,7 @@ window.oceanAudio = {
   status() {
     const round = value => Math.round(value * 10000) / 10000, layers = {};
     if (graph) for (const [name, node] of Object.entries(graph.layers)) layers[name] = round(node.gain.value);
-    return { enabled, volume, breathing, context: ctx?.state ?? 'none', running: Boolean(timer), waiting: armed, paused: held, reducedMotion: calm.matches, nodes: graph?.count ?? 0, tick: TICK,
+    return { enabled, volume, music, breathing, context: ctx?.state ?? 'none', running: Boolean(timer), waiting: armed, paused: held, reducedMotion: calm.matches, nodes: graph?.count ?? 0, tick: TICK,
       master: graph ? round(graph.master.gain.value) : 0, air: graph ? round(graph.air.gain.value) : 0, water: graph ? round(graph.water.gain.value) : 0, mix: graph ? round(graph.bus.gain.value) : 0,
       airCutoff: graph ? Math.round(graph.airLP.frequency.value) : 0, waterCutoff: graph ? Math.round(graph.waterLP.frequency.value) : 0, mixCutoff: graph ? Math.round(graph.duck.frequency.value) : 0,
       limiting: graph ? round(graph.limiter.reduction) : 0, recorded: graph ? [...graph.recorded] : [], layers, scene: { ...scene } };

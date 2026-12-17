@@ -18,6 +18,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main">/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
       if (script[1].includes('type="module"') && /src="(?:\.\/|\.\.\/\.\.\/)analytics\.js"/.test(script[1])) continue;
+      if (file==='profile.html' && script[1].includes('type="module"') && script[1].includes('src="./dive-scroll.js"')) continue;
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);
@@ -42,7 +43,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       await fs.access(resolved).catch(()=>assert.fail(`Broken local asset/link in ${file}: ${href}`));
       // World fragment routing is intentionally interpreted by its archive;
       // static reading anchors must exist without any JavaScript.
-      if(url.hash&&target!=='index.html'){
+      if(url.hash&&target!=='ocean.html'){
         const destination=await fs.readFile(resolved,'utf8');
         assert.ok(destination.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`),`Broken fragment ${href} in ${file}`);
       }

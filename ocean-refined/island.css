@@ -1,0 +1,72 @@
+/* The same instrument colours carry across the waterline. */
+:root{--lagoon:#0a3041;--lagoon-glass:#082b3de8;--foam:#ebfaf9;--current:#8af2db;--brass:#ffe2a4;--glass-edge:#a0ece34d}
+body[data-roaming] > :not(#world,#island-walk,script,style,link){display:none!important}
+.landing{position:fixed;left:-23px;top:-23px;width:46px;height:46px;z-index:9;padding:0;background:none;color:white;border:none;cursor:pointer;touch-action:manipulation}
+.landing i{display:block;margin:auto;width:14px;height:14px;border-radius:50%;border:1.5px solid #fff;background:#05263777;box-shadow:0 1px 6px #00273988}
+.landing i:after{content:"";display:block;border-radius:50%;background:#fff;width:4px;height:4px;margin:3.5px auto}
+.landing span{display:none;position:absolute;left:50%;bottom:100%;transform:translateX(calc(-50% + var(--shift,0px)));white-space:nowrap;padding:8px 13px;border-radius:9px;background:var(--lagoon-glass);font:500 14px/1.4 var(--o-display),sans-serif;pointer-events:auto}
+.landing span b{margin-left:5px;color:var(--current)}
+.landing:is(:focus-visible,[data-mode=aim],[data-armed]) span{display:block}
+@media(hover:hover){.landing[data-mode=free]:hover span{display:block}}
+.landing[data-mode=aim] i{border-color:var(--current);box-shadow:0 0 0 5px #8af2db5e}
+.landing[hidden],body:not([data-ready=true]) .landing,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-clear-ui=true],[data-prelude=on]) .landing,body:has(dialog[open],.hero[data-choices-open]) .landing,#island-walk[hidden],#island-walk [hidden]{display:none!important}
+body[data-exploring=true]:not([data-submerged=true]) #crosshair,#island-walk .crosshair{--holo-ink:white;display:block;opacity:1;filter:drop-shadow(0 1px 2px #001e2a)}
+#island-walk{position:fixed;inset:0;z-index:101;overflow:hidden;touch-action:none;user-select:none;color:var(--foam);font:500 15px/1.4 var(--o-display),sans-serif;cursor:crosshair;background:linear-gradient(#021e32a1,transparent 18%,transparent 78%,#021b30a8)}
+#island-walk button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:10px 12px;min-height:44px;border-radius:9px}
+#island-walk header,#island-walk footer{position:absolute;inset:auto max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:flex;gap:12px;justify-content:flex-end;align-items:center;text-shadow:0 1px 5px #011f30}
+#island-walk header{bottom:auto;top:max(15px,env(safe-area-inset-top));justify-content:space-between}
+#island-walk header button,#island-walk footer button{text-shadow:inherit}
+#island-walk small{margin-right:auto;font-weight:400;font-size:14px}
+#trail,#shore-note{position:absolute;left:50%;transform:translateX(-50%);top:max(20px,env(safe-area-inset-top));text-align:center;pointer-events:none;text-shadow:0 1px 4px #021f32,0 0 12px #032339a8}
+#trail strong{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.15em}
+#trail span{display:block;font-size:17px;margin-top:4px}
+#shore-note{top:auto;bottom:16%;width:max-content;max-width:89vw}
+#shore-note:not(:empty){background:var(--lagoon-glass);padding:8px 15px;border-radius:9px;font-size:14px}
+#island-walk button:hover,#island-walk #gear{background:var(--lagoon-glass)}
+#island-walk #shore-action{background:var(--current);color:var(--lagoon);text-shadow:none}
+#island-walk button:focus-visible,.landing:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+@media(pointer:fine){
+  #island-walk :is(#shore-log,#gear,#shore-action)::before{content:'I';display:inline-grid;place-items:center;font:12px system-ui;width:20px;height:20px;border:1px solid currentColor;border-radius:5px;margin-right:9px}
+  #island-walk #gear::before{content:'G'}#island-walk #shore-action::before{content:'F'}
+}
+#island-list{position:absolute;z-index:2;right:14px;top:calc(74px + env(safe-area-inset-top));max-height:calc(100dvh - 110px - env(safe-area-inset-top));width:min(370px,94vw);overflow:auto;touch-action:pan-y;padding:20px;border-radius:20px;background:#072536fa;border:1px solid var(--glass-edge)}
+#island-list h2{font-size:23px;margin:0}#island-list p{font-size:14px;color:#bfdfeb;margin:6px 0 14px}
+#island-list button{display:block;text-align:left;width:100%;border-radius:9px;margin:3px 0;border:1px solid var(--glass-edge)}
+#island-list button:hover,#island-list #swim-back{color:var(--lagoon);background:var(--current);text-align:center}
+#island-walk:has(#island-list:not([hidden])) :is(footer,#shore-stick,#shore-note,#trail,.crosshair){display:none}
+#island-list button span{display:block;font-size:12px;margin-top:4px;opacity:.86}
+#shore-stick{display:none;position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:16px;width:100px;height:100px;border-radius:50%;background:#0a304180;border:1px solid #adf7ed88;place-items:center}
+#shore-stick i{height:42px;width:42px;background:#8af2db66;border-radius:50%;border:1px solid var(--current)}
+.shore-log{margin-top:12px;color:var(--foam);text-align:left}
+.shore-log summary{color:var(--current);cursor:pointer;padding:8px 0}
+html body .reef-collection .shore-log li{display:block;margin:6px 0;padding:10px;font-size:13px}
+html body :is(.calm-card,.wildlife-note,.reef-collection,.ds-panel,.expedition-dialog,.plan-info){--o-accent:var(--current);border-color:var(--glass-edge)}
+html body .reef-collection button[aria-pressed=true],html body .dive-plan .plan-start{background:var(--current);color:var(--lagoon)}
+@media(pointer:coarse),(max-width:720px){
+  #island-walk small{display:none}#shore-stick{display:grid}
+  #island-walk footer{left:auto;flex-direction:column;align-items:flex-end;max-width:58vw}
+  #island-walk button{font-size:13px;padding-inline:13px}
+  #trail{top:calc(57px + env(safe-area-inset-top));width:max-content;max-width:94vw;font-size:14px;padding:8px 12px}
+  #shore-note{bottom:calc(137px + env(safe-area-inset-bottom));font-size:13px}
+}
+
+@media(max-height:480px){#trail{top:12px;font-size:12px}#shore-note{bottom:32%;max-width:48vw}}
+@media(prefers-reduced-motion:no-preference){body[data-ready=true] #world{animation:lagoon-in .53s ease both}@keyframes lagoon-in{from{opacity:.12}to{opacity:1}}}
+/* The surface and beach use the same controls and focus colours. */
+html body:not([data-submerged=true]) .portfolio-actions :is(#dive,#guided-dive,#explore,#surface-choices,.surface-read),html body:not([data-submerged=true]) #menu-toggle{border-radius:10px!important;box-shadow:none}
+html body:not([data-submerged=true]) .portfolio-actions #dive{background:var(--lagoon);color:var(--foam);border:1px solid var(--glass-edge)}
+html body:not([data-submerged=true]) .portfolio-actions :is(#guided-dive,#surface-choices,.surface-read){color:var(--lagoon);background:#eef9f5ee}
+html body:not([data-submerged=true]) .portfolio-actions #dive:hover{background:var(--current);color:var(--lagoon)}
+html body:not([data-submerged=true]) .view-controls{gap:1px;opacity:.78;background:#092d3d88;border-radius:10px;overflow:hidden}
+html body:not([data-submerged=true]) .view-controls button{border:0;border-radius:0;background:none;box-shadow:none;color:var(--foam)}
+html body:not([data-submerged=true]) .view-controls button:hover{background:var(--lagoon-glass)}
+html body:not([data-submerged=true]) .mobile-surface-hints span{border-radius:8px;background:var(--lagoon-glass)}
+#island-walk.aiming small{font-size:0}
+#island-walk.aiming small:after{content:"WASD to move · Click to interact · Esc for cursor";font-size:14px}
+#island-walk header button{text-shadow:0 1px 4px #032233,0 0 8px #001b27}
+#island-walk:has(#island-list:not([hidden])) #shore-log{background:var(--lagoon-glass)}
+html body:not([data-submerged=true]) .hero :is(.portfolio-actions,.surface-plan,.surface-plan-options,.portfolio-links){pointer-events:none}
+html body:not([data-submerged=true]) .hero :is(button,a){pointer-events:auto}
+html body[data-exploring=true]:not([data-submerged=true]) #world:focus{outline:none}
+html body[data-exploring=true]:not([data-submerged=true]) .portfolio-actions :is(#explore,#dive){min-height:44px;font-size:14px;padding-inline:16px}
+html body[data-exploring=true]:not([data-submerged=true]) #explore{background:var(--lagoon-glass);color:var(--foam);border:1px solid var(--glass-edge)}

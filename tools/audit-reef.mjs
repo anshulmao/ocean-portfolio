@@ -137,7 +137,8 @@ function auditCorals() {
       // Slope across the footprint, on the drawn seabed.
       let lo = Infinity, hi = -Infinity; const r = Math.max(.3, (max.x - min.x + max.z - min.z) / 4);
       for (let a = 0; a < 8; a++) { const h = floor(c.x + Math.cos(a * Math.PI / 4) * r, c.z + Math.sin(a * Math.PI / 4) * r); lo = Math.min(lo, h); hi = Math.max(hi, h); }
-      if ((hi - lo) / (2 * r) > .45) flag('coral.slope', name, where, `seabed rises ${round((hi - lo) / (2 * r))} m a metre across its footprint`);
+      // (Colonies grown on a bank on purpose, user-corals.js onSlope, lean out from it: their slope is the point.)
+      if (!rec.onSlope && (hi - lo) / (2 * r) > .45) flag('coral.slope', name, where, `seabed rises ${round((hi - lo) / (2 * r))} m a metre across its footprint`);
     }
   }
   // Collision proxies: each colony large enough to have one, and the proxy inside what is drawn.
@@ -254,7 +255,11 @@ async function auditCreatures({seconds, rate, player, spawn, label, until = 0, c
   // An encounter run follows the visitors only, until its slot is empty again (or `until` seconds).
   const cast = spawn && castOnly ? new Set() : null;
   const solid = A.boxes;
-  const insideSolid = (x, y, z) => { for (const b of solid) if (inBox(b.box, x, y, z, -.1)) return b.mesh || b.kind; const hit = A.onLandmark(x, y, z); return hit ? `the ${hit} model` : ''; };
+  // At the wreck the animals are measured against the wreck model itself (onLandmark), not its collision boxes: those are
+  // loose boxes round a heeled, turned hull, and its fish live in its open hold and round its wheelhouse
+  // (user-creature-routes.js SCHOOLS.wreck).
+  const WRECK_BOXES = /^(ship hull|trawler )/;
+  const insideSolid = (x, y, z) => { for (const b of solid) if (!WRECK_BOXES.test(b.mesh || '') && inBox(b.box, x, y, z, -.1)) return b.mesh || b.kind; const hit = A.onLandmark(x, y, z); return hit ? `the ${hit} model` : ''; };
   const prev = new Map(), stats = new Map(), encounter = {starts: [], samples: []};
   const BOTTOM = /bluespotted-ray|nurse-shark|garden-eel|giant-moray|ribbon-eel/;
   const stat = key => { let s = stats.get(key); if (!s) stats.set(key, s = {moving: 0, sideways: 0, backwards: 0, streak: 0, worstStreak: 0, clipFloor: 0, clipSolid: 0, worstDepth: 0, solidName: '', where: null, solidWhere: null, sideWhere: null, rollTurn: 0, turnSamples: 0, wrongBank: 0, clipMismatch: 0, clipWhere: null, distance: 0, time: 0, minDiver: Infinity, maxY: -Infinity, shallow: Infinity, shallowWhere: null, path: []}); return s; };
@@ -288,7 +293,7 @@ async function auditCreatures({seconds, rate, player, spawn, label, until = 0, c
     else s.clipRun = 0;
   }
   // Instanced fish, read back from their meshes in the order the groups were packed.
-  const meshes = new Map(); U.root.traverse(n => { if (n.isInstancedMesh) meshes.set(n.name.replace(/^Creature set · | \(\d+\)$/g, ''), n); });
+  const meshes = new Map(); U.root.traverse(n => { if (n.isInstancedMesh) meshes.set(n.userData.kind, n); });
   const M = new (U.root.matrix.constructor)(), pos = A.V(), quat = new (U.root.quaternion.constructor)(), scl = A.V(), euler = new (U.root.rotation.constructor)(0, 0, 0, 'YXZ');
   for (let frame = 0; frame < frames; frame++) {
     U.update(dt, P, null);
@@ -302,7 +307,7 @@ async function auditCreatures({seconds, rate, player, spawn, label, until = 0, c
     const packed = new Map();
     for (const [index, g] of D.groups().entries()) {
       if (!g.active || !g.shown) continue;
-      const mesh = meshes.get(g.species); if (!mesh) continue;
+      const mesh = meshes.get(g.key); if (!mesh) continue;
       const start = packed.get(mesh) || 0; packed.set(mesh, start + g.count);
       if (g.kind === 'burrows' || (cast && g.kind !== 'encounter')) continue;
       const length = 0; // fish under a metre: the centre is the check
@@ -366,7 +371,7 @@ function auditSchools({seconds, rate}) {
     if (w.stall > (group.startsWith('herd') ? 12 : 1.5)) out.push({check: 'school.stuck', subject: group, where: w.where, detail: `a member stalls for ${round(w.stall)} s (no way on ${round(100 * w.blocked / w.samples)}% of the time)`});
   }
   // The diver in the middle of each group (the first of each species and kind), holding still for a few seconds.
-  const meshes = new Map(); U.root.traverse(n => { if (n.isInstancedMesh) meshes.set(n.name.replace(/^Creature set · | \(\d+\)$/g, ''), n); });
+  const meshes = new Map(); U.root.traverse(n => { if (n.isInstancedMesh) meshes.set(n.userData.kind, n); });
   const M = new (U.root.matrix.constructor)(), v = A.V(), seen = new Set(), diver = {};
   for (const [index, g] of groups.entries()) {
     // Cleaner wrasse come to a diver as they come to a fish waiting at their station: they are left out. So are the
@@ -377,7 +382,7 @@ function auditSchools({seconds, rate}) {
     for (let f = 0; f < 6 * rate; f++) {
       U.update(dt, P, null);
       if (f < rate) continue;   // a second to react
-      const packed = D.groups().slice(0, index).filter(o => o.species === g.species && o.active && o.shown).reduce((n, o) => n + o.count, 0), mesh = meshes.get(g.species);
+      const packed = D.groups().slice(0, index).filter(o => o.key === g.key && o.active && o.shown).reduce((n, o) => n + o.count, 0), mesh = meshes.get(g.key);
       for (let i = 0; i < g.count; i++) { mesh.getMatrixAt(packed + i, M); v.setFromMatrixPosition(M); nearest = Math.min(nearest, v.distanceTo(P)); }
     }
     diver[key] = round(nearest);

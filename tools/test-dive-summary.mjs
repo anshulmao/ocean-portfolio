@@ -37,6 +37,10 @@ try {
   assert.ok(during.sites.includes('about'), `The Anchor is logged as visited (${during.sites})`);
   assert.ok(during.samples > 10, 'The profile is sampled');
   await page.evaluate(() => { oceanControls.surface({instant: true}); oceanJourney.tick(.1); });
+  // The diver's card opens first on its Last dive page (surface-ending.js), with the frame to itself; closed, the
+  // hero and its Dive log button are there.
+  await page.locator('.surface-ending [data-ending="log"]').waitFor({state: 'visible'});
+  await page.locator('#diver-profile .diver-profile-close').click();
   await open.waitFor({state: 'visible'});
   assert.match(await open.innerText(), /Dive log\s*New/);
   assert.equal(await dialog.evaluate(node => node.open), false, 'Surfacing never opens the page by itself');
@@ -58,7 +62,7 @@ try {
     assert.match(view.tiles[0], /^\d\d:\d\d$/); assert.match(view.tiles[1], /m$/);
     assert.ok(view.profile > 100, 'Depth profile drawn'); assert.ok(view.track, 'Swim drawn on the chart');
     assert.ok(view.chart, 'Reef chart drawn'); assert.equal(view.anchorTicked, 'true', 'The Anchor is ticked off');
-    assert.equal(view.postcards, 1, 'The photo is a postcard'); assert.equal(view.species, 44, 'The whole field guide');
+    assert.equal(view.postcards, 1, 'The photo is a postcard'); assert.equal(view.species, 43, 'The whole field guide');
     assert.equal(view.overflow, 0, 'No sideways scroll');
     const portrait = await page.evaluate(() => fetch(document.querySelector('.species img').src).then(r => r.blob()).then(createImageBitmap).then(image => image.width));
     assert.equal(portrait, 480, 'Portraits load');

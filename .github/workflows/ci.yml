@@ -27,8 +27,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Correctness only (eslint.config.mjs): undefined names and code that cannot run. Unused names are warnings.
+      - run: npm run lint
       - run: npm run test:services
       - run: npm run test:unit
+      - name: Ocean rain textures and whale cruise
+        run: node --test tools/test-ocean-textures.mjs
       # test:build owns the clean build, including stale-output regression checks.
       - run: npm run test:build
       # The build regenerates vercel.json; a difference means a build change was not committed.
@@ -51,7 +55,10 @@ jobs:
       - run: npm run smoke
       - run: npm run test:services:browser
       - run: npm run test:banking
+      - name: Offline ocean audio regression
+        run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
+      - run: npm run test:tour
       - uses: actions/upload-artifact@v4
         if: always()
         with:
