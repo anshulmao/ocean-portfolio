@@ -317,7 +317,7 @@ export function createSetPieces({ terrainHeightAt = () => -20, collisions = null
   }
   // view: { frustum, eye, range }, or null to show everything. Props are small: the haze has them well before the range.
   function cull(view = null) {
-    for (const mesh of culled) { const sphere = mesh.geometry.boundingSphere; mesh.visible = !mesh.userData.waiting && (!view || view.eye.distanceTo(sphere.center) - sphere.radius < view.range * .7); }
+    for (const mesh of culled) { const sphere = mesh.geometry.boundingSphere; mesh.visible = !mesh.userData.waiting && (!view || view.eye.distanceTo(sphere.center) - sphere.radius < view.range); }
   }
   return { root, place, update, cull, setFound, focus, counts, sites: SITES };
 }

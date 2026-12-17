@@ -3,7 +3,7 @@ import { shareLater } from './assets.js';
 
 // Procedural, articulated scuba equipment. Local +Y is headward; +Z is the face.
 // Each rigid section is merged by material, leaving elbow and knee pivots intact.
-function ellipsoid(parent, material, position, scale, segments = 14) {
+function ellipsoid(parent, material, position, scale, segments = 12) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(6, Math.round(segments * .65))), material);
   mesh.position.set(...position); mesh.scale.set(...scale); parent.add(mesh);
   return mesh;
@@ -43,7 +43,7 @@ function roundedBox(parent, material, position, size, radius = .025) {
 // Continuous oval sections give the torso an anatomical taper instead of spheres.
 function shapedBody(parent, material, rings, position = [0, 0, 0]) {
   const spline = new THREE.CatmullRomCurve3(rings.map(([y, x, z]) => new THREE.Vector3(y, x, z)));
-  const positions = [], indices = [], rows = 14, segments = 16;
+  const positions = [], indices = [], rows = 12, segments = 14;
   for (let row = 0; row <= rows; row++) {
     const p = spline.getPoint(row / rows);
     for (let col = 0; col <= segments; col++) {
@@ -150,8 +150,8 @@ function corrugated(parent, material, collar, points, radius, count) {
 function maskWindow(head,material,side,scale,z) {
   const frame=new THREE.Shape();
   frame.moveTo(.01,.02);
-  frame.bezierCurveTo(.027,.06,.102,.066,.145,.043);
-  frame.bezierCurveTo(.16,.034,.151,-.023,.127,-.044);
+  frame.bezierCurveTo(.018,.074,.108,.07,.148,.052);
+  frame.bezierCurveTo(.167,.025,.148,-.036,.122,-.052);
   frame.bezierCurveTo(.105,-.059,.056,-.057,.04,-.04);
   frame.lineTo(.012,-.002);frame.closePath();
   const g=new THREE.ExtrudeGeometry(frame,{depth:.01,bevelThickness:.004,bevelSize:.004,bevelSegments:1,curveSegments:7});
@@ -174,16 +174,28 @@ function maskWindow(head,material,side,scale,z) {
   const mesh=new THREE.Mesh(g,material);
   mesh.position.set(0,.586,z);head.add(mesh);
 }
-function glove(wrist,side,rubber,gear,panel) {
-  ellipsoid(wrist,rubber,[0,-.05,.004],[.052,.069,.032],12);
+// The watch and the articulated rig use the same left glove. +Z is the
+// back of the hand, with fingertips curling towards the palm on -Z.
+export function glove(wrist, side, { rubber, gear, panel, painted }) {
+  shapedBody(wrist, rubber, [[.018,.039,.036],[-.018,.042,.031],
+    [-.054,.055,.029],[-.089,.054,.024],[-.106,.042,.019]]);
+  ellipsoid(wrist,gear,[0,-.061,.019],[.048,.038,.012],12);
+  tube(wrist,panel,[[-.034,-.056,.027],[0,-.071,.031],[.034,-.056,.027]],.003,8);
   for(let i=0;i<4;i++){
-    const x=(i-1.5)*.022*side, end=[.166,.179,.17,.151][i];
-    tube(wrist,rubber,[[x,-.079,.004],[x*1.06,-.115,.005],[x*1.08,-end+.014,.017],[x*.98,-end,.036]],.0118,7);
-    ellipsoid(wrist,rubber,[x*.98,-end,.036],[.0117,.0117,.0117],7);
-    ellipsoid(wrist,gear,[x,-.092,-.011],[.01,.021,.009],7);
+    const x=-side*(i-1.5)*.025, r=.0137-i*.0007;
+    const y=-[.178,.187,.179,.159][i], curl=.027+.005*i;
+    tube(wrist,rubber,[[x,-.085,0],[x*1.04,-.116,-.002],
+      [x*1.05,y+.023,-.012],[x,y,-curl],[x*.94,y+.003,-curl-.014]],r,9);
+    ellipsoid(wrist,rubber,[x*.94,y+.003,-curl-.014],[r,r,r],8);
+    ellipsoid(wrist,gear,[x,-.099,.014],[r*.89,.017,.006],7);
   }
-  tube(wrist,rubber,[[-side*.028,-.045,.014],[-side*.056,-.071,.027],[-side*.051,-.109,.055]],.016,7);
-  tube(wrist,panel,[[-side*.036,-.05,-.016],[0,-.065,-.029],[side*.036,-.052,-.016]],.004,7);
+  ellipsoid(wrist,rubber,[side*.038,-.054,-.013],[.029,.041,.027],10);
+  tube(wrist,rubber,[[side*.042,-.045,-.015],[side*.065,-.078,-.035],
+    [side*.066,-.101,-.052],[side*.053,-.116,-.065]],.018,9);
+  ellipsoid(wrist,rubber,[side*.053,-.116,-.065],[.018,.018,.018],8);
+  cylinder(wrist,gear,[0,-.004,0],.045,.026);
+  cylinder(wrist,panel,[0,-.014,0],.046,.006);
+  mergeRigid(wrist,painted);
 }
 
 function fin(parent, rubber, accent) {
@@ -191,8 +203,8 @@ function fin(parent, rubber, accent) {
   shape.moveTo(-.065, 0);
   shape.bezierCurveTo(-.09, .10, -.165, .29, -.17, .45);
   shape.quadraticCurveTo(-.17, .58, -.11, .58);
-  shape.quadraticCurveTo(-.035, .58, 0, .55);
-  shape.quadraticCurveTo(.035, .58, .11, .58);
+  shape.quadraticCurveTo(-.033, .555, 0, .403);
+  shape.quadraticCurveTo(.033, .555, .11, .58);
   shape.quadraticCurveTo(.17, .58, .17, .45);
   shape.bezierCurveTo(.165, .29, .09, .10, .065, 0);
   shape.closePath();
@@ -251,53 +263,9 @@ function breathingHose(parent, material, head) {
   update();return {mesh,update,end:points[4]};
 }
 
-export function createDiver() {
-  const root = new THREE.Group(); root.name = 'Articulated scuba diver';
-  const rig = new THREE.Group(); rig.name = 'Buoyancy and breathing pivot'; root.add(rig);
-  const body = new THREE.Group(); body.name = 'Wetsuit and scuba rig'; rig.add(body);
-  // Dusty navy suit with aqua panels sits inside the ocean palette; marigold
-  // and a cream cylinder are the only warm notes, so the kit reads at a glance.
-  const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const suit=mat('#213c50'), panel=mat('#23b5b2',.7), rubber=mat('#13222a',.62), gear=mat('#445a67',.8);
-  const accent=mat('#ffac32',.55), tank=mat('#d1dad7',.38,.28), metal=mat('#bdced1',.31,.63), skin=mat('#ba805f',.84);
-  const lens=mat('#093948',.09,.3);
-  lens.emissive.set('#104153');
-  lens.emissiveIntensity = .35;
-  // Reflect a sky gradient across the curved mask without rendering a second camera.
-  lens.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-      #include <emissivemap_fragment>
-      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
-      float sky = smoothstep(-.22, .29, dot(glassRay, viewMatrix[1].xyz));
-      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
-      totalEmissiveRadiance += (vec3(.028,.26,.34) * sky + vec3(.58,.81,.95) * glint)
-        * (.16 + .84 * min(uLookLight, 1.));
-    `);
-  };
-  lens.customProgramCacheKey = () => 'diver-glass-v1';
-  for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
-  const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
-
-  shapedBody(body, suit, [
-    [.22, .105, .105], [.13, .255, .157], [-.03, .29, .18],
-    [-.28, .255, .168], [-.51, .22, .15], [-.70, .242, .16],
-    [-.83, .225, .153], [-.90, .12, .11]
-  ]);
-  // Aqua flank panels run armpit to hip beneath the harness.
-  for (const side of [-1, 1]) ellipsoid(body, panel, [side * .19, -.32, .008], [.067, .31, .144]);
-
-  // Hooded head: the face is a slightly forward ellipsoid that breaks through
-  // the hood, which leaves a clean oval opening without any boolean work.
-  cylinder(body, suit, [0, .24, 0], .105, .19);
-  const head = new THREE.Group(); head.name = 'Head and mask'; head.position.y = .28; rig.add(head);
-  ellipsoid(head,suit,[0,.558,.01],[.187,.224,.194],30);
-  ellipsoid(head,skin,[0,.536,.088],[.154,.192,.154],24);
-  ellipsoid(head,skin,[0,.409,.114],[.092,.072,.086],15);
-  { const points = [];
-    for (let i = 0; i <= 8; i++) { const a = -.72 + i / 8 * 3.25; points.push([0, .56 + Math.cos(a) * .232, .01 + Math.sin(a) * .197]); }
-    tube(head,panel,points,.011,22).scale.x=1.75; }
+// The same parts are used on the animated diver and in the kit left on shore.
+function attachMask(head, { rubber, accent, lens, tank, metal }) {
   for (const side of [-1,1]) {
-    tube(head,gear,[[side*.128,.385,.089],[side*.171,.481,.085],[side*.17,.644,.039],[side*.105,.74,-.028],[side*.075,.737,-.083]],.007,16);
     ellipsoid(head,rubber,[side*.116,.583,.19],[.061,.076,.053],14);
     maskWindow(head,rubber,side,1.23,.235);
     maskWindow(head,accent,side,1.11,.253);
@@ -311,7 +279,9 @@ export function createDiver() {
   }
   ellipsoid(head,rubber,[0,.542,.24],[.045,.06,.056],16);
   tube(head,accent,[[-.03,.62,.266],[0,.618,.263],[.03,.62,.266]],.008,6);
+}
 
+function attachRegulator(head, { rubber, accent, metal }) {
   // Second stage: round body, bright purge cover and exhaust tee.
   cylinder(head, rubber, [0, .437, .236], .064, .07).rotation.x = Math.PI / 2;
   cylinder(head, accent, [0, .437, .276], .046, .014).rotation.x = Math.PI / 2;
@@ -322,15 +292,16 @@ export function createDiver() {
     cylinder(head,metal,[.027*Math.sin(a),.437+.027*Math.cos(a),.291],.003,.004).rotation.x=Math.PI/2;
   }
   tube(head, rubber, [[-.11, .40, .17], [-.06, .392, .229], [0, .388, .242], [.06, .392, .229], [.11, .40, .17]], .021, 14);
-  // Emitter is a retained Object3D, independent of merged equipment geometry.
-  const regulator = new THREE.Object3D(); regulator.name = 'Regulator bubble outlet';
-  regulator.position.set(0, .443, .292); head.add(regulator);
+}
 
-  for (const child of head.children) child.position.y -= .28;
-
+function attachPack(body, { gear, panel, accent, metal, rubber, tank }) {
   // Wing BCD: two lobes beside the cylinder, padded shoulder straps, cummerbund.
   for (const side of [-1, 1]) {
-    ellipsoid(body, gear, [side * .205, -.25, -.14], [.145, .42, .175]).rotation.z = side * -.055;
+    shapedBody(body,gear,[[.163,.06,.07],[.034,.121,.137],
+      [-.165,.126,.153],[-.39,.14,.178],[-.574,.116,.126],
+      [-.647,.066,.08]],[side*.207,0,-.158]);
+    tube(body,panel,[[side*.192,.114,-.242],[side*.263,-.13,-.285],
+      [side*.282,-.39,-.308],[side*.22,-.584,-.27]],.022,14);
     tube(body, accent, [[side * .25, .08, -.25], [side * .335, -.17, -.225], [side * .32, -.42, -.21], [side * .245, -.62, -.2]], .01, 20);
     tube(body, gear, [[side * .195, .16, -.17], [side * .245, .225, -.02], [side * .245, .13, .155], [side * .205, -.18, .235], [side * .2, -.45, .19]], .042);
     tube(body, accent, [[side * .262, .2, .06], [side * .262, .1, .185], [side * .22, -.16, .268], [side * .214, -.4, .228]], .009, 18);
@@ -358,13 +329,13 @@ export function createDiver() {
   roundedBox(body, metal, [0, -.655, .205], [.07, .058, .02], .008);
   roundedBox(body, accent, [0, -.655, .217], [.03, .04, .008], .005);
 
-  // Cream cylinder with a marigold shoulder band, boot, cam bands and valve.
-  cylinder(body, tank, [0, -.22, -.365], .15, .81);
-  ellipsoid(body, tank, [0, .183, -.365], [.15, .115, .15]);
-  ellipsoid(body, gear, [0, -.61, -.365], [.156, .09, .156]);
-  cylinder(body, gear, [0, -.6, -.365], .156, .07);
-  cylinder(body, accent, [0, .105, -.365], .152, .07);
-  cylinder(body, panel, [0, .05, -.365], .152, .018);
+  // Domed composite tank, high-visibility shoulder and protective boot.
+  shapedBody(body,tank,[[.287,.041,.041],[.26,.106,.106],[.198,.144,.144],
+    [.135,.15,.15],[-.49,.15,.15],[-.59,.144,.144],[-.66,.077,.077]],[0,0,-.365]);
+  cylinder(body,rubber,[0,-.604,-.365],.156,.116);
+  cylinder(body,panel,[0,-.559,-.365],.157,.018);
+  cylinder(body,accent,[0,.104,-.365],.154,.096);
+  cylinder(body,rubber,[0,.033,-.365],.153,.02);
   // Diver-down pennant on the back of the brushed cylinder.
   roundedBox(body,accent,[0,-.218,-.515],[.112,.087,.006],.006);
   roundedBox(body,tank,[0,-.218,-.52],[.133,.017,.004],.002).rotation.z=.578;
@@ -381,7 +352,6 @@ export function createDiver() {
 
   // Hoses: primary over the right shoulder, yellow octopus clipped to the
   // chest, ribbed inflator on the left strap and a gauge console at the hip.
-  const regulatorHose = breathingHose(rig, rubber, head);
   tube(body, accent, [[.12, .31, -.36], [.33, .12, -.26], [.365, -.14, -.06], [.31, -.3, .16], [.17, -.29, .262]], .015, 26);
   ellipsoid(body, accent, [.14, -.288, .272], [.056, .05, .034], 12);
   cylinder(body, rubber, [.14, -.288, .3], .026, .014).rotation.x = Math.PI / 2;
@@ -396,6 +366,108 @@ export function createDiver() {
   dial.rotation.set(.25, -.35, Math.PI / 2);
   const needle = roundedBox(body, accent, [-.362, -.575, .112], [.006, .03, .006], .002);
   needle.rotation.set(.25, -.35 + Math.PI / 2, .6);
+}
+
+// Assemble only once on the first island visit. Bake each part's pose into
+// one batch per surface, without reparenting the moving diver's equipment.
+export function createShoreKit(materials) {
+  const kit = new THREE.Group();
+  kit.name = 'Dive kit · cylinder, wing, mask and fins';
+  const place = (part, x, y, z, angle) => {
+    part.position.set(x, y, z);
+    part.rotation.y = angle;
+    part.updateMatrix();
+    for (const child of [...part.children]) {
+      if (!child.isMesh) continue;
+      child.applyMatrix4(part.matrix);
+      kit.add(child);
+    }
+  };
+  // Rest the mask between the fins with its lenses tilted up, clear of the sand.
+  const pack = new THREE.Group(), mask = new THREE.Group(), regulator = new THREE.Group();
+  attachPack(pack, materials);
+  tube(pack, materials.rubber, [[.11,.335,-.365],[.35,.18,-.4],[.43,-.21,-.43],[.36,-.47,-.46],[.24,-.35,-.48]], .016, 25);
+  place(pack, 0, .695, -.17, Math.PI);
+  attachMask(mask, materials);
+  mask.rotation.x = -.24;
+  place(mask, .02, -.45, .655, -.08);
+  attachRegulator(regulator, materials);
+  place(regulator, -.23, -.085, .073, -.18);
+  for (const side of [-1,1]) {
+    const flipper = new THREE.Group();
+    fin(flipper, materials.rubber, materials.panel);
+    place(flipper, side * .465, .052, -.17, side * .21);
+  }
+  mergeRigid(kit, materials.painted);
+  return kit;
+}
+
+export function createDiver() {
+  const root = new THREE.Group(); root.name = 'Articulated scuba diver';
+  const rig = new THREE.Group(); rig.name = 'Buoyancy and breathing pivot'; root.add(rig);
+  const body = new THREE.Group(); body.name = 'Wetsuit and scuba rig'; rig.add(body);
+  // Deep indigo neoprene, sea-glass panels and rescue-orange equipment.
+  const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const suit=mat('#152540'), panel=mat('#37d5bd',.7), rubber=mat('#13222a',.62), gear=mat('#355376',.8);
+  const accent=mat('#ff773b',.55), tank=mat('#d7ece5',.38,.28), metal=mat('#bdced1',.31,.63), skin=mat('#ba805f',.84);
+  const lens=mat('#093948',.09,.3);
+  lens.emissive.set('#104153');
+  lens.emissiveIntensity = .35;
+  // Reflect a sky gradient across the curved mask without rendering a second camera.
+  lens.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
+      float sky = smoothstep(-.22, .29, dot(glassRay, viewMatrix[1].xyz));
+      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
+      totalEmissiveRadiance += (vec3(.028,.26,.34) * sky + vec3(.58,.81,.95) * glint)
+        * (.16 + .84 * min(uLookLight, 1.));
+    `);
+  };
+  lens.customProgramCacheKey = () => 'diver-glass-v1';
+  for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
+  const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
+
+  const materials = { suit, panel, rubber, accent, metal, skin, gear, tank, lens, painted };
+  shapedBody(body, suit, [
+    [.22,.105,.109],[.155,.236,.155],[.06,.303,.178],
+    [-.135,.281,.191],[-.41,.218,.156],[-.56,.211,.149],
+    [-.735,.248,.165],[-.825,.221,.156],[-.89,.13,.119]
+  ]);
+  for(const side of [-1,1]){
+    shapedBody(body,panel,[[.07,.066,.131],[-.14,.087,.16],
+      [-.36,.059,.134],[-.61,.056,.112]], [side*.187,0,.006]);
+    tube(body,panel,[[side*.19,.123,.116],[side*.114,.051,.169],
+      [0,-.032,.184]],.018,10);
+    tube(body,gear,[[side*.165,.153,.107],[side*.101,.094,.158],
+      [0,.022,.178]],.009,9);
+  }
+  cylinder(body,rubber,[0,.202,0],.14,.075);
+  cylinder(body,panel,[0,.225,0],.143,.014);
+
+  // Hooded head: the face is a slightly forward ellipsoid that breaks through
+  // the hood, which leaves a clean oval opening without any boolean work.
+  cylinder(body, suit, [0, .24, 0], .105, .19);
+  const head = new THREE.Group(); head.name = 'Head and mask'; head.position.y = .28; rig.add(head);
+  ellipsoid(head,suit,[0,.558,.01],[.181,.211,.19],24);
+  ellipsoid(head,skin,[0,.536,.088],[.154,.192,.154],24);
+  ellipsoid(head,skin,[0,.409,.114],[.092,.072,.086],15);
+  { const points = [];
+    for (let i = 0; i <= 8; i++) { const a = -.72 + i / 8 * 3.25; points.push([0, .56 + Math.cos(a) * .232, .01 + Math.sin(a) * .197]); }
+    tube(head,panel,points,.011,22).scale.x=1.75; }
+  for (const side of [-1,1]) {
+    tube(head,gear,[[side*.128,.385,.089],[side*.171,.481,.085],[side*.17,.644,.039],[side*.105,.74,-.028],[side*.075,.737,-.083]],.007,16);
+  }
+  attachMask(head, materials);
+  attachRegulator(head, materials);
+  // Emitter is a retained Object3D, independent of merged equipment geometry.
+  const regulator = new THREE.Object3D(); regulator.name = 'Regulator bubble outlet';
+  regulator.position.set(0, .443, .292); head.add(regulator);
+
+  for (const child of head.children) child.position.y -= .28;
+
+  attachPack(body, materials);
+  const regulatorHose = breathingHose(rig, rubber, head);
 
   const arms = [], legs = [];
   for (const side of [-1, 1]) {
@@ -403,18 +475,19 @@ export function createDiver() {
     shoulder.position.set(side * .265, .075, 0); rig.add(shoulder);
     // Each pivot is buried inside both adjacent shells so joints remain joined
     // when the elbow bends, instead of exposing chopped cylinder ends.
-    ellipsoid(shoulder, suit, [side * .024, -.035, 0], [.105, .12, .104]);
+    ellipsoid(shoulder, panel, [side * .024, -.035, 0], [.11, .126, .106]);
+    cylinder(shoulder,accent,[side*.027,-.142,0],.093,.026);
     shapedBody(shoulder, suit, [[.025,.078,.078],[-.08,.094,.092],[-.23,.077,.077],[-.355,.067,.067],[-.39,.055,.055]], [side * .027, 0, 0]);
     tube(shoulder, panel, [[side*.097,-.025,.012],[side*.112,-.14,.016],[side*.092,-.28,.012]], .022, 12);
     const forearm = new THREE.Group(); forearm.name = `${side < 0 ? 'Left' : 'Right'} elbow`;
     forearm.position.set(side * .027, -.355, 0); shoulder.add(forearm);
     ellipsoid(forearm, suit, [0, -.012, 0], [.068, .078, .068]);
-    shapedBody(forearm, suit, [[.025,.057,.057],[-.09,.072,.069],[-.22,.057,.055],[-.31,.046,.045],[-.335,.042,.041]]);
+    shapedBody(forearm, suit, [[.025,.057,.057],[-.1,.075,.071],[-.215,.056,.054],[-.31,.046,.045],[-.335,.042,.041]]);
     tube(forearm, panel, [[side*.055,-.04,.012],[side*.06,-.14,.014],[side*.045,-.265,.012]], .019, 12);
     cylinder(forearm, rubber, [0, -.303, 0], .052, .047);
     const wrist = new THREE.Group(); wrist.name = `${side < 0 ? 'Left' : 'Right'} wrist`;
     wrist.position.y = -.327; forearm.add(wrist);
-    glove(wrist,side,rubber,gear,panel);
+    glove(wrist,side,{rubber,gear,panel,painted});
     let computer = null;
     if (side < 0) {
       computer = new THREE.Group(); computer.name = 'Left wrist computer'; computer.position.set(0, -.263, .067); forearm.add(computer);
@@ -427,19 +500,19 @@ export function createDiver() {
       mergeRigid(computer, painted);
     }
     shoulder.rotation.z = side * .14; forearm.rotation.x = -.35;
-    mergeRigid(wrist, painted); mergeRigid(forearm, painted); mergeRigid(shoulder, painted);
+    mergeRigid(forearm, painted); mergeRigid(shoulder, painted);
     arms.push({ shoulder, forearm, wrist, computer, side });
 
     const hip = new THREE.Group(); hip.name = `${side < 0 ? 'Left' : 'Right'} hip`;
     hip.position.set(side * .13, -.80, .004); rig.add(hip);
     ellipsoid(hip, suit, [0,-.035,0], [.116,.13,.118]);
-    shapedBody(hip, suit, [[.025,.10,.104],[-.09,.116,.115],[-.25,.103,.104],[-.41,.08,.082],[-.50,.066,.068]]);
+    shapedBody(hip, suit, [[.025,.10,.104],[-.09,.116,.115],[-.23,.109,.11],[-.395,.076,.079],[-.50,.066,.068]]);
     tube(hip, panel, [[side*.092,-.07,.008],[side*.099,-.2,.012],[side*.077,-.385,.015]], .026, 14);
     const shin = new THREE.Group(); shin.name = `${side < 0 ? 'Left' : 'Right'} knee`; shin.position.set(0, -.47, 0); hip.add(shin);
     ellipsoid(shin, suit, [0,-.012,0], [.071,.082,.073]);
     ellipsoid(shin,rubber,[0,-.018,.055],[.062,.094,.033]);
     for(let k=-1;k<=1;k++)tube(shin,gear,[[-.043,k*.027-.019,.073],[0,k*.027-.026,.087],[.043,k*.027-.019,.073]],.006,6);
-    shapedBody(shin, suit, [[.025,.058,.06],[-.12,.079,.08],[-.25,.067,.071],[-.39,.044,.047],[-.45,.042,.044]]);
+    shapedBody(shin, suit, [[.025,.058,.06],[-.135,.083,.088],[-.26,.061,.065],[-.39,.044,.047],[-.45,.042,.044]]);
     tube(shin, panel, [[side*.056,-.11,.016],[side*.063,-.22,.018],[side*.036,-.37,.014]], .02, 12);
     cylinder(shin, rubber, [0,-.412,0], .048, .05);
     if (side > 0) {
@@ -449,12 +522,12 @@ export function createDiver() {
     const ankle = new THREE.Group(); ankle.name = `${side < 0 ? 'Left' : 'Right'} ankle`;
     ankle.position.set(0,-.435,0); shin.add(ankle);
     ellipsoid(ankle, rubber, [0,.005,0], [.053,.059,.057]);
-    const finTip = fin(ankle, rubber, accent);
+    const finTip = fin(ankle, rubber, panel);
     ankle.rotation.x = 1.08; hip.rotation.x = -.04; shin.rotation.x = .12;
     mergeRigid(ankle, painted); mergeRigid(shin, painted); mergeRigid(hip, painted);
     legs.push({ hip, shin, ankle, finTip, side });
   }
   mergeRigid(head, painted); mergeRigid(body, painted);
   root.userData.asset = { source: 'procedural', headAxis: '+Y', faceAxis: '+Z', toeAxis: '+Z', approximateHeight: 3.2 };
-  return { root, rig, body, head, arms, legs, regulator, regulatorHose, materials: { suit, panel, rubber, accent, metal, skin, gear, tank, lens } };
+  return { root, rig, body, head, arms, legs, regulator, regulatorHose, materials };
 }

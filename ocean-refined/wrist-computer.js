@@ -1,3 +1,4 @@
+import { glove } from './diver.js';
 import * as THREE from './vendor/three.module.min.js';
 import { profileScale, ndlText, clockText, STOP, TANK_BAR, LOW_BAR, RESERVE_BAR } from './instruments.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
@@ -18,7 +19,7 @@ const NONE = {};
 export function createWristComputer(camera, materials) {
   const root = new THREE.Group(); root.name = 'Left forearm and dive computer';
   root.visible = false; camera.add(root);
-  const { suit, panel, rubber, accent, metal, skin } = materials;
+  const { suit, panel, rubber, accent, metal } = materials;
   const sphere = new THREE.SphereGeometry(1, 16, 10);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const limb = (material, xyz, size) => {
@@ -29,14 +30,17 @@ export function createWristComputer(camera, materials) {
     const mesh = new THREE.Mesh(box, material);
     mesh.position.set(...xyz); mesh.scale.set(...size); parent.add(mesh); return mesh;
   };
-  // The forearm exits at the lower left; a relaxed bare hand matches the diver.
+  // The forearm exits at the lower left; the glove curls away from the glass.
   const sleeve = limb(suit, [-.20, -.085, -.05], [.28, .083, .075]);
   sleeve.rotation.z = .29;
   const seam = limb(panel, [-.23, -.033, .010], [.22, .008, .007]); seam.rotation.z = .29;
   limb(rubber, [.047, -.014, -.027], [.049, .065, .064]);
-  const hand = limb(skin, [.143, .012, -.034], [.091, .056, .033]); hand.rotation.z = .12;
-  const thumb = limb(skin, [.107, -.036, .006], [.046, .024, .023]); thumb.rotation.z = -.5;
-  for (let i = 0; i < 3; i++) limb(skin, [.207 + i * .003, .034 - i * .020, -.038], [.028, .012, .027]);
+  const hand = new THREE.Group();
+  hand.position.set(.063,-.009,-.03);
+  hand.rotation.z = Math.PI/2 + .17;
+  hand.scale.setScalar(1.13);
+  glove(hand,-1,materials);
+  root.add(hand);
   // Elliptical rubber band encircles the sleeve, with a separate clasp and lugs.
   const bandGeometry = new THREE.CylinderGeometry(.081, .081, .080, 18, 1, true);
   const band = new THREE.Mesh(bandGeometry, rubber); band.rotation.z = Math.PI / 2;

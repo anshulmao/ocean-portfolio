@@ -32,6 +32,17 @@ async function check(name, run) {
 async function fit(page, selector = 'html') {
   assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${selector} overflows horizontally`);
 }
+async function checkLedger(page, selector, count) {
+  const rows = await page.locator(selector + ' > div').evaluateAll(items => items.map(row => {
+    const label = row.querySelector('dt'), value = row.querySelector('dd').getBoundingClientRect();
+    const icon = label.querySelector('.log-icon').getBoundingClientRect(), name = label.getBoundingClientRect();
+    return Math.abs(icon.y + icon.height / 2 - (name.y + name.height / 2)) <= 1 &&
+      name.right < value.left && Math.abs(name.y + name.height / 2 - (value.y + value.height / 2)) <= 1 &&
+      Math.abs(value.right - row.getBoundingClientRect().right) <= 1;
+  }));
+  assert.equal(rows.length, count);
+  assert.ok(rows.every(Boolean), selector + ' should align icon, label and right-aligned value on one row');
+}
 async function shot(page, name, fullPage = false) {
   await page.screenshot({path:path.join(out, name + '.png'),fullPage,animations:'disabled'});
 }
@@ -101,7 +112,8 @@ try {
   });
   for (const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900},{width:844,height:390}]) {
     await check(`ocean, settings and project archive ${viewport.width}×${viewport.height}`, async () => {
-      const page = await browser.newPage({viewport,reducedMotion:'reduce'}), errors = [];
+      const touch = viewport.width <= 950;
+      const page = await browser.newPage({viewport,hasTouch:touch,isMobile:touch,reducedMotion:'reduce'}), errors = [];
       page.on('pageerror', error => errors.push(error.message));
       try {
         await page.goto(base + 'ocean.html');
@@ -119,6 +131,10 @@ try {
         else await page.locator('#logbook-link').click();
         await page.locator('#landmark-dialog[open]').waitFor();
         await fit(page, '#landmark-dialog');
+        assert.equal(await page.evaluate(() => window.oceanArchive.current.section), 'projects');
+        assert.ok(await page.locator('#landmark-dialog').evaluate(el =>
+          Math.abs(el.clientWidth - innerWidth) <= 1 && Math.abs(el.clientHeight - innerHeight) <= 1),
+          'the archive fills the viewport');
         // The portfolio sheet is read on the night palette: a deep blue ground with its section's light at the top.
         const sheetGround = await page.locator('#landmark-dialog').evaluate(el => getComputedStyle(el).backgroundImage);
         assert.match(sheetGround, /linear-gradient\(170deg, rgba\(16, 31, 64/, `the portfolio sheet should be on the night ground, got ${sheetGround.slice(0, 80)}`);
@@ -127,8 +143,10 @@ try {
           await page.evaluate(section => window.oceanArchive.open(section), section);
           assert.equal(await page.evaluate(() => window.oceanArchive.current.section),section);
           await fit(page, '#landmark-dialog');
+          await fit(page, '#landmark-dialog .arc-page');
         }
         await page.evaluate(() => window.oceanArchive.open('projects','rae'));
+        await fit(page, '#landmark-dialog .arc-page');
         await shot(page, `project-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#landmark-dialog').waitFor({state:'hidden'});
@@ -147,8 +165,11 @@ try {
           assert.equal(await page.evaluate(() => oceanProfile.isOpen), false);
           await page.evaluate(() => oceanProfile.open());
         }
+        await page.locator('.surface-ending [data-ending="log"]').waitFor({state:'visible'});
+        await checkLedger(page, '.surface-ending-tiles', 4);
         await page.locator('.surface-ending [data-ending="log"]').click();
         await page.locator('#dive-summary[open]').waitFor();
+        await checkLedger(page, '#dive-summary .ds-tiles', 6);
         await fit(page, '#dive-summary'); await shot(page, `dive-log-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#dive-summary').waitFor({state:'hidden'});

@@ -40,11 +40,16 @@ await tree('assets/audio/clips');
 // No downloaded models remain beside the creature and coral sets: the manifest (empty) and the credits still ship.
 const active=['manifest.json','CREDITS.md'];
 for(const f of active)await copy('assets/models/'+f);
-await tree('assets/models/user-sets/sets/creature-set',f=>/\.(?:glb|json|md)$/i.test(f));await tree('assets/models/user-sets/sets/coral-set',f=>/\.(?:glb|json|md)$/i.test(f));
+// Bake the studio's faceted shapes once, not on every visitor's device.
+const packRoot=path.join(out,'assets/models/user-sets/sets');
+const creatureExport=spawnSync(process.execPath,[path.join(source,'tools/export-creature-set.mjs'),'--creatures-out',packRoot],{stdio:'inherit'});
+if(creatureExport.status!==0)throw creatureExport.error||Error('Creature pack export failed');
+await tree('assets/models/user-sets/sets/creature-set',f=>/\.md$/i.test(f));
+await tree('assets/models/user-sets/sets/coral-set',f=>/\.(?:glb|json|md)$/i.test(f));
 
 // Content-address the model packs so returning visitors never combine old cached
 // GLBs/manifests with a new runtime. Hash both model bytes and their LOD recipe.
-const packRoot=path.join(out,'assets/models/user-sets/sets'),packHash=createHash('sha256');
+const packHash=createHash('sha256');
 async function hashPack(directory){for(const entry of (await fs.readdir(directory,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const file=path.join(directory,entry.name);if(entry.isDirectory())await hashPack(file);else{packHash.update(path.relative(packRoot,file).replaceAll('\\','/'));packHash.update(await fs.readFile(file));}}}
 await hashPack(packRoot);for(const file of ['creature-kit.js','creature-species.js'])packHash.update(await fs.readFile(path.join(out,file)));
 const packVersion='v-'+packHash.digest('hex').slice(0,16),packParent=path.join(out,'assets/models/user-sets',packVersion);

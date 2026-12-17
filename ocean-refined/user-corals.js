@@ -110,9 +110,18 @@ export function createUserCorals({terrainHeightAt,collisions,economy=false}={}){
             for(const vertex of prepared.base){point.copy(vertex).applyMatrix4(matrix);const offset=floor(point.x,point.z)-point.y;support=Math.max(support,offset);lowest=Math.min(lowest,offset);}
             const gap=support-lowest;
             if(!Number.isFinite(support)||gap>.10){diagnostics.rejected++;continue;}
-            position.y=support-.025;matrix.compose(position,rotation,scaleV);matrices.push(matrix.clone());
-            // The proxy is fitted to the colony as placed: the turned box of its bounds stood out past the branches.
+            position.y=support-.025;matrix.compose(position,rotation,scaleV);
+            // A narrow base can fit a flat triangle while the turned crown
+            // reaches across a steep crease. Check the whole colony as placed.
             const box=new THREE.Box3();for(const vertex of prepared.hull)box.expandByPoint(point.copy(vertex).applyMatrix4(matrix));const size=box.getSize(new THREE.Vector3());
+            const centre=box.getCenter(probe),radiusM=Math.max(.3,(size.x+size.z)/4);
+            let low=Infinity,high=-Infinity;
+            for(let edge=0;edge<8;edge++){
+              const angle=edge*Math.PI/4,h=floor(centre.x+Math.cos(angle)*radiusM,centre.z+Math.sin(angle)*radiusM);
+              low=Math.min(low,h);high=Math.max(high,h);
+            }
+            if(high-low>.8*radiusM){diagnostics.rejected++;continue;}
+            matrices.push(matrix.clone());
             if(collisions?.addBox&&size.y>.4&&Math.max(size.x,size.z)>.45){const center=box.getCenter(new THREE.Vector3()),half=size.multiplyScalar(.32);collisions.addBox(new THREE.Box3(center.clone().sub(half),center.clone().add(half)),{mesh:species.name,kind:'user-coral',species:species.id});diagnostics.proxies++;}
             placements.push({species:species.id,zone:species.zone,x,y:position.y,z,width:species.widthMetres*scale,depth,slope,contact:-.025,maxGap:gap-.025,matrix:matrix.toArray()});diagnostics.maxBaseGap=Math.max(diagnostics.maxBaseGap,gap-.025);diagnostics.minContact=Math.min(diagnostics.minContact,-.025);diagnostics.maxSlope=Math.max(diagnostics.maxSlope,slope);placed=true;
           }

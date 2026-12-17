@@ -23,7 +23,7 @@ export class Mesher {
     return this.count - 1;
   }
   /** A tube through points. radii: a number or [across, up] per point. */
-  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true } = {}) {
+  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true, shoulder = 1 } = {}) {
     const n = points.length, rings = [];
     const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), U = new THREE.Vector3(...up);
     for (let i = 0; i < n; i++) {
@@ -34,7 +34,9 @@ export class Mesher {
       B.normalize(); N.crossVectors(B, T);
       const rad = radii[i], rx = Array.isArray(rad) ? rad[0] : rad, ry = Array.isArray(rad) ? rad[1] : rad, ring = [];
       for (let j = 0; j < radial; j++) {
-        const angle = j / radial * TAU, cx = Math.cos(angle) * rx, cy = Math.sin(angle) * ry;
+        const angle = j / radial * TAU, cos = Math.cos(angle), sin = Math.sin(angle);
+        const cx = rx * (shoulder === 1 ? cos : Math.sign(cos) * Math.abs(cos) ** shoulder);
+        const cy = ry * (shoulder === 1 ? sin : Math.sign(sin) * Math.abs(sin) ** shoulder);
         ring.push(this.v(points[i][0] + N.x * cx + B.x * cy, points[i][1] + N.y * cx + B.y * cy, points[i][2] + N.z * cx + B.z * cy, paint, rig, i / (n - 1), angle));
       }
       rings.push(ring);
@@ -131,15 +133,44 @@ function tubeGeometry(radial, heights, radii) {
 }
 
 /** Moray: the den mouth is the origin, the body runs back into it. rig: z lower jaw. */
-function morayGeometry() {
-  const m = new Mesher(), olive = tone('#6f8a2e'), dark = tone('#3d4c1c'), pale = tone('#ecdcc0');
-  const body = [[-.72, 0, .05, .065], [-.45, 0, .056, .085], [-.15, 0, .056, .087], [.1, 0, .056, .083], [.24, .004, .058, .074], [.31, .012, .052, .058], [.39, .018, .041, .04], [.445, .02, .024, .02]];
-  m.sweep(body.map(s => [0, s[1], s[0]]), body.map(s => [s[2], s[3]]), 8, (x, y, z) => z > .25 && y < -.004 ? pale : blend(dark, olive, smooth(y, -.06, .05)), null, { capStart: false });
-  const jaw = [[.2, -.052, .046, .02], [.3, -.05, .042, .018], [.385, -.043, .032, .014], [.435, -.037, .014, .008]];
-  m.sweep(jaw.map(s => [0, s[1], s[0]]), jaw.map(s => [s[2], s[3]]), 6, (x, y) => y > -.044 && Math.abs(x) < .026 ? pale : olive, (x, y, z) => [0, 0, clamp01((z - .2) / .235), 0]);
-  const ridge = [-.65, -.45, -.25, -.05, .12, .22];
-  m.ribbon(ridge.map(z => [0, .078, z]), ridge.map((z, k) => [0, .12 + (k === ridge.length - 1 ? -.03 : .012), z - .03]), tone('#93a04f'));
-  for (const side of [-1, 1]) { m.blob(side * .041, .036, .335, .014, .014, .014, 5, 4, tone('#f6efc4')); m.blob(side * .051, .037, .341, .006, .008, .008, 4, 3, [.01, .01, .012]); }
+export function morayGeometry() {
+  const m = new Mesher(), ink = tone('#192428'), ivory = tone('#fff5cd');
+  const olive = tone('#647647'), moss = tone('#b7b462'), throat = tone('#decf94');
+  const skin = (x,y,z,t,a) => {
+    const fleck = Math.sin(z*74 + 2*Math.cos(a*5)) * Math.cos(a*12 + 9*z);
+    const base = blend(olive, moss, .45+.3*Math.sin(a));
+    return Math.sin(a)<-.55 ? throat : fleck>.49 ? ink : fleck<-.67 ? moss : base;
+  };
+  // Keep the head rigid. Sweep the body through two bends into a high neck.
+  const spine=[], widths=[], ridge=[], rim=[];
+  for(let i=0;i<=32;i++){
+    const u=i/32, z=-.73+1.005*u, neck=smooth(z,-.14,.28);
+    const x=.143*Math.sin(8.6*z+.4)*(1-neck), y=.12*neck-.055*Math.sin(z*7.2)*(1-neck);
+    const r=.004+.082*Math.sin(u*2.24);
+    spine.push([x,y,z]); widths.push([r*.78,r]);
+    ridge.push([x,y+r*.72,z]); rim.push([x,y+r+.037*Math.sin(Math.PI*u),z]);
+  }
+  m.sweep(spine,widths,12,skin,null,{shoulder:.84});
+  m.ribbon(ridge,rim,(x,y,z,t,a)=>a ? moss : olive);
+  // Broad cheek blending into a blunt snout, dark palate and hinged lower jaw.
+  m.sweep([[0,.116,.21],[0,.12,.28],[0,.132,.329],[0,.141,.38],[0,.134,.445],[0,.129,.47],[0,.125,.48]],
+    [[.054,.073],[.067,.079],[.071,.07],[.065,.05],[.051,.033],[.037,.025],[.012,.013]],12,skin,null,{shoulder:.84});
+  const jaw = (x,y,z)=>[0,0,smooth(z,.29,.47),0];
+  m.sweep([[0,.086,.27],[0,.076,.34],[0,.082,.407],[0,.091,.454],[0,.096,.474]],
+    [[.056,.037],[.061,.029],[.052,.021],[.037,.014],[.017,.008]],8,throat,jaw);
+  m.blob(0,.094,.39,.042,.005,.061,8,4,ink,jaw);
+  for(const side of [-1,1]){
+    m.blob(side*.062,.158,.363,.011,.016,.016,8,4,ink);
+    m.blob(side*.07,.159,.364,.007,.012,.012,8,4,tone('#ffc760'));
+    m.blob(side*.075,.16,.366,.004,.008,.007,6,4,ink);
+    m.blob(side*.078,.164,.368,.002,.0025,.0025,5,3,ivory);
+    m.sweep([[side*.029,.157,.446],[side*.033,.17,.462]],[.005,.003],7,olive);
+    m.sweep([[side*.061,.098,.313],[side*.057,.09,.38],[side*.042,.105,.45]],[.002,.004,.002],6,ink);
+    for(let i=0;i<5;i++){
+      const z=.39+i*.016, x=side*(.047-.003*i);
+      m.sweep([[x,.103,z],[x,.089+.003*i,z-.005]],[.0035,.0002],6,ivory);
+    }
+  }
   return m.build();
 }
 
@@ -218,7 +249,7 @@ function dolphinGeometry() {
     [.2,0,.099,.107],[.067,.002,.105,.119],[-.08,.004,.092,.103],
     [-.226,.007,.068,.077],[-.36,.012,.032,.052],[-.463,.014,.018,.023],[-.49,.012,.019,.012]];
   const rig=(x,y,z)=>[Math.pow(clamp01((.1-z)/.6),1.3),0,0,0];
-  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),14,(x,y,z)=>{
+  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),8,(x,y,z)=>{
     const stripe=y+.02*Math.sin(8*z)-.01;
     return blend(blend(belly,flank,smooth(stripe,-.052,-.012)),back,smooth(stripe,.0,.057));
   },rig);
@@ -275,11 +306,14 @@ function whaleTailGeometry() {
 
 /** Bait fish: a 20 cm sliver, eight triangles and a tail. */
 function baitGeometry() {
-  const m = new Mesher(), back = tone('#7c97a6'), flank = tone('#e6f0f2');
-  const nose = m.v(0, 0, .1, flank), tail = m.v(0, 0, -.07, flank);
-  const ring = [m.v(0, .027, .015, back), m.v(.012, 0, .015, flank), m.v(0, -.024, .015, flank), m.v(-.012, 0, .015, flank)];
-  for (let j = 0; j < 4; j++) { m.i.push(nose, ring[j], ring[(j + 1) % 4]); m.i.push(tail, ring[(j + 1) % 4], ring[j]); }
-  m.fan([[0, 0, -.06], [0, .027, -.105], [0, -.027, -.105]], back);
+  const m = new Mesher(), back = tone('#367593'), flank = tone('#e2f8ff'), tail = tone('#f3ca64');
+  m.sweep([[0,0,-.083],[0,0,-.012],[0,0,.062],[0,0,.116]],
+    [[.004,.009],[.017,.03],[.015,.027],[.003,.004]],6,
+    (x,y)=>y>.01 ? back : flank);
+  for(const side of [-1,1]) {
+    m.fan([[0,0,-.074],[0,side*.04,-.14],[0,0,-.112]],tail);
+    m.fan([[side*.016,0,.06],[side*.016,.009,.049],[side*.016,-.007,.047]],tone('#122334'));
+  }
   const geometry = m.build(); geometry.deleteAttribute('aRig');
   return geometry;
 }
@@ -396,7 +430,7 @@ if (vLifeTint.a > 0.0) {
 }`;
 
 function lifeMaterial(shared, { fog = false, look = {} } = {}) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     shader.uniforms.uLifeTime = shared.uLifeTime; shader.uniforms.uLifeNight = shared.uLifeNight;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${LIFE_VERTEX_HEAD}`).replace('#include <begin_vertex>', LIFE_VERTEX_BODY);
@@ -430,7 +464,12 @@ float bTh = aOrbit.w + uBallMove.x * (.55 + .9 * (1.0 - aOrbit.x)) * (.85 + .3 *
 float bR = uBall.w * aOrbit.x * (1.0 + .1 * sin(bT * .9 + aOrbit.w * 3.0));
 vec3 bC = baitOrbit(bTh, bCt, bSt, bCn, bSn) * bR;
 vec3 bF = baitOrbit(bTh + .06, bCt, bSt, bCn, bSn) * bR - bC;
+// The shoal stretches along a rotating current, then folds back on itself.
+float swell = .24 * sin(bT * .53);
+bC.x += swell * bC.z; bF.x += swell * bF.z;
 bC.y *= uBallMove.y; bF.y *= uBallMove.y;
+bC.x += .32 * sin(bC.y * .75 + bT);
+bF.x += .24 * cos(bC.y * .75 + bT) * bF.y;
 vec3 bW = uBall.xyz + bC;
 // The diver opens a tunnel: a capsule along the way they are heading.
 vec3 bD = bW - uBallDiver.xyz; bD -= uBallDiverDir * clamp(dot(bD, uBallDiverDir), -3.0, 5.0);
@@ -450,7 +489,7 @@ vColor.rgb *= .72 + .6 * pow(abs(sin(bTh * 1.5 + aSeed.x * 6.0 + bT * .7)), 6.0)
 #endif`;
 
 function baitMaterial(uniforms) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${BAIT_VERTEX_HEAD}`)

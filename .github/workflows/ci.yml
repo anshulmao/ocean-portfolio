@@ -33,6 +33,8 @@ jobs:
       - run: npm run test:unit
       - name: Ocean rain textures and whale cruise
         run: node --test tools/test-ocean-textures.mjs
+      - name: Procedural reef residents
+        run: node --test ocean-refined/newqa/reef-residents.mjs
       # test:build owns the clean build, including stale-output regression checks.
       - run: npm run test:build
       # The build regenerates vercel.json; a difference means a build change was not committed.

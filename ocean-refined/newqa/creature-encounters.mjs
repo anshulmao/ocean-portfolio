@@ -26,7 +26,7 @@ await page.waitForFunction(() => window.oceanDiagnostics.userCreatures?.ready, n
 await sleep(2500);
 await page.evaluate(() => { const c = window.oceanControls; if (c.nav.perspective === 'third') c.toggleCamera(); const style = document.createElement('style'); style.textContent = 'body>*:not(#world):not(canvas){opacity:0!important}'; document.head.append(style); });
 const snap = name => page.screenshot({ path: join(out, `${name}.png`) });
-const diagnostics = await page.evaluate(() => { const d = window.oceanDiagnostics.userCreatures; return { ready: d.ready, loaded: d.loaded, failed: d.failed, errors: d.errors, visitors: d.visitors, schoolFish: d.schoolFish, schoolDrawCalls: d.schoolDrawCalls, slots: window.oceanControls.creatures.debug.slots() }; });
+const diagnostics = await page.evaluate(() => { const d = window.oceanDiagnostics.userCreatures; return { ready: d.ready, loaded: d.loaded, species: d.species, failed: d.failed, errors: d.errors, visitors: d.visitors, schoolFish: d.schoolFish, schoolDrawCalls: d.schoolDrawCalls, slots: window.oceanControls.creatures.debug.slots() }; });
 const look = async (filter, gap, up = .25) => page.evaluate(([filter, gap, up]) => {
   const c = window.oceanControls, list = c.creatures.sites().filter(s => s.id === filter || s.species === filter || s.kind === filter), site = list[0]; if (!site) return null;
   const [x, y, z] = site.position, d = Math.max(4, site.length * gap), p = c.getPlayerPosition(), a = Math.atan2(p.x - x, p.z - z) || .7;
@@ -43,7 +43,7 @@ for (const id of only ? only.split(',') : ['whale', 'whale-shark', 'orcas', 'man
   report.encounters[id] = await look(lead, id === 'whale' ? 1.3 : 1.6);
   await sleep(1500); await snap(`encounter-${id}`);
 }
-for (const [name, filter, gap] of [['bumpheads', 'bumphead-parrotfish', 2], ['whipray', 'pink-whipray', 1.6], ['moray', 'giant-moray', 1.1], ['ribbon-eel', 'ribbon-eel', 1.2], ['sleeper', 'nurse-shark', 1.4], ['sentinel', 'great-barracuda', 2.2], ['bluespot', 'bluespotted-ray', 2], ['anthias', 'anthias', 1.4], ['garden-eels', 'garden-eel', .9], ['fusiliers', 'fusilier', .8], ['wheel', 'shoal', .9], ['trevally', 'giant-trevally', .8], ['butterflies', 'butterflyfish', 3], ['flying-fish', 'flying-fish', 1],
+for (const [name, filter, gap] of [['bumpheads', 'bumphead-parrotfish', 2], ['whipray', 'pink-whipray', 1.6], ['sunfish','ocean-sunfish',1.2], ['thresher','thresher-shark',1.1], ['krait','banded-sea-krait',1.1], ['scorpionfish','scorpionfish',1.6], ['triggerfish','clown-triggerfish',1.3], ['moray', 'giant-moray', 1.1], ['ribbon-eel', 'ribbon-eel', 1.2], ['sleeper', 'nurse-shark', 1.4], ['sentinel', 'great-barracuda', 2.2], ['bluespot', 'bluespotted-ray', 2], ['anthias', 'anthias', 1.4], ['garden-eels', 'garden-eel', .9], ['fusiliers', 'fusilier', .8], ['wheel', 'shoal', .9], ['trevally', 'giant-trevally', .8], ['butterflies', 'butterflyfish', 3], ['flying-fish', 'flying-fish', 1],
   ['turtle', 'green-turtle', 1.5], ['whitetip', 'whitetip-reef-shark', 1.3], ['cuttlefish', 'broadclub-cuttlefish', 1.8], ['blue-star', 'blue-sea-star', 4], ['chip-star', 'chocolate-chip-sea-star', 4], ['urchin', 'long-spined-urchin', 3],
   ['humphead', 'humphead-wrasse', 1.4], ['yellow-tang', 'yellow-tang', 3], ['triggerfish', 'picasso-triggerfish', 3]]) {
   report.residents[name] = await look(filter, gap, name === 'garden-eels' ? .5 : .25);
@@ -64,4 +64,4 @@ writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1));
 console.log(JSON.stringify({ out, diagnostics, puppets: report.puppets, after: report.after, errors: report.errors }, null, 1));
 await browser.close();
 
-if (!diagnostics.ready || diagnostics.loaded !== 45 || diagnostics.failed || !report.after.finite || report.errors.length || Object.values(report.encounters).some(value=>!value) || Object.values(report.residents).some(value=>!value)) process.exitCode=1;
+if (!diagnostics.ready || diagnostics.loaded !== diagnostics.species || diagnostics.failed || !report.after.finite || report.errors.length || Object.values(report.encounters).some(value=>!value) || Object.values(report.residents).some(value=>!value)) process.exitCode=1;

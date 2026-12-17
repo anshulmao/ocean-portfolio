@@ -1,9 +1,7 @@
-/* The portfolio sheet (#landmark-dialog). One deep-water glass sheet with large corners, the surface's pill
-   buttons, Outfit for everything, and one quiet accent per section: the colour of the site light it is read at.
-   Loads after the older dialog rules in styles.css and dive-hud.css and overrides them by id.
-   Rules of the surface: no backdrop-filter, no scanlines, no glow behind running text; only transform and opacity
-   move. Three levels of depth: the sheet, the objects on it (cards, pills), and what floats (the lightbox).
-   The print version is archive-print.css. */
+/* Full-viewport field notes (#landmark-dialog). The site photography belongs to the
+   page it introduces, never under scrolling copy. Keep interactive controls and typography
+   aligned with the surface, and the ocean/dive sheet palette independent of the sky.
+   See archive-print.css for the paper view. */
 
 /* 1. Tokens and the sheet */
 #landmark-dialog{
@@ -12,19 +10,20 @@
   --sheet:#0b1630;--rule:#c8dcff1f;--card:#ffffff08;--card-hover:#ffffff0f;--ring:#c8dcff1f;--ring-hover:#c8dcff33;--well:#040b16;
   --pill:#e0f1e9;--pill-ink:#17434d;--pill-2:#ffffff0e;--pill-2-line:#ffffff24;
   --font:Outfit,system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
-  --pad:48px;--measure:62ch;--r-box:16px;--r-el:8px;--r-card:var(--r-box);--r-turn:var(--r-box);--r-media:var(--r-el);
-  box-sizing:border-box;margin:auto;padding:0;width:calc(100vw - 32px);height:min(800px,calc(100dvh - 32px));max-width:none;max-height:none;overflow:hidden;
+  --pad:max(clamp(24px,5vw,84px),50vw - 720px);--measure:62ch;--r-box:var(--ui-sheet,16px);--r-el:var(--ui-radius,10px);--r-card:var(--r-box);--r-turn:var(--r-box);--r-media:var(--r-el);
+  box-sizing:border-box;margin:auto;padding:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;
   display:none;grid-template-rows:auto minmax(0,1fr);
-  border:1px solid #c8dcff26;border-radius:var(--r-box);
-  background:radial-gradient(70% 46% at 0% 0%,color-mix(in srgb,var(--tint),transparent 80%),#0000 70%),radial-gradient(50% 40% at 100% 100%,color-mix(in srgb,var(--tint),transparent 90%),#0000 70%),linear-gradient(170deg,#101f40f3,#0b1630f8 60%,#070f22fa);
+  border:0;border-radius:0;
+  background:radial-gradient(70% 46% at 0% 0%,color-mix(in srgb,var(--tint),transparent 80%),#0000 70%),radial-gradient(50% 40% at 100% 100%,color-mix(in srgb,var(--tint),transparent 90%),#0000 70%),linear-gradient(170deg,#101f40f3,#0b1630f8 60%,#070f22fa),var(--sheet);
   box-shadow:0 40px 100px -30px #000d1acc,inset 0 1px 0 #ffffff12;color:var(--text);font:400 16px/1.55 var(--font);letter-spacing:0;
   scrollbar-color:#ffffff33 #0000;scrollbar-width:thin;
 }
 #landmark-dialog[open]{display:grid}
-#landmark-dialog[data-section="about"]{--tint:#7ff0cf}
-#landmark-dialog[data-section="experience"]{--tint:#ffcf7a}
+#landmark-dialog[data-section="about"]{--still:url("./assets/portfolio/sites/about.jpg");--tint:#7ff0cf}
+#landmark-dialog[data-section="experience"]{--still:url("./assets/portfolio/sites/experience.jpg");--tint:#ffcf7a}
+#landmark-dialog[data-section="projects"][data-entry="all"]{--still:url("./assets/portfolio/sites/projects.jpg")}
 #landmark-dialog[data-section="projects"]{--tint:#c9a2ff}
-#landmark-dialog[data-section="resume"]{--tint:#ff9d8a}
+#landmark-dialog[data-section="resume"]{--still:url("./assets/portfolio/sites/resume.jpg");--tint:#ff9d8a}
 #landmark-dialog[data-section="dives"]{--tint:#8ff4ff}
 #landmark-dialog[data-section="projects"][data-entry="rae"]{--tint:var(--o-rae,#ff9b73)}
 #landmark-dialog[data-section="projects"][data-entry="reengage"]{--tint:var(--o-engage,#4fe3cd)}
@@ -32,7 +31,7 @@
 #landmark-dialog[data-section="projects"][data-entry="sage"]{--tint:var(--o-sage,#aee37f)}
 #landmark-dialog[data-section="projects"][data-entry="openclaw"]{--tint:var(--o-claw,#b4c2ff)}
 #landmark-dialog[data-section="projects"][data-entry="ocean-world"]{--tint:var(--o-world,#78d4ff)}
-#landmark-dialog::backdrop{background:#030916b8;backdrop-filter:none}
+#landmark-dialog::backdrop{background:#030916;backdrop-filter:none}
 #landmark-dialog *{box-sizing:border-box}
 #landmark-dialog :is(h2,h3,h4,p,ul,ol,dl,figure){margin:0}
 #landmark-dialog :is(ul,ol){list-style:none;padding:0}
@@ -44,29 +43,41 @@
 html[data-input="touch"] #landmark-dialog kbd{display:none}
 
 /* 2. Header: which section this is, where it is read, and the way out */
-#landmark-dialog .arc-header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding:0 16px 0 28px;border-bottom:1px solid var(--rule)}
-#landmark-dialog .arc-tabs{position:relative;display:none;gap:2px;margin:0 auto 0 0;padding:4px;border-radius:999px;background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--ring)}
+#landmark-dialog .arc-header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:calc(68px + var(--o-safe-t));padding:var(--o-safe-t) max(var(--pad),var(--o-safe-r)) 0 max(var(--pad),var(--o-safe-l));border-bottom:1px solid var(--rule)}
+#landmark-dialog .arc-tabs{position:relative;display:none;gap:2px;order:-1;margin:0 auto 0 0;padding:4px;isolation:isolate}
 #landmark-dialog[data-mode="surface"] .arc-tabs{display:flex}
-#landmark-dialog[data-mode="dive"] .arc-header{min-height:56px;border-bottom-color:#0000}
-#landmark-dialog .arc-tabs button{position:relative;z-index:1;min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;font:500 13.5px/1 var(--font);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color 260ms var(--journey-ease)}
-#landmark-dialog .arc-tabs button:hover{color:var(--text)}
-#landmark-dialog .arc-tabs button[aria-current]{color:var(--pill-ink)}
-#landmark-dialog .arc-tab-pill{position:absolute;top:4px;bottom:4px;left:0;z-index:0;width:var(--w,0px);translate:var(--x,0px) 0;border-radius:999px;background:var(--pill);box-shadow:0 6px 18px -8px color-mix(in srgb,var(--tint),transparent 40%)}
+#landmark-dialog[data-mode="dive"] .arc-header{min-height:calc(56px + var(--o-safe-t))}
+#landmark-dialog .arc-tabs button{position:relative;z-index:1;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-el);background:none;font:500 14px/1 var(--font);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color 260ms var(--journey-ease)}
+#landmark-dialog .arc-tabs button:hover{background:var(--card-hover);color:var(--text)}
+#landmark-dialog .arc-tabs button[aria-current]{color:var(--pill-ink);background:none}
+#landmark-dialog .arc-tab-pill{position:absolute;top:4px;bottom:4px;left:0;z-index:0;width:var(--w,0px);translate:var(--x,0px) 0;border-radius:var(--r-el);background:var(--pill)}
 #landmark-dialog .arc-tab-pill[data-ready]{transition:translate 460ms cubic-bezier(.3,1.14,.4,1),width 460ms cubic-bezier(.3,1.14,.4,1)}
-#landmark-dialog .arc-place{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#landmark-dialog .dialog-close{margin-left:auto}
+#landmark-dialog .arc-place{display:flex;align-items:center;gap:12px}
+#landmark-dialog[data-mode="surface"] #landmark-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#landmark-dialog[data-mode="dive"] .dialog-close{margin-left:auto}
 #landmark-dialog .arc-header{border-bottom-color:color-mix(in srgb,var(--tint),transparent 80%);transition:border-color 460ms var(--journey-ease)}
 #landmark-dialog #landmark-title{font:500 16px/1 var(--font);letter-spacing:0;text-transform:none;color:var(--text);text-shadow:none}
-#landmark-dialog .arc-place-site{font:400 14px/1 var(--font);color:var(--muted);white-space:nowrap}
-#landmark-dialog .arc-place-site:not(:empty)::before{content:"·";margin-right:12px;color:var(--dim)}
-#landmark-dialog .dialog-close{position:static;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--pill-2-line);border-radius:50%;background:var(--pill-2);color:var(--text);font-size:0;line-height:1;cursor:pointer}
+#landmark-dialog .arc-place-site{font:400 14px/1 var(--font);color:var(--tint);white-space:nowrap;font-variant-numeric:tabular-nums}
+#landmark-dialog .dialog-close{position:static;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--pill-2-line);border-radius:var(--r-el);background:var(--pill-2);color:var(--text);font-size:0;line-height:1;cursor:pointer}
 #landmark-dialog .dialog-close:hover{background:#ffffff1c}
 #landmark-dialog .dialog-close .hud-icon{width:20px;height:20px}
 
 /* 3. The page: one reading column with air on either side */
-#landmark-dialog .arc-page{position:relative;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:20px var(--pad) 36px;outline:none;scrollbar-width:thin}
+#landmark-dialog .arc-page{position:relative;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:20px max(var(--pad),var(--o-safe-r)) calc(36px + var(--o-safe-b)) max(var(--pad),var(--o-safe-l));outline:none;scrollbar-width:thin}
 #landmark-dialog .arc-page:focus-visible{box-shadow:inset 0 0 0 2px #f2feff}
-#landmark-dialog .arc-view{width:100%;margin:0 auto}
+#landmark-dialog .arc-view{position:relative;isolation:isolate;min-width:0;width:100%;margin:0 auto;overflow-wrap:anywhere}
+/* Pull the background into the page gutter, not the text. The edge fade crops the
+   camera's frame from each still, with no blur, extra canvas or render loop. */
+#landmark-dialog .arc-view::before{
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  top:-20px;right:calc(-1 * min(84px,var(--pad)));width:min(64vw,900px);height:clamp(260px,26vw,385px);
+  background:var(--still,none) center / cover no-repeat;
+  mask-image:radial-gradient(ellipse 53% 77% at 53% 28%,#000 15%,transparent 88%);opacity:.76
+}
+#landmark-dialog[data-section="about"] .arc-view::before{width:min(55vw,760px);height:clamp(300px,31vw,460px);opacity:.55}
+#landmark-dialog[data-section="resume"] .arc-view::before{width:min(35vw,470px);opacity:.16}
+#landmark-dialog .arc-page :is(h3,h4){text-wrap:balance}
+#landmark-dialog .arc-page :is(p,li){text-wrap:pretty}
 #landmark-dialog .arc-head{padding:20px 0 8px}
 #landmark-dialog .arc-head h3,#landmark-dialog .arc-hero h3{font:400 clamp(34px,4.4vw,48px)/1.04 var(--font);letter-spacing:-.035em;color:#fff;text-wrap:balance}
 #landmark-dialog .arc-strap{margin-top:14px;max-width:34ch;font:300 clamp(18px,2vw,22px)/1.4 var(--font);color:var(--text-2);text-wrap:pretty}
@@ -78,8 +89,8 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-prose--lead p:first-child{font-size:21px;line-height:1.5;color:#fff}
 #landmark-dialog .arc-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--tint),transparent 84%);font:500 12px/1 var(--font);color:color-mix(in srgb,var(--tint),#fff 35%);white-space:nowrap}
 
-/* 4. Pills: the surface's buttons (Dive in, Guided dive), filled for the action the page is for */
-#landmark-dialog .arc-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid var(--pill-2-line);border-radius:999px;background:var(--pill-2);color:var(--text);font:500 14px/1 var(--font);text-decoration:none;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),border-color var(--motion-hover) var(--journey-ease),translate var(--motion-settle) var(--journey-ease),box-shadow var(--motion-settle) var(--journey-ease)}
+/* 4. Primary and secondary actions */
+#landmark-dialog .arc-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid var(--pill-2-line);border-radius:var(--r-el);background:var(--pill-2);color:var(--text);font:500 14px/1 var(--font);text-decoration:none;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),border-color var(--motion-hover) var(--journey-ease),translate var(--motion-settle) var(--journey-ease),box-shadow var(--motion-settle) var(--journey-ease)}
 #landmark-dialog .arc-pill:hover{background:color-mix(in srgb,var(--tint),transparent 82%);border-color:color-mix(in srgb,var(--tint),transparent 55%);translate:0 -2px;box-shadow:0 10px 24px -14px #000c}
 #landmark-dialog .arc-pill:active{translate:0 0;scale:.98}
 #landmark-dialog .arc-pill .hud-icon{width:16px;height:16px}
@@ -93,12 +104,12 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-textlink .hud-icon{width:15px;height:15px}
 
 /* 5. About: who this is, how to reach them, then the story as one stage */
-#landmark-dialog .arc-hero{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:"photo text" "photo welcome" "photo actions";gap:0 44px;padding:14px 0 8px}
-#landmark-dialog .arc-portrait{grid-area:photo;position:relative;min-height:300px;overflow:hidden;border-radius:var(--r-box);background:var(--well);box-shadow:0 30px 60px -30px #000c,0 0 0 1px var(--ring),0 0 0 8px color-mix(in srgb,var(--tint),transparent 88%)}
+#landmark-dialog .arc-hero{display:grid;grid-template-columns:clamp(155px,17vw,220px) minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"photo text" "photo welcome" "photo actions";gap:0 clamp(22px,3vw,44px);padding:14px 0 8px}
+#landmark-dialog .arc-portrait{grid-area:photo;position:relative;min-height:255px;overflow:hidden;border-radius:var(--r-box);background:var(--well);box-shadow:0 0 0 1px var(--ring)}
 #landmark-dialog .arc-portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-#landmark-dialog .arc-hero-text{grid-area:text;align-self:start;padding-top:28px}
+#landmark-dialog .arc-hero-text{grid-area:text;align-self:center}
 #landmark-dialog .arc-welcome{grid-area:welcome;margin-top:18px;padding:12px 16px;border-left:2px solid var(--tint);max-width:54ch;font:400 15px/1.55 var(--font);color:var(--text-2)}
-#landmark-dialog .arc-actions{grid-area:actions;align-self:end;margin-top:22px;flex-wrap:nowrap}
+#landmark-dialog .arc-actions{grid-area:actions;align-self:center;margin-top:14px;flex-wrap:wrap}
 #landmark-dialog .arc-hero-role{margin-top:14px;max-width:30ch;font:300 clamp(18px,2.1vw,23px)/1.35 var(--font);color:var(--text-2);text-wrap:pretty}
 #landmark-dialog .arc-where{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font:400 14.5px/1.3 var(--font);color:var(--muted)}
 #landmark-dialog .arc-where li{display:inline-flex;align-items:center;gap:8px}
@@ -150,7 +161,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-stat span{font:400 14px/1.35 var(--font);color:var(--muted)}
 /* The career track: a card that stays under the heading while the roles scroll past it. */
 #landmark-dialog .arc-track{position:sticky;top:-20px;z-index:4;margin-top:22px;padding:14px 0 12px}
-#landmark-dialog .arc-track::before{content:"";position:absolute;inset:0 -300px;z-index:-1;background:color-mix(in srgb,#101e3e,var(--tint) 7%);border-bottom:1px solid color-mix(in srgb,var(--tint),transparent 80%)}
+#landmark-dialog .arc-track::before{content:"";position:absolute;inset:0 calc(-1 * var(--pad));z-index:-1;background:color-mix(in srgb,#101e3e,var(--tint) 7%);border-bottom:1px solid color-mix(in srgb,var(--tint),transparent 80%)}
 #landmark-dialog .arc-track-bar{position:relative;height:44px}
 #landmark-dialog .arc-track-bar::before{content:"";position:absolute;inset:14px 0;border-radius:999px;background:color-mix(in srgb,var(--tint),transparent 90%)}
 #landmark-dialog .arc-track-seg{position:absolute;inset-block:0;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
@@ -206,13 +217,13 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-find[data-entry="sage"]{--accent:var(--o-sage,#aee37f)}
 #landmark-dialog .arc-find[data-entry="openclaw"]{--accent:var(--o-claw,#b4c2ff)}
 #landmark-dialog .arc-find[data-entry="ocean-world"]{--accent:var(--o-world,#78d4ff)}
-#landmark-dialog .arc-find-art{display:block;aspect-ratio:16/10;overflow:hidden;border-radius:calc(var(--r-card) - 8px);background:var(--well)}
+#landmark-dialog .arc-find-art{display:block;aspect-ratio:16/9;overflow:hidden;border-radius:calc(var(--r-card) - 8px);background:var(--well)}
 #landmark-dialog .arc-find-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:scale var(--journey-standard) var(--journey-ease)}
 #landmark-dialog .arc-find:hover .arc-find-art img{scale:1.03}
 #landmark-dialog .arc-find-text{display:grid;gap:6px;padding:16px 10px 0}
 #landmark-dialog .arc-find-kind{font:500 12.5px/1.3 var(--font);color:var(--accent)}
 #landmark-dialog .arc-find-text strong{font:500 21px/1.2 var(--font);letter-spacing:-.015em;color:#fff}
-#landmark-dialog .arc-find-line{font:400 14.5px/1.5 var(--font);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#landmark-dialog .arc-find-line{font:400 1rem/1.45 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-find-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 10px 0}
 #landmark-dialog .arc-find .arc-chip{background:color-mix(in srgb,var(--accent),transparent 82%);color:color-mix(in srgb,var(--accent),#fff 40%)}
 #landmark-dialog .arc-find-open{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font:500 13px/1 var(--font);color:var(--accent)}
@@ -239,7 +250,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-media img{display:block;width:100%;height:auto;transition:scale var(--journey-standard) var(--journey-ease)}
 #landmark-dialog .arc-media--hero img{max-height:460px;object-fit:contain}
 #landmark-dialog .arc-media .media-full:is(:hover,:focus-visible) img{scale:1.015}
-#landmark-dialog .arc-expand{position:absolute;right:12px;bottom:12px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#0b1630d9;color:#fff;opacity:0;transition:opacity var(--motion-hover) var(--journey-ease)}
+#landmark-dialog .arc-expand{position:absolute;right:12px;bottom:12px;display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-el);background:#0b1630d9;color:#fff;opacity:0;transition:opacity var(--motion-hover) var(--journey-ease)}
 #landmark-dialog .arc-expand .hud-icon{width:16px;height:16px}
 #landmark-dialog .arc-media .media-full:is(:hover,:focus-visible) .arc-expand{opacity:1}
 /* The screens: one strip that snaps a screen at a time, swiped on touch, arrows and dots below */
@@ -252,7 +263,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-slide img{width:100%;height:100%;object-fit:contain}
 #landmark-dialog .arc-slide figcaption{padding:12px 8px 4px}
 #landmark-dialog .arc-carousel-bar{display:flex;align-items:center;gap:12px;padding:8px 6px 4px}
-#landmark-dialog .arc-carousel-arrow{display:grid;place-items:center;width:40px;height:40px;border:1px solid color-mix(in srgb,var(--tint),transparent 60%);border-radius:50%;background:color-mix(in srgb,var(--tint),transparent 86%);color:#fff;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),opacity var(--motion-hover) var(--journey-ease)}
+#landmark-dialog .arc-carousel-arrow{display:grid;place-items:center;width:40px;height:40px;border:1px solid color-mix(in srgb,var(--tint),transparent 60%);border-radius:var(--r-el);background:color-mix(in srgb,var(--tint),transparent 86%);color:#fff;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),opacity var(--motion-hover) var(--journey-ease)}
 #landmark-dialog .arc-carousel-arrow:hover{background:color-mix(in srgb,var(--tint),transparent 65%)}
 #landmark-dialog .arc-carousel[data-first="true"] [data-slide-by="-1"],#landmark-dialog .arc-carousel[data-last="true"] [data-slide-by="1"]{opacity:.35;pointer-events:none}
 #landmark-dialog .arc-carousel-dots{display:flex;align-items:center;gap:0;margin-left:auto}
@@ -314,7 +325,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 /* Wide screens: the résumé is the page, so it takes most of the sheet and stays in view while its actions scroll. */
 @media(min-width:981px){
   #landmark-dialog .arc-view:has(.arc-resume){max-width:none}
-  #landmark-dialog .arc-resume{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:56px}
+  #landmark-dialog .arc-resume{grid-template-columns:minmax(0,min(43vw,560px)) minmax(0,1fr);gap:clamp(28px,4vw,56px)}
   #landmark-dialog .arc-resume .arc-media--document{position:sticky;top:0}
 }
 
@@ -334,7 +345,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-lightbox{position:fixed;inset:0;display:none;grid-template-rows:auto minmax(0,1fr);justify-items:center;gap:12px;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(12px,3vw,36px);border:0;background:#040b16f5;color:var(--text);overflow:auto;font-family:var(--font)}
 #landmark-dialog .arc-lightbox[open]{display:grid}
 #landmark-dialog .arc-lightbox::backdrop{background:#040b1680}
-#landmark-dialog .arc-lightbox-close{justify-self:end;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px 0 14px;border:1px solid var(--pill-2-line);border-radius:999px;background:var(--pill-2);color:var(--text);font:500 14px/1 var(--font);cursor:pointer}
+#landmark-dialog .arc-lightbox-close{justify-self:end;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px 0 14px;border:1px solid var(--pill-2-line);border-radius:var(--r-el);background:var(--pill-2);color:var(--text);font:500 14px/1 var(--font);cursor:pointer}
 #landmark-dialog .arc-lightbox-close kbd{padding:2px 6px;border:1px solid #ffffff2a;border-radius:6px;font:500 11px/1 var(--font);color:var(--muted)}
 #landmark-dialog .arc-lightbox figure{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:14px;width:100%;max-width:min(1400px,100%);min-height:0;margin:0}
 #landmark-dialog .arc-lightbox img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:var(--r-el);background:var(--well);object-fit:contain}
@@ -342,6 +353,52 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-lightbox figcaption a{color:var(--text-2);text-underline-offset:3px}
 /* The printable summary exists only while printing (archive-print.css). */
 #arc-print-sheet{display:none}
+
+/* Use the available width without stretching sentences across the entire screen. */
+@media(min-width:981px){
+  #landmark-dialog .arc-project-intro:has(.arc-case-visual){
+    display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    gap:0 clamp(28px,4vw,64px);align-items:center;margin-top:28px
+  }
+  #landmark-dialog .arc-project-intro:has(.arc-case-visual) .arc-head{padding:0}
+  #landmark-dialog .arc-project-intro .arc-case-visual{margin-top:0;min-width:0}
+  #landmark-dialog .arc-strip-lead{grid-column:2}
+  #landmark-dialog .arc-tale[data-pinned="false"] .arc-chapter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr;gap:14px clamp(28px,4vw,64px);align-content:start}
+  #landmark-dialog .arc-tale[data-pinned="false"] .arc-chapter>*{grid-column:1;justify-self:start;margin-top:0}
+  #landmark-dialog .arc-tale[data-pinned="false"] .arc-chapter>:is(.arc-spoken,.arc-focus){grid-column:2;grid-row:1/5}
+  #landmark-dialog .arc-head--exp{grid-template-columns:minmax(0,1fr) minmax(0,36%);margin-right:40%;column-gap:22px}
+  #landmark-dialog[data-section="experience"] .arc-view::before{
+    width:min(46vw,680px);height:clamp(225px,20vw,310px);opacity:.66;
+    mask-image:radial-gradient(ellipse 47% 78% at 56% 29%,#000 14%,transparent 90%)
+  }
+}
+@media(max-width:980px){
+  #landmark-dialog .arc-view::before{opacity:.25}
+  #landmark-dialog[data-section="about"] .arc-view::before{opacity:.22}
+}
+@media(max-width:760px),(pointer:coarse) and (max-height:499px){
+  #landmark-dialog[data-mode="surface"] .arc-place-site{display:none}
+  #landmark-dialog .arc-view::before,#landmark-dialog[data-section="about"] .arc-view::before{
+    top:-12px;right:calc(-1 * var(--pad));width:min(90vw,500px);height:clamp(180px,45vw,235px);
+    mask-image:radial-gradient(ellipse 68% 86% at 78% 27%,#000,transparent);opacity:.29
+  }
+  #landmark-dialog .arc-carousel-dots{min-width:0;flex:1;justify-content:center}
+  #landmark-dialog .arc-carousel-dots button{min-width:0;max-width:40px}
+  #landmark-dialog .arc-carousel-dots button[aria-selected="true"]::before{width:min(22px,85%)}
+  #landmark-dialog .arc-pill{max-width:100%;line-height:1.25}
+}
+@media(max-width:360px){
+  #landmark-dialog .arc-actions{gap:6px}
+  #landmark-dialog .arc-actions .arc-pill.arc-pill--primary{flex:1;padding:0 4px;justify-content:center;gap:4px;font-size:12px}
+  #landmark-dialog[data-mode="surface"] .arc-header .arc-tabs button{font-size:12px;padding-inline:4px}
+}
+@media(max-height:480px){
+  #landmark-dialog .arc-track{position:relative;top:auto}
+  #landmark-dialog .arc-view{--sticky:0px!important}
+}
+
+/* Do not briefly interpolate the old gutters on a resize or rotation. */
+#landmark-dialog .arc-page{transition-property:none}
 
 /* 12. Narrower windows: side-by-side layouts stack */
 @media(max-width:980px){
@@ -354,8 +411,8 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 /* 13. Phones (and touch screens in landscape): the sheet fills the screen */
 @media(max-width:760px),(pointer:coarse) and (max-height:499px){
   /* About on a phone: a short top. The photo is as tall as the text beside it, and the actions are one line below. */
-  #landmark-dialog .arc-hero{grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"photo text" "welcome welcome" "actions actions";gap:0 16px;padding-top:6px}
-  #landmark-dialog .arc-portrait{min-height:0;border-radius:var(--r-box);box-shadow:0 0 0 1px var(--ring),0 0 0 5px color-mix(in srgb,var(--tint),transparent 88%)}
+  #landmark-dialog .arc-hero{grid-template-columns:clamp(78px,25vw,112px) minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"photo text" "welcome welcome" "actions actions";gap:0 16px;padding-top:6px}
+  #landmark-dialog .arc-portrait{min-height:0;border-radius:var(--r-box);box-shadow:0 0 0 1px var(--ring)}
   #landmark-dialog .arc-hero-text{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;padding-top:0}
   #landmark-dialog .arc-hero-role{margin-top:6px;font-size:15px}
   #landmark-dialog .arc-where{margin-top:10px;gap:4px 12px;font-size:13px}
@@ -384,14 +441,14 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-focus{gap:16px;margin-top:22px}
   #landmark-dialog .arc-focus strong{font-size:20px}
   #landmark-dialog .arc-focus p{font-size:14.5px}
-  #landmark-dialog{--pad:18px;width:100vw;height:100dvh;border:0;border-radius:0;background:linear-gradient(170deg,#101f40fb,#070f22fe)}
+  #landmark-dialog{--pad:18px;width:100vw;height:100dvh;border:0;border-radius:0;background:linear-gradient(170deg,#101f40fb,#070f22fe),var(--sheet)}
   #landmark-dialog{font-size:15px}
-  #landmark-dialog .arc-header{min-height:56px;gap:8px;padding:env(safe-area-inset-top,0px) 10px 0 14px}
-  #landmark-dialog .dialog-close{width:40px;height:40px}
+  #landmark-dialog .arc-header{min-height:calc(56px + var(--o-safe-t));gap:6px;padding:var(--o-safe-t) max(10px,var(--o-safe-r)) 0 max(10px,var(--o-safe-l))}
+  #landmark-dialog .dialog-close{width:44px;height:44px}
   #landmark-dialog .arc-tabs{flex:1 1 auto;min-width:0;margin:0;padding:3px;overflow-x:auto;scrollbar-width:none}
   #landmark-dialog .arc-tabs::-webkit-scrollbar{display:none}
   #landmark-dialog .arc-tab-pill{top:3px;bottom:3px}
-  #landmark-dialog .arc-tabs button{min-height:40px;padding:0 13px;font-size:13px}
+  #landmark-dialog .arc-tabs button{min-height:44px;padding:0 clamp(4px,2vw,13px);font-size:13px}
   /* Experience on a phone: the time at the organisation sits under the strap, and the track card is slimmer. */
   #landmark-dialog .arc-head--exp{grid-template-columns:1fr}
   #landmark-dialog .arc-stat{grid-column:1;grid-row:auto;display:flex;flex-wrap:wrap;align-items:baseline;justify-items:start;gap:2px 10px;margin-top:14px;text-align:left}
@@ -405,18 +462,18 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-head{padding-top:12px}
   #landmark-dialog .arc-strap{margin-top:10px;font-size:17px}
   #landmark-dialog .arc-count{font-size:13px}
-  #landmark-dialog .arc-prose p{font-size:15px;line-height:1.6}
+  #landmark-dialog .arc-prose p{font-size:1rem;line-height:1.6}
   #landmark-dialog .arc-prose--lead p{font-size:16px}
   #landmark-dialog .arc-prose--lead p:first-child{font-size:18px}
   #landmark-dialog .arc-role-body h4{font-size:20px}
   #landmark-dialog .arc-role-lead{margin-top:10px;font-size:16px}
   #landmark-dialog .arc-facts li,#landmark-dialog .arc-stages li{font-size:14px}
   #landmark-dialog .arc-find-text strong{font-size:18px}
-  #landmark-dialog .arc-find-line{font-size:14px}
+  #landmark-dialog .arc-find-line{font-size:1rem}
   #landmark-dialog .arc-strap--case{font-size:17px}
   #landmark-dialog .arc-role-line{font-size:14px;margin-top:16px;padding-top:12px}
   #landmark-dialog .arc-block{padding:18px 0 20px}
-  #landmark-dialog .arc-block p{font-size:15px;margin-top:10px}
+  #landmark-dialog .arc-block p{font-size:1rem;margin-top:10px}
   #landmark-dialog .arc-block:first-child p{font-size:16.5px}
   #landmark-dialog .arc-evidence,#landmark-dialog .arc-strip-lead{font-size:13px}
   #landmark-dialog .arc-slide figcaption,#landmark-dialog .arc-media figcaption{font-size:12.5px}
@@ -426,8 +483,8 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-page{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
   #landmark-dialog .arc-head h3,#landmark-dialog .arc-hero h3,#landmark-dialog .dl-head h3{font-size:29px}
   #landmark-dialog .arc-head--case h3{font-size:31px}
-  #landmark-dialog .arc-pill{min-height:42px;padding:0 16px;font-size:13.5px}
-    #landmark-dialog .arc-roles::before{display:none}
+  #landmark-dialog .arc-pill{min-height:44px;padding:0 16px;font-size:13.5px}
+  #landmark-dialog .arc-roles::before{display:none}
   #landmark-dialog .arc-role{grid-template-columns:1fr;gap:12px;padding:24px 0 28px}
   #landmark-dialog .arc-role-dot{position:static;display:inline-block;vertical-align:middle;margin:0 10px 2px 0}
   #landmark-dialog .arc-role-when b{display:inline}
@@ -435,7 +492,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-facts{grid-template-columns:1fr}
   #landmark-dialog .arc-grid{grid-template-columns:1fr;gap:12px;margin-top:22px}
   #landmark-dialog .arc-story{grid-template-columns:1fr;gap:0;margin-top:30px}
-  #landmark-dialog .arc-slide .media-full{aspect-ratio:4/3}
+  #landmark-dialog .arc-slide .media-full{aspect-ratio:16/9}
   #landmark-dialog .arc-carousel-bar{gap:2px;padding-inline:0}
   #landmark-dialog .arc-carousel-count{margin-left:4px}
   #landmark-dialog .arc-diagram ol{grid-template-columns:1fr}
@@ -463,7 +520,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(1),#landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(1)::before{animation-delay:240ms}
   #landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(2),#landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(2)::before{animation-delay:400ms}
   #landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(3),#landmark-dialog .arc-chapter[data-live="true"] .arc-focus li:nth-child(3)::before{animation-delay:560ms}
-                    #landmark-dialog:not([open]){scale:.985}
+  #landmark-dialog:not([open]){scale:.985}
   @starting-style{#landmark-dialog[open]{opacity:0;translate:0 16px;scale:.985}}
   @keyframes arc-in{from{opacity:0;translate:var(--from,0 14px)}}
   #landmark-dialog .arc-page[data-enter] .arc-view{animation:arc-in var(--journey-standard) var(--journey-in) backwards}

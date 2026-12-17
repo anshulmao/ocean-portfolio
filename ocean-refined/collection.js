@@ -1,3 +1,4 @@
+import {logIcon} from './site-facts.js';
 import {shoreLog} from './island-journal.js';
 import {FINDS} from './reef-finds.js';
 import {REGIONS,caveSection,inCave} from './reef-regions.js';
@@ -39,6 +40,13 @@ export function markFind(key){
   }
 }
 document.addEventListener('click',e=>{
+  const filter=e.target.closest?.('[data-find-filter]');
+  if(filter){
+    const panel=filter.closest('.reef-collection');
+    for(const chip of panel.querySelectorAll('[data-find-filter]'))chip.setAttribute('aria-pressed',String(chip===filter));
+    for(const row of panel.querySelectorAll('[data-earned]'))row.hidden=filter.dataset.findFilter!=='all'&&filter.dataset.findFilter!==row.dataset.earned;
+    return;
+  }
   const button=e.target.closest?.('[data-track-find]');
   if(button)markFind(tracked===button.dataset.trackFind?'':button.dataset.trackFind);
 });
@@ -70,18 +78,41 @@ export function collection(record,live=false){
     const done=found.has(f.name),active=f.key===tracked;
     const action=done?'<small>'+(here.has(f.key)?'This dive · +100':'Found')+'</small>':
       `<button type="button" data-track-find="${f.key}" aria-label="Track ${f.name}" aria-pressed="${active}">${active?'Tracking ✓':'Track'}</button>`;
-    return `<li data-earned="${done}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${art[f.key]}"/></svg>
+    return `<li data-find-id="${f.key}" data-earned="${done}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${art[f.key]}"/></svg>
       <div><b>${f.name}</b><span>${f.area}</span></div>${action}
       <p>${done?f.line:f.hint}</p></li>`;
   }).join('');
   const status=count===total?'Collection complete':here.size+' this dive';
   const intro=live?(document.documentElement.dataset.input==='touch'?'Tap Light pulse to reveal nearby gold. Swim close and tap Collect.':'Press B for a light pulse. Swim close and press F to collect.'):'Choose Track for a compass bearing on your next swim.';
   return `<section class="reef-collection" aria-label="Collectibles">
-    <div class="find-title"><strong>Collectibles · ${count} / ${total}</strong><span>${count*100} pts</span></div>
+    <div class="find-title"><strong>Reef finds · ${count} / ${total}</strong><span>${count*100} pts</span></div>
     <progress class="find-progress" value="${count}" max="${total}" aria-label="Keepsakes found"></progress>
     <p>${status} · Saved in this tab</p>
     <details ${live?'open':''}><summary>View all finds and clues</summary>
       <p>${count===total?'Every keepsake recovered.':intro}</p>
-      <ul>${cards}</ul>
+      <div class="find-filters" role="group" aria-label="Filter finds">
+        <button data-find-filter="all" aria-pressed="true">All ${total}</button>
+        <button data-find-filter="false" aria-pressed="false" ${count===total?'disabled':''}>Missing ${total-count}</button>
+        <button data-find-filter="true" aria-pressed="false" ${count?'':'disabled'}>Found ${count}</button>
+      </div><ul>${cards}</ul>
     </details>${shoreLog()}</section>`;
+}
+
+export function collectionLink(){
+  const count=window.oceanExpedition?.inventory?.length||0;
+  return `<button type="button" class="collection-link" aria-haspopup="dialog">${logIcon('Collectibles')} Collectibles <small>${count} / ${catalogue.length}</small><span aria-hidden="true">→</span></button>`;
+}
+
+export function openCollection(record,key){
+  const page=document.createElement('dialog');
+  page.id='collectibles-page'; page.setAttribute('aria-labelledby','collectibles-title');
+  page.innerHTML=`<header><h2 id="collectibles-title">Collectibles</h2><button type="button" autofocus>← Back to log</button></header>${collection(record)}`;
+  const details=page.querySelector('details');
+  details.querySelector('summary').remove();
+  details.replaceWith(...details.childNodes);
+  page.querySelector('header button').onclick=()=>page.close();
+  page.addEventListener('close',()=>page.remove(),{once:true});
+  document.body.append(page);page.showModal();
+  const row=key&&page.querySelector(`[data-find-id="${CSS.escape(key)}"]`);
+  if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:'center'});}
 }

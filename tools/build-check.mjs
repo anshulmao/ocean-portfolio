@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {checkPortfolioPages} from './check-portfolio-pages.mjs';
-import {SPECIES} from '../ocean-refined/creature-species.js';
+import {SPECIES,creatureGeometry} from '../ocean-refined/creature-species.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const run=file=>{const result=spawnSync(process.execPath,[path.join(root,file)],{cwd:root,encoding:'utf8'});assert.equal(result.status,0,result.stderr);};
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
@@ -22,6 +22,16 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/prepared-corals')));
 for(const file of ['coral_anker_kleur.glb','coral_visnet_gezond_fish.glb'])await assert.rejects(fs.access(path.join(root,'dist/assets/models',file)));
 const code=await fs.readFile(path.join(root,'dist/user-creatures.js'),'utf8');const version=code.match(/user-sets\/(v-[a-f0-9]{16})\/sets/)[1];const packs=path.join(root,'dist/assets/models/user-sets',version,'sets/creature-set');const manifest=JSON.parse(await fs.readFile(path.join(packs,'manifest.json')));assert.deepEqual(manifest.creatures.map(item=>item.id).sort(),SPECIES.map(item=>item.id).sort(),'the exported pack must contain every runtime species exactly once');for(const item of manifest.creatures){await fs.access(path.join(packs,item.file));assert.deepEqual(gunzipSync(await fs.readFile(path.join(packs,item.file+'.gz'))),await fs.readFile(path.join(packs,item.file)),`${item.file}.gz does not inflate to the model`);}assert.match(await fs.readFile(path.join(root,'dist/assets.js'),'utf8'),/GZIPPED=!0|GZIPPED = true/,'assets.js does not read the gzipped models');
+// Editor exports in the repo may be older. Every published shape must
+// match the live model recipe, not merely have the same file name.
+assert.equal(manifest.faceted,true,'runtime would rebuild the packed creatures');
+for(const item of manifest.creatures){
+  const model=await fs.readFile(path.join(packs,item.file));
+  const gltf=JSON.parse(model.subarray(20,20+model.readUInt32LE(12)).toString());
+  const position=gltf.meshes[0].primitives[0].attributes.POSITION;
+  const expected=creatureGeometry(item.id,{lod:0}).attributes.position.count;
+  assert.equal(gltf.accessors[position].count,expected,item.id+' full mesh differs from studio');
+}
 // The schooling fish take their skins from the same files (school-fish.js): the same versioned folder.
 assert.ok((await fs.readFile(path.join(root,'dist/school-fish.js'),'utf8')).includes(`assets/models/user-sets/${version}/sets/creature-set/`),'school-fish.js does not point at the versioned creature set');
 // The published page links one bundled stylesheet (print apart) that holds every sheet of the source page, in order, and

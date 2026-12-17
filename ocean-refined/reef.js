@@ -38,29 +38,82 @@ const PADS = [
   { x: -18, z: -82, floor: -48, radiusX: 15, radiusZ: 17, flat: .44 }
 ];
 
-export function terrainHeightAt(x, z) {
-  const descent = THREE.MathUtils.clamp((35 - z) / 140, 0, 1);
-  const terraceA = THREE.MathUtils.smoothstep(-z, 32, 43) * 4.2;
-  const terraceB = THREE.MathUtils.smoothstep(-z, 61, 74) * 5.3;
-  const terraceC = THREE.MathUtils.smoothstep(-z, 87, 101) * 4.8;
-  const shelf = -8.2 - descent * 45 - terraceA - terraceB - terraceC;
-  // Broad, low-frequency contours keep the seabed rolling. The former
-  // high-frequency positive pinnacles read as spikes at swim height.
-  const ridge = Math.sin(x * .068 + z * .026) * .92
-    + Math.cos(z * .061 - x * .019) * .63
-    + Math.sin(x * .039 - z * .052) * .48;
-  const gullies = Math.exp(-(((x - 8 * Math.sin(z * .028)) / 8.5) ** 2)) * 1.65
-    + Math.exp(-(((x + 31) / 11) ** 2)) * .72;
-  const ledge = Math.exp(-(((z + 66) / 9.5) ** 2)) * (1.1 + 1.15 * Math.cos(x * .072));
-  let height = shelf + ridge - gullies - ledge;
-  // Called thousands of times a frame by fish and props: no allocation, and
-  // pads that cannot reach this point (their blend would be exactly 0) are skipped.
-  for (let i = 0; i < PADS.length; i++) {
-    const pad = PADS[i], px = (x - pad.x) / pad.radiusX, pz = (z - pad.z) / pad.radiusZ;
-    if (px * px + pz * pz > 1.001) continue;
-    const radius = Math.hypot(px, pz);
-    const blend = 1 - THREE.MathUtils.smoothstep(radius, pad.flat, 1);
-    height = THREE.MathUtils.lerp(height, pad.floor, blend);
+// Continuous relief across the whole archipelago. A small periodic noise table
+// avoids random state and allocations in collision, school and chart sampling.
+const strata=new Float32Array(256*256);
+const rockSeed=seededRandom(98212);
+for(let i=0;i<strata.length;i++)strata[i]=rockSeed()*2-1;
+function relief(x,z){
+  const i=Math.floor(x),j=Math.floor(z),a=i&255,b=(i+1)&255,c=(j&255)<<8,d=((j+1)&255)<<8;
+  let u=x-i,v=z-j;
+  u=u*u*(3-2*u);v=v*v*(3-2*v);
+  return (1-v)*(strata[c+a]*(1-u)+strata[c+b]*u)+v*(strata[d+a]*(1-u)+strata[d+b]*u);
+}
+const bell=t=>Math.exp(-t*t);
+export function terrainHeightAt(x,z){
+  const {smoothstep:smooth,lerp}=THREE.MathUtils;
+  // Bend depth contours around long spurs. Smaller gullies run obliquely
+  // across that grain and break up the shelf instead of repeating terraces.
+  const broad=relief(.014*x+.009*z,.014*z-.009*x);
+  const spur=relief(.042*x-.013*z+1.3*broad,.031*z+.019*x);
+  const grain=relief(.092*x+.063*z,.092*z-.063*x);
+  const outer=smooth(x*x+.54*(z+39)**2,1300,9800);
+  const warp=(4+13*outer)*broad+4*spur+2.2*Math.sin(.105*x+.037*z);
+  const depth=-z+warp;
+  const slope=12+19*smooth(depth,-22,49)+21*smooth(depth,38,106);
+  const dunes=relief(.18*x-.11*z,.1*x+.16*z);
+  const texture=grain*1.15+dunes*.46+spur*2.1;
+  let height=-slope-4*smooth(depth,59,76)+texture+outer*(5*broad+2*spur);
+  // A branching incised channel, widening into the lanternfish basin.
+  const axis=x+38+24*Math.sin(z*.028+.7)+warp*.68;
+  const basin=bell((depth-131)/30);
+  height-=basin*(4+5*bell(axis/29));
+  height+=smooth(depth,126,206)*(38+7*broad+5*spur);
+  height+=5*smooth(z+warp,4,49);
+  // Ribbon canyon: offset, discontinuous crests flank a sinuous sand run.
+  const r=x+145+12*Math.sin(z*.052)+warp*.56;
+  const canyon=smooth(-x+warp*.52,94,151)*(1-smooth(depth,77,172));
+  const crest=(10+4*spur)*bell((r+15)/9)+(7+5*broad)*bell((r-10)/6);
+  height=lerp(height,-24+texture+crest-7*bell(r/7)+12*smooth(z+warp,-42,26)
+    -13*smooth(depth,41,115)+6*broad,canyon);
+  // Submerged limestone fingers on the lagoon side, separated by sand chutes.
+  const fingers=relief(x*.074+warp*.066,z*.023+x*.008);
+  height+=smooth(-x,42,113)*bell((z+14+warp)/55)*(3+5*fingers);
+  if(height> -7)height=-7+3.9*Math.tanh((height+7)/3.9)+smooth(height,-7,-3)*(.54*grain+.24*dunes);
+  // The tour, nursery and arch share a calibrated depth profile. Ease
+  // into it along a ragged watershed, leaving the flanks free to erode.
+  const reach=Math.sqrt((x-4)**2+((z+40)*.74)**2)+4*spur+2*grain;
+  if(reach<74){
+    const descent = THREE.MathUtils.clamp((35 - z) / 140, 0, 1);
+    const terraceA = THREE.MathUtils.smoothstep(-z+.45*warp, 32, 43) * 4.2;
+    const terraceB = THREE.MathUtils.smoothstep(-z+.37*warp, 61, 74) * 5.3;
+    const terraceC = THREE.MathUtils.smoothstep(-z+.38*warp, 87, 101) * 4.8;
+    const shelf = -8.2 - descent * 45 - terraceA - terraceB - terraceC;
+    // Broad, low-frequency contours keep the seabed rolling. The former
+    // high-frequency positive pinnacles read as spikes at swim height.
+    const ridge = Math.sin(x * .068 + z * .026) * .92
+      + Math.cos(z * .061 - x * .019) * .63
+      + Math.sin(x * .039 - z * .052) * .48;
+    const gullies = Math.exp(-(((x - 8 * Math.sin(z * .028)) / 8.5) ** 2)) * 1.65
+      + Math.exp(-(((x + 31) / 11) ** 2)) * .72;
+    const ledge = Math.exp(-(((z + 66) / 9.5) ** 2)) * (1.1 + 1.15 * Math.cos(x * .072));
+    height=lerp(shelf+ridge-gullies-ledge+.46*texture,height,smooth(reach,42,74));
+  }
+  // Keep only the actual footings level. Irregular aprons blend into the slope.
+  for(const pad of PADS){
+    const px=(x-pad.x)/pad.radiusX,pz=(z-pad.z)/pad.radiusZ;
+    const rr=px*px+pz*pz;
+    if(rr>6.25)continue;
+    const radius=Math.sqrt(rr);
+    // Extend each outcrop into a tapering spur along the local bedding.
+    // Keep the footprint intact but break its rim with small drainage cuts.
+    const along=pad.x===18 ? px : -px;
+    const cross=pz+.32*along+.16*grain;
+    const tongue=bell((cross+.26*spur)/.56)*smooth(along,-.25,.68);
+    const runout=pad.floor> -20?0:smooth(pz,-.2,.65)*bell((px+.43*pz+.24*grain)/.69);
+    const rim=1.06+.23*grain+.18*spur+.14*dunes+1.03*tongue+.86*runout;
+    const apron=smooth(radius,pad.flat,Math.max(pad.flat+.32,Math.min(2.5,rim)));
+    height=lerp(pad.floor,height,apron)+apron*(1-apron)*texture;
   }
   // A gully swept down the slope at (20, -72), where the stone arch stood until
   // it moved down onto the deep sand (ARCH): it lowers the slope by up to 3.2 m.
@@ -70,49 +123,31 @@ export function terrainHeightAt(x, z) {
     const gx = Math.abs(x - 20);
     if (gx < 11) height -= 3.2 * (1 - THREE.MathUtils.smoothstep(gx, 5, 11)) * THREE.MathUtils.smoothstep(z, -75, -67) * (1 - THREE.MathUtils.smoothstep(z, -63, -55));
   }
-  // The two outer shelves meet the original seabed with a smooth slope.
-  // The drawn sand follows the same winding trough as the vault.
-  const side=Math.abs(x);
-  if(side>60){
-    const edge=THREE.MathUtils.smoothstep(side,60,76);
-    const ripple=.58*Math.sin(.36*x+.15*z)+.34*Math.sin(.43*z-.15*x);
-    const edgeFloor=x<0
-      ? -11-19*THREE.MathUtils.smoothstep(-z,1,34)-22*THREE.MathUtils.smoothstep(-z,40,81)+ripple
-      : -14-19*THREE.MathUtils.smoothstep(-z,6,33)-17*THREE.MathUtils.smoothstep(-z,72,89)+ripple;
-    height=THREE.MathUtils.lerp(height,edgeFloor,edge);
-    if(x>0 && Math.abs(z+53)<37){
+  // Lower saddle at the cave entrances, merging with the surrounding ridge.
+  if(x>52 && Math.abs(z+53)<48){
+    const ripple=.48*grain+.36*dunes;
+    const saddle=smooth(x+4*spur,56,78)*(1-smooth(Math.abs(z+53),26,48));
+    height=lerp(height,-33+texture*.56,saddle);
+    if(Math.abs(z+53)<37){
       const c=caveSection(z);
-      const bed=(1-THREE.MathUtils.smoothstep(Math.abs(x-c.x),c.width+1,c.width+7))*(1-THREE.MathUtils.smoothstep(Math.abs(z+53),30,37));
+      const mouth=smooth(Math.abs(z+53),21,37);
+      const bed=(1-smooth(Math.abs(x-c.x+mouth*warp*.4),c.width+1,c.width+7+mouth*6))*(1-mouth);
       const banks=THREE.MathUtils.smoothstep(Math.abs(x-c.x),1.8,c.width);
       // Two broken spurs meet the limestone partway up its flanks.
       // They run beyond both mouths, leaving the approach channel open.
       const dx=x-c.x,margin=Math.abs(dx)-c.width;
+      const shoulder=margin+1.7*grain+2*spur;
       const shore=THREE.MathUtils.smoothstep(margin,-.35,4.2)*
-        (1-THREE.MathUtils.smoothstep(margin,5,16+3*ripple))*
-        (1-THREE.MathUtils.smoothstep(Math.abs(z+53),20,32));
-      const crest=8.3+1.52*Math.sin(.19*z+.18*x)+1.42*Math.cos(.39*z-.12*x)+1.6*ripple;
+        (1-THREE.MathUtils.smoothstep(shoulder,3,17+3*ripple))*
+        (1-THREE.MathUtils.smoothstep(Math.abs(z+53+3*spur),13,33));
+      const crest=8.3+2.3*spur+1.52*Math.sin(.19*z+.18*x)+1.42*Math.cos(.39*z-.12*x)+1.6*ripple;
       height=THREE.MathUtils.lerp(height,c.floor+banks*(.61+ripple)+ripple*.18,bed);
       height=THREE.MathUtils.lerp(height,Math.max(height,c.floor+crest),shore);
     }
   }
-  // Continue the shelves out to the two beaches. Preserve the original
-  // reef floor and cave exactly at their joins.
-  if(z< -104||z>22||x< -106){
-    const smooth=THREE.MathUtils.smoothstep;
-    const folds=Math.sin(.135*x+.067*z)+.6*Math.sin(.216*z-.071*x)+.38*Math.cos(.44*x+.21*z);
-    if(x< -106){
-      const r=x+145+9*Math.sin(z*.071);
-      const canyon=-27+folds*1.8+10*Math.exp(-(((Math.abs(r)-12)/6)**2))-5*Math.exp(-((r/6)**2));
-      height=THREE.MathUtils.lerp(height,canyon+12*smooth(z,-36,24),smooth(-x,106,130));
-    }
-    if(z< -104){
-      const bank=-49+folds*1.46+42*smooth(-z+5*Math.cos(x*.083),139,194)
-        -6*Math.exp(-(((x+40)/27)**2+((z+139)/16)**2));
-      height=THREE.MathUtils.lerp(height,bank,smooth(-z,104,130));
-    }
-    if(z>22)height=THREE.MathUtils.lerp(height,-7.3+folds-5*smooth(x,-30,62),smooth(z,22,40));
+  if(z>0||z< -145){
     const d=shoreDistance(x,z);
-    if(d<20)height=THREE.MathUtils.lerp(height,.42-.43*d,smooth(20-d,0,20));
+    if(d<25)height=lerp(shoreDistance(x,z,true),height,smooth(d,0,24+spur));
   }
   return height;
 }
@@ -669,6 +704,11 @@ export function* reefSteps({ economy = false } = {}) {
   // The colonies' rocks so far as ellipsoids, and the ground a coral grows from: the sand, or a rock where one stands.
   // (Set down on the sand alone, corals were left inside the rocks.)
   const stones = [], planted = [];
+  // Keep individual shoots back from the descent line's anchor and the two
+  // rock piers. Offsets, tilt and the search for footing can take them past
+  // their parent colony's margin. Do this after the seeded draws.
+  const clearOfSites = (x, z, r) => Math.hypot(x - DESCENT_LINE.x, z - DESCENT_LINE.z) > 1.8 + r
+    && (Math.abs(x - archX) > 4.8 + r || Math.abs(Math.abs(z - archZ) - 5.8) > 1.6 + r);
   // A rock's top over x,z: where the vertical line meets its (turned and tilted) ellipsoid, a little inside it.
   const stoneTop = (stone, x, z) => {
     const a = new THREE.Vector3(x - stone.x, 0, z - stone.z).applyQuaternion(stone.inverse), b = new THREE.Vector3(0, 1, 0).applyQuaternion(stone.inverse);
@@ -694,7 +734,7 @@ export function* reefSteps({ economy = false } = {}) {
   const footing = (x, z) => {
     const steep = (px, pz) => Math.hypot(seabedHeightAt(px + .5, pz, economy) - seabedHeightAt(px - .5, pz, economy), seabedHeightAt(px, pz + .5, economy) - seabedHeightAt(px, pz - .5, economy)) > .8;
     if (!steep(x, z)) return { x, z };
-    for (let d = .5; d <= 4; d += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * d, pz = z + Math.sin(k * Math.PI / 4) * d; if (!steep(px, pz)) return { x: px, z: pz }; }
+    for (let d = .5; d <= 6; d += .5) for (let k = 0; k < 8; k++) { const px = x + Math.cos(k * Math.PI / 4) * d, pz = z + Math.sin(k * Math.PI / 4) * d; if (!steep(px, pz)) return { x: px, z: pz }; }
     return { x, z };
   };
   function staghorn(origin, scale, color) {
@@ -772,7 +812,7 @@ export function* reefSteps({ economy = false } = {}) {
       const radius = size * (.35 + random() * 1.8);
       let x = cx + Math.cos(a) * radius, z = cz + Math.sin(a) * radius;
       // Corals need a footing: one that falls on a face steeper than 40° (a pad's rim) moves to the nearest ground
-      // that is not, within 4 m. No draw from random(), so nothing else moves.
+      // that is not, within 6 m (the drop-off can extend past 4 m). No draw from random(), so nothing else moves.
       ({ x, z } = footing(x, z));
       // (The draws from random() in the order they always came.)
       const sink = random() * .1, plantScale = size * (.5 + random() * .55), reach = plantScale * .8;
@@ -824,7 +864,7 @@ export function* reefSteps({ economy = false } = {}) {
         ({ x: tubePoint.x, z: tubePoint.z } = clearOfRocks(tubePoint.x, tubePoint.z, plantScale * .2));
         tubePoint.y = ground(tubePoint.x, tubePoint.z) - .08;
         planted.push({ x: tubePoint.x, y: tubePoint.y, z: tubePoint.z, reach: plantScale * .15 });
-        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
+        if (clearOfSites(tubePoint.x, tubePoint.z, plantScale * .25)) sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
       } else if (type === 5) {
         for (let tube = 0; tube < (economy ? 3 : 5); tube++) {
           const angle = tube * 2.4, height = plantScale * (.75 + random() * .6);
@@ -835,8 +875,12 @@ export function* reefSteps({ economy = false } = {}) {
           // (On a rock, its middle: the lowest sand beyond the rock's edge would sink it inside.)
           const rim = plantScale * .75, middle = ground(point.x, point.z);
           point.y = (middle > seabedHeightAt(point.x, point.z, economy) + .1 ? middle : Math.min(middle, ground(point.x + rim, point.z), ground(point.x - rim, point.z), ground(point.x, point.z + rim), ground(point.x, point.z - rim))) - .12;
+          // A nearby drop must not sink the whole tube below the sand at its centre.
+          point.y = Math.max(point.y, middle - height * .5);
+          const lean = (random() - .5) * .2;
+          if (!clearOfSites(point.x, point.z, rim)) continue;
           planted.push({ x: point.x, y: point.y, z: point.z, reach: plantScale * .3 });
-          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#a98ad8' : '#ed865e');
+          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, lean], index % 2 ? '#a98ad8' : '#ed865e');
           glow.add(point.clone().add(new THREE.Vector3(0, height * .99, 0)), [plantScale * .08, .035, plantScale * .08], null, null);
         }
       } else if (type === 6) {
@@ -872,7 +916,8 @@ export function* reefSteps({ economy = false } = {}) {
         const gx = cx + (random() - .5) * size * 5, gz = cz + (random() - .5) * size * 4;
         const point = new THREE.Vector3(gx, seabedHeightAt(gx, gz, economy) + .02, gz);
         const h = .6 + random() * size;
-        grass.add(point, [1.3, h, 1.3], [0, random() * TAU, (random() - .5) * .22], g % 3 ? '#619e8e' : '#90b698');
+        const turn = [0, random() * TAU, (random() - .5) * .22];
+        if (clearOfSites(gx, gz, .6)) grass.add(point, [1.3, h, 1.3], turn, g % 3 ? '#619e8e' : '#90b698');
       }
     }
   }
@@ -948,7 +993,11 @@ export function* reefSteps({ economy = false } = {}) {
           if (bankRandom() < .45) {
             // Now and then a brain coral head set into the bank (it collides, as the reef's other heads do).
             const r = .35 + bankRandom() * .4, px = gx + (bankRandom() - .5) * 1.6, pz = gz + (bankRandom() - .5) * 1.6;
-            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) brains.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + r * .12, pz), [r, r * .7, r * .9], onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU)), bankRandom() < .5 ? '#d0bc7c' : '#8ebba7');
+            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) {
+              const turn = onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU));
+              const tone = bankRandom() < .5 ? '#d0bc7c' : '#8ebba7';
+              if (clearOfSites(px, pz, r)) brains.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + r * .12, pz), [r, r * .7, r * .9], turn, tone);
+            }
           }
           if (bankRandom() < .6) {
             // A plate shelf: level, its inner edge set into the bank, reaching out downhill.
@@ -1008,6 +1057,7 @@ export function* reefSteps({ economy = false } = {}) {
     yield;
     if(economy&&outerReefPatches%2){outerReefPatches++;continue;}
     const floor=terrainHeightAt(x,z),scale=1.2+outerRandom()*1.7;
+    if(floor> -scale*1.6)continue;
     rocks.add(new THREE.Vector3(x,floor+scale*.38,z),[scale*1.7,scale*.8,scale*1.4],[0,outerRandom()*TAU,0],'#8aa69f');
     for(let i=0;i<3;i++){
       const px=x+(outerRandom()-.5)*scale*3,pz=z+(outerRandom()-.5)*scale*3;
@@ -1211,8 +1261,11 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
       }
     }
     for(const sign of [-1,1]){
-      const px=x+sign*radius,base=terrainHeightAt(px,z);
-      const top=floor+1;rocks.add(new THREE.Vector3(px,(base+top)*.5,z),[1.3,Math.max(.6,(top-base)*.5+.3),length],null,'#8092aa');
+      const px=x+sign*radius,base=seabedHeightAt(px,z,economy);
+      // On the uphill side the bank can already reach the rib.
+      const top=floor+1;
+      if(base>=top) continue;
+      rocks.add(new THREE.Vector3(px,(base+top)*.5,z),[1.3,Math.max(.6,(top-base)*.5+.3),length],null,'#8092aa');
     }
     for(let n=0;n<12;n++){
       const a=n*2.4,px=x+Math.cos(a)*(radius+1.9),pz=z+Math.sin(a)*length;   // just outside the side walls (at +1.2 the fans stood in them)
@@ -1288,10 +1341,12 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   root.userData.terrainHeightAt = terrainHeightAt;
   root.userData.bounds = WORLD_BOUNDS;
   // range: distance at which the haze has absorbed a surface (Infinity = show all).
+  let visibility = Infinity;
   root.userData.cull = (eye, range = Infinity) => {
+    visibility = range;
     for (const cell of parts.cells) {
       const mesh = cell.mesh, sphere = cell.near.boundingSphere, distance = eye.distanceTo(sphere.center) - sphere.radius;
-      mesh.visible = distance < range * cell.far;
+      mesh.visible = distance < range;
       if (cell.distant) {
         const geometry = distance > range * cell.lod ? cell.distant : cell.near; if (mesh.geometry !== geometry) mesh.geometry = geometry;
         if (cell.corners[0] < cell.corners[1]) cell.distant.setDrawRange(0, cell.corners[distance > range * BRIEF ? 0 : 1]);
@@ -1307,7 +1362,7 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   // Nothing in the reef moves: compose each matrix once, not every frame.
   root.traverse(node => { if (node !== root) { node.updateMatrix(); node.matrixAutoUpdate = false; } });
   root.userData.update = (elapsed, night = 0, depth = 0, viewer) => {
-    if(viewer)visitors.update(elapsed,viewer);
+    if(viewer)visitors.update(elapsed,viewer,visibility);
     swayTime.value = elapsed;
     glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (1.8 + .22 * Math.sin(elapsed * .6));
   };
