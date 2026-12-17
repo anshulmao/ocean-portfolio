@@ -23,7 +23,7 @@ export class Mesher {
     return this.count - 1;
   }
   /** A tube through points. radii: a number or [across, up] per point. */
-  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true } = {}) {
+  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true, shoulder = 1 } = {}) {
     const n = points.length, rings = [];
     const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), U = new THREE.Vector3(...up);
     for (let i = 0; i < n; i++) {
@@ -34,7 +34,9 @@ export class Mesher {
       B.normalize(); N.crossVectors(B, T);
       const rad = radii[i], rx = Array.isArray(rad) ? rad[0] : rad, ry = Array.isArray(rad) ? rad[1] : rad, ring = [];
       for (let j = 0; j < radial; j++) {
-        const angle = j / radial * TAU, cx = Math.cos(angle) * rx, cy = Math.sin(angle) * ry;
+        const angle = j / radial * TAU, cos = Math.cos(angle), sin = Math.sin(angle);
+        const cx = rx * (shoulder === 1 ? cos : Math.sign(cos) * Math.abs(cos) ** shoulder);
+        const cy = ry * (shoulder === 1 ? sin : Math.sign(sin) * Math.abs(sin) ** shoulder);
         ring.push(this.v(points[i][0] + N.x * cx + B.x * cy, points[i][1] + N.y * cx + B.y * cy, points[i][2] + N.z * cx + B.z * cy, paint, rig, i / (n - 1), angle));
       }
       rings.push(ring);
@@ -141,27 +143,27 @@ export function morayGeometry() {
   };
   // Keep the head rigid. Sweep the body through two bends into a high neck.
   const spine=[], widths=[], ridge=[], rim=[];
-  for(let i=0;i<=88;i++){
-    const u=i/88, z=-.73+1.005*u, neck=smooth(z,-.14,.28);
+  for(let i=0;i<=32;i++){
+    const u=i/32, z=-.73+1.005*u, neck=smooth(z,-.14,.28);
     const x=.143*Math.sin(8.6*z+.4)*(1-neck), y=.12*neck-.055*Math.sin(z*7.2)*(1-neck);
     const r=.004+.082*Math.sin(u*2.24);
     spine.push([x,y,z]); widths.push([r*.78,r]);
     ridge.push([x,y+r*.72,z]); rim.push([x,y+r+.037*Math.sin(Math.PI*u),z]);
   }
-  m.sweep(spine,widths,32,skin);
+  m.sweep(spine,widths,12,skin,null,{shoulder:.84});
   m.ribbon(ridge,rim,(x,y,z,t,a)=>a ? moss : olive);
   // Broad cheek blending into a blunt snout, dark palate and hinged lower jaw.
   m.sweep([[0,.116,.21],[0,.12,.28],[0,.132,.329],[0,.141,.38],[0,.134,.445],[0,.129,.47],[0,.125,.48]],
-    [[.054,.073],[.067,.079],[.071,.07],[.065,.05],[.051,.033],[.037,.025],[.012,.013]],32,skin);
+    [[.054,.073],[.067,.079],[.071,.07],[.065,.05],[.051,.033],[.037,.025],[.012,.013]],12,skin,null,{shoulder:.84});
   const jaw = (x,y,z)=>[0,0,smooth(z,.29,.47),0];
   m.sweep([[0,.086,.27],[0,.076,.34],[0,.082,.407],[0,.091,.454],[0,.096,.474]],
-    [[.056,.037],[.061,.029],[.052,.021],[.037,.014],[.017,.008]],18,throat,jaw);
-  m.blob(0,.094,.39,.042,.005,.061,16,6,ink,jaw);
+    [[.056,.037],[.061,.029],[.052,.021],[.037,.014],[.017,.008]],8,throat,jaw);
+  m.blob(0,.094,.39,.042,.005,.061,8,4,ink,jaw);
   for(const side of [-1,1]){
-    m.blob(side*.062,.158,.363,.011,.016,.016,14,9,ink);
-    m.blob(side*.07,.159,.364,.007,.012,.012,12,8,tone('#ffc760'));
-    m.blob(side*.075,.16,.366,.004,.008,.007,10,7,ink);
-    m.blob(side*.078,.164,.368,.002,.0025,.0025,7,5,ivory);
+    m.blob(side*.062,.158,.363,.011,.016,.016,8,4,ink);
+    m.blob(side*.07,.159,.364,.007,.012,.012,8,4,tone('#ffc760'));
+    m.blob(side*.075,.16,.366,.004,.008,.007,6,4,ink);
+    m.blob(side*.078,.164,.368,.002,.0025,.0025,5,3,ivory);
     m.sweep([[side*.029,.157,.446],[side*.033,.17,.462]],[.005,.003],7,olive);
     m.sweep([[side*.061,.098,.313],[side*.057,.09,.38],[side*.042,.105,.45]],[.002,.004,.002],6,ink);
     for(let i=0;i<5;i++){
@@ -247,7 +249,7 @@ function dolphinGeometry() {
     [.2,0,.099,.107],[.067,.002,.105,.119],[-.08,.004,.092,.103],
     [-.226,.007,.068,.077],[-.36,.012,.032,.052],[-.463,.014,.018,.023],[-.49,.012,.019,.012]];
   const rig=(x,y,z)=>[Math.pow(clamp01((.1-z)/.6),1.3),0,0,0];
-  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),14,(x,y,z)=>{
+  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),8,(x,y,z)=>{
     const stripe=y+.02*Math.sin(8*z)-.01;
     return blend(blend(belly,flank,smooth(stripe,-.052,-.012)),back,smooth(stripe,.0,.057));
   },rig);
@@ -428,7 +430,7 @@ if (vLifeTint.a > 0.0) {
 }`;
 
 function lifeMaterial(shared, { fog = false, look = {} } = {}) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     shader.uniforms.uLifeTime = shared.uLifeTime; shader.uniforms.uLifeNight = shared.uLifeNight;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${LIFE_VERTEX_HEAD}`).replace('#include <begin_vertex>', LIFE_VERTEX_BODY);
@@ -487,7 +489,7 @@ vColor.rgb *= .72 + .6 * pow(abs(sin(bTh * 1.5 + aSeed.x * 6.0 + bT * .7)), 6.0)
 #endif`;
 
 function baitMaterial(uniforms) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${BAIT_VERTEX_HEAD}`)

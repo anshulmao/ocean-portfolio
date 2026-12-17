@@ -1123,7 +1123,19 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       // The den uses the same sculpt as the two smaller morays. No legacy eel download.
       if (spec.id === 'giant-moray') continue;
       const fetched = early.get(spec.file); early.delete(spec.file);
-      const gltf = await loadModel(BASE + spec.file, fetched); floatSkinIndices(gltf.scene); gltfs.set(spec.id, gltf); facts.set(spec.id, spec);
+      const gltf = await loadModel(BASE + spec.file, fetched);
+      // The dev server can serve older editor exports. Keep their rig and
+      // painted skin, but pair them with the current studio shape. Published
+      // packs are already faceted, so they need no geometry work at load.
+      if (manifest.faceted) floatSkinIndices(gltf.scene);
+      gltf.scene.traverse(node => {
+        if (!node.isSkinnedMesh) return;
+        if (!manifest.faceted) node.geometry = creatureGeometry(spec.id, { lod: 0 });
+        // glTF omits Three's flat-shading flag. Restore it on the moving
+        // rig so the planes stay crisp even as the tail bends.
+        node.material.flatShading = true;
+      });
+      gltfs.set(spec.id, gltf); facts.set(spec.id, spec);
       diagnostics.loaded++; diagnostics.loadedSpecies++; await turn();
     } catch (error) { diagnostics.failed++; diagnostics.errors.push(spec.id + ': ' + error.message); } } };
     await Promise.all([worker(), worker(), worker(), worker()]);

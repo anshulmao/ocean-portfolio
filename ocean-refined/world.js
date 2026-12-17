@@ -791,10 +791,12 @@ function* buildUnderwater(linking){
   const air=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,6),bubbleMaterial,72);air.instanceMatrix.setUsage(THREE.DynamicDrawUsage);air.frustumCulled=false;air.visible=false;scene.add(air);
   for(let i=0;i<72;i++)bubbleData.push({birth:-100,position:new THREE.Vector3(),size:.04,drift:0});
   yield;
-  // A sparse volume of suspended plankton follows the camera. Wrap in
-  // world space beyond the visible sphere so swimming creates parallax.
-  const positions=[];
-  for(let i=0;i<(mobile?920:2050);i++)positions.push(rng()*32,rng()*32,rng()*32);
+  // Two interleaved volumes, one draw. A few fine motes pass close by;
+  // the wider field gives a slower reference for the current. Both fade
+  // out before wrapping, so they stay put when the camera turns.
+  const positions=[],dustRng=seededRandom(2847);
+  const dustCount=mobile||quality==='economy'?1320:3020;
+  for(let i=0;i<dustCount;i++)positions.push(dustRng(),dustRng(),dustRng());
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   const dust=new THREE.Points(geo,new THREE.ShaderMaterial({
     uniforms:{...uniforms,...bloomUniforms}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
@@ -803,14 +805,20 @@ function* buildUnderwater(linking){
       uniform float uTime,uRatio,uDive;
       varying float vAlpha, vFlash;
       void main(){
-        vec3 p=position+vec3(.67*sin(.27*uTime+position.y),-.064*uTime,.58*cos(.22*uTime+position.x));
-        vec3 rel=mod(p-cameraPosition+16.,32.)-16.;
+        float seed=position.z*137.;
+        float span=fract(position.x*103.)<.18?14.:32.;
+        float drift=uTime*(.12+.08*position.y);
+        vec3 p=position*span+vec3(drift+.55*sin(.27*uTime+seed),
+          -.28*drift+.18*sin(.34*uTime+seed),.4*drift+.52*cos(.22*uTime+seed));
+        vec3 rel=mod(p-cameraPosition+.5*span,span)-.5*span;
         float d=length(rel);
         vec3 world=cameraPosition+rel;
         vFlash=max(bloomAt(world,uTime),.54*(1.-smoothstep(.6,3.,distance(world,uSwimmerPosition))));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-        gl_PointSize=clamp((23.+137.*vFlash)*uRatio/max(1.,d),1.25,26.);
-        vAlpha=uDive*smoothstep(.45,1.8,d)*(1.-smoothstep(6.,16.,d))*(.14+.11*sin(position.z+uTime*.68)+vFlash);
+        float size=mix(10.,24.,position.y)*(span < 20. ? .64 : 1.);
+        gl_PointSize=clamp((size+108.*vFlash)*uRatio/max(1.,d),1.2,17.);
+        float fade=smoothstep(.5,1.6,d)*(1.-smoothstep(.21*span,.5*span,d));
+        vAlpha=uDive*fade*(1.-smoothstep(-.6,0.,world.y))*(.20+.09*sin(seed+uTime*.68)+vFlash);
       }`,
     fragmentShader:`
       varying float vAlpha, vFlash;
@@ -1174,7 +1182,7 @@ function updateWorld(dt,clockDt=dt){
   const solar=THREE.MathUtils.smoothstep(sunHeight,0,.6),lunar=moonHeight*Math.sqrt(skyState.moonIllumination??0);
   const surfaceLight=weather.surfaceLight(solar+lunar*.12),boost=Math.min(1,(settings.brightnessBoost+10)/100);
   uniforms.uSurfaceLight.value=surfaceLight;
-  look.uLookClarity.value=Math.min(1.8,((settings.waterClarity??100)+20)/100);look.uLookTime.value=elapsed;look.uLookNight.value=night;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
+  look.uLookClarity.value=THREE.MathUtils.clamp(((settings.waterClarity??100)+20)/100,.9,2);look.uLookTime.value=elapsed;look.uLookNight.value=night;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
   ambient.intensity=(.64+solar*1.19)*(1-underwater*.17)*(1-depthLight*.47);
@@ -1244,7 +1252,7 @@ function updateWorld(dt,clockDt=dt){
   if(setPieces){setPieces.root.visible=Boolean(viewerOrbit)||underwater>.01;if(setPieces.root.visible)setPieces.update(elapsed,camera.position,night,depthLight,uniforms.uRatio.value,settings.auraBrightness/100);}
   if(userCreatures){userCreatures.root.visible=prepared.has(userCreatures.root)&&(Boolean(viewerOrbit)||underwater>.01);if(userCreatures.root.visible)userCreatures.update(paused?0:dt,playerPosition,viewerOrbit?null:view);}
   if(userCorals)userCorals.root.visible=prepared.has(userCorals.root)&&(Boolean(viewerOrbit)||underwater>.01);
-  if(built){if(underwater>.01)cullWorld(paused?0:dt);motes.position.y=Math.sin(elapsed*.07)*.2;updateBubbles(underwater);}
+  if(built){if(underwater>.01)cullWorld(paused?0:dt);updateBubbles(underwater);}
   // Constellation labels cannot show underwater or by day: once hidden, their projection is skipped altogether.
   const skyAlpha=night*(1-underwater)*.7*(1-THREE.MathUtils.smoothstep(weather.intensity.cloud,.08,.55));
   if(skyAlpha>0||skyLabelsLit){skyLabelsLit=skyAlpha>0;for(const item of skyLabels){if(skyLabelsLit)item.anchor.getWorldPosition(relative);labelVisible(relative,item,skyLabelsLit&&relative.y-camera.position.y>20?skyAlpha:0);}}

@@ -200,7 +200,7 @@ function kelpForest(root,low,floor,random){
       const t=j/steps,u=stem?t:level+reach*t/h;
       const curl=.12*Math.sin(t*5+phase)*t;
       const a=angle+curl, r=stem?0:Math.sin(t*2.15)*reach*.64;
-      const w=stem?.047:width*(.04+Math.pow(Math.sin(t*Math.PI),.64))*(1+.16*Math.sin(t*26));
+      const w=stem?.036:width*(.04+Math.pow(Math.sin(t*Math.PI),.64))*(1+.16*Math.sin(t*26));
       for(const side of [-1,1]){
         pos.push(x+u*u*Math.sin(phase+u*4)*.63+Math.cos(a)*r+side*w*Math.sin(a),
           y+h*u+(stem?0:curl),z+Math.sin(phase+u*5)*u*.44+Math.sin(a)*r-side*w*Math.cos(a));
@@ -214,43 +214,41 @@ function kelpForest(root,low,floor,random){
   for(let i=0;i<count;i++){
     const x=-105+random()*41,z=-62+random()*43;
     if(Math.abs(z+39)<2.4 && x>-90)continue;
-    const y=floor(x,z)-.18,h=5+random()*12,phase=random()*TAU;
+    const y=floor(x,z)-.18,h=Math.min(5+random()*12,Math.max(1,-y-2.9)),phase=random()*TAU;
     strip(x,z,y,h,phase,0,phase,.05,1,true);
     strip(x,z,y,h,phase,0,phase+1.57,.05,1,true);
     for(let k=0;k<(low?13:19);k++){
-      strip(x,z,y,h,phase,.04+k*(low?.069:.048),k*2.4+phase,.16+random()*.21,1.2+random()*1.5,false);
+      strip(x,z,y,h,phase,.04+k*(low?.069:.048),k*2.4+phase,.105+random()*.145,1.2+random()*1.5,false);
     }
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('blade',new T.Float32BufferAttribute(attributes,4));
   g.setIndex(indices);g.computeBoundingSphere();
-  const kelp=new T.Mesh(g,new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:look,
-    vertexShader:`
-      attribute vec4 blade;
-      uniform float uLookTime,uLookClarity;
-      varying vec4 tex;varying float haze;
-      void main(){
-        vec3 p=position;
-        float current=uLookTime*.79+position.y*.27+blade.y;
-        p.x+=blade.x*(.8*sin(current)+.14*cos(uLookTime*1.9+blade.w*4.));
-        p.z+=blade.x*.44*cos(current*.51);
-        tex=blade;haze=exp(-distance(cameraPosition,p)*.042/max(.25,uLookClarity));
-        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      uniform float uLookLight,uLookTime;varying vec4 tex;varying float haze;
-      void main(){
-        float a=abs(tex.z);
-        float mixTone=.34+.17*cos(tex.y)+.26*tex.x+.21*tex.w;
-        vec3 c=mix(vec3(.04,.17,.105),vec3(.57,.66,.19),mixTone);
-        c*=.65+.29*a+.14*sin(tex.w*40.+a*7.)+.17*sin(tex.x*24.+uLookTime);
-        c+=vec3(.13,.16,.07)*(1.-smoothstep(0.,.15,a));
-        c*=.38+.62*uLookLight;
-        gl_FragColor=vec4(mix(vec3(.016,.154,.19),c,haze),1.);
-      }`
-  }));
+  // Shade the bent blade at its actual position. The same material path as
+  // fish and rock gives it the dive lamp, caustics and the view-dependent
+  // water colour, including the blue drop-off and the night sky.
+  const material=new T.MeshStandardMaterial({side:T.DoubleSide,flatShading:true,roughness:.88});
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec4 blade; varying vec4 vBlade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vBlade=blade;
+      float current=uLookTime*.79+position.y*.27+blade.y;
+      transformed.x+=blade.x*(.8*sin(current)+.14*cos(uLookTime*1.9+blade.w*4.));
+      transformed.z+=blade.x*.44*cos(current*.51);
+    `);
+    shader.fragmentShader='varying vec4 vBlade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      float edge=abs(vBlade.z);
+      float tone=.31+.17*cos(vBlade.y)+.28*vBlade.x+.18*vBlade.w;
+      vec3 bladeColor=mix(vec3(.012,.057,.042),vec3(.19,.305,.098),tone);
+      bladeColor*=.7+.22*edge+.09*sin(vBlade.w*40.+edge*7.)+.1*sin(vBlade.x*24.+uLookTime);
+      diffuseColor.rgb*=bladeColor+vec3(.038,.055,.021)*(1.-smoothstep(0.,.12,edge));
+      #include <color_fragment>
+    `);
+  };
+  material.customProgramCacheKey=()=>'giant-kelp';
+  stylize(material,{toon:.12,rim:.06,caustics:.7});
+  const kelp=new T.Mesh(g,material);
   kelp.name='Giant kelp · swaying canopy';root.add(kelp);
 }
 

@@ -7,40 +7,44 @@ const sides = [-1, 1];
 
 function eyes(m, x, y, z, r) {
   for (const s of sides) {
-    m.blob(s*x,y,z,r*.65,r,r,12,8,amber);
-    m.blob(s*(x+r*.38),y,z,r*.42,r*.76,r*.76,10,7,ink);
-    m.blob(s*(x+r*.75),y+r*.29,z+r*.17,r*.12,r*.18,r*.18,6,4,pearl);
+    m.blob(s*x,y,z,r*.48,r,r,8,4,amber);
+    m.blob(s*(x+r*.29),y,z,r*.27,r*.74,r*.74,8,4,ink);
+    m.blob(s*(x+r*.52),y+r*.26,z+r*.16,r*.08,r*.13,r*.13,4,3,pearl);
   }
 }
 
 function sunfish() {
   const m = new Mesher();
   m.sweep([[0,0,-1.07],[0,0,-.82],[0,0,-.4],[0,0,.16],[0,0,.64],[0,0,.98],[0,0,1.2]],
-    [[.06,.56],[.19,.78],[.32,.95],[.4,1],[.36,.84],[.23,.56],[.09,.16]],28,
-    (x,y,z)=>y<-.36 ? pearl : y>.44 || z<-.9 ? slate : silver);
+    [[.06,.56],[.19,.78],[.32,.95],[.4,1],[.36,.84],[.23,.56],[.09,.16]],12,
+    (x,y,z)=>y<-.36 ? pearl : y>.44 || z<-.9 ? slate : silver,null,{shoulder:.78});
   for(const s of sides) {
     m.fan([[0,s*.72,-.45],[0,s*.69,.12],[0,s*1.72,-.55],[0,s*1.94,-.83],[0,s*1.8,-.89],[0,s*.66,-.78]],slate);
     m.fan([[s*.34,.14,.52],[s*.44,-.1,.44],[s*.76,-.28,-.04],[s*.63,.06,.12]],ink);
     m.sweep([[s*.33,.25,.6],[s*.36,.02,.57],[s*.34,-.21,.57]],[.012,.027,.01],6,ink);
-    for(let i=0;i<6;i++) m.blob(s*.39,.09+.18*Math.sin(i*4),.33-i*.092,.014,.032,.039,7,5,pearl);
+    m.sweep([[s*.172,.02,1.073],[s*.125,-.047,1.148],[0,-.053,1.217]],[.005,.014,.016],4,ink);
   }
-  for(let i=-3;i<=3;i++) m.blob(0,i*.15,-1.04,.065,.108,.11,8,5,slate);
-  m.blob(0,0,1.18,.093,.055,.042,10,6,ink);
-  eyes(m,.228,.24,.93,.088);
+  // A short scalloped clavus, rather than a normal fish tail.
+  const fin=[],edge=[];
+  for(let i=-5;i<=5;i++){
+    fin.push([0,i*.123,-.88]);edge.push([0,i*.116,-1.235+i*i*.006+(i%2===0?.054:0)]);
+  }
+  m.ribbon(fin,edge,slate);
+  eyes(m,.23,.208,.927,.074);
   return m.build();
 }
 
 function thresher() {
   const m = new Mesher();
   m.sweep([[0,0,-1.55],[0,0,-1.18],[0,0,-.66],[0,0,.16],[0,0,.76],[0,0,1.15],[0,0,1.48]],
-    [.055,.106,[.2,.245],[.32,.382],[.29,.33],[.208,.23],.023],22,
-    (x,y)=>y<-.055 ? pearl : y<.042 ? silver : slate);
+    [.055,.106,[.2,.245],[.32,.382],[.29,.33],[.208,.23],.023],12,
+    (x,y)=>y<-.055 ? pearl : y<.042 ? silver : slate,null,{shoulder:.86});
   m.fan([[0,.24,.38],[0,.84,-.19],[0,.51,-.15],[0,.24,-.34]],slate);
   m.fan([[0,0,-1.44],[0,-.48,-1.96],[0,-.16,-1.77],[0,.09,-1.58]],slate);
   // Narrow, swept upper lobe, with extra sections for the travelling tail stroke.
   const edge=[], trail=[];
-  for(let i=0;i<=24;i++){
-    const u=i/24, z=-1.44-2.62*u, y=1.58*u+.32*Math.sin(Math.PI*u);
+  for(let i=0;i<=12;i++){
+    const u=i/12, z=-1.44-2.62*u, y=1.58*u+.32*Math.sin(Math.PI*u);
     edge.push([0,y+.06*(1-u),z]); trail.push([0,y-(.13+.24*Math.sin(Math.PI*u))*(1-u),z-.22*(1-u)]);
   }
   m.ribbon(edge,trail,(x,y,z,t,a)=>a ? slate : silver);
@@ -53,19 +57,19 @@ function thresher() {
     }
     m.sweep([[s*.18,-.105,1.16],[s*.12,-.13,1.24],[0,-.13,1.27]],[.005,.013,.01],5,ink);
   }
-  eyes(m,.21,.049,1.14,.074);
+  eyes(m,.207,.049,1.14,.059);
   return m.build();
 }
 
 function krait() {
   const m=new Mesher(), points=[], widths=[];
-  for(let i=0;i<=144;i++){
-    const u=i/144;
+  for(let i=0;i<=72;i++){
+    const u=i/72;
     points.push([0,0,1.5-3*u]);
     widths.push(u>.84 ? [.017,.095*Math.sin((1-u)*15)+.006] : .042+.028*Math.sin(u*3.7));
   }
-  m.sweep(points,widths,10,(x,y,z,t)=>Math.round(t*144)%8<4 ? ink : silver);
-  m.blob(0,0,1.52,.066,.057,.108,14,9,(x,y,z)=>z>1.565 || y<-.017 ? amber : ink);
+  m.sweep(points,widths,6,(x,y,z,t)=>Math.round(t*72)%4<2 ? ink : silver);
+  m.blob(0,0,1.52,.066,.057,.108,8,5,(x,y,z)=>z>1.565 || y<-.017 ? amber : ink);
   eyes(m,.055,.018,1.552,.014);
   return m.build();
 }
@@ -73,10 +77,12 @@ function krait() {
 function scorpionfish() {
   const m=new Mesher(), rust=tone('#b64632'), sand=tone('#efa26d'), wine=tone('#662639');
   const mottled=(x,y,z)=>Math.sin(38*z+16*x)+Math.cos(43*y+11*z)>.6 ? sand : y<-.06 ? wine : rust;
-  m.blob(0,0,0,.17,.214,.42,32,18,mottled);
-  m.blob(0,-.024,.239,.223,.21,.224,24,14,mottled);
-  m.blob(0,-.085,.399,.169,.067,.092,16,8,wine);
-  m.blob(0,-.122,.4,.17,.055,.1,16,8,sand);
+  // A broad armoured cheek tapering to a narrow tail, with an upturned
+  // lower jaw. The fins still fan out beyond the head when seen from above.
+  m.sweep([[0,0,-.38],[0,0,-.26],[0,.006,-.06],[0,0,.12],[0,-.01,.24],[0,-.038,.356],[0,-.069,.45]],
+    [[.04,.054],[.075,.097],[.148,.18],[.197,.21],[.22,.195],[.188,.137],[.127,.044]],8,mottled,null,{shoulder:.68});
+  m.sweep([[0,-.141,.27],[0,-.147,.385],[0,-.118,.487]],[[.153,.069],[.166,.056],[.125,.026]],8,
+    (x,y)=>y>-.119?wine:sand,null,{shoulder:.76});
   m.fan([[0,0,-.28],[0,.154,-.58],[0,-.143,-.58]],mottled);
   for(let i=0;i<12;i++){
     const z=.29-i*.052, y=.22+.123*Math.sin(i*.29);
@@ -91,19 +97,25 @@ function scorpionfish() {
     }
     m.sweep([[s*.12,.106,.32],[s*.15,.21,.31],[s*.124,.253,.28]],[.043,.025,.005],7,rust);
   }
-  eyes(m,.135,.11,.35,.051);
+  eyes(m,.136,.102,.316,.038);
   return m.build();
 }
 
 function triggerfish() {
   const m=new Mesher();
-  m.blob(0,0,0,.142,.31,.47,32,22,(x,y,z)=>z>.34 ? amber : y<-.04 && Math.cos(z*33)*Math.sin(y*39)>.1 ? pearl : ink);
+  // The clown trigger's pinched mouth, high forehead and locking first
+  // dorsal spine are visible even before its flank markings resolve.
+  m.sweep([[0,0,-.425],[0,.002,-.321],[0,.004,-.169],[0,0,.047],[0,.002,.213],[0,-.028,.355],[0,-.064,.462]],
+    [[.037,.055],[.058,.106],[.109,.209],[.144,.29],[.121,.228],[.072,.114],[.041,.033]],8,
+    (x,y,z)=>z>.42 || (y>.16 && z<.12)?amber:ink,[0,0,0,1],{shoulder:.74});
+  m.fan([[0,.22,.169],[0,.421,.112],[0,.233,.084]],amber);
+  m.fan([[0,.083,-.387],[0,.027,-.472],[0,-.027,-.472],[0,-.08,-.387]],ink);
   for(const s of sides){
-    m.fan([[0,0,-.34],[0,s*.16,-.61],[0,0,-.53]],amber);
+    m.fan([[0,0,-.383],[0,s*.16,-.61],[0,s*.065,-.575],[0,0,-.57]],amber);
     m.fan([[0,s*.2,.04],[0,s*.36,-.32],[0,s*.13,-.36]],silver);
     m.fan([[s*.128,.046,.18],[s*.26,0,-.067],[s*.14,-.061,.13]],amber);
   }
-  eyes(m,.102,.145,.232,.035);
+  eyes(m,.094,.135,.205,.029);
   return m.build();
 }
 
@@ -122,10 +134,23 @@ export function createReefResidents(root, floor, cover) {
   const clock={value:0}, models=new Map(), residents=[];
   function add(id,scale) {
     if(!models.has(id)){
-      const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.62});
+      const material=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,roughness:.62});
       material.onBeforeCompile=shader=>{
         shader.uniforms.uStroke=clock;
         shader.vertexShader='uniform float uStroke; attribute vec4 aRig;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat t=uStroke; '+strokes[id]);
+        if(id==='clown-triggerfish'){
+          // Painted spots stay on the bending skin and cost no extra geometry.
+          shader.vertexShader='varying vec3 vBelly;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+            '#include <begin_vertex>\nvBelly=vec3(position.zy,aRig.w);');
+          shader.fragmentShader='varying vec3 vBelly;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+            #include <color_fragment>
+            vec2 patchUV=vBelly.xy/vec2(.117,.092);
+            patchUV.x+=.45*floor(patchUV.y);
+            float dotRadius=length(fract(patchUV)-.5);
+            float spots=vBelly.z*step(vBelly.y,-.012)*step(abs(vBelly.x),.317)*(1.-smoothstep(.29,.365,dotRadius));
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.89,.88,.78),spots);
+          `);
+        }
       };
       material.customProgramCacheKey=()=>id;
       const geometry=shapes[id]();

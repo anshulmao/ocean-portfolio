@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { seabedHeightAt } from './reef.js';
-import { look } from './ocean-look.js';
+import { look, waterColumnGLSL } from './ocean-look.js';
 import { bloomAt, bloomUniforms, responseGLSL } from './bioluminescence.js';
 
 // Tapered branches with alternating polyp buds. One shared skeleton per
@@ -72,7 +72,9 @@ export function colonyMesh(pen,capacity,low=false) {
     uniforms:{...look,...bloomUniforms},side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
     vertexShader: /* glsl */ `
       ${responseGLSL}
-      uniform float uLookTime,uLookUnder,uLookClarity,uLookLight;
+      uniform float uLookTime,uLookUnder,uLookClarity,uLookLight,uLookDepth;
+      uniform vec3 uLookSun;
+      ${waterColumnGLSL}
       attribute float bud;
       varying vec4 tint;
       void main(){
@@ -91,11 +93,19 @@ export function colonyMesh(pen,capacity,low=false) {
         vec3 tips=mix(instanceColor,vec3(1.,.98,.82),.54);
         vec3 color=mix(body,tips*(1.+.5*light),bud);
         color+=vec3(.16,.87,1.)*(wave+.54*touch)*(.32*h+bud);
-        tint=vec4(color,uLookUnder*exp(-.037*d)*(1.-smoothstep(24.,37.,d)));
+        vec3 transmitted,haze;
+        waterColumn(world,world-cameraPosition,transmitted,haze);
+        tint=vec4(color*transmitted+haze,uLookUnder*(1.-smoothstep(24.,37.,d)));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }
     `,
-    fragmentShader:'varying vec4 tint; void main(){ gl_FragColor=tint; }'
+    fragmentShader:`
+      varying vec4 tint;
+      void main(){
+        gl_FragColor=tint;
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
   });
   const mesh=new T.InstancedMesh(skeleton(pen,low),material,capacity);
   mesh.frustumCulled=false;

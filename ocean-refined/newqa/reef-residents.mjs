@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { Group } from '../vendor/three.module.min.js';
+import { Group, Vector3, ShaderLib } from '../vendor/three.module.min.js';
+import { channelLife } from '../channel-life.js';
+import { stylizeTree, look } from '../ocean-look.js';
 import { createReefResidents } from '../reef-residents.js';
 import { seabedHeightAt } from '../reef.js';
 
@@ -15,10 +17,33 @@ for (const economy of [true, false]) {
   assert(initial.some(site => site.species === 'giant-moray' && site.position[0] === 20));
   root.traverse(node => {
     if (!node.isMesh) return;
+    assert.equal(node.material.flatShading, true, node.name);
+    assert.ok(node.geometry.index.count / 3 <= 2000, node.name+' resident triangle budget');
     for (const attribute of Object.values(node.geometry.attributes)) {
       assert(attribute.array.every(Number.isFinite), node.name);
     }
   });
+  // Fish share the reef root but must not acquire fluorescent coral paint.
+  const channel = new Group();
+  const steps = channelLife(channel, floor, economy);
+  let step; while (!(step = steps.next()).done);
+  step.value.update(1, new Vector3(-70,-10,-39));
+  stylizeTree(channel, {coral:true,glow:'near'});
+  const geometryByKind = new Map();
+  for (const mesh of channel.children) {
+    assert.equal(mesh.material.flatShading, true, mesh.name);
+    assert.ok(mesh.instanceMatrix.array.every(Number.isFinite), mesh.name);
+    assert.ok(mesh.geometry.index.count / 3 <= 600, mesh.name+' shoal triangle budget');
+    if (geometryByKind.has(mesh.name)) assert.equal(mesh.geometry, geometryByKind.get(mesh.name));
+    else geometryByKind.set(mesh.name,mesh.geometry);
+  }
+  assert.equal(geometryByKind.size, 4);
+  const shader = {...ShaderLib.standard, uniforms:{}};
+  channel.children[0].material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.uLookClarity, look.uLookClarity);
+  assert.match(shader.vertexShader, /waterColumn\(lookWorld/);
+  assert.doesNotMatch(shader.fragmentShader, /vReefBloom/);
+
   for (let time = 1; time <= 125; time++) {
     residents.update(time);
     const locations = residents.sites();
