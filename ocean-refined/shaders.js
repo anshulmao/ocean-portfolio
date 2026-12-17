@@ -400,10 +400,13 @@ vec3 skyClouds(vec3 color,vec3 ray,float climate,out float transmission) {
   }
   return color;
 }
+float lunarDisk(float alignment) {
+  return smoothstep(.999790,.999808,alignment);
+}
 float skyVisibility(vec3 ray) {
   float transmission;
   skyClouds(vec3(0.),ray,skyBaked(ray).a,transmission);
-  return smoothstep(.12,.95,transmission)*(1.-smoothstep(.9997,.99979,dot(ray,uMoon)));
+  return smoothstep(.12,.95,transmission)*(1.-lunarDisk(dot(ray,uMoon)));
 }
 vec3 skyDetail(vec3 color,vec3 ray,float climate) {
   float over=uWeather.w;
@@ -434,21 +437,21 @@ vec3 skyDetail(vec3 color,vec3 ray,float climate) {
       }else color+=(tail+coma)*uComet.w;
     }
     float moon=dot(ray,uMoon);
-    float moonDisk=smoothstep(.99978,.99981,moon);
-    color+=vec3(.19,.28,.44)*uNight*uMoonFraction*(1.-over)*pow(max(moon,0.),990.);
-    // Reconstruct the visible lunar hemisphere and light it from the actual Sun.
-    // The terminator follows the sky orientation rather than a fixed crescent cutout.
-    vec3 tangent=ray-uMoon*moon;
-    vec3 onDisk=tangent/.020;
-    float radial=dot(onDisk,onDisk);
-    vec3 lunarNormal=onDisk-uMoon*sqrt(max(0.0,1.0-radial));
-    float lunarDay=smoothstep(-.025,.045,dot(lunarNormal,uMoonLight));
-    float lunarTexture=.90+.045*sin(onDisk.x*37.0+onDisk.y*29.0)+.025*cos(onDisk.z*63.0+onDisk.x*23.0);
-    // Earthshine is faint and shares the surrounding atmospheric color,
-    // rather than drawing an opaque near-black sticker behind the crescent.
-    vec3 moonShadow=vec3(.008,.012,.035)+color*.14;
-    vec3 moonSurface=mix(moonShadow,vec3(1.31,1.43,1.72)*lunarTexture,lunarDay);
-    color=mix(color,moonSurface,moonDisk*uNight*(1.0-smoothstep(.12,.62,over)));
+    float moonDisk=lunarDisk(moon);
+    color+=vec3(.15,.24,.38)*uNight*pow(uMoonFraction,1.35)*(1.-over)*pow(max(moon,0.),990.);
+    if(moonDisk>0.){
+      vec3 onDisk=(ray-uMoon*moon)/.020;
+      vec3 lunarNormal=normalize(onDisk-uMoon*sqrt(max(0.,1.-dot(onDisk,onDisk))));
+      float incidence=max(0.,dot(lunarNormal,uMoonLight));
+      float lunarDay=smoothstep(0.,.045,incidence)*pow(incidence,.46);
+      vec2 lunarUv=vec2(dot(lunarNormal,vec3(.62,.78,.14)),dot(lunarNormal,vec3(-.45,.19,.87)));
+      vec2 maria=textureLod(uNoiseMap,lunarUv*.31+.5,0.).rg;
+      float lunarTexture=.76+.22*smoothstep(.25,.71,maria.r)+.07*maria.g;
+      // Faint earthshine sits over the sky gradient, so the unlit limb blends into the night.
+      float earthshine=smoothstep(.025,.12,uMoonFraction)*(1.-smoothstep(.25,.7,uMoonFraction));
+      vec3 lunarLight=vec3(.0006,.0011,.0018)*earthshine*(1.-lunarDay)+vec3(1.3,1.37,1.52)*lunarTexture*lunarDay;
+      color+=lunarLight*moonDisk*uNight*(1.-smoothstep(.12,.62,over));
+    }
   }
   float transmission;
   return skyClouds(color,ray,climate,transmission);
@@ -706,9 +709,9 @@ void main(){
   float time=uStarlightTime*(.85+.23*aSeed);
   float pulse=.5+.5*sin(time+aSeed*7.)*cos(time*.71+aSeed);
   vShine=smoothstep(2.,5.,aSize);
-  gl_PointSize=max(2.,aSize*(1.96+.12*pulse)*uRatio);
-  vAlpha=visible*skyVisibility(ray)*(.76+.32*pulse);
-  vColor=mix(vec3(1.),aColor,.56)*mix(.38,1.19,smoothstep(.68,2.35,aSize));
+  gl_PointSize=max(2.,aSize*(2.06+.15*pulse)*uRatio);
+  vAlpha=visible*skyVisibility(ray)*(.83+.33*pulse);
+  vColor=mix(vec3(1.),aColor,.56)*mix(.45,1.43,smoothstep(.68,2.35,aSize));
 }
 `;
 export const starsFragment = /* glsl */ `
@@ -716,7 +719,7 @@ varying float vAlpha;varying vec3 vColor;varying float vShine;
 void main(){
   float d=length(gl_PointCoord-.5);
   float core=exp(-d*d*(28.+vShine*24.));
-  float alpha=(core+(.08+.09*vShine)*exp(-d*d*14.))*(1.-smoothstep(.36,.5,d))*vAlpha;
+  float alpha=(core+(.08+.14*vShine)*exp(-d*d*14.))*(1.-smoothstep(.36,.5,d))*vAlpha;
   gl_FragColor=vec4(vColor,alpha);
 }
 `;

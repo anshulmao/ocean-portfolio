@@ -37,13 +37,45 @@ try {
       assert.ok(await page.locator(landing+' span').isVisible());
     }
     await act(landing);
-    await step(20);assert.ok((await state()).land);
-    await take(1);
+    await step(1);assert.ok((await state()).land);
+    if(!touch){
+      const height=()=>page.evaluate(()=>oceanControls.getCamera().position.y);
+      const groundLevel=await height();
+      await page.keyboard.down('Space');
+      await step(.32);
+      assert.ok(await height()>groundLevel+.45,'Space lifts the camera off the beach');
+      await step(.85);
+      await page.keyboard.down('Space');
+      await step(.32);
+      assert.ok(Math.abs(await height()-groundLevel)<.12,'holding Space does not jump again');
+      await page.keyboard.up('Space');
+    }
+    await track(1);await take(1);
     if(touch)await act('#gear');else await page.keyboard.press('g');
     assert.ok(!(await state()).wearing);
+    await step(.2);await act('#check-gear');await act('#gear-check label:first-of-type');
+    assert.equal(await page.innerText('#gear-check output'),'1 of 4');
+    if(touch)await act('#gear-check button');else await page.keyboard.press('Escape');
+    assert.ok(!(await state()).wearing,'Optional check does not equip the kit');
+    if(touch)await act('#shore-jump');else await page.keyboard.press('Space');
+    await step(.24);assert.ok((await state()).jumping,'Jump after using the HUD');
+    await step(1);
+    await act('#surface-swim');await step(12);
+    assert.ok(!(await state()).land&&!(await state()).wearing);
+    assert.equal(await page.innerText('#shore-action'),'Dive locked');
+    if(touch)await act('#shore-action');else await page.keyboard.press('Shift');
+    assert.match(await page.innerText('#shore-note'),/gear to dive/);
+    if(!touch)await page.keyboard.press('f');
+    await page.evaluate(()=>document.querySelector('#dive').click());
+    assert.equal(await page.evaluate(()=>window.oceanControls.startDive()),false);
+    assert.equal(await page.evaluate(()=>window.oceanControls.getMode()),'surface');
+    await act('#surface-swim');await step(12);assert.ok((await state()).land);
     await track(3);await take(2);
-    // A crossing without gear must first return the walker to their kit.
+    // Cross without a tank, then recover the kit from the original island.
     await track(5);
+    assert.equal((await state()).here,1);
+    assert.ok(!(await state()).wearing);
+    await act('#gear');await step(52);
     assert.equal(await page.innerText('#gear'),'Put on gear');
     assert.equal((await state()).here,0);
     await act('#gear');assert.ok((await state()).wearing);

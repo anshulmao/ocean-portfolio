@@ -14,7 +14,7 @@ export const PORTFOLIO_CONTENT = {
         role: "AI product manager and hands-on builder",
         title: "I turn customer problems into working AI.",
         tag: "Forward deployed AI",
-        summary: "I connect customer discovery, hands-on AI work, and adoption to build products people can use.",
+        summary: "I work with sales teams to find out where they get stuck, then build and test AI tools with them.",
         body: [
           "At Twimbit, I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I work with account managers, study usage, and turn what I learn into product priorities. I also build evaluations and improve prompts, routing, and retrieval with Claude Code and Codex, working with engineers on review and validation.",
           "I studied computer science, specialising in data science and AI, at Taylor’s University. I spent a year in consulting research before moving into product.",
@@ -54,7 +54,7 @@ export const PORTFOLIO_CONTENT = {
         tag: "Twimbit · Jan 2025 — present",
         // org / start / end restate the tag above for the dive log (end: null means present).
         org: "Twimbit", start: "2025-01", end: null,
-        summary: "I lead Rae’s roadmap, discovery, analytics, and launches, alongside hands-on work on AI response quality.",
+        summary: "I set Rae’s roadmap, work with sales teams and test how well the AI answers their questions.",
         body: [
           "Rae has 350+ registered users at CelcomDigi and 13 live features. I helped recover monthly active usage from 15 to 175 through product improvements, launch activity, and enablement.",
           "I built a 104-case evaluation in three languages, rewrote the system prompts, and worked on retrieval rules and automatic routing in the FastAPI and Weaviate codebase.",
@@ -96,13 +96,13 @@ export const PORTFOLIO_CONTENT = {
   },
   projects: {
     title: "Projects",
-    subtitle: "Enterprise AI products, independent builds, and experiments.",
+    subtitle: "From tools for sales teams to an ocean you can swim through.",
     entries: [
       {
         id: "rae",
         title: "Rae",
         tag: "Enterprise AI · Live product",
-        summary: "Enterprise AI for sales teams. I lead product and work hands-on to improve answer quality and adoption.",
+        summary: "I lead product for Rae, an AI sales assistant for 350+ registered users at CelcomDigi.",
         body: [
           "Rae helps CelcomDigi’s enterprise account managers, pre-sales and business development staff answer product questions, research accounts and competitors, and draft proposals.",
           "I lead product and contribute directly to response quality, evaluations, launch planning, and adoption."
@@ -112,7 +112,7 @@ export const PORTFOLIO_CONTENT = {
       },
       {
         id: "reengage", title: "Rae Engage", tag: "Customer-facing AI · Live pilot",
-        summary: "A website assistant that qualifies business visitors as sales leads. The lead rate among engaged visitors went from 7.0% to 18.1%.",
+        summary: "A website assistant that qualifies sales leads. The lead rate among engaged visitors rose from 7% to 18.1%.",
         body: [
           "My Head of Product set the concept and the overall scope. I owned requirements, success measures, stakeholder alignment, acceptance testing and the conversation design, and I contributed to the build.",
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
@@ -124,7 +124,7 @@ export const PORTFOLIO_CONTENT = {
         id: "wattmana",
         title: "WattMana",
         tag: "Energy · Hackathon build",
-        summary: "A clearer view of your electricity bill, with billed usage, device estimates, and unexplained usage shown separately.",
+        summary: "WattMana compares a household’s electricity bill with estimated appliance use and shows the gap.",
         body: [
           "Built for the Codex Community Hackathon in Kuala Lumpur in July 2026. Malaysian households can see a total and a kWh figure on their bill, but not what changed or which appliance or habit explains it.",
           "I shaped the product and built working web and mobile prototypes on my own."
@@ -165,9 +165,9 @@ export const PORTFOLIO_CONTENT = {
       id: "portfolio-resume", title: "The work on one page.", tag: "Résumé · AI Product Manager",
       format: "PDF", issued: "November 28, 2026",
       summary: "Product strategy, applied AI and hands-on delivery.",
-      body: ["This is my current AI Product Manager resume, dated November 28, 2026. Open it or download the PDF."],
+      body: ["I work with sales teams to understand where they lose time. At Twimbit, I turn those conversations into product changes and test them against real customer questions."],
       facts: ["AI Product Manager", "PDF · November 28, 2026"],
-      links: [{label:"Download resume",url:"./assets/portfolio/portfolio-resume.pdf",download:true},{label:"Open PDF",url:"./assets/portfolio/portfolio-resume.pdf"}]
+      links: [{label:"Download résumé",url:"./assets/portfolio/portfolio-resume.pdf",download:true},{label:"Open PDF",url:"./assets/portfolio/portfolio-resume.pdf"}]
     }]
   }
 

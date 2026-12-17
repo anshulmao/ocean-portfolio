@@ -23,6 +23,7 @@ import {moonJellies} from './moon-jellies.js';
 import {silversides} from './silversides.js';
 import {colonyMesh} from './coral-gardens.js';
 import {look} from './ocean-look.js';
+import {createReefResidents} from './reef-residents.js';
 look.uLookUnder.value=1; look.uLookTime.value=.35; look.uLookClarity.value=4;
 const W = 1024, H = 768, renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
 renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0, 0);
@@ -71,6 +72,14 @@ window.render = async ids => {
   const loader = new GLTFLoader(), done = {};
   for (const item of SPECIES) {
     if(ids.length && !ids.includes(item.id)) continue;
+    if(['ocean-sunfish','thresher-shark','banded-sea-krait','scorpionfish','clown-triggerfish','giant-moray'].includes(item.id)){
+      const group=new THREE.Group(), life=createReefResidents(group,()=>-40,()=>-40);if(item.id==='giant-moray')life.addMoray();
+      life.update(.4);
+      const root=group.getObjectByName(item.id);root.position.set(0,0,0);root.rotation.set(0,0,0);
+      scene.add(root);root.updateMatrixWorld(true);
+      const box=new THREE.Box3().setFromObject(root), centre=box.getCenter(new THREE.Vector3()), radius=box.getSize(new THREE.Vector3()).length()/2;
+      camera.position.copy(centre).addScaledVector(new THREE.Vector3(1,.2,.3).normalize(),radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)));camera.lookAt(centre);camera.updateProjectionMatrix();renderer.render(scene,camera);done[item.id]=crop();scene.remove(root);continue;
+    }
     if(item.procedural){done[item.id]=livePortrait(item.id); continue;}
     const gltf = await loader.loadAsync('./assets/models/user-sets/sets/creature-set/' + (item.models?.[0] || item.id) + '.glb'), root = gltf.scene;
     const clip = gltf.animations.find(c => c.name === 'swim') || gltf.animations[0];

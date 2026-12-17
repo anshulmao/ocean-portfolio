@@ -2,7 +2,7 @@
 <html lang="en" data-theme="day">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#b9dfea">
   <meta name="description" content="Explore Anshul Ramprasad’s AI product work, experience, and projects. Take a guided dive or read the portfolio.">
@@ -85,6 +85,7 @@
   <link rel="stylesheet" href="./dive-focus.css">
   <link rel="stylesheet" href="./wildlife.css">
   <link rel="stylesheet" href="./island.css">
+  <link rel="stylesheet" href="./logbook.css">
 </head>
 <body>
   <canvas id="world" tabindex="0" aria-label="Explore the ocean. Click the ocean to capture the mouse and look around; Escape or semicolon releases it. W and S swim, A and D strafe or turn according to the selected control mode, Space ascends, Shift descends, hold E while swimming for a scooter boost, H toggles the flashlight, V switches first and third person, U clears or restores the interface and F interacts. The arrow keys also look around. On a touch screen a thumb-stick swims and a drag on the water looks; a gamepad works too."></canvas>
@@ -165,22 +166,22 @@
   <button id="restore-ui" class="quiet-ui-restore" type="button" hidden>Restore interface</button>
   <div id="quiet-ui-status" class="sr-only" role="status" aria-live="polite"></div>
   <div id="crosshair" class="crosshair" aria-hidden="true" hidden><i></i><b></b></div>
-  <button id="capture-hint" class="capture-hint holo" type="button" hidden><strong>Click to swim</strong><span>Mouse to aim · W/S swim · A/D strafe or turn as configured · hold E to boost · Esc for cursor</span></button>
+  <button id="capture-hint" class="capture-hint holo" type="button" hidden><strong>Click to swim</strong><span>Move the mouse to look · W/S to swim · Hold E to boost · Esc to release</span></button>
   <div id="ascent-status" class="ascent-status holo" role="status" aria-live="polite" hidden></div>
   <button id="interact-prompt" class="interact-prompt holo" type="button" hidden><kbd>F</kbd><span>Explore</span></button>
   <div class="heading-indicator" role="group" aria-label="Viewing direction"><div class="heading-window" aria-hidden="true"><div class="heading-tape" id="heading-tape"></div></div><i class="heading-lubber" aria-hidden="true"></i><i class="heading-caret" aria-hidden="true"></i><i class="heading-turn" aria-hidden="true"></i><div class="heading-readout"><span>HDG</span><strong id="heading-cardinal">E</strong><strong id="heading-value">090°</strong></div></div>
   <main class="hero" id="main">
     <div class="surface-copy">
-      <h1>I turn customer problems<span>into working AI.</span></h1>
-      <p class="lede">I'm Anshul, an AI product manager and hands-on builder in Kuala Lumpur.<span class="surface-detail"> I work from customer discovery through to product improvements and adoption.</span></p>
+      <h1>I build AI with the <span>people who use it.</span></h1>
+      <p class="lede">I’m Anshul, a product manager in Kuala Lumpur.<span class="surface-detail"> I learned to dive at ten, so I put my portfolio on a reef.</span></p>
     </div>
     <div class="deep-copy" aria-hidden="true">
       <p class="eyebrow"><span></span>A DIFFERENT PERSPECTIVE</p>
       <h2>A little<br><em>closer to calm.</em></h2>
-      <p class="lede">A reef full of stories. Take your time exploring.</p>
+      <p class="lede">Follow the markers to my projects, experience and résumé.</p>
     </div>
     <div class="portfolio-actions">
-      <button class="dive-button" id="dive" type="button" disabled><i class="dive-flag" aria-hidden="true"></i><span id="dive-label">Loading the ocean…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></button>
+      <button class="dive-button" id="dive" type="button" disabled><i class="dive-flag" aria-hidden="true"></i><span id="dive-label">Loading…</span></button>
       <div class="surface-plan">
         <button class="mobile-surface-button" id="surface-choices" disabled type="button" aria-expanded="false" aria-controls="surface-plan-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Plan a Dive</span></button>
         <div class="surface-plan-options" id="surface-plan-options">
@@ -191,7 +192,7 @@
       <a class="mobile-surface-button surface-read" href="./profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg><span>Read the Work</span></a>
       <button class="explore-back" id="explore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Back</button>
     </div>
-    <nav id="surface-links" class="portfolio-links" aria-label="Explore the portfolio"><button id="logbook-link" class="hero-link" type="button">View projects</button><button id="plan-dive" class="hero-link" type="button" aria-haspopup="dialog">Choose a dive site</button><a class="hero-link" href="./profile.html">Read portfolio</a></nav>
+    <nav id="surface-links" class="portfolio-links" aria-label="Explore the portfolio"><button id="logbook-link" class="hero-link" type="button">Projects</button><button id="plan-dive" class="hero-link" type="button" aria-haspopup="dialog">Dive map</button><a class="hero-link" href="./profile.html">Read without diving</a></nav>
   </main>
   <div class="mobile-surface-hints" aria-hidden="true">
     <span>Swipe to look · Tap a beach marker to swim</span>

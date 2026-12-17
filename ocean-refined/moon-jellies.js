@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { look } from './ocean-look.js';
+import { look, transmissionGLSL } from './ocean-look.js';
 
 // A single instanced draw. Each strip carries its own coordinates so the
 // bell, its oral arms and the thin outer filaments can pulse out of phase.
@@ -16,9 +16,9 @@ export function moonJellies(economy, capacity) {
     }
   }
   sheet(0, 1, 1, 1); // soft halo
-  sheet(1, 1, economy ? 40 : 60, economy ? 10 : 14);
-  sheet(2, 4, 2, economy ? 20 : 32);
-  sheet(3, economy ? 12 : 20, 1, economy ? 16 : 24);
+  sheet(1, 1, economy ? 20 : 30, economy ? 6 : 8);
+  sheet(2, 4, 2, economy ? 12 : 18);
+  sheet(3, economy ? 12 : 20, 1, economy ? 10 : 15);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -27,9 +27,11 @@ export function moonJellies(economy, capacity) {
     uniforms: look, transparent: true, blending: THREE.AdditiveBlending,
     depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     vertexShader: /* glsl */ `
-      uniform float uLookTime, uLookClarity, uLookUnder;
+      uniform float uLookTime, uLookClarity, uLookUnder, uLookDepth;
+      ${transmissionGLSL}
       varying vec2 vUv;
       varying vec4 vLight;
+      varying vec3 vTransmission;
       varying float vPart;
       const float tau = 6.2831853;
       void main(){
@@ -73,7 +75,8 @@ export function moonJellies(economy, capacity) {
         }
         float d = distance(cameraPosition,origin);
         float range = d / max(.25,uLookClarity);
-        float fade = exp(-.044 * range) * (1. - smoothstep(32.,46.,range)) * smoothstep(.45,1.65,d) * uLookUnder;
+        vTransmission = waterTransmission(d,origin.y,uLookClarity,uLookDepth).rgb;
+        float fade = (1. - smoothstep(32.,46.,range)) * smoothstep(.45,1.65,d) * uLookUnder;
         vLight = vec4(rim, fade*(1.+.76*flash), beat, mix(instanceColor.g,.94,flash));
         gl_Position = projectionMatrix * viewMatrix * vec4(origin + p * scale, 1.);
       }
@@ -81,6 +84,7 @@ export function moonJellies(economy, capacity) {
     fragmentShader: /* glsl */ `
       varying vec2 vUv;
       varying vec4 vLight;
+      varying vec3 vTransmission;
       varying float vPart;
       // Widen fine markings with distance to avoid a strobing mesh.
       float line(float x,float w){
@@ -111,7 +115,7 @@ export function moonJellies(economy, capacity) {
         }else{
           alpha = .60 * (1.-.83*v);
         }
-        gl_FragColor = vec4(color,alpha*vLight.y*(1.15+.12*vLight.z));
+        gl_FragColor = vec4(color*vTransmission,alpha*vLight.y*(1.15+.12*vLight.z));
       }
     `
   });

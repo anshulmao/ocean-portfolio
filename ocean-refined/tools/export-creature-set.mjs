@@ -30,7 +30,10 @@ globalThis.OffscreenCanvas ??= class {
 };
 const { creatureGLB, creatureFacts, creatureIds, coralGLB, coralFacts, coralIds } = await import('../creature-export.js');
 
-const models = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'models', 'user-sets', 'sets');
+// The site build exports the live recipes into its own output directory,
+// leaving the checked-in editor files untouched.
+const destination = process.argv[2] === '--creatures-out' ? process.argv[3] : null;
+const models = destination || join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'models', 'user-sets', 'sets');
 const license = 'Made in code for this project; no third-party assets';
 async function write(folder, key, ids, glb, facts, header) {
   const out = join(models, folder), manifest = { ...header, license, [key]: [] }; mkdirSync(out, { recursive: true });
@@ -42,5 +45,5 @@ async function write(folder, key, ids, glb, facts, header) {
   console.log(`${folder}: ${ids.length} models, ${(manifest[key].reduce((sum, item) => sum + item.bytes, 0) / 1024).toFixed(0)} KB`);
 }
 const scale = 'Sized for the site: small reef fish match the schooling fish already in the scene, larger animals keep their order with the gaps squeezed (creature-species.js, siteLength). Real lengths are given alongside.';
-await write('creature-set', 'creatures', creatureIds(), creatureGLB, creatureFacts, { units: 'metres', forward: '+Z', up: '+Y', scale });
-await write('coral-set', 'corals', coralIds(), coralGLB, coralFacts, { units: 'metres', up: '+Y', base: 'y = 0', scale });
+await write('creature-set', 'creatures', creatureIds(), creatureGLB, creatureFacts, { faceted: true, units: 'metres', forward: '+Z', up: '+Y', scale });
+if (!destination) await write('coral-set', 'corals', coralIds(), coralGLB, coralFacts, { units: 'metres', up: '+Y', base: 'y = 0', scale });

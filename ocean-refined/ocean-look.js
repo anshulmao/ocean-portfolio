@@ -7,6 +7,7 @@ import { bloomUniforms, responseGLSL } from './bioluminescence.js';
 // imported models pass through the same treatment, so they read as one world.
 export const look = {
   uLookTime: { value: 0 },
+  uLookNight: { value: 0 },
   uLookUnder: { value: 0 },
   uLookLight: { value: 1 },
   uLookDepth: { value: 0 },
@@ -38,6 +39,34 @@ vec3 oceanWater(vec3 ray, vec3 sun, float light, float depth, float blue) {
 }
 vec3 oceanBackdrop(vec3 ray, vec3 sun, float light, float depth) {
   return oceanWater(ray, sun, light, depth, depth);
+}
+`;
+
+// RGB is the light that reaches the eye; A is the scattered fraction.
+// Keep nearby silhouettes crisp without moving the far visibility/culling
+// boundary. A longer path through blue water absorbs reds first. Additive
+// life uses just the transmitted colour, never a second layer of sky.
+export const transmissionGLSL = /* glsl */ `
+vec4 waterTransmission(float distanceToEye, float worldY, float clarity, float depth) {
+  float path = distanceToEye / max(clarity, .25);
+  float hazePath = path * mix(.72, 1., smoothstep(0., 42., path));
+  float direct = exp(-hazePath * mix(.034, .05, depth));
+  float column = clamp(-worldY, 0., 42.) * smoothstep(0., 6., distanceToEye);
+  vec3 tint = exp(-path * vec3(.028, .013, .008) - column * vec3(.013, .004, 0.));
+  return vec4(tint * direct, 1. - direct);
+}
+`;
+
+// Match the dome at the horizon and the local water colour over the shelf.
+export const waterColumnGLSL = /* glsl */ `
+${backdropGLSL}
+${transmissionGLSL}
+void waterColumn(vec3 world, vec3 ray, out vec3 transmitted, out vec3 haze) {
+  float d = length(ray);
+  vec4 path = waterTransmission(d, world.y, uLookClarity, uLookDepth);
+  float blue = mix(max(uLookDepth, smoothstep(8., 38., -world.y)), uLookDepth, path.a * path.a);
+  transmitted = path.rgb;
+  haze = oceanWater(ray / max(d, .0001), uLookSun, uLookLight, uLookDepth, blue) * path.a;
 }
 `;
 
@@ -131,7 +160,7 @@ export function lookGlowAt(point, target) {
 }
 
 const lookShared = glow => /* glsl */ `
-uniform float uLookTime; uniform float uLookUnder; uniform float uLookLight; uniform float uLookDepth; uniform float uLookBrightness; uniform float uLookClarity; uniform vec3 uLookSun;
+uniform float uLookTime; uniform float uLookNight; uniform float uLookUnder; uniform float uLookLight; uniform float uLookDepth; uniform float uLookBrightness; uniform float uLookClarity; uniform vec3 uLookSun;
 varying vec3 vLookLocal; varying vec4 vLookAbsorb; varying vec3 vLookHaze; varying vec3 vLookCausticUv;${glow === 'vertex' ? ' varying vec3 vLookGlow;' : ''}`;
 
 // Water colour changes slowly across a surface, so absorption, haze and the
@@ -151,13 +180,8 @@ lookWorldPosition = instanceMatrix * lookWorldPosition;
 #endif
 vec3 lookWorld = (modelMatrix * lookWorldPosition).xyz;
 vec3 lookRay = lookWorld - cameraPosition;
-float lookRange = length(lookRay), lookHazeRange = lookRange / max(uLookClarity, .25);
-float lookScatter = 1.0 - exp(-lookHazeRange * mix(.034, .05, uLookDepth));
-vLookAbsorb = vec4(exp(-lookHazeRange * vec3(.021, .012, .009)) * (1.0 - lookScatter), exp(min(lookWorld.y, 0.0) * .04));
-// The water toward a point takes that point's depth (green-tinged over the sand shallows, blue down the drop-off) and
-// the eye's once fully hazed, where it meets the backdrop the dome paints.
-float lookBlue = mix(max(uLookDepth, smoothstep(8.0, 38.0, -lookWorld.y)), uLookDepth, lookScatter * lookScatter);
-vLookHaze = oceanWater(lookRay / max(lookRange, .0001), uLookSun, uLookLight, uLookDepth, lookBlue) * lookScatter;
+waterColumn(lookWorld, lookRay, vLookAbsorb.rgb, vLookHaze);
+vLookAbsorb.w = exp(min(lookWorld.y, 0.0) * .04);
 // z: how wet the point is; the underwater look fades in across the surface.
 vLookCausticUv = vec3((lookWorld.xz - uLookSun.xz * (lookWorld.y / max(uLookSun.y, .35))) * .11, uLookUnder * (1.0 - smoothstep(-.2, .6, lookWorld.y)));${glow === 'vertex' ? `
 vec3 lookGlowN = inverseTransformDirection(transformedNormal, viewMatrix);
@@ -217,6 +241,9 @@ if (lookWet > .001) {
   float living = max(warmth,max(mint,violet));
   outgoingLight += living * (vec3(.13,1.,.89)*vReefBloom + pigment*polyps*(.3+.64*pulse)) * tips;
   outgoingLight += pigment * tips * (.42 + .33*uLookDepth + .19*(1.-uLookLight));
+  // Nearby colonies pulse out of sync, with the strongest emission on the polyps.
+  float colony = smoothstep(.30,.66,texture2D(uLookGrain,vLookLocal.xz*.065).g);
+  outgoingLight += pigment * tips * uLookNight * colony * (.27 + polyps*(1.1 + .62*pulse));
   ` : ''}
   outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
 }
@@ -307,7 +334,7 @@ export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '
       .replace('#include <common>', `#include <common>${lookShared(glows)}
 ${coral ? responseGLSL + 'varying float vReefBloom;' : ''}
 ${glows === 'vertex' ? `uniform vec4 uLookGlowPos[${GLOWS}]; uniform vec3 uLookGlowColor[${GLOWS}];` : ''}
-${backdropGLSL}`)
+${waterColumnGLSL}`)
       .replace('#include <project_vertex>', vertexWorld(glows) + (coral ? `
         vReefBloom = bloomAt(lookWorld,uLookTime) + .37*(1.-smoothstep(.6,3.1,distance(uSwimmerPosition,lookWorld)));` : ''));
     shader.fragmentShader = shader.fragmentShader
@@ -321,7 +348,7 @@ ${causticGLSL}`)
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v13${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
   material.needsUpdate = true;
   return material;
 }

@@ -15,10 +15,10 @@ import { track } from './analytics.js';
 //   hover: how far round the site (m) counts as pointing at it; lift: how far over its middle the card stands (m), seen
 //   from the side (see project: looking down on it, less).
 const SITES = {
-  about: { name: 'The Helmet', section: 'About', note: 'Who I am, how I approach the work, and where everything lives.', signal: '#7ff0cf', hover: 2, lift: 1.25 },
-  experience: { name: 'The Nautilus', section: 'Experience', note: 'Three roles, 2023 to now, one chamber at a time.', signal: '#ffcf7a', hover: 2.4, lift: 2 },
-  projects: { name: 'The Wreck', section: 'Projects', note: 'Six projects across the AI product loop.', signal: '#c9a2ff', hover: 8, lift: 3.6 },
-  resume: { name: 'The Slate', section: 'Résumé', note: 'One page, to read here or take with you.', signal: '#f4e3b5', hover: 1, lift: .9 }
+  about: { name: 'The Helmet', section: 'About', short: 'Anshul, AI PM and diver in KL.', note: 'I’m Anshul, an AI product manager and diver in Kuala Lumpur.', signal: '#7ff0cf', hover: 2, lift: 1.25 },
+  experience: { name: 'The Nautilus', section: 'Experience', short: 'How I came to lead Rae.', note: 'From customer research to leading Rae at Twimbit.', signal: '#ffcf7a', hover: 2.4, lift: 2 },
+  projects: { name: 'The Wreck', section: 'Projects', short: 'Rae, Sage and more.', note: 'Six builds, from Rae to this reef.', signal: '#c9a2ff', hover: 8, lift: 3.6 },
+  resume: { name: 'The Slate', section: 'Résumé', short: 'Read here or get the PDF.', note: 'Read my résumé here or take the PDF with you.', signal: '#f4e3b5', hover: 1, lift: .9 }
 };
 // How far its card reaches (round 15, the owner's notes): it comes up only within RANGE m of the site itself, measured to
 // the site's own extent round its middle (x and z either way, then below and above, m; the wreck's runs from bow to
@@ -43,7 +43,7 @@ const LINGER = 8, REACH = 45, EDGE = 12, TAIL = 16, SMALLEST = .8, NEAR_SIZE = 1
 // picture, the project's name and its one line. A chip picks one and stops the turning; Open reads the one shown, and
 // its page leads on to all of them. Reduced motion: no turning, the chips alone choose.
 const WORK = PORTFOLIO_CONTENT.projects.entries.filter(entry => PORTFOLIO_MEDIA[entry.id]).slice(0, 4), TURN = 6;
-let work = 0, workAt = 0, picked = false, slateRead = false;
+let work = 0, workAt = 0, picked = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const fingers = () => touch() || innerWidth < 600;
 const compact = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
@@ -121,7 +121,7 @@ function fill(id, controls) {
   image.src = `./assets/portfolio/sites/${id}.jpg`; image.alt = `${site.name}, on the reef`;
   part('.site-card-kicker').textContent = `${site.section} · ${depth} m`;
   part('.site-card-title').textContent = site.name;
-  part('.site-card-note').textContent = site.note;
+  part('.site-card-note').textContent = compact.matches ? site.short ?? site.note : site.note;
   card.setAttribute('aria-label', `${site.name}. ${site.note}`);
 }
 // The project the wreck's card shows now. The next one's picture is fetched ahead, so the turn does not flash.
@@ -134,7 +134,7 @@ function paintWork() {
   part('.site-card-note').textContent = entry.summary;
   card.setAttribute('aria-label', `${siteLine}. ${entry.title}: ${entry.summary} Project ${work + 1} of ${WORK.length}.`);
   for (const chip of card.querySelectorAll('[data-work]')) chip.setAttribute('aria-pressed', String(Number(chip.dataset.work) === work));
-  if (!picked && !still.matches) new Image().src = PORTFOLIO_MEDIA[WORK[(work + 1) % WORK.length].id].src;
+  if (!picked && !(window.oceanDiagnostics?.reducedMotion ?? still.matches)) new Image().src = PORTFOLIO_MEDIA[WORK[(work + 1) % WORK.length].id].src;
 }
 // keep: the card goes, but the page stays as it is with a card up (the prompt, the labels and the tour's sheet stay
 // folded away). That is while the site is being read: the panel it opens comes up over the reef, and dropping the card's
@@ -149,9 +149,7 @@ onFrame((dt, controls, state, diving) => {
   clock = performance.now() / 1000;
   const camera = controls?.getCamera?.();
   // Reading the site the card was up for (its Read it, the tour's, F): the controls are suspended under the panel.
-  if (window.oceanTour?.status !== 'done') slateRead = false;
   if (controls?.nav?.suspended && (reading || document.body.dataset.siteCard) && diving) {
-    if (shown === 'resume' && window.oceanArchive?.isOpen) slateRead = true;
     reading = true; hide(true); return;
   }
   reading = false;
@@ -187,30 +185,29 @@ onFrame((dt, controls, state, diving) => {
   if (!controls.onDraw) place(camera);
   // Highlighted while it is pointed at, waited at or in reach; fading meanwhile once it is only lingering.
   const live = clock - hotAt < .3;
-  const key = `${shown}|${why}|${live}|${waiting === shown}|${window.oceanTour?.status}|${touch()}|${slateRead}|${compact.matches}`;
+  const key = `${shown}|${why}|${live}|${waiting === shown}|${window.oceanTour?.status}|${touch()}|${compact.matches}`;
   if (key !== drawn) {
     drawn = key; card.dataset.hot = String(live); card.dataset.why = why;
     // Continue at a stop the tour waits at; at its ending, Surface (the owner's notes, round 14: with only Read it on the
     // résumé's card there was no way up from it once the résumé was closed).
     const status = window.oceanTour?.status, next = part('[data-site="next"]');
-    const ending = compact.matches && shown === 'resume' && status === 'done';
+    const ending = shown === 'resume' && status === 'done';
     const readButton = part('[data-site="read"]');
-    readButton.hidden = ending && slateRead;
     readButton.firstChild.textContent = ending ? 'Open résumé ' : shown === 'projects' && compact.matches ? 'Open projects ' : 'Open it ';
-    next.hidden = waiting !== shown || (status !== 'dwell' && status !== 'done') || (ending && !slateRead);
+    next.hidden = waiting !== shown || (status !== 'dwell' && status !== 'done');
     next.dataset.act = status === 'done' ? 'surface' : 'next'; next.firstChild.textContent = status === 'done' ? 'Surface ' : 'Continue ';
     for (const kbd of card.querySelectorAll('kbd')) kbd.hidden = touch();
   }
   if (card.dataset.show !== 'true') { card.dataset.show = 'true'; card.inert = false; place(camera); workAt = clock; }
   // The wreck's card turns to its next project, unless one was picked, the card is pointed at or motion is reduced.
-  if (card.dataset.work === 'true' && shown === 'projects' && WORK.length > 1 && !picked && !still.matches && clock - workAt > TURN && !card.matches(':hover,:focus-within')) { work = (work + 1) % WORK.length; workAt = clock; paintWork(); }
+  if (card.dataset.work === 'true' && shown === 'projects' && WORK.length > 1 && !picked && !(window.oceanDiagnostics?.reducedMotion ?? still.matches) && clock - workAt > TURN && !card.matches(':hover,:focus-within')) { work = (work + 1) % WORK.length; workAt = clock; paintWork(); }
   if (document.body.dataset.siteCard !== shown) { document.body.dataset.siteCard = shown; dispatchEvent(new CustomEvent('oceansitecard', { detail: shown })); }
   card.dataset.fading = String(clock - hotAt > LINGER - 1.2);
 });
 
 // Where the card stands on screen this frame: placed after the scene is drawn, with the camera it was drawn with
 // (oceanControls.onDraw). Its anchor out of view, it is out of sight at once, not left at the edge.
-let pinned = null, cardHeight = 0;
+let pinned = null, cardHeight = 0, cardWidth = 0;
 function place(camera) {
   if (!pinned?.point || card.dataset.show !== 'true') return;
   const spot = project(camera, pinned.id, pinned.point), anchor = spot?.anchor;
@@ -222,27 +219,36 @@ function place(camera) {
   // On a touch screen it is the small card already, and never drawn smaller: its keys stay a finger wide.
   const full = cardHeight || 300, room = (anchor.y - EDGE) / (full + TAIL), least = fingers() ? 1 : SMALLEST;
   const size = least >= 1 ? 1 : Math.max(FIT, Math.min(1, Math.max(least, NEAR_SIZE / anchor.distance), room));
-  const y = Math.max(anchor.y, EDGE + (full + TAIL) * size);
-  card.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${size.toFixed(3)}) translate(-50%, calc(-100% - ${TAIL}px))`;
+  // Leave the phone's depth and menu row clear at a guided stop. Clamp the
+  // projected card to its screen edge, keeping both actions within reach.
+  const guidedPhone = compact.matches && why === 'tour';
+  const y = Math.max(anchor.y, (guidedPhone ? 64 : EDGE) + (full + TAIL) * size);
+  const side = cardWidth / 2 + EDGE;
+  const x = guidedPhone ? Math.min(innerWidth - side, Math.max(side, anchor.x)) : anchor.x;
+  card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${size.toFixed(3)}) translate(-50%, calc(-100% - ${TAIL}px))`;
 }
 const hookDraw = () => { const controls = window.oceanControls; if (controls?.onDraw) controls.onDraw(place); else setTimeout(hookDraw, 250); };
 hookDraw();
 // Its height, read only when what is on it changes (not every frame).
 new ResizeObserver(() => {
-  cardHeight = card.offsetHeight;
+  cardHeight = card.offsetHeight; cardWidth = card.offsetWidth;
   // A project image can change the height between draws, even while paused.
   const camera = window.oceanControls?.getCamera?.();
   if (camera) place(camera);
 }).observe(card);
 
+// The compact wreck is a directory. Restore the selected project and its
+// chips again if the viewport becomes wide without leaving the stop.
+compact.addEventListener('change', () => {
+  if (shown && window.oceanControls) fill(shown, window.oceanControls);
+});
+
 function read() {
   const id = shown; if (!id) return;
   reading = true;
   const entry = entryFor(id);
-  const opened = window.oceanLandmarks?.openSite
-    ? window.oceanLandmarks.openSite(id, window.oceanTour?.opens?.(id) ?? id, entry)
-    : window.oceanArchive?.open?.(id, entry);
-  if (opened && id === 'resume' && window.oceanTour?.status === 'done') slateRead = true;
+  if (window.oceanLandmarks?.openSite) window.oceanLandmarks.openSite(id, window.oceanTour?.opens?.(id) ?? id, entry);
+  else window.oceanArchive?.open?.(id, entry);
 }
 // A project picked by hand (its chip, or Tab): the card stays on it, and stops turning.
 function pick(index) {

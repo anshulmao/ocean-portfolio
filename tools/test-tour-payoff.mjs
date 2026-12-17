@@ -23,32 +23,44 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const browser = await launchBrowser({args:['--enable-unsafe-swiftshader']});
+// For software renderers, advance the real scene and its subscribers in fixed
+// steps between inputs. This does not mock a stop, a card or an archive event.
+const fast = process.env.FAST_GUIDE === '1';
 let failed = false, page;
 try {
-  page = await browser.newPage({viewport:{width:1280,height:800}});
+  page = await browser.newPage({viewport:{width:1280,height:800}, deviceScaleFactor:fast ? .5 : 1});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/ocean.html`);
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanTour, null, {timeout:90000});
+  const tick = async seconds => { if (fast) await page.evaluate(time => window.oceanControls.step(time), seconds); };
   const status = () => page.evaluate(() => window.oceanTour.status);
   const visible = selector => page.evaluate(sel => { const node = document.querySelector(sel); return Boolean(node) && !node.hidden && getComputedStyle(node).visibility !== 'hidden' && getComputedStyle(node).display !== 'none'; }, selector);
   // Continue starts the swim; Continue again skips it, so the tour stands at the next stop.
   const hop = async () => {
-    await page.evaluate(() => window.oceanTour.next()); await page.waitForFunction(() => window.oceanTour.status === 'travel', null, {timeout:150000});
-    await page.evaluate(() => window.oceanTour.next()); await page.waitForFunction(() => ['dwell', 'done'].includes(window.oceanTour.status), null, {timeout:150000});
+    await page.evaluate(() => window.oceanTour.next()); await tick(.9); await page.waitForFunction(() => window.oceanTour.status === 'travel', null, {timeout:150000});
+    await page.evaluate(() => window.oceanTour.next()); await tick(.9); await page.waitForFunction(() => ['dwell', 'done'].includes(window.oceanTour.status), null, {timeout:150000});
   };
 
   assert.ok(await page.evaluate(() => window.oceanTour.start()), 'the tour starts from the surface');
+  await tick(5);
   await page.waitForFunction(() => window.oceanTour.status === 'intro', null, {timeout:90000});
+  await tick(4);
   await page.waitForFunction(() => document.querySelector('.tour-card')?.dataset.show === 'true', null, {timeout:90000});
   for (const selector of ['.heading-indicator', '.reef-map', '#archive-toggle', '#clear-ui-toggle'])
     assert.equal(await visible(selector), false, `${selector} waits for the first swim`);
   assert.equal(await visible('.calm-depth'), true, 'the depth card is up in the welcome');
   assert.equal(await page.locator('.tour-pace').textContent(), '', 'the welcome does not repeat its Skip button in a line');
+  assert.deepEqual(await page.locator('.tour-stations button').allTextContents(), ['About', 'Experience', 'Projects', 'Résumé']);
+  assert.ok(await page.locator('[data-tour="quick"]').isVisible(), 'visitors may take only the four stops');
   console.log('PASS the welcome is the water, the depth and the guide');
 
-  await page.evaluate(() => window.oceanTour.next());
+  await page.evaluate(() => window.oceanTour.next()); await tick(.9);
   await page.waitForFunction(() => window.oceanTour.status === 'travel', null, {timeout:150000});
+  await page.keyboard.press('p');
+  assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.paused), true);
+  await page.keyboard.press('p');
+  assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.paused), false);
   assert.equal(await visible('.reef-map'), true, 'the chart comes in with the swim');
   // Check the order and visibility of the desktop dive tools, including the reef collection controls.
   const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.finds-tool', '.bloom', '#clear-ui-toggle'];
@@ -59,7 +71,7 @@ try {
     assert.equal(await tools.nth(index).isVisible(), true, selector);
   }
   assert.equal(await page.locator('#archive-toggle').isVisible(), false, 'no Portfolio button under water');
-  await page.evaluate(() => window.oceanTour.next());
+  await page.evaluate(() => window.oceanTour.next()); await tick(.9);
   await page.waitForFunction(() => window.oceanTour.status === 'dwell', null, {timeout:150000});
   await hop(); await hop();
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.key), 'projects');
@@ -106,11 +118,12 @@ try {
   }, null, {timeout:90000});
   await page.evaluate(() => window.oceanTour.surface());
   // Close only the safety stop on the way up. Escape can also dismiss the ending card as it arrives.
-  await page.waitForFunction(() => {
+  await page.waitForFunction(step => {
     document.querySelector('dialog.safety-feedback[open] [data-close]')?.click();
+    if (step && !window.oceanEnding.shown) window.oceanControls.step(1);
     return window.oceanEnding.shown;
-  }, null, {timeout:90000});
-  assert.equal(await page.locator('.surface-ending h2').textContent(), 'That’s the whole reef.');
+  }, fast, {timeout:90000});
+  assert.equal(await page.locator('.surface-ending h2').textContent(), 'Reef complete');
   assert.equal(await page.locator('.surface-ending-tiles div').count(), 4, 'time, depth, sites and species');
   assert.match(await page.locator('.surface-ending-profile .line').getAttribute('d'), /^M[\d.,L-]+$/, 'the depth profile is drawn');
   // It is a page of the diver's own card, not a card of its own: one card over the diver, with tabs between the two.
@@ -136,6 +149,10 @@ try {
   await page.locator('.surface-ending [data-ending="log"]').click();
   await page.waitForFunction(() => window.oceanDiveSummary?.isOpen, null, {timeout:90000});
   assert.equal(await page.evaluate(() => window.oceanEnding.shown), false, 'the full log takes over from the card');
+  assert.equal(await page.locator('.song-play').isVisible(), true, 'the guided dive has a song in its full log');
+  await page.locator('.song-play').click();
+  await page.waitForFunction(() => document.querySelector('.song-score input')?.valueAsNumber > 1, null, {timeout:90000});
+  console.log('PASS playback advances the guided dive song in the full log');
   await page.evaluate(() => window.oceanDiveSummary.close(true));
   await page.waitForFunction(() => !window.oceanDiveSummary.isOpen, null, {timeout:90000});
   assert.equal(await visible('.portfolio-actions .ds-open'), true, 'afterwards the Dive log button is the way back');
