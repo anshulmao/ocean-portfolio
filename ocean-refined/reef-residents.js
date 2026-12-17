@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import { Mesher, tone, morayGeometry } from './living-world-shaders.js';
+import { MORAY_LENGTH, MORAY_EYE } from './moray-resident.js';
+import { Mesher, tone, morayGeometry, morayStroke, moraySpots } from './living-world-shaders.js';
 
 const ink = tone('#102034'), pearl = tone('#f4efda'), amber = tone('#ffc85a');
 const slate = tone('#396384'), silver = tone('#99bed0');
@@ -126,7 +127,7 @@ const strokes = {
   'banded-sea-krait': 'transformed.x += (.21-.085*position.z)*sin(4.8*t+position.z*4.4);',
   'scorpionfish': 'transformed.y += .013*sin(t*2.2)*smoothstep(.12,.44,abs(position.x));',
   'clown-triggerfish': 'transformed.x += .09*sin(7.*t+position.z*6.)*smoothstep(.04,.55,-position.z);',
-  'giant-moray': 'transformed.y -= aRig.z*(.027+.023*sin(t*1.7)); transformed.x += .048*sin(t*1.4+position.z*5.)*smoothstep(-.2,.4,position.z);'
+  'giant-moray': morayStroke('t')
 };
 const shapes = {'ocean-sunfish':sunfish,'thresher-shark':thresher,'banded-sea-krait':krait,scorpionfish,'clown-triggerfish':triggerfish,'giant-moray':morayGeometry};
 
@@ -138,6 +139,12 @@ export function createReefResidents(root, floor, cover) {
       material.onBeforeCompile=shader=>{
         shader.uniforms.uStroke=clock;
         shader.vertexShader='uniform float uStroke; attribute vec4 aRig;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat t=uStroke; '+strokes[id]);
+        if (id === 'giant-moray') {
+          shader.vertexShader = 'varying vec4 vMoray;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+            '#include <begin_vertex>\nvMoray = vec4(position, aRig.w);');
+          shader.fragmentShader = 'varying vec4 vMoray;\n' + shader.fragmentShader.replace('#include <color_fragment>',
+            '#include <color_fragment>\n' + moraySpots('vMoray.xyz', 'vMoray.w'));
+        }
         if(id==='clown-triggerfish'){
           // Painted spots stay on the bending skin and cost no extra geometry.
           shader.vertexShader='varying vec3 vBelly;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -189,12 +196,16 @@ export function createReefResidents(root, floor, cover) {
   }
   return {
     addMoray(){
-      const pivot=new THREE.Group(), eel=add('giant-moray',5.7);
-      eel.position.set(0,-.5,1.03);
+      const pivot=new THREE.Group(), eel=add('giant-moray',MORAY_LENGTH);
       pivot.add(eel); root.add(pivot);
       return pivot;
     },
     update(time){clock.value=time; for(const move of routes) move(time);},
-    sites:()=>residents.map(m=>({id:m.name,species:m.name,kind:'animal',position:m.getWorldPosition(new THREE.Vector3()).toArray(),length:m.geometry.boundingSphere.radius*m.scale.x*2,seen:m.visible}))
+    sites: () => residents.map(m => {
+      const point = m.name === 'giant-moray'
+        ? m.localToWorld(new THREE.Vector3(...MORAY_EYE)) : m.getWorldPosition(new THREE.Vector3());
+      return { id: m.name, species: m.name, kind: 'animal', position: point.toArray(),
+        length: m.geometry.boundingSphere.radius * m.scale.x * 2, seen: m.visible };
+    })
   };
 }

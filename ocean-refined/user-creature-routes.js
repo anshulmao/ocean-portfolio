@@ -65,8 +65,8 @@ export const RESIDENTS = {
   sentinel: { species: 'great-barracuda', landmark: 'projects', offset: [-12, 8, -14], patrol: [7, 4.5], speed: .8 },
   // Morays and a ribbon eel look out from the foot of the tall formations, mouths working; too close and they strike.
   dens: [
-    // The cathedral's columns are too thin to hold a den: a moray there ended up on open sand by the reef's edge.
-    { species: 'giant-moray', formation: 'Brain coral dome', angle: 1.5 },
+    // The giant faces out of the permanent opening in the east pillar (hero-formations.js).
+    { species: 'giant-moray', formation: 'Brain coral dome', angle: Math.PI / 2 },
     { species: 'ribbon-eel', formation: 'Table coral tower', angle: 3.6 }
   ],
   // Green turtles cruise slow loops a few metres over the reef, each its own; one sleeps on the sand.

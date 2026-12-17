@@ -85,7 +85,7 @@ function roamAround() {
 const SPOT = { whale: 100, orcas: 80, 'whale-shark': 60, dolphins: 40 }, SPOT_HOLD = 9, SPOT_AGAIN = 45;
 // The guide's own looks between fly-bys are calm ones (round 8, the owner's notes: no quick pans in a row, the camera
 // independent of the swim):
-// - CALM_FADE: how long such a look takes to come round, and back (s; a fly-by's takes 2).
+// - CALM_FADE: how long such a look takes to come round, and back (s; a fly-by's takes 2.4).
 // - QUIET: none starts within this many seconds of the view last being turned.
 // - Looking round: after CALM s on the course, a look out at the reef, the open water or a fish passing, LOOK_FAR m off and
 //   LOOK_OUT rad to one side of the way ahead, fixed where it is (it does not swing with the swim), for LOOK_FOR s.
@@ -613,8 +613,17 @@ function throughBall(at) {
   const along = k => [x + dx / length * k, y + dy / length * k, z + dz / length * k];
   const step = STEPS[index], rest = onward(step, at), after = rest.findIndex(item => item.key === 'bait-ball');
   if (after < 0) return;
-  // A route that cannot be made through the ball keeps the one under way.
-  if (route(probe.fromArray(at).toArray(), step, [along(-6), { ...rest[after], at: centre }, along(8), ...rest.slice(after + 1)])) launch();
+  // Keep the cue on the measured centre, not a second, stale waypoint behind the school.
+  // Sight down the line to open water as we pass through: looking *at* the centre
+  // after passing it used to turn the camera all the way around. The adjusted
+  // route is also the one used by lineUp(), Pause and the stall recovery.
+  const forward = along(18);
+  const crossing = [along(-6), { ...rest[after], at: centre, look: forward, stay: true }, along(5), ...rest.slice(after + 1)];
+  sight = { ...sight, look: forward };
+  controls()?.glance(forward, true);
+  if (!route(at, step, crossing)) return;
+  scenicFrom = [...at]; legVia = crossing;
+  launch();
 }
 // Between fly-bys, a big animal passing near (a whale, the whale shark, orcas, dolphins) is worth turning for: the view
 // follows it for SPOT_HOLD s while the swim carries on, and the look-there marker names it.
@@ -802,13 +811,16 @@ export const tourStatus = () => status;
 // visitor chooses Continue after reading as much as they want.
 export const DIVE_IN = 4.2;
 export function tourPlan() {
-  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = [0, -6, -2];
+  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = STEPS[0].at;
   for (const item of status === 'off' && compact.matches ? PHONE_STEPS : STEPS) {
     if (item.kind === 'intro') continue;
     resolve(item, point, subject);
     for (const next of [...(item.via || []).map(pointOf), point]) { const d = from.fromArray(last).distanceTo(to.fromArray(next)); distance += d; seconds += d / (item.speed ?? SPEED); last = [...next]; }
     // A fly-by slows the swim for its hold: the time it costs over swimming that stretch at the cruise.
-    for (const sight of flyBys(item)) seconds += (sight.hold ?? FLYBY) * (1 - (sight.slow ?? SLOW));
+    for (const sight of flyBys(item)) {
+      seconds += (sight.hold ?? FLYBY) * (1 - (sight.slow ?? SLOW));
+      if (sight.wait) seconds += WAIT * (1 - HUSH);
+    }
     seconds += 1.4;
   }
   return { stops: STOPS.length, distance, seconds };
