@@ -4,11 +4,11 @@
 // species: both orca models are one orca. `habitat` picks the backdrop a portrait is shown on: open blue, reef or floor;
 // `view: 'above'` frames the portrait from above, for the animals that are best known flat on the bottom.
 export const SPECIES = [
-  {id:'ocean-sunfish',name:'Ocean sunfish',scientific:'Mola mola',real:2,habitat:'open',procedural:true,fact:'Its tall dorsal and anal fins propel its deep, flattened body.'},
-  {id:'thresher-shark',name:'Thresher shark',scientific:'Alopias',real:4,habitat:'open',procedural:true,fact:'Its long upper tail lobe helps it hunt schooling fish.'},
-  {id:'banded-sea-krait',name:'Banded sea krait',scientific:'Laticauda colubrina',real:1,habitat:'reef',procedural:true,fact:'Its flattened tail helps it swim through the reef.'},
-  {id:'scorpionfish',name:'Scorpionfish',scientific:'Scorpaenidae',real:.4,habitat:'floor',procedural:true,fact:'Camouflage helps it rest among rocks on the seabed.'},
-  {id:'clown-triggerfish',name:'Clown triggerfish',scientific:'Balistoides conspicillum',real:.5,habitat:'reef',procedural:true,fact:'Bold markings make this reef fish easy to recognize.'},
+  {id:'ocean-sunfish',name:'Ocean sunfish',scientific:'Mola mola',real:2,habitat:'open',procedural:true,fact:'Look above Lantern basin. Its tall dorsal and anal fins propel its deep, flattened body.'},
+  {id:'thresher-shark',name:'Thresher shark',scientific:'Alopias',real:4,habitat:'open',procedural:true,fact:'Look along the deep shelf beyond the wreck. Its long upper tail lobe helps it hunt schooling fish.'},
+  {id:'banded-sea-krait',name:'Banded sea krait',scientific:'Laticauda colubrina',real:1,habitat:'reef',procedural:true,fact:'Search the edges of Kelp forest. Its flattened tail helps it swim through the reef.'},
+  {id:'scorpionfish',name:'Scorpionfish',scientific:'Scorpaenidae',real:.4,habitat:'floor',procedural:true,fact:'Check the sand in Ribbon canyon. Camouflage helps it rest among rocks on the seabed.'},
+  {id:'clown-triggerfish',name:'Clown triggerfish',scientific:'Balistoides conspicillum',real:.5,habitat:'reef',procedural:true,fact:'Look around Staghorn terrace. Bold markings make this reef fish easy to recognize.'},
   // Live shader models use the same mesh builders for their guide portraits.
   // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/sea-nettle
   { id:'sea-nettle', name:'Pacific sea nettle', scientific:'Chrysaora fuscescens', real:.45, measure:'Bell to 45 cm', habitat:'open', procedural:true,

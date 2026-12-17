@@ -132,38 +132,42 @@ function tubeGeometry(radial, heights, radii) {
 
 /** Moray: the den mouth is the origin, the body runs back into it. rig: z lower jaw. */
 export function morayGeometry() {
-  const m = new Mesher(), gold = tone('#edbc54'), ink = tone('#241e29'), cream = tone('#ffe6af');
+  const m = new Mesher(), ink = tone('#192428'), ivory = tone('#fff5cd');
+  const olive = tone('#647647'), moss = tone('#b7b462'), throat = tone('#decf94');
   const skin = (x,y,z,t,a) => {
-    const spot = Math.sin(39*z+2*Math.cos(a*4)) + Math.cos(7*a+13*z);
-    return blend(tone('#583532'), gold, spot > .85 ? .95 : .24 + .15*Math.sin(a));
+    const fleck = Math.sin(z*74 + 2*Math.cos(a*5)) * Math.cos(a*12 + 9*z);
+    const base = blend(olive, moss, .45+.3*Math.sin(a));
+    return Math.sin(a)<-.55 ? throat : fleck>.49 ? ink : fleck<-.67 ? moss : base;
   };
-  const spine = [], radii = [], crest = [], rim = [];
-  for (let i=0;i<=48;i++) {
-    const u=i/48, z=-.73+u*1.02, r=.012+.064*Math.sin(u*2.3);
-    spine.push([0,0,z]); radii.push([r*.82,r]);
-    crest.push([0,r*.9,z]); rim.push([0,r+.033*Math.sin(Math.PI*u),z]);
+  // Keep the head rigid. Sweep the body through two bends into a high neck.
+  const spine=[], widths=[], ridge=[], rim=[];
+  for(let i=0;i<=88;i++){
+    const u=i/88, z=-.73+1.005*u, neck=smooth(z,-.14,.28);
+    const x=.143*Math.sin(8.6*z+.4)*(1-neck), y=.12*neck-.055*Math.sin(z*7.2)*(1-neck);
+    const r=.004+.082*Math.sin(u*2.24);
+    spine.push([x,y,z]); widths.push([r*.78,r]);
+    ridge.push([x,y+r*.72,z]); rim.push([x,y+r+.037*Math.sin(Math.PI*u),z]);
   }
-  m.sweep(spine,radii,18,skin);
-  m.ribbon(crest,rim,(x,y,z,t,a)=>a ? gold : ink);
-  m.sweep([[0,0,.21],[0,.008,.29],[0,.019,.37],[0,.011,.445],[0,.006,.475]],
-    [[.055,.07],[.07,.073],[.061,.046],[.044,.029],[.02,.014]],16,skin);
-  const jaw = (x,y,z)=>[0,0,clamp01((z-.27)/.19),0];
-  m.sweep([[0,-.037,.255],[0,-.047,.34],[0,-.046,.422],[0,-.035,.466]],
-    [[.052,.032],[.055,.026],[.042,.019],[.016,.012]],12,cream,jaw);
-  for (const side of [-1,1]) {
-    m.blob(side*.058,.038,.356,.013,.017,.017,10,6,gold);
-    m.blob(side*.069,.039,.358,.006,.011,.009,8,5,ink);
-    m.sweep([[side*.024,.028,.445],[side*.028,.05,.458]],[.007,.005],6,gold);
-    for(let i=0;i<6;i++){
-      const z=.367+i*.016, x=side*(.046-.004*i);
-      m.sweep([[x,-.012,z],[x,-.036,z-.004]],[.005,.0004],5,cream);
+  m.sweep(spine,widths,32,skin);
+  m.ribbon(ridge,rim,(x,y,z,t,a)=>a ? moss : olive);
+  // Broad cheek blending into a blunt snout, dark palate and hinged lower jaw.
+  m.sweep([[0,.116,.21],[0,.12,.28],[0,.132,.329],[0,.141,.38],[0,.134,.445],[0,.129,.47],[0,.125,.48]],
+    [[.054,.073],[.067,.079],[.071,.07],[.065,.05],[.051,.033],[.037,.025],[.012,.013]],32,skin);
+  const jaw = (x,y,z)=>[0,0,smooth(z,.29,.47),0];
+  m.sweep([[0,.086,.27],[0,.076,.34],[0,.082,.407],[0,.091,.454],[0,.096,.474]],
+    [[.056,.037],[.061,.029],[.052,.021],[.037,.014],[.017,.008]],18,throat,jaw);
+  m.blob(0,.094,.39,.042,.005,.061,16,6,ink,jaw);
+  for(const side of [-1,1]){
+    m.blob(side*.062,.158,.363,.011,.016,.016,14,9,ink);
+    m.blob(side*.07,.159,.364,.007,.012,.012,12,8,tone('#ffc760'));
+    m.blob(side*.075,.16,.366,.004,.008,.007,10,7,ink);
+    m.blob(side*.078,.164,.368,.002,.0025,.0025,7,5,ivory);
+    m.sweep([[side*.029,.157,.446],[side*.033,.17,.462]],[.005,.003],7,olive);
+    m.sweep([[side*.061,.098,.313],[side*.057,.09,.38],[side*.042,.105,.45]],[.002,.004,.002],6,ink);
+    for(let i=0;i<5;i++){
+      const z=.39+i*.016, x=side*(.047-.003*i);
+      m.sweep([[x,.103,z],[x,.089+.003*i,z-.005]],[.0035,.0002],6,ivory);
     }
-  }
-  // Sculpt a double bend into the rest pose, including the ridge and the jaws.
-  for(let i=0;i<m.p.length;i+=3){
-    const z=m.p[i+2], neck=smooth(z,-.13,.36);
-    m.p[i]+=.088*Math.sin(9*z-.35)*(1-.75*neck);
-    m.p[i+1]+=.125*neck-.035*Math.cos(8*z);
   }
   return m.build();
 }

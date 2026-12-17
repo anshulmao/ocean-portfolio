@@ -21,7 +21,13 @@ for (const economy of [true, false]) {
   });
   for (let time = 1; time <= 125; time++) {
     residents.update(time);
-    for (const [i, site] of residents.sites().entries()) {
+    const locations = residents.sites();
+    for (const [i, site] of locations.entries()) {
+      for (const other of locations.slice(i+1)) {
+        if (site.species===other.species || [site,other].some(s=>s.species==='giant-moray')) continue;
+        const [a,,b]=other.position;
+        assert(Math.hypot(site.position[0]-a,site.position[2]-b)>35,site.species+' overlaps '+other.species);
+      }
       const [x,y,z] = site.position;
       assert(site.position.every(Number.isFinite));
       if (site.species === 'scorpionfish' || site.species === 'giant-moray') {

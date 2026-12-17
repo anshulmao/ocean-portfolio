@@ -72,9 +72,10 @@ window.render = async ids => {
   const loader = new GLTFLoader(), done = {};
   for (const item of SPECIES) {
     if(ids.length && !ids.includes(item.id)) continue;
-    if(['ocean-sunfish','thresher-shark','banded-sea-krait','scorpionfish','clown-triggerfish'].includes(item.id)){
-      const group=new THREE.Group(), life=createReefResidents(group,()=>-40,()=>-40);life.update(.4);
-      const root=group.children.find(node=>node.name===item.id);root.position.set(0,0,0);root.rotation.set(0,0,0);
+    if(['ocean-sunfish','thresher-shark','banded-sea-krait','scorpionfish','clown-triggerfish','giant-moray'].includes(item.id)){
+      const group=new THREE.Group(), life=createReefResidents(group,()=>-40,()=>-40);if(item.id==='giant-moray')life.addMoray();
+      life.update(.4);
+      const root=group.getObjectByName(item.id);root.position.set(0,0,0);root.rotation.set(0,0,0);
       scene.add(root);root.updateMatrixWorld(true);
       const box=new THREE.Box3().setFromObject(root), centre=box.getCenter(new THREE.Vector3()), radius=box.getSize(new THREE.Vector3()).length()/2;
       camera.position.copy(centre).addScaledVector(new THREE.Vector3(1,.2,.3).normalize(),radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)));camera.lookAt(centre);camera.updateProjectionMatrix();renderer.render(scene,camera);done[item.id]=crop();scene.remove(root);continue;

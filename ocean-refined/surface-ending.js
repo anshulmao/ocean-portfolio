@@ -47,8 +47,8 @@ function hide() { clearTimeout(timer); if (shown()) profile().close(false); }
 function fill(record) {
   const names = Object.keys(SITES), reached = names.filter(id => record.sites?.[id]), missed = names.filter(id => !record.sites?.[id]);
   const met = Object.keys(record.seen ?? {});
-  part('.surface-ending-kicker').textContent = `Dive ${record.number} · back at the surface`;
-  part('h2').textContent = finished ? 'That’s the whole reef.' : 'Good dive.';
+  part('.surface-ending-kicker').textContent = `Dive ${String(record.number).padStart(2,'0')} · Back at the surface`;
+  part('h2').textContent = finished ? 'Reef complete' : 'Your dive';
   part('.surface-ending-tiles').innerHTML = [['Dive time', clock(record.time)], ['Max depth', `${record.maxDepth.toFixed(1)}<small> m</small>`],
     ['Sites', `${reached.length}<small> / ${names.length}</small>`], ['Species', `${met.length}<small> / ${SPECIES.length}</small>`]]
     .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
@@ -60,7 +60,7 @@ function fill(record) {
   part('.surface-ending-profile').style.display = points.length > 1 ? '' : 'none';
   // What is still down there is the reason to dive again.
   const line = part('.surface-ending-line');
-  line.textContent = missed.length ? `Still down there: ${missed.map(id => SITES[id].name).join(' and ')}.` : record.safetyStop ? 'Every site reached, and the safety stop made.' : 'Every site reached.';
+  line.textContent = missed.length ? `Next up · ${missed.map(id => SITES[id].name).join(' and ')}.` : record.safetyStop ? 'Every site reached, and the safety stop made.' : 'Every site reached.';
   // The animals met, the ones new to this visitor first; the rest are counted.
   const known = met.filter(id => SPECIES.some(item => item.id === id)).sort((a, b) => Number(Boolean(record.seen[b].fresh)) - Number(Boolean(record.seen[a].fresh)));
   const faces = part('.surface-ending-faces');

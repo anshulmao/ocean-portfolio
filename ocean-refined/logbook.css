@@ -1,0 +1,90 @@
+/* One palette and control shape for the log, finds and dive recap. */
+html body dialog#dive-summary {
+  width:min(980px,calc(100vw - 24px));border-radius:26px;
+  background:linear-gradient(155deg,#103849,#061e30 520px);color:#f0fbff;
+  border:1px solid #a6efed38;box-shadow:0 22px 80px #00101db0;
+}
+#dive-summary .ds-inner {gap:14px;grid-template-columns:minmax(0,1fr)}
+#dive-summary .ds-head {padding-bottom:0;align-items:center}
+#dive-summary .ds-head h2 {font:500 clamp(26px,4vw,38px)/1.1 var(--o-display);letter-spacing:-.035em;margin:5px 0}
+#dive-summary .ds-sub {margin:0;color:#b8d7df}
+#dive-summary .ds-kicker,.dl-page .dl-when {color:#94e7d8}
+#dive-summary :is(.ds-panel,.ds-finds,.ds-tiles>div),html body .dl-page :is(.dl-profile,.dl-stats>div,.dl-sites li,.dl-species li) {
+  background:#103347;border:1px solid #a3e8e821;border-radius:18px;box-shadow:none;
+}
+#dive-summary .ds-label>.holo-label {font:500 18px/1.3 var(--o-display);color:#ecfcff;letter-spacing:-.015em}
+#dive-summary .ds-tiles div {gap:8px;padding:12px}
+#dive-summary .ds-tiles dd:not([data-ok]),html body .dl-page .dl-stats dd {font:500 clamp(18px,2vw,25px)/1.15 var(--o-display);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#dive-summary .ds-tiles dt {color:#a9d6da}
+#dive-summary .ds-profile {background:linear-gradient(145deg,#133d51,#0c2a40)}
+#dive-summary .ds-profile svg {max-height:150px}
+#dive-summary :is(.ds-panel,.ds-finds) {scroll-margin-top:16px}
+html body :is(.dl-page,.reef-collection,.surface-ending,.dive-plan,.reef-map,.ds) :is(button,summary,a[data-ending]) {border-radius:999px}
+#dive-summary :is(.ds-map,.ds-place,.species,.ds-more-list button,.ds-checks button,.ds-features button,.postcard) {border-radius:16px}
+html body :is(#dive-summary,.reef-collection) [hidden] {display:none!important}
+.log-jumps,.map-layers,.find-filters {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.map-layers,.find-filters {margin:10px 0 14px}
+html body :is(.log-jumps,.map-layers,.find-filters) button {
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;
+  color:#daf2f3;background:#051e3099;border:1px solid #aae5ed38;
+  font:500 14px/1.15 var(--o-display);cursor:pointer;
+}
+html body :is(.log-jumps,.map-layers,.find-filters) button:hover {border-color:#a1f2e3}
+html body :is(.map-layers,.find-filters) button[aria-pressed=true] {color:#042a33;background:#90eddb}
+html body :is(.map-layers,.find-filters) button:disabled {opacity:.52;cursor:default}
+#dive-summary .ds-map {width:100%;max-width:470px;justify-self:center;isolation:isolate;background:#061e30}
+#dive-summary .ds-sites-body {grid-template-columns:minmax(0,1.18fr) minmax(300px,1fr);gap:16px}
+#dive-summary .ds-map .ds-pin {width:26px;height:26px;box-shadow:0 2px 6px #00142299}
+#dive-summary .ds-map .ds-pin span,#dive-summary .ds-glyph span {border-radius:12px;padding:6px 9px;opacity:0;pointer-events:none;white-space:nowrap;background:#031d2e;font-size:12px}
+#dive-summary .ds-map :is(.ds-pin,.ds-glyph):is(:hover,:focus-visible,[aria-pressed=true]) {z-index:6;opacity:1}
+#dive-summary .ds-map :is(.ds-pin,.ds-glyph):is(:hover,:focus-visible) span {opacity:1}
+#dive-summary .ds-map .ds-glyph {width:24px;height:24px;background:#06263df2;filter:none;border:1px solid #e1fffeaa;opacity:1}
+#dive-summary .ds-map .ds-glyph svg {inset:12%;width:76%;height:76%;stroke-width:5}
+#dive-summary .ds-map .ds-shot {margin:0}
+#dive-summary .ds-sites-side {min-width:0}
+#dive-summary .ds-features {grid-template-columns:repeat(2,minmax(0,1fr));max-height:190px;overflow:auto;padding:3px}
+#dive-summary .ds-features button {display:flex;align-items:center;gap:7px;padding:7px;min-height:44px}
+#dive-summary .ds-features button svg {width:28px;flex:none}
+#dive-summary .ds-features button span {font-size:12px;text-align:left;color:#dfedf2}
+#dive-summary .ds-story summary,.reef-collection summary {cursor:pointer;font:500 14px/1.4 var(--o-display);color:#9cebdc;padding:10px 0}
+#dive-summary .ds-photos[data-empty=true] .ds-cards {min-height:0;height:auto;aspect-ratio:auto}
+#dive-summary .ds-empty {padding:14px;min-height:0}
+html body .reef-collection li[data-earned] {border-radius:18px;background:#082439;border-color:#98deda26;padding:12px}
+html body .reef-collection li[data-earned=true] {background:#233b40;border-color:#ffd98455}
+html body .reef-collection li[data-earned] svg {box-sizing:border-box;width:34px;height:34px;padding:5px;border-radius:50%;background:#b5e9ff10}
+html body .reef-collection .find-progress {height:6px;border-radius:99px;overflow:hidden;accent-color:#8aebda}
+html body .dl-page .dl-profile {padding:14px;color:#c1eae9;font:500 14px var(--o-display)}
+html body .dl-page .dl-spark {margin-top:10px}
+html body .diver-profile .surface-ending-tiles div {border-radius:15px;background:color-mix(in srgb,var(--o-sunlit) 9%,transparent)}
+html body .diver-profile .surface-ending h2 {font-size:27px;letter-spacing:-.035em}
+html body .diver-profile .surface-ending-more :is(button,a) {padding:0 10px;border-radius:99px;text-decoration:none}
+.surface-ending .surface-ending-profile {border-radius:14px}
+.surface-ending .surface-ending-faces li {border:2px solid #b2e8e56b}
+html body #dive-plan .plan-mark span {opacity:0;pointer-events:none}
+html body #dive-plan .plan-mark:is(:focus-visible,:hover,[aria-pressed=true]) span {opacity:1;background:#032232;padding:6px 9px;border-radius:99px}
+@media(max-width:800px){
+  #dive-summary .ds-sites-body {grid-template-columns:minmax(0,1fr)}
+  #dive-summary .ds-map {max-width:390px}
+  #dive-summary .ds-head {align-items:start}
+  #dive-summary .ds-head-tools {gap:4px}
+  #dive-summary .ds-head-tools .holo-chip {font-size:12px;padding-inline:10px}
+  html body :is(.log-jumps,.map-layers,.find-filters) button {font-size:13px;min-height:42px;padding:0 10px}
+  .log-jumps button {flex:1}
+  .map-layers {display:flex}
+  .map-layers button {flex:1 0 auto}
+  #dive-summary .ds-tiles div {padding:9px;border-radius:13px}
+  #dive-summary .ds-tiles dt {font-size:12px}
+}
+@media(max-width:390px){
+  #dive-summary .ds-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dive-summary .ds-inner {padding-inline:11px}
+}
+#dive-summary .ds-track-glow {stroke:#052333;stroke-opacity:.86;stroke-width:4;filter:none}
+#dive-summary .ds-track {stroke:#ffdf91;stroke-width:2;stroke-dasharray:none}
+#dive-summary .ds-end text {font-size:8px;stroke-width:2px}
+#dive-summary .ds-end :is(circle,rect) {stroke-width:1.4}
+#dive-summary .map-leaders {stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 1px 1px #002434)}
+#dive-summary .ds-map[data-layer=route] .ds-track {stroke-width:2.6}
+#dive-summary .ds-map :is(.ds-glyph,.ds-pin)[aria-pressed=true] {outline:2px solid white;outline-offset:2px}
+#dive-summary .ds-treasure {position:absolute;translate:-50% -50%;width:26px;height:26px;padding:0;background:#082837;color:#ffd677;border:2px solid currentColor;cursor:pointer;z-index:3}
+#dive-summary [data-find-id]:focus {outline:2px solid #ffd677;outline-offset:2px}

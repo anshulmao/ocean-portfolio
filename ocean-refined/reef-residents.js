@@ -148,15 +148,16 @@ export function createReefResidents(root, floor, cover) {
       mesh.rotation.set(-.12*Math.cos(2*a),Math.atan2(-rx*s,rz*c),.13*Math.sin(a),'YXZ');
     });
   }
-  orbit('ocean-sunfish',1.36,-12,-36,19,11,-10,.062,.6);
-  orbit('ocean-sunfish',1,34,-114,25,14,-15,.052,2);
-  orbit('thresher-shark',1.26,30,-54,32,21,-14,.091,2.9);
-  orbit('thresher-shark',1,-55,-91,27,17,-16,.104,1);
-  orbit('banded-sea-krait',1,0,-22,8,5,-7,.16,.3);
-  orbit('banded-sea-krait',.9,40,-65,9,6,-20,.15,2);
-  orbit('clown-triggerfish',1.3,-15,-24,7,4,-8,.19,2);
-  orbit('clown-triggerfish',1.1,18,-39,6,4,-12,.21,.8);
-  for(const [x,z,yaw] of [[-143,-51,.7],[-21,-78,-.45],[-40,-139,1.3],[3,-105,2.4]]){
+  // Each species occupies its own patch, including the full extent of each swim.
+  orbit('ocean-sunfish',1.36,-42,-136,18,10,-12,.062,.6);
+  orbit('ocean-sunfish',1,-18,-152,12,8,-16,.072,2);
+  orbit('thresher-shark',1.26,39,-98,23,12,-15,.091,2.9);
+  orbit('thresher-shark',1,48,-125,22,10,-18,.104,1);
+  orbit('banded-sea-krait',1,-80,-34,8,5,-7,.16,.3);
+  orbit('banded-sea-krait',.9,-91,-47,7,5,-10,.15,2);
+  orbit('clown-triggerfish',1.3,77,1,7,4,-8,.19,2);
+  orbit('clown-triggerfish',1.1,89,-7,6,4,-9,.21,.8);
+  for(const [x,z,yaw] of [[-143,-51,.7],[-148,-59,-.45],[-138,-43,1.3],[-144,-69,2.4]]){
     const fish=add('scorpionfish',1.55);
     fish.position.set(x,floor(x,z)+.32,z);
     fish.rotation.set(Math.atan(floor(x,z-.5)-floor(x,z+.5)),yaw,Math.atan(floor(x+.5,z)-floor(x-.5,z)));

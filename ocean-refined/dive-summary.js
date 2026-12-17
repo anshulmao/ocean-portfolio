@@ -1,4 +1,4 @@
-import {collection} from './collection.js';
+import {collection,catalogue} from './collection.js';
 import { SITES, features } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
 import { LANDMARKS } from './reef.js';
@@ -45,11 +45,35 @@ dialog.innerHTML = `<div class="ds-inner">
   <header class="ds-head ds-step" style="--i:0"><div><p class="holo-label ds-kicker"></p><h2 id="ds-title"></h2><p class="ds-sub"></p></div>
     <div class="ds-head-tools"><details class="ds-more" hidden><summary class="holo-chip">View more logs <span aria-hidden="true">▾</span></summary><ul class="ds-more-list" aria-label="Your dives this visit"></ul></details>
     <button type="button" class="holo-chip ds-close">Close log <kbd>Esc</kbd></button></div></header>
+  <nav class="log-jumps" aria-label="Dive log sections">
+    <button data-jump="ds-sites">Route</button><button data-jump="ds-finds">Finds</button>
+    <button data-jump="ds-guide">Wildlife</button><button data-jump="ds-photos">Photos</button>
+  </nav>
   <section class="ds-stats ds-step" style="--i:1" aria-label="Dive numbers">
     <dl class="ds-tiles"></dl>
     <figure class="ds-panel ds-profile"><div class="ds-label"><span class="holo-label">Dive profile</span><span class="ds-average"></span></div>
       <svg viewBox="0 0 640 200" role="img"></svg>
       <figcaption><span><i style="--c:#7ff0cf"></i>Dive site</span><span><i style="--c:#eefdff"></i>Photo</span><span><i style="--c:#7ff0cf55"></i>Safety stop</span></figcaption></figure>
+  </section>
+  <section class="ds-panel ds-step ds-sites" style="--i:3" aria-labelledby="ds-sites-title">
+    <div class="ds-label"><span class="holo-label" id="ds-sites-title">Where you went</span><span class="ds-sites-count"></span></div>
+    <div class="map-layers" role="group" aria-label="Map layer">
+      <button data-layer="sites">Sites</button><button data-layer="features">Reef features</button>
+      <button data-layer="finds">Finds</button><button data-layer="photos">Photos</button><button data-layer="route">Route only</button>
+    </div>
+    <div class="ds-sites-body">
+      <div class="ds-map"><canvas width="840" height="744" aria-hidden="true"></canvas>
+        <span class="ds-compass" aria-hidden="true"><b>N</b><i></i></span>
+        <span class="ds-scale" aria-hidden="true" style="--w:${20 / CHART.width * 100}%"><i></i>20 m</span>
+        <span class="ds-key" aria-hidden="true">${[0, 10, 20, 30, DISPLAY_MAX_DEPTH].map(d => `<i data-d="${d}"></i>`).join('')}<small>0</small><small>${DISPLAY_MAX_DEPTH} m</small></span></div>
+      <div class="ds-sites-side">
+        <p class="ds-sites-hint">Choose a marker or a name to see details.</p>
+        <ul class="ds-checks" aria-label="Portfolio sites"></ul>
+        <ul class="ds-features" aria-label="Reef features"></ul>
+        <article class="ds-place" aria-live="polite"></article>
+      </div>
+    </div>
+    <details class="ds-story"><summary>Timeline</summary><div class="ds-line-wrap" data-scroll-x tabindex="0" role="group" aria-label="The dive, in order. Scrolls sideways."><ol class="ds-line"></ol></div></details>
   </section>
   <div class="ds-finds ds-step" style="--i:2"></div>
   <section class="ds-panel ds-step ds-photos" style="--i:2" aria-labelledby="ds-photos-title" aria-roledescription="carousel">
@@ -65,23 +89,7 @@ dialog.innerHTML = `<div class="ds-inner">
       </form>
       <p class="ds-status" role="status"></p>
     </section>
-  <section class="ds-panel ds-step ds-sites" style="--i:3" aria-labelledby="ds-sites-title">
-    <div class="ds-label"><span class="holo-label" id="ds-sites-title">Where you went</span><span class="ds-sites-count"></span></div>
-    <div class="ds-sites-body">
-      <div class="ds-map"><canvas width="840" height="744" aria-hidden="true"></canvas>
-        <span class="ds-compass" aria-hidden="true"><b>N</b><i></i></span>
-        <span class="ds-scale" aria-hidden="true" style="--w:${20 / CHART.width * 100}%"><i></i>20 m</span>
-        <span class="ds-key" aria-hidden="true">${[0, 10, 20, 30, DISPLAY_MAX_DEPTH].map(d => `<i data-d="${d}"></i>`).join('')}<small>0</small><small>${DISPLAY_MAX_DEPTH} m</small></span></div>
-      <div class="ds-sites-side">
-        <p class="ds-sites-hint">Tap a site or a feature, here or on the chart, for more.</p>
-        <ul class="ds-checks" aria-label="Portfolio sites"></ul>
-        <ul class="ds-features" aria-label="Reef features"></ul>
-        <article class="ds-place" aria-live="polite"></article>
-      </div>
-    </div>
-    <div class="ds-story"><p class="holo-label">The dive, in order</p><div class="ds-line-wrap" data-scroll-x tabindex="0" role="group" aria-label="The dive, in order. Scrolls sideways."><ol class="ds-line"></ol></div></div>
-  </section>
-  <section class="ds-panel ds-step" style="--i:4" aria-labelledby="ds-guide-title">
+  <section class="ds-panel ds-step ds-guide" style="--i:4" aria-labelledby="ds-guide-title">
     <div class="ds-label"><span class="holo-label" id="ds-guide-title">Field guide · what you saw</span><span class="ds-filter" role="group" aria-label="Show"></span></div>
     <article class="ds-detail" aria-live="polite"></article>
     <div class="ds-grid"></div>
@@ -159,7 +167,7 @@ function arrows(points, gap = 22) {
   let out = '', run = gap * .6;
   for (let i = 1; i < points.length; i++) {
     const [x0, y0] = points[i - 1], [x1, y1] = points[i], length = Math.hypot(x1 - x0, y1 - y0); if (!length) continue;
-    while (run <= length) { const k = run / length, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, a = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI; out += `<path class="ds-arrow" d="M-.55 -.48L.55 0L-.55 .48z" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(1)})"/>`; run += gap; }
+    while (run <= length) { const k = run / length, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, a = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI; out += `<path class="ds-arrow" d="M-2 -2L2 0L-2 2z" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${a.toFixed(1)})"/>`; run += gap; }
     run -= length;
   }
   return out;
@@ -171,7 +179,7 @@ const featureDone = name => Boolean(record.features[name]);
 function paintSites() {
   const map = $('.ds-map', dialog), found = foundSites();
   paintDiveChart($('canvas', map));
-  map.querySelectorAll('svg,.ds-pin,.ds-glyph,.ds-shot').forEach(node => node.remove());
+  map.querySelectorAll('svg,.ds-pin,.ds-glyph,.ds-shot,.ds-treasure').forEach(node => node.remove());
   // The swim, in chart metres: a glowing line that brightens from the way in to the way out, arrows along it, and
   // In and Out at its ends.
   const track = record.track.map(([x, z]) => { const { u, v } = chartUV(x, z); return [u * CHART.width, v * CHART.height]; });
@@ -180,8 +188,8 @@ function paintSites() {
     map.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${CHART.width} ${CHART.height}" aria-hidden="true">
       <defs><linearGradient id="ds-swim" gradientUnits="userSpaceOnUse" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"><stop offset="0" stop-color="#7ff0cf"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
       <path class="ds-track-glow" d="${smooth(track)}"/><path class="ds-track" d="${smooth(track)}"/>${arrows(track)}
-      <g class="ds-end" transform="translate(${sx} ${sy})"><circle r="1.3"/><text x="2.2" y=".9">In</text></g>
-      <g class="ds-end" data-out transform="translate(${ex} ${ey})"><rect x="-1.1" y="-1.1" width="2.2" height="2.2" rx=".4"/><text x="-2.2" y=".9" text-anchor="end">Out</text></g></svg>`);
+      <g class="ds-end" transform="translate(${sx} ${sy})"><circle r="3"/><text x="5" y="2">In</text></g>
+      <g class="ds-end" data-out transform="translate(${ex} ${ey})"><rect x="-3" y="-3" width="6" height="6" rx="1"/><text x="-5" y="2" text-anchor="end">Out</text></g></svg>`);
   }
   const list = features();
   // The reef features as their own line drawings, named on hover or when picked; lit once visited.
@@ -190,6 +198,15 @@ function paintSites() {
     const site = SITES[landmark.id], ticked = found.has(landmark.id), [u, v] = at(landmark.position[0], landmark.position[2]);
     map.insertAdjacentHTML('beforeend', `<button type="button" class="ds-pin" data-key="site:${landmark.id}" data-done="${ticked}" style="left:${u}%;top:${v}%;--signal:${site.signal}" aria-label="${esc(site.name)}${ticked ? ', found' : ''}">${ticked ? '✓' : index + 1}<span>${site.name}</span></button>`);
   });
+  // Only reveal locations already collected. Use the final resting point when available.
+  const expedition=window.oceanExpedition;
+  const recovered=new Set((expedition?.inventory||[]).map(item=>item.name));
+  for(const item of catalogue){
+    if(!recovered.has(item.name) && !record.keepsakes?.some(find=>find.id===item.key))continue;
+    const location=expedition?.locations?.find(f=>f.name===item.name)||item;
+    const [u,v]=at(location.x,location.z);
+    map.insertAdjacentHTML('beforeend',`<button class="ds-treasure" data-find="${item.key}" style="left:${u}%;top:${v}%" aria-label="View ${esc(item.name)}">◆</button>`);
+  }
   // The photos of this dive, where they were taken: a tap brings that postcard up.
   photos.forEach((photo, index) => {
     if (photo.dive !== record.number || !record.track.length) return;
@@ -234,6 +251,7 @@ function paintSites() {
   const reached = Object.entries(record.sites).sort((a, b) => b[1].t - a[1].t)[0]?.[0];
   if (!place || !dialog.querySelector(`[data-key="${CSS.escape(place)}"]`)) place = `site:${reached || LANDMARKS.find(({ id }) => !found.has(id))?.id || LANDMARKS[0].id}`;
   paintPlace(place);
+  setLayer(place.startsWith("feature:") ? "features" : "sites");
 }
 // Lanes for the timeline's labels: 0 and 1 just above and below the line, 2 and 3 further out. Each label takes the
 // first lane, alternating sides, where it clears the one before it in that lane.
@@ -250,6 +268,55 @@ function layoutStory() {
   });
 }
 new ResizeObserver(() => { if (dialog.open) layoutStory(); }).observe($('.ds-line', dialog));
+// Shift only colliding pins. A short leader preserves the precise chart location.
+function layoutMarkers(){
+  const map=$('.ds-map',dialog), w=map.clientWidth, h=map.clientHeight;
+  if(!w)return;
+  map.querySelector('.map-leaders')?.remove();
+  const occupied=[], lines=[];
+  for(const pin of map.querySelectorAll('button:not([hidden])')){
+    const x=parseFloat(pin.style.left)*w/100, y=parseFloat(pin.style.top)*h/100;
+    let px=x, py=y;
+    for(let n=0;n<500;n++){
+      const radius=4*Math.sqrt(n), angle=n*2.4;
+      px=Math.max(15,Math.min(w-15,x+radius*Math.cos(angle)));
+      py=Math.max(15,Math.min(h-15,y+radius*Math.sin(angle)));
+      if(occupied.every(([a,b])=>Math.hypot(px-a,py-b)>=29))break;
+    }
+    occupied.push([px,py]);
+    pin.style.marginLeft=(px-x)+'px'; pin.style.marginTop=(py-y)+'px';
+    if(Math.hypot(px-x,py-y)>2)lines.push(`<path d="M${x} ${y}L${px} ${py}"/>`);
+  }
+  if(lines.length)map.insertAdjacentHTML('beforeend',`<svg class="map-leaders" aria-hidden="true">${lines.join('')}</svg>`);
+}
+new ResizeObserver(layoutMarkers).observe($('.ds-map',dialog));
+function setLayer(layer) {
+  const map=$('.ds-map',dialog);
+  map.dataset.layer=layer;
+  for(const chip of dialog.querySelectorAll('[data-layer]')){
+    chip.setAttribute('aria-pressed',String(chip.dataset.layer===layer));
+    if(chip.dataset.layer==='photos') chip.disabled=!map.querySelector('.ds-shot');
+  }
+  for(const [selector,group] of [['.ds-pin','sites'],['.ds-glyph','features'],['.ds-shot','photos'],['.ds-treasure','finds']]){
+    for(const marker of map.querySelectorAll(selector))marker.hidden=layer!==group;
+  }
+  layoutMarkers();
+  $('.ds-checks',dialog).hidden=layer!=='sites';
+  $('.ds-features',dialog).hidden=layer!=='features';
+  $('.ds-place',dialog).hidden=!place?.startsWith(layer==='sites'?'site:':layer==='features'?'feature:':'none:');
+  $('.ds-sites-hint',dialog).textContent=layer==='finds'
+    ? (map.querySelector('.ds-treasure')?'Select a gold marker to view the find.':'Collected finds appear here. Open Finds for clues.')
+    : layer==='route'?'Follow the line from entry to exit.':layer==='photos'?'Choose a camera to open its photo.':'Select a marker or a name for details.';
+}
+$('.ds-story',dialog).addEventListener('toggle',layoutStory);
+$('.log-jumps',dialog).addEventListener('click',event=>{
+  const section=event.target.closest('[data-jump]')?.dataset.jump;
+  if(!section)return;
+  const target=$('.'+section,dialog);
+  if(section==='ds-finds')$('details',target).open=true;
+  target.tabIndex=-1; target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start',behavior:reduced.matches?'auto':'smooth'});
+});
 function paintPlace(key) {
   place = key;
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)], card = $('.ds-place', dialog);
@@ -270,7 +337,16 @@ function paintPlace(key) {
 }
 $('.ds-sites', dialog).addEventListener('click', event => {
   const action = event.target.closest('button'); if (!action) return;
-  if (action.dataset.key) { paintPlace(action.dataset.key); return; }
+  if(action.dataset.find){
+    const panel=$('.ds-finds',dialog);
+    $('details',panel).open=true;
+    $('[data-find-filter="all"]',panel).click();
+    const row=panel.querySelector(`[data-find-id="${action.dataset.find}"]`);
+    row.tabIndex=-1; row.focus({preventScroll:true}); row.scrollIntoView({block:'center'});
+    return;
+  }
+  if(action.dataset.layer){setLayer(action.dataset.layer);return;}
+  if (action.dataset.key) { paintPlace(action.dataset.key); setLayer(action.dataset.key.startsWith('site:')?'sites':'features'); return; }
   if (action.dataset.photo) { const section = $('.ds-photos', dialog); section.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' }); go(Number(action.dataset.photo)); return; }
   if (action.dataset.read) { close(true); window.oceanArchive?.open(action.dataset.read); }
   else if (action.dataset.dive) { close(true); window.oceanPlan?.startAt(action.dataset.dive); }
@@ -440,9 +516,10 @@ function paint() {
   const started = new Date(record.started), ended = new Date(record.ended || Date.now());
   const time = date => date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('.ds-kicker', dialog).textContent = `Dive log · No. ${two(record.number)}`;
-  $('#ds-title', dialog).textContent = 'Back on the surface';
+  $('#ds-title', dialog).textContent = 'Your dive';
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · In at ${time(started)}, out at ${time(ended)}`;
   $('.ds-finds',dialog).innerHTML=collection(record);
+  $('.ds-story',dialog).open=false;
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }
 // View more logs: the visit's other dives, newest first, in a small list under the button.
