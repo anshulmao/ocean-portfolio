@@ -61,8 +61,6 @@ html body:not([data-submerged=true]) .view-controls{gap:1px;opacity:.78;backgrou
 html body:not([data-submerged=true]) .view-controls button{border:0;border-radius:0;background:none;box-shadow:none;color:var(--foam)}
 html body:not([data-submerged=true]) .view-controls button:hover{background:var(--lagoon-glass)}
 html body:not([data-submerged=true]) .mobile-surface-hints span{border-radius:8px;background:var(--lagoon-glass)}
-#island-walk.aiming small{font-size:0}
-#island-walk.aiming small:after{content:"WASD to move · Space to jump · Click to interact · Esc for cursor";font-size:14px}
 #island-walk header button{text-shadow:0 1px 4px #032233,0 0 8px #001b27}
 #island-walk:has(#island-list:not([hidden])) #shore-log{background:var(--lagoon-glass)}
 html body:not([data-submerged=true]) .hero :is(.portfolio-actions,.surface-plan,.surface-plan-options,.portfolio-links){pointer-events:none}
@@ -70,3 +68,28 @@ html body:not([data-submerged=true]) .hero :is(button,a){pointer-events:auto}
 html body[data-exploring=true]:not([data-submerged=true]) #world:focus{outline:none}
 html body[data-exploring=true]:not([data-submerged=true]) .portfolio-actions :is(#explore,#dive){min-height:44px;font-size:14px;padding-inline:16px}
 html body[data-exploring=true]:not([data-submerged=true]) #explore{background:var(--lagoon-glass);color:var(--foam);border:1px solid var(--glass-edge)}
+/* Keep both hands free for steering: the thumb jump sits above the stick. */
+#leave-shore{margin-right:auto}
+#island-walk #shore-jump{display:none;position:absolute;left:23px;bottom:calc(142px + env(safe-area-inset-bottom));width:86px;background:var(--lagoon-glass)}
+#island-walk:has(#island-list:not([hidden])) :is(#check-gear,#shore-jump){display:none}
+#gear-check{width:min(345px,91vw);max-height:90dvh;overflow:auto;touch-action:pan-y;background:#072536fa;border:1px solid var(--glass-edge);color:var(--foam);padding:22px;border-radius:20px;text-align:left}
+#gear-check::backdrop{background:#01182180}
+#gear-check h2{margin:0;font-size:23px}
+#gear-check p{margin:6px 0 14px;color:#bfdfeb;font-size:14px}
+#gear-check label{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:46px;border-top:1px solid var(--glass-edge)}
+#gear-check input{width:18px;height:18px;accent-color:var(--current)}
+#gear-check form button{margin-top:12px;width:100%;color:var(--lagoon);background:var(--current)}
+@media(pointer:fine){
+  #check-gear::before{content:'C';display:inline-grid;place-items:center;font:12px system-ui;width:20px;height:20px;border:1px solid currentColor;border-radius:5px;margin-right:9px}
+}
+@media(pointer:coarse),(max-width:720px){
+  #island-walk #shore-jump{display:block}
+  #island-walk header{gap:3px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+  #island-walk header button{padding-inline:8px}
+  #shore-note{bottom:calc(199px + env(safe-area-inset-bottom))}
+}
+@media(max-width:920px){#trail{top:calc(59px + env(safe-area-inset-top))}}
+@media(max-height:480px){
+  #shore-note{top:calc(121px + env(safe-area-inset-top));bottom:auto;max-width:43vw}
+  #island-walk footer{gap:4px;bottom:max(10px,env(safe-area-inset-bottom))}
+}

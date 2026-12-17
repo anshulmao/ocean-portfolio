@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.min.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {groundAt,shoreZ} from './tropical-shore.js';
+import {createShoreKit} from './diver.js';
 import {trail,recovered} from './island-journal.js';
 
-const gold='#ffbc46',wood='#945331',aqua='#49d5be',ink='#122e3c';
+const gold='#ffbc46',wood='#945331',aqua='#49d5be';
 function assembly(draw,material){
   const pieces=[];
   const part=(geo,color,x,y,z,turn=0,tilt=0)=>{
@@ -19,34 +20,10 @@ function assembly(draw,material){
   draw(box,post,part);
   return new T.Mesh(mergeGeometries(pieces),material);
 }
-export function createIslandProps(root,shores){
+export function createIslandProps(root,shores,materials){
   const matte=new T.MeshStandardMaterial({vertexColors:true,roughness:.83,emissive:0x060805});
   const bright=new T.MeshStandardMaterial({vertexColors:true,emissive:0x94510a,roughness:.35,metalness:.38});
-  const gear=assembly((box,post,part)=>{
-    const oval=(x,y,z,w,h,d,c)=>part(new T.SphereGeometry(1,14,9).scale(w,h,d),c,x,y,z);
-    oval(0,.35,0,.36,.39,.15,'#254956');
-    for(const side of [-1,1]){
-      post(.22*side,.44,-.17,.127,.82,'#bed4d5');
-      oval(.22*side,.84,-.17,.126,.087,.126,'#bed4d5');
-      post(.22*side,.94,-.17,.047,.094,gold);
-      post(.24*side,.976,-.17,.033,.19,ink,1.57);
-      oval(.239*side,.43,.09,.092,.375,.109,ink);
-      oval(.199*side,.28,.14,.106,.145,.092,'#2c5263');
-      box(.237*side,.56,.192,.102,.062,.038,aqua);
-      for(const y of [.22,.62])post(.22*side,y,-.17,.132,.07,ink);
-      part(new T.CylinderGeometry(.09,.135,.72,10).scale(1,1,.22).rotateX(-Math.PI/2),aqua,.43*side,.074,.24,.29*side);
-      box(.43*side,.105,.24,.028,.023,.68,'#307d88',.29*side);
-      box(.43*side,.1,.01,.18,.11,.24,ink,.29*side);
-      oval(.095*side,.76,.12,.114,.093,.066,ink);
-      oval(.095*side,.76,.16,.092,.069,.045,'#5cb5ce');
-      oval(.068*side,.789,.199,.043,.009,.006,'#d2f5f0');
-    }
-    part(new T.TorusGeometry(.24,.023,6,24),ink,.27,.53,.1);
-    box(0,.36,.218,.59,.061,.036,'#e79e30');
-    box(0,.36,.242,.136,.081,.028,ink);
-    box(0,.36,.261,.057,.041,.014,'#a4c3c1');
-  },matte);
-  gear.name='Dive kit · twin tanks, fins and mask';gear.visible=false;root.add(gear);
+  const gear=createShoreKit(materials);gear.visible=false;root.add(gear);
   const items=trail.map(item=>{
     const shore=shores[item.isle],z=item.z??shoreZ(item.x,item.v,item.isle);
     const y=item.z?1.58:groundAt(shore.geometry,item.x,z);

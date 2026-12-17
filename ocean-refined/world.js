@@ -76,6 +76,7 @@ const DIVE_HOLD=.2,HOLD_NOTE='Loading the reef…';
 let running=false,raf=0,lastFrame=0,elapsed=0,focused=!document.hidden;
 let phase=selectedNight?Math.PI:0,phaseTarget=null;
 const cycleSeconds=1200;
+let cloudPhase;
 const skyClockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',hour12:false});
 // Formatting in a time zone is the dearest call of a HUD paint; the clock shows minutes, so it is formatted once a minute.
 let skyClockMinute=NaN,skyClockText='';const skyClock=date=>{const minute=Math.floor(date.getTime()/60000);if(minute!==skyClockMinute){skyClockMinute=minute;skyClockText=skyClockFormat.format(date);}return skyClockText;};
@@ -546,7 +547,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   // for starts at once (the build, the landmarks, and in economy detail the optional packs, which wait for a dive to be
   // asked for), with a little more of every frame (not most of it: the prelude's camera is moving). See guided-dive.js.
   expectDive(){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;startUnderwater();modelsWanted=true;beginModels();diveAskedNow();hurry=Math.max(hurry,1);wake();return true;},
-  startDive(options){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
+  startDive(options){if(islandWalk?.active)return islandWalk.dive();if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
   surface(options){if(options?.instant)return surfaceNow();if(diveTarget!==1||exploration.state.mode!=='diver')return false;window.oceanTour?.stop();mapDestination=null;const started=exploration.beginAscent(reef?.userData.safeAscentRoute,true);wake();return started;},
   skipSafetyStop(){exploration.skipSafetyStop();},
   wildlife(){return [...(userCreatures?.sites?.()||[]),...(extraLife?.sites()||[]),...(marine?.sites()||[])];},
@@ -651,6 +652,7 @@ function surfaceNow(){
   frameSurface();setExploring(false);updateWorld(1/60);wake();return true;
 }
 $('#dive').addEventListener('click',()=>{
+  if(islandWalk?.active)return islandWalk.dive();
   if(!diagnostic.ready)return;const wasDiving=diveTarget===1;mapDestination=null;$('#map-caption').textContent='Choose a marker to swim closer.';
   diveTarget=wasDiving?1:1;
   $('#dive-label').textContent=wasDiving?'Ascending to the surface…':'Back to the surface';
@@ -1163,7 +1165,12 @@ function updateWorld(dt,clockDt=dt){
   const stillSky=reducedMotion||(!motionPreference&&motionMedia.matches);
   const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed,viewDirection,stillSky);
   // Weather sets the sea state before anything below reads waveHeight(), and its light before the lighting is built.
-  weather.update(paused?0:dt,elapsed,camera.position,underwater,night);
+  // Scrubs (including reverse), preset transitions and the running clock all
+  // share one signed sky delta. Locking the sun alone still permits wind.
+  const skySeconds=(phase-(cloudPhase??phase))*cycleSeconds/(2*Math.PI);
+  cloudPhase=phase;
+  const cloudDt=skySeconds===0&&timeLocked&&!paused&&!expeditionUI?.isScrubbing()?dt:skySeconds;
+  weather.update(paused?0:dt,elapsed,camera.position,underwater,night,cloudDt);
   const waterNow=uniforms.uSea.value.w>.01||uniforms.uWeather.value.x>.01?waterRough:waterCalm;if(water.material!==waterNow)water.material=waterNow;
   const waterGrid=underwater>=.999?waterCoarse:waterFine;if(water.geometry!==waterGrid)water.geometry=waterGrid;
   // Below the swell, only rays above horizontal can see the waterline.
@@ -1173,7 +1180,7 @@ function updateWorld(dt,clockDt=dt){
     (Math.abs(m[5])+camera.aspect*Math.abs(m[1]))/camera.projectionMatrix.elements[5];
   const wasVisible=water.visible;
   water.visible=camera.position.y> -2||top>-.015;
-  if(water.visible)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||paused||Boolean(expeditionUI?.isScrubbing()));
+  if(water.visible)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||Math.abs(skySeconds)>1||paused||Boolean(expeditionUI?.isScrubbing()));
   const depthLight=THREE.MathUtils.smoothstep(Math.max(0,-camera.position.y),22,60)*underwater;
   uniforms.uDepth.value=depthLight;diagnostic.depthLighting=depthLight;
   scene.fog.color.copy(fogDay).lerp(fogNight,night).lerp(fogDeep,underwater).lerp(fogAbyss,depthLight);// Underwater haze is painted by the shared look so it can absorb colour.
@@ -1464,7 +1471,10 @@ async function boot(){
   await stage('diver');
   const preparedBank=await bankReady;
   startup.shoreWorker=Boolean(preparedBank);
-  skySystem=createSkySystem(uniforms,rng,quality==='economy');scene.add(skySystem.root);expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,setPhase:value=>{phase=value;phaseTarget=null;wake();},frameSurface:phaseValue=>returnSurfaceView(phaseValue)});
+  skySystem=createSkySystem(uniforms,rng,quality==='economy');scene.add(skySystem.root);
+  expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,
+    setPhase:value=>{phase=skySystem.onCurrentDay(value,phase);phaseTarget=null;wake();},
+    frameSurface:()=>returnSurfaceView(phase)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
   phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}
@@ -1487,7 +1497,7 @@ async function boot(){
   if(window.oceanViewer){viewerOrbit=new OrbitControls(camera,canvas);viewerOrbit.enableDamping=true;viewerOrbit.dampingFactor=.08;viewerOrbit.minDistance=1;viewerOrbit.maxDistance=250;viewerOrbit.addEventListener('change',wake);exploration.suspend(true);finishUnderwater();beginModels();}
   early(scene);mark('fittings');
   if(!viewerOrbit){
-    islandWalk=createIslandWalk({coast:distantScenery,wake,onChange:active=>{
+    islandWalk=createIslandWalk({coast:distantScenery,materials:diver.materials,wake,onChange:active=>{
       if(!active)snapCamera=true;
       syncControlSuspension();
     }});

@@ -1962,5 +1962,8 @@ export function createSkySystem(uniforms, rng, economy=false) {
   }
   return {root,update,bake,prepare,labels,starCount:CATALOG.length,constellationCount:PATTERNS.length,
     initialPhase,openingPhase,presets,referenceUTC:reference.toISOString(),observer:OBSERVER,
+    // The clock slider supplies a time on the reference day. Carry the
+    // current local date through scrubs so midnight doesn't rewind a day.
+    onCurrentDay:(time,phase)=>time+(localDay(atPhase(phase))-localDay(reference))*TAU,
     getNightFactor:phase=>skyState(phase).night,getState:skyState};
 }

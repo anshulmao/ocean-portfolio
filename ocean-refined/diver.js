@@ -263,60 +263,9 @@ function breathingHose(parent, material, head) {
   update();return {mesh,update,end:points[4]};
 }
 
-export function createDiver() {
-  const root = new THREE.Group(); root.name = 'Articulated scuba diver';
-  const rig = new THREE.Group(); rig.name = 'Buoyancy and breathing pivot'; root.add(rig);
-  const body = new THREE.Group(); body.name = 'Wetsuit and scuba rig'; rig.add(body);
-  // Deep indigo neoprene, sea-glass panels and rescue-orange equipment.
-  const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const suit=mat('#152540'), panel=mat('#37d5bd',.7), rubber=mat('#13222a',.62), gear=mat('#355376',.8);
-  const accent=mat('#ff773b',.55), tank=mat('#d7ece5',.38,.28), metal=mat('#bdced1',.31,.63), skin=mat('#ba805f',.84);
-  const lens=mat('#093948',.09,.3);
-  lens.emissive.set('#104153');
-  lens.emissiveIntensity = .35;
-  // Reflect a sky gradient across the curved mask without rendering a second camera.
-  lens.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-      #include <emissivemap_fragment>
-      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
-      float sky = smoothstep(-.22, .29, dot(glassRay, viewMatrix[1].xyz));
-      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
-      totalEmissiveRadiance += (vec3(.028,.26,.34) * sky + vec3(.58,.81,.95) * glint)
-        * (.16 + .84 * min(uLookLight, 1.));
-    `);
-  };
-  lens.customProgramCacheKey = () => 'diver-glass-v1';
-  for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
-  const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
-
-  shapedBody(body, suit, [
-    [.22,.105,.109],[.155,.236,.155],[.06,.303,.178],
-    [-.135,.281,.191],[-.41,.218,.156],[-.56,.211,.149],
-    [-.735,.248,.165],[-.825,.221,.156],[-.89,.13,.119]
-  ]);
-  for(const side of [-1,1]){
-    shapedBody(body,panel,[[.07,.066,.131],[-.14,.087,.16],
-      [-.36,.059,.134],[-.61,.056,.112]], [side*.187,0,.006]);
-    tube(body,panel,[[side*.19,.123,.116],[side*.114,.051,.169],
-      [0,-.032,.184]],.018,10);
-    tube(body,gear,[[side*.165,.153,.107],[side*.101,.094,.158],
-      [0,.022,.178]],.009,9);
-  }
-  cylinder(body,rubber,[0,.202,0],.14,.075);
-  cylinder(body,panel,[0,.225,0],.143,.014);
-
-  // Hooded head: the face is a slightly forward ellipsoid that breaks through
-  // the hood, which leaves a clean oval opening without any boolean work.
-  cylinder(body, suit, [0, .24, 0], .105, .19);
-  const head = new THREE.Group(); head.name = 'Head and mask'; head.position.y = .28; rig.add(head);
-  ellipsoid(head,suit,[0,.558,.01],[.181,.211,.19],24);
-  ellipsoid(head,skin,[0,.536,.088],[.154,.192,.154],24);
-  ellipsoid(head,skin,[0,.409,.114],[.092,.072,.086],15);
-  { const points = [];
-    for (let i = 0; i <= 8; i++) { const a = -.72 + i / 8 * 3.25; points.push([0, .56 + Math.cos(a) * .232, .01 + Math.sin(a) * .197]); }
-    tube(head,panel,points,.011,22).scale.x=1.75; }
+// The same parts are used on the animated diver and in the kit left on shore.
+function attachMask(head, { rubber, accent, lens, tank, metal }) {
   for (const side of [-1,1]) {
-    tube(head,gear,[[side*.128,.385,.089],[side*.171,.481,.085],[side*.17,.644,.039],[side*.105,.74,-.028],[side*.075,.737,-.083]],.007,16);
     ellipsoid(head,rubber,[side*.116,.583,.19],[.061,.076,.053],14);
     maskWindow(head,rubber,side,1.23,.235);
     maskWindow(head,accent,side,1.11,.253);
@@ -330,7 +279,9 @@ export function createDiver() {
   }
   ellipsoid(head,rubber,[0,.542,.24],[.045,.06,.056],16);
   tube(head,accent,[[-.03,.62,.266],[0,.618,.263],[.03,.62,.266]],.008,6);
+}
 
+function attachRegulator(head, { rubber, accent, metal }) {
   // Second stage: round body, bright purge cover and exhaust tee.
   cylinder(head, rubber, [0, .437, .236], .064, .07).rotation.x = Math.PI / 2;
   cylinder(head, accent, [0, .437, .276], .046, .014).rotation.x = Math.PI / 2;
@@ -341,12 +292,9 @@ export function createDiver() {
     cylinder(head,metal,[.027*Math.sin(a),.437+.027*Math.cos(a),.291],.003,.004).rotation.x=Math.PI/2;
   }
   tube(head, rubber, [[-.11, .40, .17], [-.06, .392, .229], [0, .388, .242], [.06, .392, .229], [.11, .40, .17]], .021, 14);
-  // Emitter is a retained Object3D, independent of merged equipment geometry.
-  const regulator = new THREE.Object3D(); regulator.name = 'Regulator bubble outlet';
-  regulator.position.set(0, .443, .292); head.add(regulator);
+}
 
-  for (const child of head.children) child.position.y -= .28;
-
+function attachPack(body, { gear, panel, accent, metal, rubber, tank }) {
   // Wing BCD: two lobes beside the cylinder, padded shoulder straps, cummerbund.
   for (const side of [-1, 1]) {
     shapedBody(body,gear,[[.163,.06,.07],[.034,.121,.137],
@@ -404,7 +352,6 @@ export function createDiver() {
 
   // Hoses: primary over the right shoulder, yellow octopus clipped to the
   // chest, ribbed inflator on the left strap and a gauge console at the hip.
-  const regulatorHose = breathingHose(rig, rubber, head);
   tube(body, accent, [[.12, .31, -.36], [.33, .12, -.26], [.365, -.14, -.06], [.31, -.3, .16], [.17, -.29, .262]], .015, 26);
   ellipsoid(body, accent, [.14, -.288, .272], [.056, .05, .034], 12);
   cylinder(body, rubber, [.14, -.288, .3], .026, .014).rotation.x = Math.PI / 2;
@@ -419,6 +366,108 @@ export function createDiver() {
   dial.rotation.set(.25, -.35, Math.PI / 2);
   const needle = roundedBox(body, accent, [-.362, -.575, .112], [.006, .03, .006], .002);
   needle.rotation.set(.25, -.35 + Math.PI / 2, .6);
+}
+
+// Assemble only once on the first island visit. Bake each part's pose into
+// one batch per surface, without reparenting the moving diver's equipment.
+export function createShoreKit(materials) {
+  const kit = new THREE.Group();
+  kit.name = 'Dive kit · cylinder, wing, mask and fins';
+  const place = (part, x, y, z, angle) => {
+    part.position.set(x, y, z);
+    part.rotation.y = angle;
+    part.updateMatrix();
+    for (const child of [...part.children]) {
+      if (!child.isMesh) continue;
+      child.applyMatrix4(part.matrix);
+      kit.add(child);
+    }
+  };
+  // Rest the mask between the fins with its lenses tilted up, clear of the sand.
+  const pack = new THREE.Group(), mask = new THREE.Group(), regulator = new THREE.Group();
+  attachPack(pack, materials);
+  tube(pack, materials.rubber, [[.11,.335,-.365],[.35,.18,-.4],[.43,-.21,-.43],[.36,-.47,-.46],[.24,-.35,-.48]], .016, 25);
+  place(pack, 0, .695, -.17, Math.PI);
+  attachMask(mask, materials);
+  mask.rotation.x = -.24;
+  place(mask, .02, -.45, .655, -.08);
+  attachRegulator(regulator, materials);
+  place(regulator, -.23, -.085, .073, -.18);
+  for (const side of [-1,1]) {
+    const flipper = new THREE.Group();
+    fin(flipper, materials.rubber, materials.panel);
+    place(flipper, side * .465, .052, -.17, side * .21);
+  }
+  mergeRigid(kit, materials.painted);
+  return kit;
+}
+
+export function createDiver() {
+  const root = new THREE.Group(); root.name = 'Articulated scuba diver';
+  const rig = new THREE.Group(); rig.name = 'Buoyancy and breathing pivot'; root.add(rig);
+  const body = new THREE.Group(); body.name = 'Wetsuit and scuba rig'; rig.add(body);
+  // Deep indigo neoprene, sea-glass panels and rescue-orange equipment.
+  const mat = (color, roughness = .75, metalness = .02) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const suit=mat('#152540'), panel=mat('#37d5bd',.7), rubber=mat('#13222a',.62), gear=mat('#355376',.8);
+  const accent=mat('#ff773b',.55), tank=mat('#d7ece5',.38,.28), metal=mat('#bdced1',.31,.63), skin=mat('#ba805f',.84);
+  const lens=mat('#093948',.09,.3);
+  lens.emissive.set('#104153');
+  lens.emissiveIntensity = .35;
+  // Reflect a sky gradient across the curved mask without rendering a second camera.
+  lens.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      vec3 glassRay = reflect(-normalize(vViewPosition), normal);
+      float sky = smoothstep(-.22, .29, dot(glassRay, viewMatrix[1].xyz));
+      float glint = pow(max(0., dot(glassRay, normalize(vec3(-.4,.52,.74)))), 32.);
+      totalEmissiveRadiance += (vec3(.028,.26,.34) * sky + vec3(.58,.81,.95) * glint)
+        * (.16 + .84 * min(uLookLight, 1.));
+    `);
+  };
+  lens.customProgramCacheKey = () => 'diver-glass-v1';
+  for (const [name, material] of Object.entries({ suit, panel, rubber, gear, accent, tank, metal, skin, lens })) material.name = `Diver ${name}`;
+  const painted = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75, metalness: .02, vertexColors: true }); painted.name = 'Diver painted surfaces';
+
+  const materials = { suit, panel, rubber, accent, metal, skin, gear, tank, lens, painted };
+  shapedBody(body, suit, [
+    [.22,.105,.109],[.155,.236,.155],[.06,.303,.178],
+    [-.135,.281,.191],[-.41,.218,.156],[-.56,.211,.149],
+    [-.735,.248,.165],[-.825,.221,.156],[-.89,.13,.119]
+  ]);
+  for(const side of [-1,1]){
+    shapedBody(body,panel,[[.07,.066,.131],[-.14,.087,.16],
+      [-.36,.059,.134],[-.61,.056,.112]], [side*.187,0,.006]);
+    tube(body,panel,[[side*.19,.123,.116],[side*.114,.051,.169],
+      [0,-.032,.184]],.018,10);
+    tube(body,gear,[[side*.165,.153,.107],[side*.101,.094,.158],
+      [0,.022,.178]],.009,9);
+  }
+  cylinder(body,rubber,[0,.202,0],.14,.075);
+  cylinder(body,panel,[0,.225,0],.143,.014);
+
+  // Hooded head: the face is a slightly forward ellipsoid that breaks through
+  // the hood, which leaves a clean oval opening without any boolean work.
+  cylinder(body, suit, [0, .24, 0], .105, .19);
+  const head = new THREE.Group(); head.name = 'Head and mask'; head.position.y = .28; rig.add(head);
+  ellipsoid(head,suit,[0,.558,.01],[.181,.211,.19],24);
+  ellipsoid(head,skin,[0,.536,.088],[.154,.192,.154],24);
+  ellipsoid(head,skin,[0,.409,.114],[.092,.072,.086],15);
+  { const points = [];
+    for (let i = 0; i <= 8; i++) { const a = -.72 + i / 8 * 3.25; points.push([0, .56 + Math.cos(a) * .232, .01 + Math.sin(a) * .197]); }
+    tube(head,panel,points,.011,22).scale.x=1.75; }
+  for (const side of [-1,1]) {
+    tube(head,gear,[[side*.128,.385,.089],[side*.171,.481,.085],[side*.17,.644,.039],[side*.105,.74,-.028],[side*.075,.737,-.083]],.007,16);
+  }
+  attachMask(head, materials);
+  attachRegulator(head, materials);
+  // Emitter is a retained Object3D, independent of merged equipment geometry.
+  const regulator = new THREE.Object3D(); regulator.name = 'Regulator bubble outlet';
+  regulator.position.set(0, .443, .292); head.add(regulator);
+
+  for (const child of head.children) child.position.y -= .28;
+
+  attachPack(body, materials);
+  const regulatorHose = breathingHose(rig, rubber, head);
 
   const arms = [], legs = [];
   for (const side of [-1, 1]) {
@@ -480,5 +529,5 @@ export function createDiver() {
   }
   mergeRigid(head, painted); mergeRigid(body, painted);
   root.userData.asset = { source: 'procedural', headAxis: '+Y', faceAxis: '+Z', toeAxis: '+Z', approximateHeight: 3.2 };
-  return { root, rig, body, head, arms, legs, regulator, regulatorHose, materials: { suit, panel, rubber, accent, metal, skin, gear, tank, lens, painted } };
+  return { root, rig, body, head, arms, legs, regulator, regulatorHose, materials };
 }
