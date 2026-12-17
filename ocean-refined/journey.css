@@ -340,6 +340,13 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
 body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) .heading-indicator{visibility:hidden}
 @media (max-width:599px),(pointer:coarse) and (max-height:499px){
   html body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) :is(.wildlife-note,.reef-map:not([data-view="full"])){visibility:hidden}
+  /* The pickup receipt and pulse feedback normally share the caption's slot.
+     Place them above the folded guide, between the two thumbs in landscape. */
+  html body[data-tour-flyby="true"][data-sheet="collapsed"] .expedition-notice{
+    left:50%;top:auto;bottom:calc(var(--o-sheet-bottom) + 56px);transform:translateX(-50%);
+    width:max-content;max-width:min(360px,calc(100vw - 2 * var(--o-pad)));text-align:center;
+  }
+  html body[data-tour-flyby="true"][data-sheet="expanded"]:has(.expedition-notice:not(:empty)) .tour-caption{visibility:hidden}
   html[data-input="touch"] body[data-tour="travel"] .artifact-prompt{bottom:calc(var(--o-sheet-bottom) + 56px)}
   html body:is([data-tour="dwell"],[data-tour="done"]) .site-card-actions button{min-height:44px}
 }
@@ -347,4 +354,7 @@ body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) .heading-indicat
   html:not([data-input="touch"]) body section.tour-card.holo--reading[data-show="true"]{
     bottom:calc(74px + var(--o-safe-b));max-height:calc(100dvh - 100px - var(--o-safe-b));
   }
+}
+@media (pointer:coarse) and (max-height:499px){
+  html body[data-tour-flyby="true"][data-sheet="collapsed"] .expedition-notice{max-width:52vw}
 }
