@@ -1311,7 +1311,7 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   root.userData.update = (elapsed, night = 0, depth = 0, viewer) => {
     if(viewer)visitors.update(elapsed,viewer,visibility);
     swayTime.value = elapsed;
-    glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (.85 + .12 * Math.sin(elapsed * .6));
+    glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (1.8 + .22 * Math.sin(elapsed * .6));
   };
   return root;
 }

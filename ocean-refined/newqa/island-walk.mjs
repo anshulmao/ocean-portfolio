@@ -38,6 +38,18 @@ try {
     }
     await act(landing);
     await step(20);assert.ok((await state()).land);
+    if(!touch){
+      const height=()=>page.evaluate(()=>oceanControls.getCamera().position.y);
+      const groundLevel=await height();
+      await page.keyboard.down('Space');
+      await step(.32);
+      assert.ok(await height()>groundLevel+.45,'Space lifts the camera off the beach');
+      await step(.85);
+      await page.keyboard.down('Space');
+      await step(.32);
+      assert.ok(Math.abs(await height()-groundLevel)<.12,'holding Space does not jump again');
+      await page.keyboard.up('Space');
+    }
     await take(1);
     if(touch)await act('#gear');else await page.keyboard.press('g');
     assert.ok(!(await state()).wearing);

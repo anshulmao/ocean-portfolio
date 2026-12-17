@@ -7,6 +7,7 @@ import { bloomUniforms, responseGLSL } from './bioluminescence.js';
 // imported models pass through the same treatment, so they read as one world.
 export const look = {
   uLookTime: { value: 0 },
+  uLookNight: { value: 0 },
   uLookUnder: { value: 0 },
   uLookLight: { value: 1 },
   uLookDepth: { value: 0 },
@@ -131,7 +132,7 @@ export function lookGlowAt(point, target) {
 }
 
 const lookShared = glow => /* glsl */ `
-uniform float uLookTime; uniform float uLookUnder; uniform float uLookLight; uniform float uLookDepth; uniform float uLookBrightness; uniform float uLookClarity; uniform vec3 uLookSun;
+uniform float uLookTime; uniform float uLookNight; uniform float uLookUnder; uniform float uLookLight; uniform float uLookDepth; uniform float uLookBrightness; uniform float uLookClarity; uniform vec3 uLookSun;
 varying vec3 vLookLocal; varying vec4 vLookAbsorb; varying vec3 vLookHaze; varying vec3 vLookCausticUv;${glow === 'vertex' ? ' varying vec3 vLookGlow;' : ''}`;
 
 // Water colour changes slowly across a surface, so absorption, haze and the
@@ -217,6 +218,9 @@ if (lookWet > .001) {
   float living = max(warmth,max(mint,violet));
   outgoingLight += living * (vec3(.13,1.,.89)*vReefBloom + pigment*polyps*(.3+.64*pulse)) * tips;
   outgoingLight += pigment * tips * (.42 + .33*uLookDepth + .19*(1.-uLookLight));
+  // Nearby colonies pulse out of sync, with the strongest emission on the polyps.
+  float colony = smoothstep(.30,.66,texture2D(uLookGrain,vLookLocal.xz*.065).g);
+  outgoingLight += pigment * tips * uLookNight * colony * (.27 + polyps*(1.1 + .62*pulse));
   ` : ''}
   outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
 }

@@ -62,7 +62,7 @@ html body:not([data-submerged=true]) .view-controls button{border:0;border-radiu
 html body:not([data-submerged=true]) .view-controls button:hover{background:var(--lagoon-glass)}
 html body:not([data-submerged=true]) .mobile-surface-hints span{border-radius:8px;background:var(--lagoon-glass)}
 #island-walk.aiming small{font-size:0}
-#island-walk.aiming small:after{content:"WASD to move · Click to interact · Esc for cursor";font-size:14px}
+#island-walk.aiming small:after{content:"WASD to move · Space to jump · Click to interact · Esc for cursor";font-size:14px}
 #island-walk header button{text-shadow:0 1px 4px #032233,0 0 8px #001b27}
 #island-walk:has(#island-list:not([hidden])) #shore-log{background:var(--lagoon-glass)}
 html body:not([data-submerged=true]) .hero :is(.portfolio-actions,.surface-plan,.surface-plan-options,.portfolio-links){pointer-events:none}
