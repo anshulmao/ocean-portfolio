@@ -1172,9 +1172,9 @@ function updateWorld(dt,clockDt=dt){
   scene.fog.density=.0048*(1-underwater);
   const sunHeight=Math.max(0,uniforms.uSun.value.y),moonHeight=Math.max(0,uniforms.uMoon.value.y);
   const solar=THREE.MathUtils.smoothstep(sunHeight,0,.6),lunar=moonHeight*Math.sqrt(skyState.moonIllumination??0);
-  const surfaceLight=weather.surfaceLight(solar+lunar*.12),boost=settings.brightnessBoost/100;
+  const surfaceLight=weather.surfaceLight(solar+lunar*.12),boost=Math.min(1,(settings.brightnessBoost+10)/100);
   uniforms.uSurfaceLight.value=surfaceLight;
-  look.uLookClarity.value=(settings.waterClarity??100)/100;look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
+  look.uLookClarity.value=Math.min(1.8,((settings.waterClarity??100)+20)/100);look.uLookTime.value=elapsed;look.uLookUnder.value=underwater;look.uLookLight.value=surfaceLight;look.uLookDepth.value=depthLight;look.uLookBrightness.value=boost*underwater;look.uLookSun.value.copy(sunHeight>0?uniforms.uSun.value:uniforms.uMoon.value);
   renderer.toneMappingExposure=1.15;
   ambient.color.copy(ambientDay).lerp(skyFillNight,night);
   ambient.intensity=(.64+solar*1.19)*(1-underwater*.17)*(1-depthLight*.47);
