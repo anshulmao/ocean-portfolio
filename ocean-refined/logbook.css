@@ -88,3 +88,40 @@ html body #dive-plan .plan-mark:is(:focus-visible,:hover,[aria-pressed=true]) sp
 #dive-summary .ds-map :is(.ds-glyph,.ds-pin)[aria-pressed=true] {outline:2px solid white;outline-offset:2px}
 #dive-summary .ds-treasure {position:absolute;translate:-50% -50%;width:26px;height:26px;padding:0;background:#082837;color:#ffd677;border:2px solid currentColor;cursor:pointer;z-index:3}
 #dive-summary [data-find-id]:focus {outline:2px solid #ffd677;outline-offset:2px}
+
+.log-icon {display:inline-block;width:17px;height:17px;vertical-align:middle;margin-right:6px;color:#90eddb;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+dt .log-icon {display:block;margin:0 0 6px}
+#dive-summary .ds-place {grid-template-columns:64px 1fr;gap:10px;align-items:center}
+#dive-summary .ds-place .art,#dive-summary .ds-place .art svg {width:64px;height:44px}
+.site-facts {grid-column:1/-1;min-width:0;font:400 13px/1.4 var(--holo-font);color:#ddf4fa}
+.site-facts p {margin:0 0 10px}
+.site-facts strong {font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#90eddb}
+.site-animals {display:flex;gap:5px;margin-top:6px}
+.site-animals span {display:grid;justify-items:center;align-content:start;text-align:center;flex:1;max-width:140px;border-radius:12px;background:#031b2b77;padding:5px;font-size:12px}
+.site-animals img,.site-animals .log-icon {width:100%;height:46px;object-fit:contain;margin:0 0 4px}
+html body button.collection-link {display:flex;align-items:center;gap:8px;border:1px solid #9cebd750;background:#114157;color:#edfaff;width:100%;padding:14px 18px;border-radius:32px;font:500 16px var(--holo-font);cursor:pointer}
+.collection-link small {margin-left:auto;color:#9eeeda}
+.collection-link span {font-size:20px}
+#collectibles-page {box-sizing:border-box;margin:auto;background:#082439;color:#eefbff;border:1px solid #a3eedd44;border-radius:22px;padding:20px;width:min(850px,calc(100vw - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;font:400 14px/1.45 var(--holo-font)}
+#collectibles-page::backdrop {background:#00111dde}
+#collectibles-page header {position:sticky;z-index:1;top:-20px;display:flex;align-items:center;justify-content:space-between;background:#082439;padding:12px 0;margin:-10px 0 10px}
+#collectibles-page h2 {margin:0;font-size:22px;font-weight:500}
+#collectibles-page header button {background:#9ef2de;color:#052033;padding:11px 14px;border-radius:32px;border:none;cursor:pointer}
+#collectibles-page .reef-collection ul {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:14px 0;max-height:none;overflow:visible}
+#collectibles-page .reef-collection li[data-earned] {display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;border:1px solid #8fc7df38;background:#11344a;padding:14px 9px;border-radius:18px;scroll-margin:80px}
+#collectibles-page .reef-collection li[data-earned=true] {background:#134543;border-color:#97f1cd70}
+#collectibles-page .reef-collection li[data-earned] svg {box-sizing:border-box;width:56px;height:56px;padding:12px;color:#ffdb91;background:#ffdd8f15;border-radius:50%}
+#collectibles-page .reef-collection li[data-earned] p {margin:0;color:#c4dbe7;font-size:12px;line-height:1.45}
+#collectibles-page li[data-earned] :is(button,small) {order:1;margin-top:auto;border-radius:24px}
+@media(max-width:759px){
+  #dive-summary :is(.ds-sites-side,.ds-sites-body),.plan-main,.plan-main>* {min-width:0}
+  #dive-summary :is(.ds-features,.ds-checks):not([hidden]),html body .dive-plan .outer-sites {display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 0 7px;gap:6px}
+  #dive-summary :is(.ds-features,.ds-checks) li,html body .dive-plan .outer-sites button {flex:none;scroll-snap-align:start;white-space:nowrap}
+  html body .dive-plan .plan-info {gap:8px;padding:14px}
+  .dive-plan .plan-art {display:none}
+  .dive-plan .plan-main {grid-template-columns:minmax(0,1fr)}
+  #collectibles-page {padding:12px}
+  #collectibles-page header {top:-12px}
+  #collectibles-page .reef-collection ul {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .log-jumps .log-icon {width:14px;margin-right:4px}
+}

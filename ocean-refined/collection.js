@@ -1,3 +1,4 @@
+import {logIcon} from './site-facts.js';
 import {shoreLog} from './island-journal.js';
 import {FINDS} from './reef-finds.js';
 import {REGIONS,caveSection,inCave} from './reef-regions.js';
@@ -95,4 +96,23 @@ export function collection(record,live=false){
         <button data-find-filter="true" aria-pressed="false" ${count?'':'disabled'}>Found ${count}</button>
       </div><ul>${cards}</ul>
     </details>${shoreLog()}</section>`;
+}
+
+export function collectionLink(){
+  const count=window.oceanExpedition?.inventory?.length||0;
+  return `<button type="button" class="collection-link" aria-haspopup="dialog">${logIcon('Collectibles')} Collectibles <small>${count} / ${catalogue.length}</small><span aria-hidden="true">→</span></button>`;
+}
+
+export function openCollection(record,key){
+  const page=document.createElement('dialog');
+  page.id='collectibles-page'; page.setAttribute('aria-labelledby','collectibles-title');
+  page.innerHTML=`<header><h2 id="collectibles-title">Collectibles</h2><button type="button" autofocus>← Back to log</button></header>${collection(record)}`;
+  const details=page.querySelector('details');
+  details.querySelector('summary').remove();
+  details.replaceWith(...details.childNodes);
+  page.querySelector('header button').onclick=()=>page.close();
+  page.addEventListener('close',()=>page.remove(),{once:true});
+  document.body.append(page);page.showModal();
+  const row=key&&page.querySelector(`[data-find-id="${CSS.escape(key)}"]`);
+  if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:'center'});}
 }

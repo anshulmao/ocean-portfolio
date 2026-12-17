@@ -1,3 +1,4 @@
+import {logIcon} from './site-facts.js';
 import { phoneLayout } from './mobile-surface.js';
 import { PORTFOLIO_CONTENT } from './portfolio-content.js';
 import { SITES } from './dive-log.js';
@@ -51,7 +52,7 @@ function fill(record) {
   part('h2').textContent = finished ? 'Reef complete' : 'Your dive';
   part('.surface-ending-tiles').innerHTML = [['Dive time', clock(record.time)], ['Max depth', `${record.maxDepth.toFixed(1)}<small> m</small>`],
     ['Sites', `${reached.length}<small> / ${names.length}</small>`], ['Species', `${met.length}<small> / ${SPECIES.length}</small>`]]
-    .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    .map(([label, value]) => `<div><dt>${logIcon(label)}${label}</dt><dd>${value}</dd></div>`).join('');
   // The depth profile: time across, depth down, as on the log's own chart.
   const profile = record.profile ?? [], span = Math.max(1, record.time), deep = Math.max(1, record.maxDepth);
   const points = profile.map(([t, d]) => `${(t / span * 320).toFixed(1)},${(3 + d / deep * 50).toFixed(1)}`);

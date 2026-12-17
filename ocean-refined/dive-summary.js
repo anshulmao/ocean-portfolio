@@ -1,12 +1,12 @@
-import {collection,catalogue} from './collection.js';
+import {collectionLink,openCollection,catalogue} from './collection.js';
 import { SITES, features } from './dive-log.js';
 import { SPECIES, portraitURL } from './field-guide.js';
 import { LANDMARKS } from './reef.js';
 import { DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import { paintDiveChart, chartUV, CHART } from './dive-chart.js';
-import { ART, SCENERY } from './site-art.js';
+import { ART } from './site-art.js';
 import { openZoom, zoomOpen } from './photo-zoom.js';
-import { PORTFOLIO_CONTENT } from './portfolio-content.js';
+import {siteFacts,logIcon} from './site-facts.js';
 import { sendPhoto, wordCount, NOTE_WORDS } from './submissions.js';
 import { track } from './analytics.js';
 
@@ -46,8 +46,8 @@ dialog.innerHTML = `<div class="ds-inner">
     <div class="ds-head-tools"><details class="ds-more" hidden><summary class="holo-chip">View more logs <span aria-hidden="true">▾</span></summary><ul class="ds-more-list" aria-label="Your dives this visit"></ul></details>
     <button type="button" class="holo-chip ds-close">Close log <kbd>Esc</kbd></button></div></header>
   <nav class="log-jumps" aria-label="Dive log sections">
-    <button data-jump="ds-sites">Route</button><button data-jump="ds-finds">Finds</button>
-    <button data-jump="ds-guide">Wildlife</button><button data-jump="ds-photos">Photos</button>
+    <button data-jump="ds-sites">${logIcon("Route")}Route</button>
+    <button data-jump="ds-guide">${logIcon("Species")}Wildlife</button><button data-jump="ds-photos">${logIcon("Photos")}Photos</button>
   </nav>
   <section class="ds-stats ds-step" style="--i:1" aria-label="Dive numbers">
     <dl class="ds-tiles"></dl>
@@ -75,7 +75,7 @@ dialog.innerHTML = `<div class="ds-inner">
     </div>
     <details class="ds-story"><summary>Timeline</summary><div class="ds-line-wrap" data-scroll-x tabindex="0" role="group" aria-label="The dive, in order. Scrolls sideways."><ol class="ds-line"></ol></div></details>
   </section>
-  <div class="ds-finds ds-step" style="--i:2"></div>
+
   <section class="ds-panel ds-step ds-photos" style="--i:2" aria-labelledby="ds-photos-title" aria-roledescription="carousel">
       <div class="ds-label"><span class="holo-label" id="ds-photos-title">Postcards from the reef</span><span class="ds-count" aria-live="polite"></span></div>
       <div class="ds-cards" tabindex="0" aria-label="Your photos. Swipe or use the arrow keys; Enter opens the photo to zoom."></div>
@@ -95,6 +95,7 @@ dialog.innerHTML = `<div class="ds-inner">
     <div class="ds-grid"></div>
   </section>
   <footer class="ds-foot ds-step" style="--i:5"><p></p><div></div></footer>
+  <div class="ds-finds"></div>
 </div>`;
 document.body.append(dialog);
 const guidedButton = document.getElementById('guided-dive');
@@ -112,8 +113,8 @@ function paintStats() {
   $('.ds-tiles', dialog).innerHTML = [
     ['Dive time', clock(record.time)], ['Max depth', `${record.maxDepth.toFixed(1)}<small> m</small>`], ['Sites', `${found}<small> / 3</small>`],
     ['Photos', taken], ['Species', `${seen}<small> / ${SPECIES.length}</small>`]
-  ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('') +
-    `<div><dt>Safety stop</dt><dd data-ok="${record.safetyStop}">${record.safetyStop ? 'Done ✓' : 'Not made this time'}</dd></div>`;
+  ].map(([label, value]) => `<div><dt>${logIcon(label)}${label}</dt><dd>${value}</dd></div>`).join('') +
+    `<div><dt>${logIcon("Safety stop")}Safety stop</dt><dd data-ok="${record.safetyStop}">${record.safetyStop ? 'Done ✓' : 'Not made this time'}</dd></div>`;
   $('.ds-average', dialog).textContent = `average ${record.averageDepth.toFixed(1)} m`;
 }
 function depthAt(t) {
@@ -293,7 +294,7 @@ new ResizeObserver(layoutMarkers).observe($('.ds-map',dialog));
 function setLayer(layer) {
   const map=$('.ds-map',dialog);
   map.dataset.layer=layer;
-  for(const chip of dialog.querySelectorAll('[data-layer]')){
+  for(const chip of dialog.querySelectorAll('button[data-layer]')){
     chip.setAttribute('aria-pressed',String(chip.dataset.layer===layer));
     if(chip.dataset.layer==='photos') chip.disabled=!map.querySelector('.ds-shot');
   }
@@ -305,7 +306,7 @@ function setLayer(layer) {
   $('.ds-features',dialog).hidden=layer!=='features';
   $('.ds-place',dialog).hidden=!place?.startsWith(layer==='sites'?'site:':layer==='features'?'feature:':'none:');
   $('.ds-sites-hint',dialog).textContent=layer==='finds'
-    ? (map.querySelector('.ds-treasure')?'Select a gold marker to view the find.':'Collected finds appear here. Open Finds for clues.')
+    ? (map.querySelector('.ds-treasure')?'Select a gold marker to view the find.':'Collected finds appear here. Open Collectibles below for clues.')
     : layer==='route'?'Follow the line from entry to exit.':layer==='photos'?'Choose a camera to open its photo.':'Select a marker or a name for details.';
 }
 $('.ds-story',dialog).addEventListener('toggle',layoutStory);
@@ -313,7 +314,7 @@ $('.log-jumps',dialog).addEventListener('click',event=>{
   const section=event.target.closest('[data-jump]')?.dataset.jump;
   if(!section)return;
   const target=$('.'+section,dialog);
-  if(section==='ds-finds')$('details',target).open=true;
+
   target.tabIndex=-1; target.focus({preventScroll:true});
   target.scrollIntoView({block:'start',behavior:reduced.matches?'auto':'smooth'});
 });
@@ -321,35 +322,29 @@ function paintPlace(key) {
   place = key;
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)], card = $('.ds-place', dialog);
   for (const node of dialog.querySelectorAll('.ds-sites [data-key]')) node.setAttribute('aria-pressed', String(node.dataset.key === key));
-  if (kind === 'site') {
-    const site = SITES[id], visit = record.sites[id], found = foundSites().has(id), content = PORTFOLIO_CONTENT[id] || {};
-    const status = visit ? `Reached ${clock(visit.t)} into the dive, at ${visit.depth.toFixed(0)} m` : found ? 'Found on an earlier dive' : 'Still down there';
-    card.style.setProperty('--signal', site.signal); card.dataset.done = String(found);
-    card.innerHTML = `<div class="art">${ART[id] || ''}</div><div><p class="holo-label">Portfolio site · ${esc(content.title || '')}</p><h3>${esc(site.name)}</h3>
-      <p class="ds-place-status">${found ? '✓ ' : ''}${status} · charted at ${siteDepth(id)} m</p>${content.subtitle ? `<p>${esc(content.subtitle)}</p>` : ''}
-      <div class="row">${found ? `<button type="button" class="holo-chip" data-read="${id}">Read ${esc(content.title || 'it')} <span aria-hidden="true">→</span></button>` : `<button type="button" class="holo-chip holo-chip--go" data-dive="${id}">Dive to ${esc(site.name)} <span aria-hidden="true">→</span></button>`}</div></div>`;
-  } else {
-    const done = featureDone(id);
-    card.style.setProperty('--signal', '#8ff4ff'); card.dataset.done = String(done);
-    card.innerHTML = `<div class="art">${ART[id] || ''}</div><div><p class="holo-label">Reef feature</p><h3>${esc(id)}</h3>
-      <p class="ds-place-status">${done ? '✓ Visited on this dive' : 'Not visited on this dive'}</p>${SCENERY[id] ? `<p>${esc(SCENERY[id])}</p>` : ''}</div>`;
-  }
+  const site=kind==='site'?SITES[id]:null, visit=record.sites[id];
+  const done=site?foundSites().has(id):featureDone(id);
+  const status=visit ? 'Reached at '+clock(visit.t) : done?'Visited':'Not visited';
+  card.style.setProperty('--signal',site?.signal||'#8ff4ff');
+  card.dataset.done=String(done);
+  card.innerHTML=`<div class="art">${ART[id]||''}</div><div><h3>${esc(site?.name||id)}</h3>
+    <p class="ds-place-status">${site?siteDepth(id)+' m · ':''}${status}</p></div>${siteFacts(id)}`;
 }
+$('.ds-finds',dialog).addEventListener('click',()=>openCollection(record));
 $('.ds-sites', dialog).addEventListener('click', event => {
   const action = event.target.closest('button'); if (!action) return;
-  if(action.dataset.find){
-    const panel=$('.ds-finds',dialog);
-    $('details',panel).open=true;
-    $('[data-find-filter="all"]',panel).click();
-    const row=panel.querySelector(`[data-find-id="${action.dataset.find}"]`);
-    row.tabIndex=-1; row.focus({preventScroll:true}); row.scrollIntoView({block:'center'});
-    return;
+  if(action.dataset.find){openCollection(record,action.dataset.find);return;}
+  if(action.dataset.layer){
+    const next=action.dataset.layer;
+    const first=next==='sites'?'.ds-checks':next==='features'?'.ds-features':null;
+    if(first&& !$(first+' [aria-pressed="true"]',dialog)){
+      const choice=$(first+' [data-key]',dialog);
+      if(choice)paintPlace(choice.dataset.key);
+    }
+    setLayer(next);return;
   }
-  if(action.dataset.layer){setLayer(action.dataset.layer);return;}
   if (action.dataset.key) { paintPlace(action.dataset.key); setLayer(action.dataset.key.startsWith('site:')?'sites':'features'); return; }
   if (action.dataset.photo) { const section = $('.ds-photos', dialog); section.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' }); go(Number(action.dataset.photo)); return; }
-  if (action.dataset.read) { close(true); window.oceanArchive?.open(action.dataset.read); }
-  else if (action.dataset.dive) { close(true); window.oceanPlan?.startAt(action.dataset.dive); }
 });
 
 // --- Postcards -----------------------------------------------------------------------------------------------------
@@ -518,7 +513,7 @@ function paint() {
   $('.ds-kicker', dialog).textContent = `Dive log · No. ${two(record.number)}`;
   $('#ds-title', dialog).textContent = 'Your dive';
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · In at ${time(started)}, out at ${time(ended)}`;
-  $('.ds-finds',dialog).innerHTML=collection(record);
+  $('.ds-finds',dialog).innerHTML=collectionLink();
   $('.ds-story',dialog).open=false;
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }

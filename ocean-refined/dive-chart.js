@@ -13,13 +13,7 @@ import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 // Overlays (the swim, pins, features, photos) are the page's own, positioned with chartUV.
 export const CHART = Object.freeze({ west: Z1, east: Z0, north: X0, south: X1, width: LENGTH, height: WIDTH });
 /** A world position as fractions of the chart (u across from the west edge, v down from the north edge). */
-const flatUV = (x, z) => ({ u: (CHART.west - z) / CHART.width, v: (x - CHART.north) / CHART.height });
-// Project depth into the same vertical coordinate for both the relief and its overlays.
-const reliefY = (v, depth) => .025 + .79*v + .15*depth/DISPLAY_MAX_DEPTH;
-export function chartUV(x,z) {
-  const {u,v}=flatUV(x,z);
-  return {u,v:reliefY(v,toDisplayDepth(-terrainHeightAt(x,z)))};
-}
+export const chartUV = (x, z) => ({ u: (CHART.west - z) / CHART.width, v: (x - CHART.north) / CHART.height });
 const RES = 2;   // grid cells a metre
 const PX = 3;    // canvas pixels a metre
 
@@ -97,7 +91,7 @@ function paintBase(pieces) {
   const random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const fleck = ['#f3b9a6', '#ecd0a0', '#e2b6cf', '#b9e8d6'];
   for (const p of pieces) {
-    const { u, v } = flatUV(p.x, p.z), cx = u * W, cy = v * H, r = p.r * PX * (p.stone ? .9 : 1.25);
+    const { u, v } = chartUV(p.x, p.z), cx = u * W, cy = v * H, r = p.r * PX * (p.stone ? .9 : 1.25);
     const wash = context.createRadialGradient(cx, cy, 0, cx, cy, r);
     if (p.stone) { wash.addColorStop(0, 'rgba(46,70,98,.32)'); wash.addColorStop(1, 'rgba(46,70,98,0)'); }
     else { wash.addColorStop(0, 'rgba(236,150,128,.30)'); wash.addColorStop(.7, 'rgba(236,150,128,.12)'); wash.addColorStop(1, 'rgba(236,150,128,0)'); }
@@ -105,7 +99,7 @@ function paintBase(pieces) {
   }
   for (const p of pieces) {
     if (p.stone || random() > .7) continue;
-    const { u, v } = flatUV(p.x, p.z), cx = u * W, cy = v * H, r = p.r * PX * .8;
+    const { u, v } = chartUV(p.x, p.z), cx = u * W, cy = v * H, r = p.r * PX * .8;
     for (let k = 0, n = Math.min(5, 1 + Math.round(p.r * 1.5)); k < n; k++) {
       const a = random() * Math.PI * 2, d = Math.sqrt(random()) * r;
       context.fillStyle = fleck[Math.floor(random() * fleck.length)]; context.globalAlpha = .35 + random() * .25;
@@ -129,25 +123,6 @@ function paintBase(pieces) {
     context.lineWidth = 4; context.strokeStyle = 'rgba(12,52,86,.85)'; context.strokeText(`${level} m`, 0, 0); context.fillStyle = '#eafcff'; context.fillText(`${level} m`, 0, 0);
     context.restore();
   }
-  // Draw rows back to front. Fill the exposed faces of steep slopes and the cut edge.
-  const source=context.getImageData(0,0,W,H).data, output=context.createImageData(W,H);
-  for(let x=0;x<W;x++){
-    let last=-1;
-    for(let y=0;y<H;y++){
-      const d=sample(x*RES/PX,y*RES/PX), row=Math.round(H*reliefY(y/H,d));
-      const start=last<0 ? row : Math.min(row,last+1), i=(y*W+x)*4;
-      for(let k=start;k<=row;k++){
-        const j=(k*W+x)*4;
-        output.data[j]=source[i]; output.data[j+1]=source[i+1]; output.data[j+2]=source[i+2]; output.data[j+3]=255;
-      }
-      last=row;
-    }
-    for(let k=last+1;k<H;k++){
-      const j=(k*W+x)*4, fade=1-(k-last)/H;
-      output.data[j]=10; output.data[j+1]=55*fade; output.data[j+2]=84*fade; output.data[j+3]=255;
-    }
-  }
-  context.putImageData(output,0,0);
   return canvas;
 }
 
