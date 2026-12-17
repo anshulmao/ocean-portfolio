@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run test:services && npm run test:unit && node --test tools/test-supabase-keepalive.mjs",
+    "test": "npm run test:services && npm run test:unit",
     "lint": "eslint . --quiet",
     "predev": "node tools/sync-services.mjs",
-    "test:services": "node --test tools/services.test.mjs",
+    "test:services": "node --test tools/services.test.mjs tools/test-supabase-keepalive.mjs",
     "test:banking": "node tools/test-cloud-banking.mjs",
     "test:services:browser": "node tools/sync-services.mjs && node tools/test-services-browser.mjs",
     "test:hud": "node ocean-refined/newqa/dive-hud.mjs",
