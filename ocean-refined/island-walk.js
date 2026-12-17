@@ -20,7 +20,7 @@ export function createIslandWalk({coast,wake,onChange}){
     <output id="shore-note" role="status"></output>
     <div id="shore-stick"><i></i></div>
     <footer><small>WASD to move · Click to look · Esc for cursor</small>
-    <button id="gear"></button><button id="shore-action"></button></footer>`;
+    <button id="surface-swim">Swim on surface</button><button id="gear"></button><button id="shore-action"></button></footer>`;
   document.body.append(ui);
   const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
   const position=new T.Vector3(),local=new T.Vector3(),target=new T.Vector3();
@@ -88,16 +88,21 @@ export function createIslandWalk({coast,wake,onChange}){
   function open(camera,index){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanDiagnostics.transition)return;
     propsReady??=createIslandProps(props,coast.shores);
-    position.copy(camera.position);wearing=true;propsReady.gear.visible=false;
+    position.copy(coast.shores[index].localToWorld(new T.Vector3(-78,0,shoreZ(-78,.21))));wearing=true;propsReady.gear.visible=false;
     active=true;land=false;ground=-2;eye=position.y;pitch=-.04;step=speed=0;
     startIsland=here=index;
     props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
-    headTo(propsReady.items.find(e=>e.item.isle===here));
+    point=propsReady.items.find(e=>e.item.isle===here);goal=null;
     yaw=Math.atan2(point.point.x-position.x,point.point.z-position.z);
-    note(matchMedia('(pointer:coarse)').matches?'Drag to look. Use the stick to steer.':'Swim to shore · Steer with WASD or the arrow keys');
+    note('You arrived on the island. Explore with the controls.');
     journal.focus({preventScroll:true});
   }
   el('#leave-shore').onclick=close;
+  el('#surface-swim').onclick=()=>{
+    if(!wearing){note('Pick up your gear before swimming.');return;}
+    position.copy(coast.shores[here].localToWorld(new T.Vector3(-78,0,shoreZ(-78,-.25))));
+    goal=null;land=false;eye=1.6;list.hidden=true;reset();note('Surface swim · Steer with the movement controls');wake();
+  };
   function toggleJournal(){
     if(document.pointerLockElement===ui)document.exitPointerLock();
     reset();list.hidden=!list.hidden;
