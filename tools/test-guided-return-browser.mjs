@@ -18,7 +18,7 @@ const server = http.createServer(async (req,res) => {
   catch {res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const base = `http://127.0.0.1:${server.address().port}/ocean.html`;
 let browser;
 try {
   browser=await launchBrowser({args:['--enable-unsafe-swiftshader']});

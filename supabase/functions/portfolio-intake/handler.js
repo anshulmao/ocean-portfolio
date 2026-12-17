@@ -1,7 +1,7 @@
 const MAX_PHOTO = 1024 * 1024;
 const NOTE_WORDS = 40, NOTE_CHARS = 400;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export const DEFAULT_ORIGINS = ['https://anshul-portfolio-rho.vercel.app', 'http://127.0.0.1:4190', 'http://localhost:4190'];
+export const DEFAULT_ORIGINS = ['https://anshulramprasad-portfolio.vercel.app', 'https://anshul-portfolio-rho.vercel.app', 'http://127.0.0.1:4190', 'http://localhost:4190'];
 
 export function validateFeedback(input) {
   if (!input || !UUID.test(input.id) || !Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) throw Error('Choose a rating from 1 to 5.');

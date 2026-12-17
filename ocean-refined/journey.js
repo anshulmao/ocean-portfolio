@@ -2,15 +2,16 @@ import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import * as THREE from './vendor/three.module.min.js';
 import { LANDMARKS } from './reef.js';
 import { onTick, tick as tickInterface, ui } from './ui-ticker.js';
-import { announce, clearAnnouncements } from './announce.js';
+import {regionAt} from './reef-regions.js';
+import { announce, clearAnnouncements, dismissChapter } from './announce.js';
 
 // The journey layer turns free swimming into a light quest: three lights to
 // find, a pointer to the next one, and a title card for each depth chapter.
 // It only reads the public controls and diagnostics, like the other HUD files.
 // The three lights, by portfolio section (the dive summary names them from here too).
 export const SITES = {
-  about: { name: 'The Anchor', signal: '#7ff0cf' },
-  experience: { name: 'The Treasure', signal: '#ffcf7a' },
+  about: { name: 'The Helmet', signal: '#7ff0cf' },
+  experience: { name: 'The Nautilus', signal: '#ffcf7a' },
   projects: { name: 'The Wreck', signal: '#c9a2ff' }
 };
 const ZONES = [
@@ -19,13 +20,14 @@ const ZONES = [
   { until: Infinity, title: 'The deep ledge', place: 'Quiet water', range: 'Below 23 m' }
 ];
 const element = (tag, className, html = '') => { const node = document.createElement(tag); node.className = className; node.innerHTML = html; document.body.append(node); return node; };
+const phoneBearings = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
 const waypoint = element('div', 'waypoint', '<i></i><span></span><b></b>');
 const wash = element('div', 'surface-wash');
 for (const node of [waypoint, wash]) node.setAttribute('aria-hidden', 'true');
 
 let found = new Set();
 try { found = new Set(JSON.parse(sessionStorage.getItem('ocean-found') || '[]').filter(id => id in SITES)); } catch {}
-let zone = -1, zoneSince = 0, greeted = false, submergedAt = 0, synced = false;
+let zone = -1, announcedZone = -1, zoneSince = 0, greeted = false, submergedAt = 0, synced = false;
 const point = new THREE.Vector3(), projected = new THREE.Vector3(), forward = new THREE.Vector3(), offset = new THREE.Vector3();
 const SITE_IDS = Object.keys(SITES), CHARTED = Object.fromEntries(LANDMARKS.map(item => [item.id, item.position]));
 // The waypoint chip as it is on screen. Each part is written only when it changes; the label lives in two text nodes,
@@ -59,7 +61,7 @@ export function say(kicker, text, signal = '#7ff0cf') { announce({ kicker, text,
 export function splash(kicker, title, signal = '#c9fbff') { announce({ kind: 'zone', key: 'zone', kicker, title, signal, stale: 4 }); }
 function showZone(index) {
   const { title, place, range } = ZONES[index];
-  announce({ kind: 'zone', key: 'zone', kicker: `${range} · ${place}`, title, signal: '#c9fbff', stale: 3 });
+  announce({ kind: 'zone', key: 'depth', kicker: `${range} · ${place}`, title, signal: '#c9fbff', stale: 3 });
 }
 function paintProgress() {
   LANDMARKS.forEach((landmark, index) => {
@@ -183,7 +185,7 @@ function tick(dt) {
   if (diving) { if (!dive.active) { dive.active = true; dive.time = 0; dive.maxDepth = 0; } dive.time += dt; dive.maxDepth = Math.max(dive.maxDepth, toDisplayDepth(-player.y)); }
   else if (dive.active && mode === 'surface') { dive.active = false; clearAnnouncements(); window.dispatchEvent(new CustomEvent('oceandiveend', { detail: { time: dive.time, maxDepth: dive.maxDepth, found: found.size } })); }
   for (let i = 0; i < hooks.length; i++) hooks[i](dt, controls, state, diving, player);
-  if (!diving) { showWaypoint(false); if (!state.submerged) { zone = -1; submergedAt = 0; } return; }
+  if (!diving) { showWaypoint(false); if (!state.submerged) { zone = announcedZone = -1; submergedAt = 0; } return; }
   if (!submergedAt) submergedAt = now;
   if (!greeted && !quiet && now - submergedAt > 2600) {
     greeted = true;
@@ -192,9 +194,16 @@ function tick(dt) {
   const depth = Math.max(0, -player.y);
   let index = 0; while (depth >= ZONES[index].until) index++;
   // A short dwell stops the card flickering when the diver hovers on a boundary.
-  if (index !== zone && now - zoneSince > 1500) { zone = index; zoneSince = now; showZone(index); }
+  if(index!==zone){
+    zone=index; zoneSince=now;
+    dismissChapter();
+  }
+  if(index!==announcedZone && now-zoneSince>1500){
+    announcedZone=index;
+    if(!quiet && !controls.nav.returning && !regionAt(player.x,player.z))showZone(index);
+  }
   if (state.nearbyLandmark) discover(state.nearbyLandmark);
-  if (quiet) showWaypoint(false); else updateWaypoint(controls, player);
+  if (quiet || phoneBearings.matches) showWaypoint(false); else updateWaypoint(controls, player);
 }
 onTick(tick);
 // oceanJourney.tick(dt) advances every interface subscriber, this layer among them.

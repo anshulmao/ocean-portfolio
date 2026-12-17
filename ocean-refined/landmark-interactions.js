@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { LANDMARKS } from './reef.js';
+import { LANDMARKS, RESUME_SITE } from './reef.js';
 import { icon } from './ui-icons.js';
 import * as archive from './archive.js';
 import { onTick, ui } from './ui-ticker.js';
@@ -9,8 +9,11 @@ const panel = document.querySelector('#landmark-dialog');
 const credits = document.querySelector('#credits-dialog');
 const point = new THREE.Vector3(), ray = new THREE.Ray(), direction = new THREE.Vector3(), hit = new THREE.Vector3();
 let eligible = null, opened = null, returnFocus = null, lifting = 0;
-// The most the records wait for a chest's lid before they open (s), whatever the clip's length (the chest's runs 1.97 s).
-const LID_WAIT = 2.2;
+// The most the records wait for a landmark's reveal before they open (s): the helmet's bubbles, the trawler's lights,
+// the nautilus's chambers and the slate's turn all run about a second (landmark-builds.js).
+const REVEAL_WAIT = 1.6;
+// Everything that can be opened where it stands: the three sites, and the résumé slate on the descent line.
+const READABLE = [...LANDMARKS, RESUME_SITE];
 
 function clearSight(start, end, controls) {
   const world = controls.reef?.userData.collisions;
@@ -39,14 +42,27 @@ function openArchive(id, fromWaypoint=false, entry=null, site=id) {
   if (controls?.getTransition() || controls?.getMode() === 'transition' || panel.open || credits.open || lifting) return false;
   if (!fromWaypoint) opened = null;
   returnFocus = document.activeElement;controls?.setInterfaceOpen(true);
-  // A chest swings its lid up first, and the records open once it has (the diver holds still meanwhile).
-  const lid = fromWaypoint ? controls?.models?.interact(site,true) : 0;
-  if (typeof lid === 'number' && lid > 0) {
+  // The landmark plays its reveal first, and the records open once it has (the diver holds still meanwhile).
+  const reveal = fromWaypoint ? controls?.models?.interact(site,true) : 0;
+  if (typeof reveal === 'number' && reveal > 0) {
     prompt.hidden = true;
-    lifting = setTimeout(() => { lifting = 0; showRecords(id, entry); }, Math.min(lid, LID_WAIT) * 1000);
+    lifting = setTimeout(() => { lifting = 0; showRecords(id, entry); }, Math.min(reveal, REVEAL_WAIT) * 1000);
     return true;
   }
   return showRecords(id, entry);
+}
+// Takes the mouse back for the view after the records close on a dive. False where that is not wanted: at the surface,
+// on a touch screen, or with mouse capture switched off in Settings.
+function aimAgain(controls) {
+  const canvas = document.querySelector('#world');
+  if (!controls || !canvas || controls.getMode() !== 'diver' || controls.getTransition() || document.documentElement.dataset.input === 'touch' || controls.settings?.pointerLock === false) return false;
+  if (!controls.recapture?.()) return false;
+  // Refused: back to the prompt that asks for a click, rather than a view that follows nothing.
+  setTimeout(() => {
+    if (document.pointerLockElement === canvas || panel.open || credits.open || controls.getMode() !== 'diver' || controls.nav?.suspended) return;
+    controls.setInterfaceOpen(false); document.querySelector('#capture-hint')?.focus({ preventScroll: true });
+  }, 450);
+  return true;
 }
 function showRecords(id, entry) {
   prompt.hidden = true;panel.showModal();
@@ -61,15 +77,15 @@ function interact() {
   const controls = window.oceanControls;
   if (!controls || !eligible || controls.getMode() !== 'diver' || controls.getTransition() || panel.open || credits.open) return;
   opened = eligible;
-  // On the guided dive a site can open another page of the records (the anchor opens At a glance).
-  openArchive(window.oceanTour?.opens?.(opened.id) ?? opened.id,true,null,opened.id);
+  // On the guided dive a site can open another page of the records (the helmet opens At a glance).
+  openArchive(window.oceanTour?.opens?.(opened.id) ?? opened.id,true,window.oceanSiteCard?.entryFor?.(opened.id) ?? null,opened.id);
 }
 // The expedition key handler runs in capture phase so it can prioritize a
 // nearby portfolio site over an artifact. Keeping the same eligibility check
 // here avoids depending on which key listener runs first.
 window.oceanLandmarks = { interactNearby() { if (!eligible) return false; interact(); return panel.open || Boolean(lifting); },
-  // A site opened from further off than its own prompt reaches (the guided dive's stops): its chest plays as from close by.
-  openSite(id, page=id) { const site = LANDMARKS.find(item => item.id === id); if (!site) return false; opened = site; if (openArchive(page, true, null, id)) return true; opened = null; return false; } };
+  // A site opened from further off than its own prompt reaches (the guided dive's stops): its reveal plays as from close by.
+  openSite(id, page=id, entry=null) { const site = READABLE.find(item => item.id === id); if (!site) return false; opened = site; if (openArchive(page, true, entry, id)) return true; opened = null; return false; } };
 
 // A quiet way in for visitors who would rather read than dive (index.html: the hero's links).
 document.getElementById('logbook-link')?.addEventListener('click', () => openArchive('about'));
@@ -127,6 +143,11 @@ for (const dialog of [panel, credits]) {
     if (dialog === panel) { opened = null; archive.leave(); }
     if (!panel.open && !credits.open) controls?.setInterfaceOpen(false);
     if (window.oceanDiagnostics && !panel.open) window.oceanDiagnostics.interaction = null;
+    // On a dive the mouse goes straight back to aiming the view (round 20, the owner's notes: after Escape the cursor
+    // stayed free, and the view no longer followed it). A browser gives the mouse back without a click only when the
+    // page itself let it go, which is so when the view was being aimed as the page opened; when it refuses (the mouse
+    // had been freed with Escape before), the Click to swim prompt is there as before.
+    if (dialog === panel && !panel.open && !credits.open && aimAgain(controls)) return;
     // Return to interface mode. Capturing the mouse always needs a fresh click.
     restoreFocus(returnFocus?.isConnected && returnFocus !== document.querySelector('#world') ? returnFocus : document.querySelector('#capture-hint'));
   });
@@ -150,6 +171,8 @@ document.querySelector('#credits-toggle').addEventListener('click', async () => 
     const response = await fetch('./assets/models/manifest.json');
     if (!response.ok) throw new Error('Credits unavailable');
     const items = await response.json(); container.replaceChildren();
+    // Every model in the ocean is now made in code for this site; the list stays for any attributed model added later.
+    if (!items.length) container.textContent = 'Every model in this ocean is made in code for this site: no third-party models to credit.';
     for (const item of items) {
       const entry = document.createElement('p');
       const link = document.createElement('a'); link.href = item.metadata.source;
@@ -158,7 +181,7 @@ document.querySelector('#credits-toggle').addEventListener('click', async () => 
       entry.append(link, creator);if(item.metadata.license){const license=document.createElement('small');license.textContent=item.metadata.license;entry.append(license);} container.append(entry);
     }
     creditsLoaded = true;
-  } catch { container.textContent = 'Credits could not load. Please try again.'; }
+  } catch { container.textContent = 'Could not load model credits. Close this panel and open it to try again.'; }
 });
 
 // The proximity check runs eight times a second on the interface clock (ui-ticker.js). It reuses its
@@ -176,8 +199,8 @@ function update() {
   if (state.playerPosition) player.fromArray(state.playerPosition); else player.copy(controls.getPlayerPosition());
   const placed = controls.models?.landmarks;
   let nearest = Infinity;
-  for (let i = 0; i < LANDMARKS.length; i++) {
-    const item = LANDMARKS[i];
+  for (let i = 0; i < READABLE.length; i++) {
+    const item = READABLE[i];
     let modelLandmark = null;
     if (placed) for (let j = 0; j < placed.length; j++) if (placed[j].id === item.id) { modelLandmark = placed[j]; break; }
     const target = modelLandmark?.position || item.position;
@@ -195,8 +218,9 @@ function update() {
   const touch = document.documentElement.dataset.input === 'touch', key = eligible && `${eligible.id}|${touch}`;
   if (eligible && key !== prompted) {
     prompted = key;
-    promptLabel.textContent = touch ? `Read · ${eligible.title}` : `Explore ${eligible.title}`;
-    prompt.setAttribute('aria-label', touch ? `Read ${eligible.title}` : `Explore ${eligible.title}. Press F.`);
+    // The same words as the site's card (site-cards.js: Open it), which this stands in for when the card is not up.
+    promptLabel.textContent = `Open ${eligible.title}`;
+    prompt.setAttribute('aria-label', touch ? `Open ${eligible.title}` : `Open ${eligible.title}. Press F.`);
   }
   state.nearbyLandmark = eligible?.id || null;
 }

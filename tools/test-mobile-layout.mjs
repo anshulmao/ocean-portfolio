@@ -5,7 +5,7 @@
 //   scroll    the page or a dialog scrolling sideways
 //   view      in a dive, how much of the screen is left for the ocean, and how much of its middle is covered
 // Screenshots and a JSON report go to $LAYOUT_OUT (default: a temp folder).
-//   node tools/test-mobile-layout.mjs [url] [--only=phone|landscape|desktop]
+//   node tools/test-mobile-layout.mjs [url] [--only=phone|landscape|tablet|tablet-landscape|desktop]
 // Run `npm run build` first when no url is given: it serves dist/ itself, like tools/smoke.mjs.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -34,6 +34,8 @@ const base = target ? new URL(target).href : `http://127.0.0.1:${server.address(
 const PROFILES = {
   phone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, phone: true},
   landscape: {viewport: {width: 844, height: 390}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, phone: true},
+  tablet: {viewport: {width: 768, height: 1024}, isMobile: true, hasTouch: true, deviceScaleFactor: 1, phone: true},
+  'tablet-landscape': {viewport: {width: 1024, height: 768}, isMobile: true, hasTouch: true, deviceScaleFactor: 1, phone: true},
   desktop: {viewport: {width: 1440, height: 900}, isMobile: false, hasTouch: false, deviceScaleFactor: 1, phone: false},
 };
 if (only && !Object.hasOwn(PROFILES, only)) throw Error(`Unknown layout profile: ${only}`);
@@ -69,11 +71,16 @@ function measure({phone, dive}) {
     if (el.checkVisibility && !el.checkVisibility()) continue;           // not rendered, e.g. inside a closed <details>
     const c = component(el);
     // r is the part on screen (overlaps); box is the whole control (its size, even when a panel has scrolled half of it away).
-    leaves.push({el, r, box, control, c, name: name(el), text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)});
+    // A site's card (site-cards.js) stands in the water over its site, where the owner put it (round 15): part of the
+    // scene, like the labels on the reef, so it is not held to the HUD's spacing or the clear middle of the view. Its
+    // controls are still measured as touch targets.
+    const anchored = Boolean(el.closest('[data-anchored]'));
+    leaves.push({el, r, box, control, c, anchored, name: name(el), text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)});
   }
   const overlaps = [];
   for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
     const a = leaves[i], b = leaves[j];
+    if (a.anchored || b.anchored) continue;
     if (a.c === b.c || a.el.contains(b.el) || b.el.contains(a.el) || a.c.contains(b.c) || b.c.contains(a.c)) continue;
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (w <= 2 || h <= 2) continue;
@@ -87,7 +94,7 @@ function measure({phone, dive}) {
   // Screen left for the ocean: sample a grid against the boxes of the components that hold visible leaves.
   let view = null, middle = null;
   if (dive && !modal) {
-    const boxes = [...new Set(leaves.map(l => l.c))].filter(c => c !== document.body).map(c => c.getBoundingClientRect()).filter(r => r.width * r.height < W * H * .9);
+    const boxes = [...new Set(leaves.filter(l => !l.anchored).map(l => l.c))].filter(c => c !== document.body).map(c => c.getBoundingClientRect()).filter(r => r.width * r.height < W * H * .9);
     let covered = 0, total = 0, mid = 0, midTotal = 0;
     for (let y = 4; y < H; y += 8) for (let x = 4; x < W; x += 8) {
       const hit = boxes.some(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom); total++; covered += hit;
@@ -122,7 +129,7 @@ async function run(profileName) {
     if (problems.length) failures.push(`${profileName}/${label}`);
   };
   const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.log(`FAIL ${profileName}/${label}: could not reach this state (${error.message.split('\n')[0]})`); } };
-  await page.goto(base, {waitUntil: 'domcontentloaded', timeout: 120000});
+  await page.goto(target ? base : new URL('ocean.html', base).href, {waitUntil: 'domcontentloaded', timeout: 120000});
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanArchive, null, {timeout: 180000});
   // A real phone switches the page to touch input on the first touch (touch-controls.js); emulation sends none.
   if (phone) await page.evaluate(() => { document.documentElement.dataset.input = 'touch'; });
@@ -158,7 +165,13 @@ async function run(profileName) {
   await step('surface-summary', async () => {
     await page.evaluate(() => dispatchEvent(new CustomEvent('oceandivelog', {detail: {number: 1, started: Date.now() - 140000, ended: Date.now(), time: 134, maxDepth: 18.4, averageDepth: 9.2,
       profile: [[0, 0], [40, 9], [90, 18.4], [134, 0]], track: [[0, 8], [-8, -6], [-12, -14], [4, -20]], sites: {about: {t: 44, depth: 9}}, features: {}, seen: {anthias: {t: 50, depth: 9, place: 'The Anchor', fresh: true}}, photos: [], safetyStop: false, found: 2}})));
-    await press(page.locator('.ds-open'));
+    // The dive log in small (surface-ending.js) comes up in the button's place; its own button opens the full log.
+    if (phone) {
+      if (await page.evaluate(() => oceanProfile.isOpen)) throw Error('The dive log opened automatically');
+      await page.evaluate(() => oceanProfile.open());
+    }
+    await page.locator('.surface-ending [data-ending="log"]').waitFor({state: 'visible', timeout: 10000}); await state('surface-ending');
+    await press(page.locator('.surface-ending [data-ending="log"]'));
     await page.waitForFunction(() => document.querySelector('#dive-summary').open, null, {timeout: 5000});
     await state('surface-summary');
     await page.keyboard.press('Escape');
@@ -171,6 +184,16 @@ async function run(profileName) {
     await page.waitForFunction(() => oceanDiagnostics.submerged && !oceanControls.getTransition() && oceanControls.getMode() === 'diver', null, {timeout: 120000});
     await state('dive-arrival', true);                                    // the location splash is up now
     await page.waitForTimeout(5000); await state('dive', true);
+  });
+  if (phone) await step('atlas', async () => {
+    await press(page.locator('#map-expand'));
+    await page.waitForFunction(() => {
+      const ranges = [...document.querySelectorAll('#map-legend small')];
+      return ranges.length === 4 && ranges.every(range => /\d+ m$/.test(range.textContent));
+    }, null, {timeout:10000});
+    await state('atlas');
+    await press(page.locator('#map-legend [data-destination="resume"]'));
+    if (await page.locator('.reef-map').getAttribute('data-view') !== 'round') throw Error('Selecting the slate should close the atlas');
   });
   await step('landmark', async () => {
     await page.evaluate(() => { const l = oceanControls.models.landmarks.find(item => item.id === 'experience'), p = l.position; oceanControls.place(l.interactionPosition, [p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]]); });

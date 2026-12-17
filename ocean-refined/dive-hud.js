@@ -12,7 +12,7 @@ import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 const $ = selector => document.querySelector(selector);
 const computer = $('#dive-computer'), toggle = $('#dive-computer-toggle'), gauge = $('#air-gauge');
 const spg = $('#spg'), needle = $('#air-fill'), airFlag = $('#air-flag'), depthMax = $('#depth-max'), sceneLocation = $('#scene-location');
-const PLACES = {about:'Anchor / About',experience:'Treasure / Experience',projects:'Wreck / Projects'};
+const PLACES = {about:'Helmet / About',experience:'Nautilus / Experience',projects:'Wreck / Projects',resume:'Slate / Résumé'};
 // What the no-stop cell says in each state, on the console and on the full face. Colour never carries it alone.
 const SHORT = {ndl:'NDL', low:'NDL · LOW', due:`STOP · ${STOP.depth} m`, stop:'STOP · HOLD', deco:`DECO · ${STOP.depth} m`, done:'STOP DONE'};
 const LONG = {ndl:'NO-DECO LIMIT', low:'NO-DECO LIMIT · LOW', due:`SAFETY STOP · ${STOP.depth} m`, stop:`SAFETY STOP · HOLD ${STOP.depth} m`, deco:`DECO STOP · ${STOP.depth} m`, done:'STOP COMPLETE'};
@@ -34,7 +34,7 @@ function paintToggle() {
   if (expanded !== shownExpanded) {
     shownExpanded = expanded;
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', `${expanded ? 'Lower' : 'Check'} dive computer. Press C.`);
+    toggle.setAttribute('aria-label', `${expanded ? 'Lower' : 'Check'} dive computer. Press Q.`);
   }
   const showSide = Boolean(expanded && state?.submerged && state.cameraMode === 'third' && !state.transition);
   const open = expanded && Boolean(state?.submerged);
@@ -60,7 +60,7 @@ function toggleComputer() {
 }
 toggle.addEventListener('click', toggleComputer);
 addEventListener('keydown', event => {
-  if (event.code !== 'KeyC' || event.repeat || event.target.closest?.('input,textarea,select,[contenteditable="true"]') || ui.dialog || !window.oceanDiagnostics?.submerged) return;
+  if (event.code !== 'KeyQ' || event.repeat || event.target.closest?.('input,textarea,select,[contenteditable="true"]') || ui.dialog || !window.oceanDiagnostics?.submerged) return;
   event.preventDefault(); toggleComputer();
 });
 // Where the diver is, in the computer's words: the landmark in reach, or the scene's own location line in title case.

@@ -18,7 +18,7 @@ At the surface, click the ocean or **Look around** to capture the mouse; use the
 - Atlas buttons start an automatic journey and frame the landmark on arrival. WASD or aiming takes over.
 - Back to the surface shows the swimmer ascending from the actual location. Space near the surface also triggers ascent.
 - F or the nearby prompt opens the landmark records. Away from a landmark, F collects a nearby artifact. Finds and score last for the current session.
-- Hold E while swimming for the visible red scooter; Q toggles the longer-range flashlight.
+- Hold E while swimming for the visible red scooter; H toggles the longer-range flashlight.
 - C raises the wrist computer; V switches perspective. Instrument air/pressure readings are simulated demo values.
 - F2 at 3–6 m holds a safety stop, including during automatic ascent. Optional feedback/contact information exports to a local JSON file; nothing is sent to a server.
 - H saves a world-only PNG in underwater first person. This does not include the HUD.
@@ -77,7 +77,7 @@ HUD check: `node portfolio/site/ocean-refined/newqa/dive-hud.mjs`.
 
 The computer starts lowered on every dive. C or Check dive computer raises a 3D forearm/instrument in first person with a small downward glance; third person reveals an animated side display. It lowers on another toggle and is hidden during ascent and other interfaces. Narrow-screen framing keeps the instrument above swimming buttons. Canvas readings refresh at most 5 Hz. Reduced motion snaps instrument transitions without ambient sway.
 
-The portfolio sheet (archive.css) is one deep-water glass panel with the surface's pill buttons, Outfit throughout and one quiet accent per section, the colour of the site light it is read at (a case study takes its project's colour). Pages arrive from where they came (opened, deeper into a project, back out, across); nothing else moves. Click images to open their full size. F still opens a nearby waypoint; the Portfolio button also opens it underwater. Resume offers the existing July 2026 portfolio PDF with a preview, download and open action. Sage and Rae Engage captures use the linked live demos; see assets/portfolio/PROJECT_MEDIA.md. Demo credentials and existing health records are excluded from screenshots and presentation data.
+The portfolio sheet (archive.css) is one deep-water glass panel with the surface's pill buttons, Outfit throughout and one quiet accent per section, the colour of the site light it is read at (a case study takes its project's colour). Pages arrive from where they came (opened, deeper into a project, back out, across); nothing else moves. Click images to open their full size. F still opens a nearby waypoint; the Portfolio button also opens it underwater. Resume offers the November 28, 2026 portfolio PDF with a matching preview, download and open action. Sage and Rae Engage captures use the linked live demos; see assets/portfolio/PROJECT_MEDIA.md. Demo credentials and existing health records are excluded from screenshots and presentation data.
 
 Current checks: `newqa/immersive-hud.mjs` and `newqa/finish-immersive.mjs` (the older dive-hud entrypoint delegates to the immersive suite).
 

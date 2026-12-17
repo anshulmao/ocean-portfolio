@@ -1,19 +1,33 @@
+import {channelLife} from './channel-life.js';
+import { X0,X1,Z0,Z1,shoreDistance, inCave, caveSection, caveExit } from './reef-regions.js';
+import { outerReefSteps } from './outer-reef.js';
 import * as THREE from './vendor/three.module.min.js';
 import { seededRandom } from './assets.js';
 import { collisionWorldSteps } from './collisions.js';
 import { stylize, setLookGlows, nearLookGlow } from './ocean-look.js';
 import { valueTexture } from './shaders.js';
+import { DESCENT_LINE } from './return-route.js';
 
 export const LANDMARKS = [
   { id: 'about', title: 'About', description: 'Shallow reef · 8 m', position: [-12, -8, -15] },
-  // Experience lives in the treasure on the deep ledge, Projects in the wreck (swapped 31 Oct 2026).
+  // About is the diver's helmet, Experience the nautilus on the deep ledge, Projects the sunken trawler (landmark-builds.js).
   { id: 'experience', title: 'Experience', description: 'Deep ledge · 45 m', position: [-18, -45, -82] },
   { id: 'projects', title: 'Projects', description: 'Mid-depth wreck · 23 m', position: [18, -23, -39] }
 ];
+// The résumé: a slate on the descent line, which hangs from its buoy just east of the wreck (return-route.js DESCENT_LINE),
+// at safety-stop depth (world y -7.5 reads 5 m). Not one of the three sites of the journey, the map or the dive summary, so
+// it is kept apart from LANDMARKS; landmark-interactions.js offers it like them.
+export const RESUME_SITE = { id: 'resume', title: 'Résumé', description: 'Descent line · 5 m', position: [DESCENT_LINE.x, -7.5, DESCENT_LINE.z] };
+// The coral nursery: a feature of the reef, not a portfolio site, on the level sand flat north of the About pad (the
+// widest clear sand at nursery depth on this reef). The nurse shark sleeps beside it (user-creature-routes.js).
+export const NURSERY_SITE = { x: -5, z: 4 };
+// The limestone arch: on the deep sand east of the lantern garden, its passage running east to west (x), so from its east
+// mouth the garden and the nautilus on its ledge (LANDMARKS experience) are seen through it.
+export const ARCH = { x: 20, z: -83 };
 
 // Horizontal coordinates are world coordinates; vertical limits are camera
 // offsets from the normal swimming depth, shared with the exploration module.
-export const WORLD_BOUNDS = { x: 62, zMin: -105, zMax: 35, yMin: -56, yMax: 5 };
+export const WORLD_BOUNDS = { x: X1, xMin:X0, zMin: Z0, zMax: Z1, yMin: -56, yMax: 5 };
 
 // Broad, gently blended shelves give each large landmark a grounded
 // approach pad while the surrounding contours remain distinctly deeper.
@@ -48,13 +62,57 @@ export function terrainHeightAt(x, z) {
     const blend = 1 - THREE.MathUtils.smoothstep(radius, pad.flat, 1);
     height = THREE.MathUtils.lerp(height, pad.floor, blend);
   }
-  // A gully swept through the stone arch at (20, -72): it lowers the uphill
-  // mouth by up to 3.2 m so the passage is open end to end over a level floor.
+  // A gully swept down the slope at (20, -72), where the stone arch stood until
+  // it moved down onto the deep sand (ARCH): it lowers the slope by up to 3.2 m.
   // Local by construction: exactly zero 11 m either side of x = 20 and outside
   // -75 < z < -55, so the pads, landmarks, grottos and formations are untouched.
   if (z > -75 && z < -55) {
     const gx = Math.abs(x - 20);
     if (gx < 11) height -= 3.2 * (1 - THREE.MathUtils.smoothstep(gx, 5, 11)) * THREE.MathUtils.smoothstep(z, -75, -67) * (1 - THREE.MathUtils.smoothstep(z, -63, -55));
+  }
+  // The two outer shelves meet the original seabed with a smooth slope.
+  // The drawn sand follows the same winding trough as the vault.
+  const side=Math.abs(x);
+  if(side>60){
+    const edge=THREE.MathUtils.smoothstep(side,60,76);
+    const ripple=.58*Math.sin(.36*x+.15*z)+.34*Math.sin(.43*z-.15*x);
+    const edgeFloor=x<0
+      ? -11-19*THREE.MathUtils.smoothstep(-z,1,34)-22*THREE.MathUtils.smoothstep(-z,40,81)+ripple
+      : -14-19*THREE.MathUtils.smoothstep(-z,6,33)-17*THREE.MathUtils.smoothstep(-z,72,89)+ripple;
+    height=THREE.MathUtils.lerp(height,edgeFloor,edge);
+    if(x>0 && Math.abs(z+53)<37){
+      const c=caveSection(z);
+      const bed=(1-THREE.MathUtils.smoothstep(Math.abs(x-c.x),c.width+1,c.width+7))*(1-THREE.MathUtils.smoothstep(Math.abs(z+53),30,37));
+      const banks=THREE.MathUtils.smoothstep(Math.abs(x-c.x),1.8,c.width);
+      // Two broken spurs meet the limestone partway up its flanks.
+      // They run beyond both mouths, leaving the approach channel open.
+      const dx=x-c.x,margin=Math.abs(dx)-c.width;
+      const shore=THREE.MathUtils.smoothstep(margin,-.35,4.2)*
+        (1-THREE.MathUtils.smoothstep(margin,5,16+3*ripple))*
+        (1-THREE.MathUtils.smoothstep(Math.abs(z+53),20,32));
+      const crest=8.3+1.52*Math.sin(.19*z+.18*x)+1.42*Math.cos(.39*z-.12*x)+1.6*ripple;
+      height=THREE.MathUtils.lerp(height,c.floor+banks*(.61+ripple)+ripple*.18,bed);
+      height=THREE.MathUtils.lerp(height,Math.max(height,c.floor+crest),shore);
+    }
+  }
+  // Continue the shelves out to the two beaches. Preserve the original
+  // reef floor and cave exactly at their joins.
+  if(z< -104||z>22||x< -106){
+    const smooth=THREE.MathUtils.smoothstep;
+    const folds=Math.sin(.135*x+.067*z)+.6*Math.sin(.216*z-.071*x)+.38*Math.cos(.44*x+.21*z);
+    if(x< -106){
+      const r=x+145+9*Math.sin(z*.071);
+      const canyon=-27+folds*1.8+10*Math.exp(-(((Math.abs(r)-12)/6)**2))-5*Math.exp(-((r/6)**2));
+      height=THREE.MathUtils.lerp(height,canyon+12*smooth(z,-36,24),smooth(-x,106,130));
+    }
+    if(z< -104){
+      const bank=-49+folds*1.46+42*smooth(-z+5*Math.cos(x*.083),139,194)
+        -6*Math.exp(-(((x+40)/27)**2+((z+139)/16)**2));
+      height=THREE.MathUtils.lerp(height,bank,smooth(-z,104,130));
+    }
+    if(z>22)height=THREE.MathUtils.lerp(height,-7.3+folds-5*smooth(x,-30,62),smooth(z,22,40));
+    const d=shoreDistance(x,z);
+    if(d<20)height=THREE.MathUtils.lerp(height,.42-.43*d,smooth(20-d,0,20));
   }
   return height;
 }
@@ -63,12 +121,14 @@ export function terrainHeightAt(x, z) {
 // triangles a cell. Across a crease (a pad's rim, a terrace edge) the drawn sand runs up to 1.5 m off terrainHeightAt,
 // so whatever stands on the sand or lies on it is placed on this. Inside the swim area only (the lattice there is
 // uniform); outside it, terrainHeightAt.
-export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 30, startZ: 52, innerZ: 76 }, economy: { fullX: 96, fullZ: 128, startX: 23, startZ: 39, innerZ: 58 } };
+// The seabed beyond the old plane (x +-125, z -215..125): a skirt of `cells` cells a side out to these limits.
+export const SEABED_SKIRT = { standard: { cells: 6, x: 290, zMin: -420, zMax: 250 }, economy: { cells: 4, x: 290, zMin: -420, zMax: 250 } };
+export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 0, startZ: 0, innerZ: 158 }, economy: { fullX: 96, fullZ: 128, startX: 0, startZ: 0, innerZ: 118 } };
 const seabedVertex = (x, z) => terrainHeightAt(x, z) + .05 * Math.sin(x * 1.3 + z * .22);
 export function seabedHeightAt(x, z, economy = false) {
   const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
   const cx = 250 / fullX, cz = 340 / fullZ, fi = (x + 125) / cx, fj = (z + 215) / cz;
-  if (fi < startX || fi >= fullX - startX || fj < startZ || fj >= startZ + innerZ) return terrainHeightAt(x, z);
+  if (fi < startX-(economy?34:46) || fi >= fullX - startX || fj < startZ-(economy?14:18) || fj >= startZ + innerZ) return terrainHeightAt(x, z);
   const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, x0 = -125 + i * cx, z0 = -215 + j * cz;
   const a = seabedVertex(x0, z0), b = seabedVertex(x0, z0 + cz), d = seabedVertex(x0 + cx, z0);
   if (u + v <= 1) return a + u * (d - a) + v * (b - a);
@@ -111,11 +171,16 @@ const CELL = 31, LOD = .16, BRIEF = .33;
 // keeps only the top of a carpet lying on the sand. brief: the lighter geometry
 // is itself dropped past a third of the haze range (it is baked at the tail of
 // the cell's index, so dropping it is a shorter draw range, not another mesh).
+// While `quiet` is set, the layers take nothing: a colony in the arch's passage still makes every draw it always made (so
+// every other colony stands exactly where it did) but plants nothing there.
+let quiet = false;
 function batch(root, geometry, layer, reef, distant = null, sides = 1, brief = false) {
   const entries = [];
   const dummy = new THREE.Object3D();
   return {
+    entries,
     add(position, scale, rotation, color) {
+      if (quiet) return;
       dummy.position.copy(position);
       dummy.scale.set(...scale);
       if (rotation?.isQuaternion) dummy.quaternion.copy(rotation);
@@ -254,14 +319,17 @@ function segment(target, start, end, radius, color) {
 }
 
 function plateGeometry(economy = false, carpet = false, low = false) {
-  const positions = [], indices = [];
+  const positions = [], indices = [], colors = [];
   // A carpet is flattened to under 3 cm, so a single ring draws the same disc.
-  const rings = carpet ? 1 : low ? 2 : 3, sides = carpet ? 10 : low ? 12 : 16;
+  const rings = carpet ? 1 : low ? 3 : 4, sides = carpet ? 10 : low ? 14 : economy ? 18 : 24;
   for (let r = 0; r <= rings; r++) {
-    const radius = r / rings;
+    // A narrow growing rim catches light over the shadowed inner folds.
+    const radius = !carpet && r === rings - 1 ? .94 : r / rings;
     for (let i = 0; i <= sides; i++) {
       const angle = i / sides * TAU;
-      const ripple = 1 + .055 * Math.sin(angle * 7) + .025 * Math.cos(angle * 13);
+      const ripple = 1 + .08 * Math.sin(angle * 7) + .042 * Math.cos(angle * 13);
+      const shade = carpet ? 1 : r === rings ? 1 : .33 + .25 * radius + .11 * Math.sin(angle * 8) * radius;
+      colors.push(shade, shade, shade);
       positions.push(Math.cos(angle) * radius * ripple,
         .15 * radius * radius + .025 * Math.sin(angle * 9) * radius ** 3,
         Math.sin(angle) * radius * ripple);
@@ -273,6 +341,7 @@ function plateGeometry(economy = false, carpet = false, low = false) {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices); geometry.computeVertexNormals();
   return geometry;
 }
@@ -298,12 +367,22 @@ function fanTexture() {
   const size = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d'); ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
   const at = (angle, radius) => [size / 2 + Math.sin(angle) * radius * size * .5, size - Math.cos(angle) * radius * size];
-  const ribs = 15;
+  const ribs = 19;
   for (let rib = 0; rib < ribs; rib++) {
     const angle = -1.45 + rib / (ribs - 1) * 2.9;
     ctx.beginPath(); ctx.moveTo(...at(angle * .2, 0));
     for (let step = 1; step <= 12; step++) { const t = step / 12; ctx.lineTo(...at(angle + Math.sin(t * 7 + rib) * .035, t * .97)); }
     ctx.lineWidth = 5.5; ctx.stroke();
+    // Tapered branchlets split at alternating heights, breaking up the mesh of the fan.
+    for (let j = 0; j < 6; j++) {
+      const t = .24 + j * .108 + .035 * Math.sin(rib * 9 + j);
+      const spread = (j % 2 ? .076 : -.081) * (1 + .24 * Math.cos(rib + j));
+      ctx.beginPath();
+      ctx.moveTo(...at(angle + Math.sin(t * 7 + rib) * .035, t));
+      ctx.quadraticCurveTo(...at(angle + spread, t + .06), ...at(angle + spread * .78, t + .17));
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
     // Each rib forks once toward its neighbour to fill the outer rim.
     ctx.beginPath(); ctx.moveTo(...at(angle, .5)); ctx.quadraticCurveTo(...at(angle + .07, .72), ...at(angle + .1, .95)); ctx.lineWidth = 4; ctx.stroke();
   }
@@ -348,12 +427,37 @@ function brainGeometry(economy, low = false) {
   geometry.computeVertexNormals(); return geometry;
 }
 
+// Keep both lips in phase and darken the inside of the sponge.
+function spongeSurface(profile, segments, lip) {
+  const geometry = new THREE.LatheGeometry(profile, segments);
+  const p = geometry.attributes.position, colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x);
+    const flute = Math.sin(5 * a + y * .8);
+    const r = 1 + .083 * Math.cos(3 * a - y) + .047 * flute;
+    p.setXYZ(i, x * r + .09 * y * y, y * (1 + .067 * Math.sin(2 * a) + .036 * Math.cos(3 * a)), z * r);
+    const inner = i % profile.length > lip;
+    const shade = inner ? .16 + .66 * (y / profile[lip].y) ** 3 : .56 + .32 * y + .055 * flute;
+    colors.push(shade, shade * .97, shade * .93);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const n = geometry.attributes.normal;
+  for (let i = 0; i < profile.length; i++) {
+    const j = i + segments * profile.length;
+    const avg = new THREE.Vector3().fromBufferAttribute(n,i).add(new THREE.Vector3().fromBufferAttribute(n,j)).normalize();
+    n.setXYZ(i,avg.x,avg.y,avg.z);
+    n.setXYZ(j,avg.x,avg.y,avg.z);
+  }
+  return geometry;
+}
+
 function spongeGeometry(economy, low = false) {
-  return new THREE.LatheGeometry([
+  return spongeSurface([
     new THREE.Vector2(.18, 0), new THREE.Vector2(.29, .55),
     new THREE.Vector2(.34, 1), new THREE.Vector2(.23, 1.01),
     new THREE.Vector2(.18, .76), new THREE.Vector2(.12, .18)
-  ], low ? 6 : economy ? 7 : 9);
+  ], low ? 6 : economy ? 8 : 12, 3);
 }
 
 function barrelGeometry(economy, low = false) {
@@ -367,7 +471,33 @@ function barrelGeometry(economy, low = false) {
     new THREE.Vector2(.58, .53), new THREE.Vector2(.42, .16),
     new THREE.Vector2(.34, 0)
   ];
-  return new THREE.LatheGeometry(profile, low ? 9 : economy ? 10 : 14);
+  return spongeSurface(profile, low ? 9 : economy ? 12 : 18, 6);
+}
+
+// Project the footprints of grounded reef colonies once, without a shadow pass per frame.
+function sandContacts(batches, size) {
+  const data = new Uint8Array(size * size);
+  const scale = size / 240;
+  for (const batch of batches) for (const { matrix } of batch.entries) {
+    const e = matrix.elements, x = e[12], z = e[14];
+    const radius = Math.hypot(e[0], e[2], e[8], e[10]) * 1.15;
+    if (radius < .15 || e[13] - terrainHeightAt(x, z) > radius + .4) continue;
+    const cx = (x + 120) * scale - .5, cy = (z + 155) * scale - .5;
+    const r = Math.max(1.5, radius * scale);
+    for (let j = Math.max(0, Math.ceil(cy - r)); j <= Math.min(size - 1, cy + r); j++) {
+      for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(size - 1, cx + r); i++) {
+        const falloff = Math.max(0, 1 - ((i - cx) ** 2 + (j - cy) ** 2) / (r * r));
+        const k = j * size + i;
+        data[k] = Math.max(data[k], 255 * falloff * falloff);
+      }
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function boulderGeometry(economy, low = false) {
@@ -392,6 +522,18 @@ function chiselledRock(detail) {
     p.setXYZ(i, x * bump, y * bump, z * bump);
   }
   geometry.computeVertexNormals();
+  // Keep chipped ridges while softening the facets. Pale mineral faces
+  // catch light above a darker, algae-stained foot.
+  const colors=[],n=geometry.getAttribute('normal'),normal=new THREE.Vector3(),radial=normal.clone();
+  for(let i=0;i<p.count;i++){
+    const {x,y,z}=radial.fromBufferAttribute(p,i).normalize();
+    const crust=.5+.5*Math.sin(6*x+3*y)*Math.cos(5*z-8*y);
+    const value=.64+.21*y+.37*crust;
+    colors.push(value*(.88+.31*crust),value,value*(1.06-.26*crust));
+    normal.fromBufferAttribute(n,i).lerp(radial,.61).normalize();
+    n.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   return geometry;
 }
 
@@ -431,7 +573,7 @@ export function* reefSteps({ economy = false } = {}) {
   const swayTime = { value: 0 };
   const surfaceLight={value:1};root.userData.surfaceLight=surfaceLight;
   const parts = { cells: [], collisionSources: [] };
-  const coralPalette = ['#ff7f6a', '#ffb35c', '#e0609a', '#b987e8', '#5fd0b8', '#ffd27a'];
+  const coralPalette = ['#ff7752', '#f29358', '#e35a87', '#9a78cc', '#47cfbc', '#ffad62'];
   // Four layers. Under the shared look these families shade alike (it lights
   // matte surfaces without a specular term, and the faceted rock carries its
   // face normals in its vertices), so one material per layer loses nothing.
@@ -440,7 +582,7 @@ export function* reefSteps({ economy = false } = {}) {
   yield;
   const fanMap = fanTexture(), polypMaterial = lit => stylize(material('#90e6d7', { emissive: '#54dbc3', emissiveIntensity: .25, roughness: .45, vertexColors: true }), { toon: 0, caustics: 0, glow: lit });
   const glowMats = [polypMaterial(false), polypMaterial(true)];
-  const twin = make => ({ material: make(), lit: stylize(make(), { glow: true }) });
+  const twin = make => ({ material: make(), lit: stylize(make(), { glow: true, coral: true }) });
   const layers = {
     solid: { name: 'Reef rock and coral', ...twin(() => material('#ffffff', { vertexColors: true })), far: STOUT, cell: CELL },
     sway: { name: 'Reef grass, whips and tentacles', ...twin(() => swayMaterial('#ffffff', swayTime)), far: LIGHT, cell: CELL, sway: true },
@@ -448,7 +590,7 @@ export function* reefSteps({ economy = false } = {}) {
     glow: { name: 'Bioluminescent reef polyps', material: glowMats[0], lit: glowMats[1], far: FINE, cell: CELL }
   };
   yield;
-  const rocks = batch(root, chiselledRock(1), layers.solid, parts);
+  const rocks = batch(root, chiselledRock(economy?1:2), layers.solid, parts);
   const branches = batch(root, new THREE.CylinderGeometry(.68, 1, 1, 5), layers.solid, parts, new THREE.CylinderGeometry(.68, 1, 1, 3));
   // Tips are a few centimetres across: five sides read the same as six, in the
   // lighter cell they are eight triangles each, and past a third of the haze
@@ -459,6 +601,8 @@ export function* reefSteps({ economy = false } = {}) {
   const tips = batch(root, new THREE.SphereGeometry(1, 5, 3), layers.solid, parts, new THREE.SphereGeometry(1, 4, 2), 1, true);
   const plates = batch(root, plateGeometry(economy), layers.solid, parts, plateGeometry(economy, false, true), 2);
   const carpets = batch(root, plateGeometry(true,true), layers.solid, parts, null, 'up');
+  // Rubble and shells strewn over the sand: a few centimetres to a hand across, no collision, dropped beyond the near cells.
+  const rubble = batch(root, new THREE.OctahedronGeometry(1, 0), layers.solid, parts, false, 1, true);
   const fans = batch(root, fanGeometry(), layers.fans, parts);
   const colonyProxies = batch(root, new THREE.SphereGeometry(1, 8, 6), null, parts);
   const grass = batch(root, bladeGeometry(), layers.sway, parts, bladeGeometry(2));
@@ -490,7 +634,12 @@ export function* reefSteps({ economy = false } = {}) {
     [-3, -78, 2.7], [23, -89, 2.5], [-34, -87, 2.8], [48, -16, 2.8],
     [-49, -15, 2.9], [48, -79, 3.3], [-48, -83, 3.2], [3, -103, 3.1]
   ];
-  const archX = 20, archZ = -72, archExitZ = -59;
+  // The gully cut down the slope at (20, -72) (terrainHeightAt) is kept clear of reef from its foot to its lip.
+  const gullyX = 20, gullyZ = -72, gullyExitZ = -59;
+  // The arch stands on the deep sand below the gully, its passage running east to west: from its east mouth the lantern
+  // garden and the nautilus on its ledge are framed in it (ARCH). Its passage, and the sight line through it to the foot of
+  // the nautilus's ledge, are kept clear of reef.
+  const { x: archX, z: archZ } = ARCH, archWest = -6, archEast = ARCH.x + 14;
   const grottoSites=[[-35,-30,4.5,3.5],[36,-48,5,5],[-33,-73,5.5,5.5],[39,-91,4.5,4],[7,18,4,3]];
   // Broad reef beds consist of overlapping small colonies. Keeping their
   // individual height restrained avoids turning the seabed into giant blobs.
@@ -561,7 +710,8 @@ export function* reefSteps({ economy = false } = {}) {
       const twigs = 2;
       for (let k = 0; k < twigs; k++) {
         const fork = join.clone().lerp(end, .42 + k * .19);
-        const tip = fork.clone().add(new THREE.Vector3(Math.cos(angle + .6) * scale * .18, scale * (.23 + random() * .24), Math.sin(angle + .6) * scale * .18));
+        const spread = angle + (k ? -.86 : .73) + .19 * Math.sin(n * 3);
+        const tip = fork.clone().add(new THREE.Vector3(Math.cos(spread) * scale * .22, scale * (.23 + random() * .24), Math.sin(spread) * scale * .22));
         segment(branches, fork, tip, scale * .036, color);
         tips.add(tip, [scale * .033, scale * .06, scale * .033], null, '#f3d5bd');
       }
@@ -576,15 +726,18 @@ export function* reefSteps({ economy = false } = {}) {
 
   for (const [index, [cx, cz, size]] of clusters.entries()) {
     yield;
+    quiet = false;
     if (Math.hypot(cx, cz) < 6 + size * 3.5 || routeDistance(cx, cz) < 3.2 + size * 3.5) continue;
     if (LANDMARKS.some(({ position: [x, , z] }) => Math.hypot(cx - x, cz - z) < 6 + size * 4.2)) continue;
     // Keep the entire arch corridor and ascent shaft free of rendered reef
     // and colony proxies. Measure to the horizontal route segment and include
     // the full opening width plus the colony's largest outcrop reach.
-    const routeZ = THREE.MathUtils.clamp(cz, Math.min(archZ, archExitZ), Math.max(archZ, archExitZ));
-    if (Math.hypot(cx - archX, cz - routeZ) < 6.5 + size * 3.5) continue;
+    const routeZ = THREE.MathUtils.clamp(cz, Math.min(gullyZ, gullyExitZ), Math.max(gullyZ, gullyExitZ));
+    if (Math.hypot(cx - gullyX, cz - routeZ) < 6.5 + size * 3.5) continue;
     if(grottoSites.some(([x,z,radius,length])=>Math.abs(cx-x)<radius+size*2&&Math.abs(cz-z)<length+3+size*2))continue;
-    colonyCount++;
+    // The arch's passage and the sight line through it to the nautilus's ledge stay clear, quietly (see `quiet`).
+    quiet = Math.hypot(cx - THREE.MathUtils.clamp(cx, archWest, archEast), cz - archZ) < 6.5 + size * 3.5;
+    if (!quiet) colonyCount++;
     const deep = terrainHeightAt(cx, cz) < -28;
     const floor = terrainHeightAt(cx, cz);
     // One hidden rounded-volume proxy per colony blocks its main body while
@@ -659,16 +812,19 @@ export function* reefSteps({ economy = false } = {}) {
         const angle = random() * TAU;
         const offset = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
         const barrelScale = plantScale * (.72 + random() * .18);
-        barrels.add(origin.clone().addScaledVector(offset, plantScale * .18),
-          [barrelScale, plantScale * (1.02 + random() * .18), barrelScale],
-          [0, angle, (random() - .5) * .08], index % 2 ? '#c58b79' : '#d1a36f');
+        const barrel = origin.clone().addScaledVector(offset, plantScale * .18);
+        const scale = [barrelScale, plantScale * (1.02 + random() * .18), barrelScale];
+        const rotation = [0, angle, (random() - .5) * .08];
+        if (Math.hypot(barrel.x - RESUME_SITE.position[0], barrel.z - RESUME_SITE.position[2]) > barrelScale + 3) {
+          barrels.add(barrel, scale, rotation, index % 2 ? '#c58b79' : '#d1a36f');
+        }
         const tubePoint = origin.clone().add(new THREE.Vector3(
           -offset.z * plantScale * .42, plantScale * .04, offset.x * plantScale * .42
         ));
         ({ x: tubePoint.x, z: tubePoint.z } = clearOfRocks(tubePoint.x, tubePoint.z, plantScale * .2));
         tubePoint.y = ground(tubePoint.x, tubePoint.z) - .08;
         planted.push({ x: tubePoint.x, y: tubePoint.y, z: tubePoint.z, reach: plantScale * .15 });
-        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#b99ca9');
+        sponges.add(tubePoint, [plantScale * .25, plantScale * .68, plantScale * .25], [.05, angle + .8, 0], '#cb6678');
       } else if (type === 5) {
         for (let tube = 0; tube < (economy ? 3 : 5); tube++) {
           const angle = tube * 2.4, height = plantScale * (.75 + random() * .6);
@@ -680,7 +836,7 @@ export function* reefSteps({ economy = false } = {}) {
           const rim = plantScale * .75, middle = ground(point.x, point.z);
           point.y = (middle > seabedHeightAt(point.x, point.z, economy) + .1 ? middle : Math.min(middle, ground(point.x + rim, point.z), ground(point.x - rim, point.z), ground(point.x, point.z + rim), ground(point.x, point.z - rim))) - .12;
           planted.push({ x: point.x, y: point.y, z: point.z, reach: plantScale * .3 });
-          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#b89bc2' : '#d7ad81');
+          sponges.add(point, [plantScale * .72, height, plantScale * .72], [.06, angle, (random() - .5) * .2], index % 2 ? '#a98ad8' : '#ed865e');
           glow.add(point.clone().add(new THREE.Vector3(0, height * .99, 0)), [plantScale * .08, .035, plantScale * .08], null, null);
         }
       } else if (type === 6) {
@@ -724,17 +880,94 @@ export function* reefSteps({ economy = false } = {}) {
   // Connected meadows and encrusting plate carpets fill the spaces between
   // colonies without creating additional solid obstacles. Separate seeding
   // keeps this coverage stable when a coral family's detail level changes.
+  quiet = false;
   const groundRandom = seededRandom(8293);
+  const rubbleRandom = seededRandom(4421);
+  const bankRandom = seededRandom(7717);
+  // The limestone outcrops already laid, on a 4 m grid: rubble and bank growth keep out of them (dropped inside a rock
+  // they are buried, and the audit says so).
+  const rockGrid = new Map(), rockKey = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
+  const indexRock = ({ matrix }) => {
+    const e = matrix.elements, radius = 1.3 * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
+    for (let x = Math.floor((e[12] - radius) / 4); x <= Math.floor((e[12] + radius) / 4); x++) for (let z = Math.floor((e[14] - radius) / 4); z <= Math.floor((e[14] + radius) / 4); z++) {
+      const key = `${x},${z}`; let list = rockGrid.get(key); if (!list) rockGrid.set(key, list = []); list.push([e[12], e[14], radius]);
+    }
+  };
+  rocks.entries.forEach(indexRock);
+  const indexedRocks = rocks.entries.length;
+  // (The grottos' side walls are laid later, below: their sites are kept clear as a whole.)
+  const inRock = (x, z, pad = .2) => grottoSites.some(([gx, gz, radius, length]) => Math.abs(x - gx) < radius + 2 + pad && Math.abs(z - gz) < length + 1 + pad)
+    || (rockGrid.get(rockKey(x, z)) || []).some(([rx, rz, r]) => (x - rx) ** 2 + (z - rz) ** 2 < (r + pad) ** 2);
+  // Slope of the drawn sand over a metre, as the audit measures a footing: massive and branching corals keep off faces
+  // steeper than 45 degrees.
+  const footSlope = (x, z) => Math.hypot(seabedHeightAt(x + .5, z, economy) - seabedHeightAt(x - .5, z, economy), seabedHeightAt(x, z + .5, economy) - seabedHeightAt(x, z - .5, economy));
   const spacing = economy ? 4.8 : 3.5;
   for (let z = -101; z <= 29; z += spacing) {
     yield;
     for (let x = -57; x <= 57; x += spacing) {
       const gx = x + (groundRandom() - .5) * spacing * .75;
       const gz = z + (groundRandom() - .5) * spacing * .75;
-      const archRouteZ = THREE.MathUtils.clamp(gz, archZ - 8, archExitZ + 3);
-      if (Math.hypot(gx - archX, gz - archRouteZ) < 7.8) continue;
+      const gullyRouteZ = THREE.MathUtils.clamp(gz, gullyZ - 8, gullyExitZ + 3);
+      if (Math.hypot(gx - gullyX, gz - gullyRouteZ) < 7.8) continue;
       if (Math.hypot(gx, gz) < 5 || routeDistance(gx, gz) < 2.8) continue;
       if (LANDMARKS.some(({ position: [lx, , lz] }) => Math.hypot(gx - lx, gz - lz) < 6)) continue;
+      // The coral nursery's sand flat (its trees and tables stand from 4 m west to 7 m east of NURSERY_SITE, and the nurse
+      // shark swims its circuit round them, user-creatures.js) is left bare. The
+      // random draws still run, so the meadow everywhere else stays exactly where it was.
+      // So is the arch's passage and the sight line through it.
+      const bare = Math.hypot(gx - NURSERY_SITE.x - 1.6, gz - NURSERY_SITE.z - .6) < 12
+        || Math.hypot(gx - THREE.MathUtils.clamp(gx, archWest + 6, archEast), gz - archZ) < 7.8;
+      const lay = bare ? () => {} : (layer, ...args) => layer.add(...args);
+      // Rubble on the open sand: a small spill of broken coral and stones, now and then a pale shell (their own random
+      // numbers, so every meadow and carpet stays where it was).
+      if (!bare && rubbleRandom() < (economy ? .28 : .4)) {
+        const pieces = 3 + Math.floor(rubbleRandom() * (economy ? 3 : 5));
+        for (let piece = 0; piece < pieces; piece++) {
+          const angle = rubbleRandom() * TAU, radius = rubbleRandom() * 1.1, px = gx + Math.cos(angle) * radius, pz = gz + Math.sin(angle) * radius;
+          const shell = rubbleRandom() < .18, size = shell ? .07 + rubbleRandom() * .06 : .06 + rubbleRandom() * .16;
+          if (inRock(px, pz)) continue;
+          rubble.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + size * (shell ? .15 : .3), pz),
+            shell ? [size, size * .3, size * .8] : [size * (1 + rubbleRandom() * .6), size * (.45 + rubbleRandom() * .4), size],
+            [(rubbleRandom() - .5) * .5, rubbleRandom() * TAU, (rubbleRandom() - .5) * .5],
+            shell ? ['#f1e3d4', '#e9c9c0', '#f4ecdc'][piece % 3] : ['#a9a08c', '#8e968c', '#c2b49a', '#b39a92', '#9aa9a0'][Math.floor(rubbleRandom() * 5)]);
+        }
+      }
+      // Banks: the pad rims, terrace faces and ridge flanks were bare sand (the meadow thins there and every colony
+      // keeps to gentle ground). On ground steeper than about 1 in 3, encrusting coral sheets lie along the bank, a
+      // plate coral juts out from it and a staghorn clump grows up from it (no collision: the bank is the obstacle).
+      if (!bare) {
+        const dx = (terrainHeightAt(gx + .8, gz) - terrainHeightAt(gx - .8, gz)) / 1.6, dz = (terrainHeightAt(gx, gz + .8) - terrainHeightAt(gx, gz - .8)) / 1.6, steep = Math.hypot(dx, dz);
+        if (steep > .26 && bankRandom() < (economy ? .6 : .9)) {
+          const bankNormal = new THREE.Vector3(-dx, 1, -dz).normalize(), onBank = new THREE.Quaternion().setFromUnitVectors(UP, bankNormal);
+          const downhill = Math.atan2(-dx, -dz), bankTone = ['#a88f7c', '#8fa58e', '#b99a86', '#9a9cb0', '#bfa87c', '#a5806f'];
+          for (let k = 0; k < (economy ? 2 : 3); k++) {
+            const px = gx + (bankRandom() - .5) * 2.6, pz = gz + (bankRandom() - .5) * 2.4, w = .35 + bankRandom() * .45;
+            carpets.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + .03, pz), [w, .3 + bankRandom() * .2, w * (.6 + bankRandom() * .4)],
+              onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU)), bankTone[Math.floor(bankRandom() * bankTone.length)]);
+          }
+          if (bankRandom() < .45) {
+            // Now and then a brain coral head set into the bank (it collides, as the reef's other heads do).
+            const r = .35 + bankRandom() * .4, px = gx + (bankRandom() - .5) * 1.6, pz = gz + (bankRandom() - .5) * 1.6;
+            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) brains.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + r * .12, pz), [r, r * .7, r * .9], onBank.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, bankRandom() * TAU)), bankRandom() < .5 ? '#d0bc7c' : '#8ebba7');
+          }
+          if (bankRandom() < .6) {
+            // A plate shelf: level, its inner edge set into the bank, reaching out downhill.
+            const r = .45 + bankRandom() * .55, px = gx + Math.sin(downhill) * r * .35, pz = gz + Math.cos(downhill) * r * .35;
+            if (!inRock(px, pz, r) && footSlope(px, pz) < .85) plates.add(new THREE.Vector3(px, Math.max(seabedHeightAt(px, pz, economy), seabedHeightAt(gx, gz, economy) - .1) + .12, pz), [r, .22, r * .85], [0, bankRandom() * TAU, 0], ['#d9a066', '#e48d7a', '#e6c565', '#9fc1a2'][Math.floor(bankRandom() * 4)]);
+          }
+          if (bankRandom() < .5) {
+            // Staghorn: a few branches leaning up and out from the bank, pale tips.
+            const sx = gx + (bankRandom() - .5) * 1.2, sz = gz + (bankRandom() - .5) * 1.2, sy = seabedHeightAt(sx, sz, economy) - .04, tone = ['#c99a7e', '#b3a0c9', '#9fc0a8'][Math.floor(bankRandom() * 3)];
+            const footed = !inRock(sx, sz, .5) && footSlope(sx, sz) < .85;
+            for (let b = 0; footed && b < (economy ? 3 : 5); b++) {
+              const len = .35 + bankRandom() * .45, lean = new THREE.Vector3(bankNormal.x * .6 + (bankRandom() - .5) * .5, 1, bankNormal.z * .6 + (bankRandom() - .5) * .5).normalize();
+              const foot = new THREE.Vector3(sx, sy, sz), tip = foot.clone().addScaledVector(lean, len);
+              segment(branches, foot, tip, .05, tone);
+              tips.add(tip, [.04, .06, .04], null, '#f1e6dc');
+            }
+          }
+        }
+      }
       // Long, organic meadow bands connect shallow shelves and outer ledges.
       const meadow = Math.sin(gx * .10 + gz * .065) + Math.cos(gz * .11 - gx * .045);
       if (meadow < -.7 && groundRandom() < .62) continue;
@@ -743,7 +976,7 @@ export function* reefSteps({ economy = false } = {}) {
       for (let blade = 0; blade < blades; blade++) {
         const angle = blade * 2.399, radius = .18 + groundRandom() * .65;
         const bx = gx + Math.cos(angle) * radius, bz = gz + Math.sin(angle) * radius;
-        grass.add(new THREE.Vector3(bx, seabedHeightAt(bx, bz, economy) + .01, bz),
+        lay(grass, new THREE.Vector3(bx, seabedHeightAt(bx, bz, economy) + .01, bz),
           [.9, .3 + groundRandom() * .7, .9], [0, angle, (groundRandom() - .5) * .3],
           blade % 3 ? '#5a9482' : '#8aaa8f');
       }
@@ -752,7 +985,7 @@ export function* reefSteps({ economy = false } = {}) {
       for (let lobe = 0; lobe < (economy ? 2 : 3); lobe++) {
         const px = gx + (groundRandom() - .5) * 1.6, pz = gz + (groundRandom() - .5) * 1.6;
         const width = .45 + groundRandom() * .65;
-        carpets.add(new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + .04, pz),
+        lay(carpets, new THREE.Vector3(px, seabedHeightAt(px, pz, economy) + .04, pz),
           [width, .18, width * (.7 + groundRandom() * .3)], [0, groundRandom() * TAU, 0],
           ['#a59181', '#83a797', '#c49c86', '#b4aa7e'][groundCoverPatches % 4]);
       }
@@ -765,7 +998,13 @@ export function* reefSteps({ economy = false } = {}) {
   const outerSites=[];
   for(const x of [-91,-75,75,91])for(let z=-108;z<=36;z+=18)outerSites.push([x+(outerRandom()-.5)*6,z+(outerRandom()-.5)*8]);
   for(const z of [-121,47])for(let x=-60;x<=60;x+=20)outerSites.push([x+(outerRandom()-.5)*8,z]);
+  // A second, sparser ring further out, thinning as it goes (its own random numbers, so the first ring is as it was):
+  // the reef does not stop at the swim boundary but fades into the haze in outcrops, as a real reef thins over the sand.
+  const fadeRandom=seededRandom(9127);
+  for(const [x0,step,keep] of [[106,22,.8],[121,26,.55]])for(const side of [-1,1])for(let z=-150;z<=70;z+=step)if(fadeRandom()<keep)outerSites.push([side*(x0+(fadeRandom()-.5)*8),z+(fadeRandom()-.5)*10]);
+  for(const [z0,step,keep] of [[64,24,.8],[84,30,.55],[-140,24,.8],[-162,30,.55]])for(let x=-100;x<=100;x+=step)if(fadeRandom()<keep)outerSites.push([x+(fadeRandom()-.5)*10,z0+(fadeRandom()-.5)*8]);
   for(const [x,z] of outerSites){
+    if(Math.abs(x)<112 && z>-111 && z<40)continue;
     yield;
     if(economy&&outerReefPatches%2){outerReefPatches++;continue;}
     const floor=terrainHeightAt(x,z),scale=1.2+outerRandom()*1.7;
@@ -778,7 +1017,9 @@ export function* reefSteps({ economy = false } = {}) {
     if(floor< -28)glow.add(new THREE.Vector3(x, floor+.45,z),[.13,.28,.13],null,'#92dfe6');
     outerReefPatches++;
   }
-  root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches };
+  const outer=yield* outerReefSteps({root,economy,floor:(x,z)=>seabedHeightAt(x,z,economy),
+    rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains,inRock});
+  root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches,...outer.counts };
   yield;
 
   // The shelf rolls into a deep basin well outside the swim boundary. Vertex
@@ -787,26 +1028,43 @@ export function* reefSteps({ economy = false } = {}) {
   // creases catch the light as before. The basin beyond the boundary, four
   // fifths of the plane and always seen through haze, uses ~7 m cells.
   const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
-  const innerX = fullX - startX * 2, outerX = economy ? 8 : 10, nearZ = economy ? 9 : 12, farZ = economy ? 10 : 14;
+  const west=economy?34:46,north=economy?14:18;
+  const innerX=fullX+west,outerX=0,nearZ=5,farZ=0;
   const lattice = new THREE.PlaneGeometry(250, 340, fullX, fullZ).rotateX(-Math.PI / 2).translate(0, 0, -45), latticePoints = lattice.getAttribute('position');
   const latticeX = Array.from({ length: fullX + 1 }, (_, i) => latticePoints.getX(i)), latticeZ = Array.from({ length: fullZ + 1 }, (_, j) => latticePoints.getZ(j * (fullX + 1)));
+  latticeX.unshift(...Array.from({length:west},(_,i)=>-125+(i-west)*250/fullX));
+  latticeZ.unshift(...Array.from({length:north},(_,i)=>-215+(i-north)*340/fullZ));
   lattice.dispose();
-  const columns = innerX + outerX * 2 + 1;
-  const sandGeometry = new THREE.PlaneGeometry(250, 340, columns - 1, innerZ + nearZ + farZ);
+  // Past the old 250 x 340 m plane a ring of still coarser cells (SEABED_SKIRT) carries the seabed on until it is far
+  // beyond the haze: the plane used to end 63 m outside the swim area's east and west sides and 90 m north of it, well
+  // inside the 100-145 m the water lets you see, so its straight edge and the empty blue under it showed.
+  const skirt = SEABED_SKIRT[economy ? 'economy' : 'standard'];
+  const columns = innerX + (outerX + skirt.cells) * 2 + 1, rows = innerZ + north + nearZ + farZ + skirt.cells * 2;
+  const sandGeometry = new THREE.PlaneGeometry(250, 340, columns - 1, rows);
   sandGeometry.rotateX(-Math.PI / 2);
   sandGeometry.translate(0, 0, -45);
   const positions = sandGeometry.getAttribute('position'), sandColors = [], sandColor = new THREE.Color();
-  const band = (index, before, inner, after, line, start) => index < before ? line[0] + (line[start] - line[0]) * index / before
-    : index <= before + inner ? line[start + index - before]
-      : line[start + inner] + (line[line.length - 1] - line[start + inner]) * (index - before - inner) / after;
+  // A row or column's coordinate: the skirt from its far edge to the old plane's edge, the old outer band, the exact
+  // inner lattice, and the same again on the other side.
+  const band = (index, before, inner, after, line, start, low, high) => {
+    const s = skirt.cells, end = line.length - 1;
+    if (index < s) return low + (line[0] - low) * index / s;
+    index -= s;
+    if (index < before) return line[0] + (line[start] - line[0]) * index / before;
+    if (index <= before + inner) return line[start + index - before];
+    index -= before + inner;
+    if (index <= after) return line[start + inner] + (line[end] - line[start + inner]) * index / after;
+    return line[end] + (high - line[end]) * (index - after) / s;
+  };
   for (let i = 0; i < positions.count; i++) {
-    positions.setX(i, band(i % columns, outerX, innerX, outerX, latticeX, startX));
-    positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ, nearZ, latticeZ, startZ));
+    positions.setX(i, band(i % columns, outerX, innerX, outerX, latticeX, startX, -skirt.x, skirt.x));
+    positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ+north, nearZ, latticeZ, startZ, skirt.zMin, skirt.zMax));
   }
   yield;
-  const shelfColor = new THREE.Color('#ead9b4'), abyssColor = new THREE.Color('#35557a'), cliffColor = new THREE.Color('#9db9a8');
+  const shelfColor = new THREE.Color('#f2dfba'), abyssColor = new THREE.Color('#718da4'), cliffColor = new THREE.Color('#aec7b9');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
+    if(i%4096===4095)yield;
     const height = terrainHeightAt(x, z);
     positions.setY(i, height + .05 * Math.sin(x * 1.3 + z * .22));
     const depth = THREE.MathUtils.smoothstep(-height, 17, 46);
@@ -835,7 +1093,10 @@ float sandNoise(vec2 p) {
   float d = sandHash(cell + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }`;
+  const contacts = sandContacts([rocks, sponges, plates, brains, barrels, boulders, domes, colonyProxies], economy ? 512 : 1024);
+  sandMaterial.addEventListener('dispose', () => contacts.dispose());
   sandMaterial.onBeforeCompile = shader => {
+    shader.uniforms.uSandContacts = { value: contacts };
     shader.vertexShader = `varying vec2 vSandP;varying vec3 vSandBroad;\n${shader.vertexShader}`
       .replace('#include <common>', `#include <common>${sandNoiseGLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -844,31 +1105,85 @@ float broadMottle = sandNoise(vSandP * 0.075), rippleWarp = sandNoise(vSandP * 0
 float softRipples = sin(vSandP.x * 0.31 + vSandP.y * 0.23 + (rippleWarp - 0.5) * 2.0) * sin(vSandP.x * -0.17 + vSandP.y * 0.29 + broadMottle * 1.2);
 vSandBroad = vec3(broadMottle * 1.7, 0.90 + broadMottle * 0.13 + softRipples * 0.04, (rippleWarp - .5) * 9.0 + broadMottle * 4.0);`);
     shader.uniforms.uSandValue = { value: valueTexture() };
-    shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue;\n${shader.fragmentShader}`
+    shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue, uSandContacts;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 contactUV = (vSandP + vec2(120.,155.)) / 240.;
+float occlusion = texture2D(uSandContacts, contactUV).r;
+diffuseColor.rgb *= 1. - vec3(.72,.62,.53) * occlusion;
 float fineMottle = texture2D(uSandValue, (vSandP * 0.31 + vec2(vSandBroad.x)) * .03125).r;
-float ridgeLines = smoothstep(.55, 1.0, sin(vSandP.x * 2.3 + vSandP.y * 1.1 + vSandBroad.z) * .5 + .5);
-diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;`);
+// Wave ripples settle into sheltered sand. Exposed banks carry shell
+// fragments and darker gravel, with soft transitions between patches.
+vec2 shoreUV = vSandP*.0038;
+float tide = texture2D(uSandValue,shoreUV+vec2(.52,.31)).r;
+float shoal = texture2D(uSandValue,shoreUV*2.7+fineMottle*.012).r;
+vec3 slopeN=abs(normalize(vNormal)*mat3(viewMatrix));
+float bank = 1.-smoothstep(.58,.968,slopeN.y);
+float drift = smoothstep(.24,.72,.52*tide+.48*shoal);
+float phase = dot(vSandP,vec2(4.7,2.4))+vSandBroad.z+fineMottle*1.8+tide*8.;
+float crossSea = dot(vSandP,vec2(-2.6,5.3))+shoal*4.8+vSandBroad.z*.52;
+float ripple = mix(.048*sin(crossSea),.069*sin(phase)-.024*cos(2.*phase),drift);
+ripple *= (1.-smoothstep(.62,2.75,fwidth(phase)))*(1.-bank)*smoothstep(.32,.73,tide);
+float grains = texture2D(uSandValue, vSandP * .96).r;
+float gravel = clamp(.74*bank+.78*smoothstep(.6,.88,shoal+.24*(fineMottle-.5)),0.,1.);
+vec2 fleckUV=vSandP*.21+vec2(.13*shoal,.12*fineMottle);
+float flecks=texture2D(uSandValue,fleckUV).r;
+vec2 faceUV=vec2(mix(vSandP.x,vSandP.y,step(slopeN.z,slopeN.x)),vLookLocal.y);
+float talus=texture2D(uSandValue,faceUV*.009).r;
+float seams=texture2D(uSandValue,faceUV*.032+.046*talus).r;
+float crust=texture2D(uLookGrain,faceUV*.086).r;
+float outcrop=smoothstep(.18,.9,bank+.28*(talus-.5));
+gravel=mix(gravel,.18,outcrop);
+flecks=mix(flecks,.45*seams+.55*crust,outcrop);
+vec3 bedTint=mix(vec3(1.07,1.,.89),vec3(.79,.91,1.02),drift);
+diffuseColor.rgb*=mix(bedTint,vec3(.48,.61,.64)*(.67+flecks*.71),gravel);
+diffuseColor.rgb*=.9+.24*shoal+.17*(tide-.5)+.17*(flecks-.5)*gravel;
+vec3 mineral=mix(vec3(.095,.162,.161),vec3(.33,.29,.222),smoothstep(.27,.82,talus+.3*(seams-.5)));
+mineral*=.51+.58*seams+.3*crust-.22*(1.-smoothstep(.025,.11,abs(seams-.44)));
+diffuseColor.rgb=mix(diffuseColor.rgb,mineral*(1.-.72*occlusion),outcrop);
+vec2 cavern = vSandP - vec2(84.,-53.);
+float curve = clamp(cavern.y/23.,-1.,1.)*3.14159265;
+float axis = cavern.x - 7.4*sin(curve) - .76*sin(2.*curve);
+float shadow = (1.-smoothstep(18.,25.,abs(cavern.y)))*(1.-smoothstep(8.,12.,abs(axis)));
+float poolLight = exp(-dot(cavern,cavern)*.067)*(.75+.25*sin(phase+uLookTime*1.3));
+diffuseColor.rgb *= mix(vec3(1.),vec3(.092,.153,.195)+vec3(.48,.81,.89)*poolLight,shadow);
+float ventBed = 1.-smoothstep(12.,25.,length(vSandP-vec2(-83.,-82.)));
+diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.19,.25),ventBed);
+diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .13*(1.-bank);
+// Patches of warmer, pinker coral sand and of cooler grey-green silt, following the broad mottle.
+diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .97, .93), smoothstep(1.0, 1.45, vSandBroad.x));
+diffuseColor.rgb *= mix(vec3(1.0), vec3(.9, .97, .96), 1.-smoothstep(.15, .55, vSandBroad.x));
+// Grains: in about one cell in four of a 40 cm grid a dark pebble or a pale fleck of shell, faded out where a cell is
+// smaller than a few pixels so it never shimmers.
+vec2 grainP = vSandP * 2.5, grainCell = floor(grainP);
+float grainHash = fract(sin(dot(grainCell, vec2(41.31, 289.17))) * 15731.743);
+vec2 grainAt = vec2(fract(grainHash * 7.31), fract(grainHash * 13.17)) - .5;
+float grain = (1.0 - smoothstep(.07, .13 + grainHash * .1, length(fract(grainP) - .5 - grainAt * .5))) * step(.93-.4*gravel, grainHash)*(1.-bank);
+grain *= 1.0 - smoothstep(.25, .6, fwidth(grainP.x) + fwidth(grainP.y));
+diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   };
-  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v6';
+  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v9';
   stylize(sandMaterial, { toon: .14, rim: .05, caustics: 1.25, glow: true });
   const sand = new THREE.Mesh(sandGeometry, sandMaterial);
   // Drawn after the coral standing on it, so its costlier shader skips the covered pixels.
   sand.name = 'Sculpted reef shelf and abyss drop-off'; sand.renderOrder = 10; root.add(sand);
 
-  // A limestone arch over the gully cut in terrainHeightAt: a swim-through
-  // 8.4 m wide between the columns, 10 m long and at least 6 m high, so a
-  // diver coming level off the gully's upper lip passes under the roof. Its
-  // three proxies stay separate so the central passage remains traversable.
+  // A limestone arch on the deep sand: a swim-through 8.4 m wide between the columns, 10 m long and at least 8 m high,
+  // its passage running east to west, so a diver at its east mouth sees the lantern garden and the nautilus framed in it.
+  // The seabed falls away to the south here, so each column reaches down to the sand at its own foot. Its three proxies
+  // stay separate so the central passage remains traversable.
   yield;
   const archFloor = terrainHeightAt(archX, archZ);
   const archTop = archFloor + 10.95, archRoofBottom = archFloor + 8.25;
   const rockGeometry = chiselledRock(2);
   const archMat = material('#8092aa', { roughness: .96, flatShading: true });
+  const column = (name, side) => {
+    const z = archZ + side * 5.8, foot = Math.min(archFloor, ...[-4.8, 0, 4.8].map(dx => terrainHeightAt(archX + dx, z))) - .8, top = archFloor + 10;
+    return { name, x: archX, y: (foot + top) / 2, z, sx: 4.8, sy: (top - foot) / 2, sz: 1.6 };
+  };
   const archPieces = [
-    { name: 'Arch left column', x: archX - 5.8, y: archFloor + 4.6, z: archZ, sx: 1.6, sy: 5.4, sz: 4.8 },
-    { name: 'Arch right column', x: archX + 5.8, y: archFloor + 4.6, z: archZ, sx: 1.6, sy: 5.4, sz: 4.8 },
-    { name: 'Arch overhang roof', x: archX, y: archFloor + 9.6, z: archZ, sx: 7.6, sy: 1.25, sz: 5.0 }
+    column('Arch north column', 1),
+    column('Arch south column', -1),
+    { name: 'Arch overhang roof', x: archX, y: archFloor + 9.6, z: archZ, sx: 5.0, sy: 1.25, sz: 7.6 }
   ];
   for (const piece of archPieces) {
     const mesh = new THREE.Mesh(rockGeometry, archMat);
@@ -926,8 +1241,13 @@ diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;`);
   // Collision proxies focus on substantial masses. Delicate branches, fans,
   // ribs and whips stay swimmable, avoiding thousands of tiny boxes.
   yield;
+  // The outer shelves add the last outcrops after the shell beds have been scattered.
+  for (let i = indexedRocks; i < rocks.entries.length; i++) indexRock(rocks.entries[i]);
+  const exposedRubble = rubble.entries.filter(({ matrix }) => !inRock(matrix.elements[12], matrix.elements[14]));
+  rubble.entries.length = 0;
+  for (const entry of exposedRubble) rubble.entries.push(entry);
   rocks.finish('Limestone outcrops', 'solid'); branches.finish('Branching staghorn coral'); tips.finish('Pale growing coral tips');
-  plates.finish('Layered table corals');carpets.finish('Encrusting coral carpets'); fans.finish('Lacy branching sea fans');
+  plates.finish('Layered table corals');carpets.finish('Encrusting coral carpets'); rubble.finish('Sand rubble and shells'); fans.finish('Lacy branching sea fans');
   grass.finish('Curved sea grass'); tentacles.finish('Anemone tentacles'); domes.finish('Anemone cushions', 'solid');
   brains.finish('Grooved brain coral', 'solid'); sponges.finish('Hollow tube sponges', 'solid'); barrels.finish('Barrel sponge coral', 'solid');
   boulders.finish('Boulder coral', 'solid'); whips.finish('Swaying sea whips'); glow.finish('Bioluminescent reef polyps');
@@ -935,13 +1255,12 @@ diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;`);
   colonyProxies.finish('Hidden rounded coral colony collision volumes', 'solid');
   yield;
   root.userData.collisions = yield* collisionWorldSteps(root, undefined, parts.collisionSources);
+  outer.collide(root.userData.collisions);
   yield* bakeLayers(root, Object.values(layers), parts, Boolean(globalThis.oceanViewer));
   yield;
   for(const box of grottoProxies)root.userData.collisions.addBox(box,{mesh:'Grotto rib',kind:'arch'});
   for (const piece of archPieces) {
-    const half = piece.name.includes('roof')
-      ? new THREE.Vector3(7.6, 1.35, 5.0)
-      : new THREE.Vector3(1.6, 5.4, 4.8);
+    const half = new THREE.Vector3(piece.sx, piece.name.includes('roof') ? 1.35 : piece.sy, piece.sz);
     root.userData.collisions.addBox(new THREE.Box3(
       new THREE.Vector3(piece.x, piece.y, piece.z).sub(half),
       new THREE.Vector3(piece.x, piece.y, piece.z).add(half)
@@ -949,20 +1268,21 @@ diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;`);
   }
   root.userData.safeAscentRoute = position => {
     if (!position?.isVector3) return [];
+    if(inCave(position.x,position.y,position.z))return caveExit(position).map(p=>new THREE.Vector3(...p));
     for(const [x,z,radius,length] of grottoSites){
       if(Math.abs(position.x-x)<radius+1&&Math.abs(position.z-z)<length+1&&position.y<terrainHeightAt(x,z)+radius+2){
         return [new THREE.Vector3(position.x,position.y,z+length+3),new THREE.Vector3(position.x,position.y+radius+3,z+length+3)];
       }
     }
     const dx = position.x - archX, dz = position.z - archZ;
-    const underRoof = Math.abs(dx) < 7.9 && Math.abs(dz) < 5.5
+    const underRoof = Math.abs(dz) < 7.9 && Math.abs(dx) < 5.5
       && position.y < archRoofBottom + .8 && position.y > archFloor - 1;
     if (!underRoof) return [];
-    // Leave by the deep mouth, where the water is open, then rise clear of the roof.
-    const exitZ = archZ - 9.5;
+    // Leave by the nearer mouth, where the water is open, then rise clear of the roof.
+    const exitX = archX + (dx < 0 ? -9.5 : 9.5);
     return [
-      new THREE.Vector3(position.x, Math.min(position.y, archRoofBottom - .9), exitZ),
-      new THREE.Vector3(position.x, archTop + 2.5, exitZ)
+      new THREE.Vector3(exitX, Math.min(position.y, archRoofBottom - .9), position.z),
+      new THREE.Vector3(exitX, archTop + 2.5, position.z)
     ];
   };
   root.userData.terrainHeightAt = terrainHeightAt;
@@ -978,13 +1298,16 @@ diffuseColor.rgb *= vSandBroad.y + fineMottle * 0.06 - ridgeLines * 0.055;`);
       }
     }
   };
+  const visitors=yield* channelLife(root,(x,z)=>seabedHeightAt(x,z,economy),economy);
+  root.userData.habitatCounts.channels=visitors.counts;
   root.userData.cellCount = parts.cells.length; root.userData.families = parts.families;
   // { mesh, near, distant }: the warm-up draws both geometries of a cell once before the first dive. Not enumerable:
   // cloning an object copies its userData through JSON, which would write every baked vertex out as text.
   Object.defineProperty(root.userData, 'cells', { value: parts.cells });
   // Nothing in the reef moves: compose each matrix once, not every frame.
   root.traverse(node => { if (node !== root) { node.updateMatrix(); node.matrixAutoUpdate = false; } });
-  root.userData.update = (elapsed, night = 0, depth = 0) => {
+  root.userData.update = (elapsed, night = 0, depth = 0, viewer) => {
+    if(viewer)visitors.update(elapsed,viewer);
     swayTime.value = elapsed;
     glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (.85 + .12 * Math.sin(elapsed * .6));
   };
