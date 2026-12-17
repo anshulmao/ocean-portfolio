@@ -4,7 +4,7 @@ import { period } from './bioluminescence.js';
 
 const buttons=[];
 const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.5"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
-const pulseLabel='Light pulse · Reveal nearby collectibles and watch wildlife respond';
+const pulseLabel='Light pulse · Reveal finds and wildlife. In open water, swim through the ring.';
 for(const touch of [true,false]){
   const anchor=document.querySelector(touch?'.touch-actions [data-photo]':'#dive-photo');
   if(!anchor)continue;

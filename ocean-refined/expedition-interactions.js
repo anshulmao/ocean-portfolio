@@ -93,9 +93,12 @@ function updateStopClock(dt) {
   }
   renderStopClock();
 }
-function say(message) { notice.textContent = message; noticeLeft = 3; }
-addEventListener('oceanbloom',()=>{
-  if(!noticeLeft)say('Light pulse · Watch for a golden glow and wildlife reactions.');
+let ringNotice = false;
+function say(message, ring = false) { notice.textContent = message; noticeLeft = 3; ringNotice = ring; }
+addEventListener('oceanbloom',event=>{
+  if (noticeLeft > 0) return;
+  if (event.detail?.ring) say('Slipstream · Swim through the ring.', true);
+  else say('Light pulse · Watch for a golden glow and wildlife reactions.');
 });
 function begin(title, contents, mode) {
   if (ui.dialog || ui.panel || dialog.open) return false;
@@ -237,7 +240,10 @@ function buildArtifacts(controls) {
 onTick(dt=> {
   updateStopClock(dt);
   const controls = window.oceanControls, state = window.oceanDiagnostics;
-  if (noticeLeft > 0) { noticeLeft -= dt; if (noticeLeft <= 0) notice.textContent = ''; }
+  if (noticeLeft > 0) {
+    noticeLeft = ringNotice && state?.slipstream?.phase !== 'ring' ? 0 : noticeLeft - dt;
+    if (noticeLeft <= 0) notice.textContent = '';
+  }
   if (!controls || !state?.ready) return;
   if (!mesh && controls.reef) buildArtifacts(controls);
   const underwater = Boolean(state.submerged);
