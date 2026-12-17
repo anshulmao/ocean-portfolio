@@ -105,10 +105,10 @@ export function* channelLife(root,floor,economy){
     }
     yield;
   }
-  return {counts,update(time,viewer){
+  return {counts,update(time,viewer,range = Infinity){
     clock.value=time;eye.value.copy(viewer);
     for(const {mesh,school,x,y,z,eel,slow,deep} of shoals){
-      mesh.visible=eye.value.distanceToSquared(pose.position.set(x,y,z))<(deep?58:44)**2;
+      mesh.visible=eye.value.distanceToSquared(pose.position.set(x,y,z))<(range+12)**2;
       if(!mesh.visible)continue;
       school.forEach((f,i)=>{
         const a=time*(slow ? .24 : .47)+.36*f.phase,rx=slow?1.8:3.6,rz=slow?1.08:1.9;

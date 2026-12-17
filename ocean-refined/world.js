@@ -466,10 +466,7 @@ function preloadModels(){
 let diveAskedNow=null;const diveAsked=new Promise(resolve=>{diveAskedNow=resolve;});
 // Downloads ahead of the work that needs them. The landmark files go first, as soon as the build starts: the dive waits
 // on them. The creature set's follow once those are in (they share the connection), as soon as the build starts: in
-// standard detail, which loads the set right after the landmarks anyway, and in economy too, where only its files come
-// then (3.2 MB) and its parsing and uploads wait for a dive to be asked for (Dive in, Show me around): the guided dive
-// shows those animals, it should not reach one still in transit, and a first dive that waited for their download as
-// well spent its descent on them. Not on a connection that says it is 2G (economy), and nothing with Save-Data on.
+// both detail levels the GPU can prepare animals while the visitor is still at the surface.
 const slowConnection=()=>/(^|-)2g$/.test(navigator.connection?.effectiveType||'');
 let filesFetched=null,enrichmentFetched=false;
 const prefetchFiles=()=>filesFetched??=import('./model-scene.js').then(({prefetchLandmarks})=>prefetchLandmarks(quality==='economy')).catch(()=>{});
@@ -502,10 +499,11 @@ function beginModels(){
   // Existing generated schools/coral are already part of the reef; optional packs enrich them afterward.
   // Failure still settles this promise, so missing landmark assets cannot prevent wildlife from loading.
   diagnostic.optionalModels='waiting-for-landmarks';
-  // In economy detail (phones, small machines) they also wait for a dive to be asked for: a visit that only reads the
-  // portfolio at the surface is spared their 9 MB and the seconds of parsing and baking, and a dive gets them a few
-  // seconds into its descent, as the enrichment they are (nothing waits on them).
-  landmarksLoad.then(()=>worldBuilt).then(()=>{if(quality!=='economy'||diveTarget===1||viewerOrbit)return;diagnostic.optionalModels='waiting-for-dive';return diveAsked;}).then(()=>nextTask()).then(()=>{
+  // On a constrained connection wait for explicit dive intent before loading optional packs.
+  landmarksLoad.then(()=>worldBuilt).then(()=>{
+    if(quality!=='economy'||(!slowConnection()&&!navigator.connection?.saveData)||diveTarget===1||viewerOrbit)return;
+    diagnostic.optionalModels='waiting-for-dive';return diveAsked;
+  }).then(()=>nextTask()).then(()=>{
     if(diagnostic.error||optionalModelsStarted)return;optionalModelsStarted=true;
     diagnostic.optionalModels='loading';startup.optionalModelsAt=Math.round(performance.now());
   // The creature set (user-creatures.js): residents on the reef, schools by the coral, and big animals that come and go.

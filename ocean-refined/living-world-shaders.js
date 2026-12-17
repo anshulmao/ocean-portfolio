@@ -131,15 +131,40 @@ function tubeGeometry(radial, heights, radii) {
 }
 
 /** Moray: the den mouth is the origin, the body runs back into it. rig: z lower jaw. */
-function morayGeometry() {
-  const m = new Mesher(), olive = tone('#6f8a2e'), dark = tone('#3d4c1c'), pale = tone('#ecdcc0');
-  const body = [[-.72, 0, .05, .065], [-.45, 0, .056, .085], [-.15, 0, .056, .087], [.1, 0, .056, .083], [.24, .004, .058, .074], [.31, .012, .052, .058], [.39, .018, .041, .04], [.445, .02, .024, .02]];
-  m.sweep(body.map(s => [0, s[1], s[0]]), body.map(s => [s[2], s[3]]), 8, (x, y, z) => z > .25 && y < -.004 ? pale : blend(dark, olive, smooth(y, -.06, .05)), null, { capStart: false });
-  const jaw = [[.2, -.052, .046, .02], [.3, -.05, .042, .018], [.385, -.043, .032, .014], [.435, -.037, .014, .008]];
-  m.sweep(jaw.map(s => [0, s[1], s[0]]), jaw.map(s => [s[2], s[3]]), 6, (x, y) => y > -.044 && Math.abs(x) < .026 ? pale : olive, (x, y, z) => [0, 0, clamp01((z - .2) / .235), 0]);
-  const ridge = [-.65, -.45, -.25, -.05, .12, .22];
-  m.ribbon(ridge.map(z => [0, .078, z]), ridge.map((z, k) => [0, .12 + (k === ridge.length - 1 ? -.03 : .012), z - .03]), tone('#93a04f'));
-  for (const side of [-1, 1]) { m.blob(side * .041, .036, .335, .014, .014, .014, 5, 4, tone('#f6efc4')); m.blob(side * .051, .037, .341, .006, .008, .008, 4, 3, [.01, .01, .012]); }
+export function morayGeometry() {
+  const m = new Mesher(), gold = tone('#edbc54'), ink = tone('#241e29'), cream = tone('#ffe6af');
+  const skin = (x,y,z,t,a) => {
+    const spot = Math.sin(39*z+2*Math.cos(a*4)) + Math.cos(7*a+13*z);
+    return blend(tone('#583532'), gold, spot > .85 ? .95 : .24 + .15*Math.sin(a));
+  };
+  const spine = [], radii = [], crest = [], rim = [];
+  for (let i=0;i<=48;i++) {
+    const u=i/48, z=-.73+u*1.02, r=.012+.064*Math.sin(u*2.3);
+    spine.push([0,0,z]); radii.push([r*.82,r]);
+    crest.push([0,r*.9,z]); rim.push([0,r+.033*Math.sin(Math.PI*u),z]);
+  }
+  m.sweep(spine,radii,18,skin);
+  m.ribbon(crest,rim,(x,y,z,t,a)=>a ? gold : ink);
+  m.sweep([[0,0,.21],[0,.008,.29],[0,.019,.37],[0,.011,.445],[0,.006,.475]],
+    [[.055,.07],[.07,.073],[.061,.046],[.044,.029],[.02,.014]],16,skin);
+  const jaw = (x,y,z)=>[0,0,clamp01((z-.27)/.19),0];
+  m.sweep([[0,-.037,.255],[0,-.047,.34],[0,-.046,.422],[0,-.035,.466]],
+    [[.052,.032],[.055,.026],[.042,.019],[.016,.012]],12,cream,jaw);
+  for (const side of [-1,1]) {
+    m.blob(side*.058,.038,.356,.013,.017,.017,10,6,gold);
+    m.blob(side*.069,.039,.358,.006,.011,.009,8,5,ink);
+    m.sweep([[side*.024,.028,.445],[side*.028,.05,.458]],[.007,.005],6,gold);
+    for(let i=0;i<6;i++){
+      const z=.367+i*.016, x=side*(.046-.004*i);
+      m.sweep([[x,-.012,z],[x,-.036,z-.004]],[.005,.0004],5,cream);
+    }
+  }
+  // Sculpt a double bend into the rest pose, including the ridge and the jaws.
+  for(let i=0;i<m.p.length;i+=3){
+    const z=m.p[i+2], neck=smooth(z,-.13,.36);
+    m.p[i]+=.088*Math.sin(9*z-.35)*(1-.75*neck);
+    m.p[i+1]+=.125*neck-.035*Math.cos(8*z);
+  }
   return m.build();
 }
 
@@ -275,11 +300,14 @@ function whaleTailGeometry() {
 
 /** Bait fish: a 20 cm sliver, eight triangles and a tail. */
 function baitGeometry() {
-  const m = new Mesher(), back = tone('#7c97a6'), flank = tone('#e6f0f2');
-  const nose = m.v(0, 0, .1, flank), tail = m.v(0, 0, -.07, flank);
-  const ring = [m.v(0, .027, .015, back), m.v(.012, 0, .015, flank), m.v(0, -.024, .015, flank), m.v(-.012, 0, .015, flank)];
-  for (let j = 0; j < 4; j++) { m.i.push(nose, ring[j], ring[(j + 1) % 4]); m.i.push(tail, ring[(j + 1) % 4], ring[j]); }
-  m.fan([[0, 0, -.06], [0, .027, -.105], [0, -.027, -.105]], back);
+  const m = new Mesher(), back = tone('#367593'), flank = tone('#e2f8ff'), tail = tone('#f3ca64');
+  m.sweep([[0,0,-.083],[0,0,-.012],[0,0,.062],[0,0,.116]],
+    [[.004,.009],[.017,.03],[.015,.027],[.003,.004]],6,
+    (x,y)=>y>.01 ? back : flank);
+  for(const side of [-1,1]) {
+    m.fan([[0,0,-.074],[0,side*.04,-.14],[0,0,-.112]],tail);
+    m.fan([[side*.016,0,.06],[side*.016,.009,.049],[side*.016,-.007,.047]],tone('#122334'));
+  }
   const geometry = m.build(); geometry.deleteAttribute('aRig');
   return geometry;
 }
@@ -430,7 +458,12 @@ float bTh = aOrbit.w + uBallMove.x * (.55 + .9 * (1.0 - aOrbit.x)) * (.85 + .3 *
 float bR = uBall.w * aOrbit.x * (1.0 + .1 * sin(bT * .9 + aOrbit.w * 3.0));
 vec3 bC = baitOrbit(bTh, bCt, bSt, bCn, bSn) * bR;
 vec3 bF = baitOrbit(bTh + .06, bCt, bSt, bCn, bSn) * bR - bC;
+// The shoal stretches along a rotating current, then folds back on itself.
+float swell = .24 * sin(bT * .53);
+bC.x += swell * bC.z; bF.x += swell * bF.z;
 bC.y *= uBallMove.y; bF.y *= uBallMove.y;
+bC.x += .32 * sin(bC.y * .75 + bT);
+bF.x += .24 * cos(bC.y * .75 + bT) * bF.y;
 vec3 bW = uBall.xyz + bC;
 // The diver opens a tunnel: a capsule along the way they are heading.
 vec3 bD = bW - uBallDiver.xyz; bD -= uBallDiverDir * clamp(dot(bD, uBallDiverDir), -3.0, 5.0);

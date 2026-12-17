@@ -32,10 +32,10 @@ export function sampleDiverPose(time, state = {}, out = {}) {
     const recovery = Math.max(0, Math.sin(phase - .4));
     pose.shoulderX = lerp(-.10, -.17, dive) + breath * .012;
     pose.shoulderZ = side * lerp(.19, .12, dive);
-    pose.shoulderY = 0;
+    pose.shoulderY = -side * dive * .44;
     pose.elbowX = lerp(-.38, -1.03, dive) + breath * .018;
     pose.elbowZ = 0;
-    pose.wristX = -.06; pose.wristY = 0;
+    pose.wristX = .055; pose.wristY = side * .38;
     // Knees bend only in their natural direction; propulsion begins at the
     // hip while the soft fin lags the calf on the recovery stroke.
     pose.hipX = lerp(-.055, -.075, dive) + stroke * amplitude * activity;
@@ -45,11 +45,11 @@ export function sampleDiverPose(time, state = {}, out = {}) {
     if (check > 0) {
       pose.shoulderX = lerp(pose.shoulderX, side < 0 ? -.40 : -.30, check);
       pose.shoulderZ = lerp(pose.shoulderZ, side < 0 ? .32 : -.32, check);
-      pose.shoulderY = lerp(0, side < 0 ? -.16 : .12, check);
+      pose.shoulderY = lerp(pose.shoulderY, side < 0 ? -.16 : .12, check);
       pose.elbowX = lerp(pose.elbowX, side < 0 ? -1.72 : -1.28, check);
       pose.elbowZ = lerp(0, side < 0 ? .12 : -.20, check);
-      pose.wristX = lerp(-.06, side < 0 ? .14 : -.12, check);
-      pose.wristY = lerp(0, side < 0 ? -.16 : .12, check);
+      pose.wristX = lerp(pose.wristX, side < 0 ? .14 : -.12, check);
+      pose.wristY = lerp(pose.wristY, side < 0 ? -.16 : .12, check);
       pose.hipX = lerp(pose.hipX, -.055, stop);
       pose.kneeX = lerp(pose.kneeX, .18, stop);
       pose.ankleX = lerp(pose.ankleX, .82, stop);

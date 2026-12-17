@@ -1288,10 +1288,12 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   root.userData.terrainHeightAt = terrainHeightAt;
   root.userData.bounds = WORLD_BOUNDS;
   // range: distance at which the haze has absorbed a surface (Infinity = show all).
+  let visibility = Infinity;
   root.userData.cull = (eye, range = Infinity) => {
+    visibility = range;
     for (const cell of parts.cells) {
       const mesh = cell.mesh, sphere = cell.near.boundingSphere, distance = eye.distanceTo(sphere.center) - sphere.radius;
-      mesh.visible = distance < range * cell.far;
+      mesh.visible = distance < range;
       if (cell.distant) {
         const geometry = distance > range * cell.lod ? cell.distant : cell.near; if (mesh.geometry !== geometry) mesh.geometry = geometry;
         if (cell.corners[0] < cell.corners[1]) cell.distant.setDrawRange(0, cell.corners[distance > range * BRIEF ? 0 : 1]);
@@ -1307,7 +1309,7 @@ diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
   // Nothing in the reef moves: compose each matrix once, not every frame.
   root.traverse(node => { if (node !== root) { node.updateMatrix(); node.matrixAutoUpdate = false; } });
   root.userData.update = (elapsed, night = 0, depth = 0, viewer) => {
-    if(viewer)visitors.update(elapsed,viewer);
+    if(viewer)visitors.update(elapsed,viewer,visibility);
     swayTime.value = elapsed;
     glowMats[0].emissiveIntensity = glowMats[1].emissiveIntensity = .1 + depth * .4 + night * (.85 + .12 * Math.sin(elapsed * .6));
   };

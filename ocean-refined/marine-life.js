@@ -163,7 +163,7 @@ export function* marineLifeSteps({ economy = false, terrainHeightAt = () => -54,
         for (let m = 0; m < members.length; m++) reach = Math.max(reach, bounds3.center.distanceToSquared(members[m].position));
         bounds3.radius = Math.sqrt(reach) + 1.2;
         // A metre-long fish is lost in the haze well before the range itself.
-        home.shown = view.eye.distanceTo(bounds3.center) - bounds3.radius < view.range * .75 && view.frustum.intersectsSphere(bounds3);
+        home.shown = view.eye.distanceTo(bounds3.center) - bounds3.radius < view.range && view.frustum.intersectsSphere(bounds3);
       }
       if (!home.shown) continue;
       // A school is drawn between its last two steps, by the time gathered since the last one (one step behind).
