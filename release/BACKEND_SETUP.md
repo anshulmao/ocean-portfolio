@@ -39,7 +39,10 @@ on the next submission after two days. Hosting/provider logs are separate.
 
 Allowed origins currently include the existing Vercel site and localhost port 4190.
 Add the purchased domain to DEFAULT_ORIGINS and redeploy the function when ready.
-Free-tier inactivity pausing still applies; no keepalive automation is installed.
+Apply `supabase/migrations/20261217050000_portfolio_keepalive.sql` before merging the scheduled keepalive.
+The daily workflow checks for a successful database response using the existing public key. The endpoint returns
+a boolean and reads no portfolio data. After merging, verify it from **Actions → Supabase keepalive → Run workflow**.
+The workflow cannot resume a paused project or guarantee that Supabase will keep a Free project active.
 
 ## PostHog
 
