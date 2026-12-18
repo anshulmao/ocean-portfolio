@@ -40,7 +40,7 @@ async function open(url, viewport = {width: 1440, height: 900}, options = {}) {
 
 try {
   await check('ocean page loads and every way into the portfolio opens it', async () => {
-    const {page, problems} = await open('./');
+    const {page, problems} = await open('./ocean.html');
     await page.waitForFunction(() => window.oceanArchive && window.oceanLandmarks, null, {timeout: 20000})
       .catch(() => { throw Error(`portfolio modules never loaded (oceanArchive/oceanLandmarks missing)${problems.length ? '; ' + problems.join('; ') : ''}`); });
     const dialog = page.locator('#landmark-dialog');

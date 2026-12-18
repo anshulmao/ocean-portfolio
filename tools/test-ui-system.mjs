@@ -91,7 +91,10 @@ try {
           }
           assert.match(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily), /Outfit/);
           const lines = await page.locator('h1').evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
-          assert.ok(lines <= 2.1, `headline occupies ${lines.toFixed(1)} lines`);
+          // The 320px treatment intentionally uses three lines rather than smaller text.
+          assert.ok(lines <= (width <= 320 ? 3.1 : 2.1), `headline occupies ${lines.toFixed(1)} lines`);
+          const evidenceFit = await page.locator('.dv-evidence-link').last().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight);
+          assert.ok(evidenceFit, 'both lead evidence links remain in the first reading screen');
           await page.locator('#projects').scrollIntoViewIfNeeded();
           await shot(page, `work-${width}-${colorScheme}`);
           await page.evaluate(() => scrollTo(0,0));
@@ -184,7 +187,7 @@ try {
   await check('normal-motion sheets animate, settle, and dismiss from the keyboard', async () => {
     const page = await browser.newPage({reducedMotion:'no-preference'});
     try {
-      await page.goto(base);
+      await page.goto(base + 'ocean.html');
       await page.waitForFunction(() => window.oceanArchive);
       await page.locator('#logbook-link').click();
       assert.equal(await page.locator('#landmark-dialog').evaluate(el => getComputedStyle(el).animationName),'ui-sheet');
@@ -200,7 +203,7 @@ try {
   await check('reduced motion removes shared arrivals and keeps the title visible', async () => {
     const page = await browser.newPage({reducedMotion:'reduce'});
     try {
-      await page.goto(base);
+      await page.goto(base + 'ocean.html');
       await page.locator('.surface-copy h1').waitFor({state:'visible'});
       for (const selector of ['.surface-copy','.portfolio-actions','.portfolio-links']) {
         assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).animationName),'none');

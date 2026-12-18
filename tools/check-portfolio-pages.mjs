@@ -31,6 +31,14 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(/\balt="[^"]+"/.test(image[1]),'Image lacks meaningful alt: '+file);
       assert.ok(/\bwidth="\d+"/.test(image[1])&&/\bheight="\d+"/.test(image[1]),'Image lacks layout dimensions: '+file);
     }
+    for(const responsive of html.matchAll(/\bsrcset="([^"]+)"/g)){
+      for(const option of responsive[1].split(',')){
+        const url=new URL(decode(option.trim().split(' ')[0]),'https://build.invalid/'+file);
+        const target=path.resolve(out,decodeURIComponent(url.pathname).slice(1));
+        assert.ok(url.origin==='https://build.invalid'&&target.startsWith(path.resolve(out)+path.sep),'Responsive image escapes build: '+option);
+        await fs.access(target).catch(()=>assert.fail(`Broken srcset option in ${file}: ${option}`));
+      }
+    }
     for(const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)){
       const href=decode(match[1]);
       if(/^(?:https:\/\/|mailto:)/.test(href))continue;
