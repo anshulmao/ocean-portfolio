@@ -1299,3 +1299,79 @@ export function buildFishingBoat({ x, z, floorAt, economy = false }) {
     }
   };
 }
+
+// Small seabed laboratory: a tank on skids, working portholes, and a two-monitor
+// log terminal. The attached ROV is cosmetic: no controller, light or collision
+// object is added for it, just two short batches of geometry.
+export function buildFieldStation({x, z, floorAt}) {
+  const base = floorAt(x, z);
+  const root = new THREE.Group(); root.name = 'Field Station'; root.position.set(x, base, z);
+  const rov = new THREE.Group(); rov.name = 'Field Station inspection ROV'; root.add(rov);
+  const hull = standard({name:'Station steel'});
+  const glow = standard({name:'Station instruments', emissive:'#65d7de', emissiveIntensity:.28});
+  const body = new Kit(), robot = new Kit();
+  const box = (kit, mat, at, size, color, turn) => kit.add(mat, new THREE.BoxGeometry(1, 1, 1), {at, size, color, turn});
+  const cylinder = (kit, mat, at, radius, width, color, turn=[0, 0, Math.PI/2]) =>
+    kit.add(mat, new THREE.CylinderGeometry(radius, radius, width, 10, 1), {at, color, turn});
+  const ring = (kit, mat, at, radius, tube, color) =>
+    kit.add(mat, new THREE.TorusGeometry(radius, tube, 5, 12), {at, color, turn:[0, Math.PI/2, 0]});
+  const grey = '#29495b', dark = '#122630', yellow = '#f8bd64', ice = '#92fff3', amber = '#ffba64';
+  for (const skid of [-1.02, 1.02]) {
+    box(body, hull, [0,.02,skid], [4.1,.22,.18], grey);
+    for (const end of [-1.55,1.55]) {
+      const terrain = floorAt(x+end,z+skid)-base;
+      box(body, hull, [end,(terrain+.72)*.5,skid], [.20,Math.max(.15,.84-terrain),.20], grey);
+    }
+  }
+  cylinder(body, hull, [0,1.42,0], 1.03, 3.45, '#9e8053');
+  for (const xPos of [-1.72,-1.2,1.2,1.72]) ring(body, hull, [xPos,1.42,0], 1.02, .065, grey);
+  cylinder(body, hull, [1.76,1.42,0], .78, .18, dark);
+  ring(body, hull, [1.87,1.42,0], .44, .076, yellow);
+  cylinder(body, glow, [1.86,1.42,0], .38, .10, ice);
+  for (const zz of [-.97,.97]) {
+    cylinder(body, hull, [-.36,1.48,zz], .28, .14, grey,[Math.PI/2,0,0]);
+    cylinder(body, glow, [-.36,1.48,zz*1.08], .19, .06, ice,[Math.PI/2,0,0]);
+  }
+  // Two signal plates: teal pulse (Sage), amber stepped signal (OpenClaw).
+  box(body, hull, [1.95,.82,0],[.18,.55,1.43], dark);
+  for (const [i, zz] of [-.36,.36].entries()) {
+    box(body, hull, [2.06,.84,zz],[.10,.41,.65], grey);
+    const pattern = i===0 ? [.10,.19,.11,.07,.14] : [.11,.11,.22,.18,.18];
+    pattern.forEach((height, h) => box(body, glow, [2.12,.70+height/2,zz+(h-2)*.09],[.018,height,.038],i===0?ice:amber));
+  }
+  rod(body,hull,[-1.22,2.27,0],[-1.22,3.46,0],.052,.05,{color:grey});
+  rod(body,hull,[-1.22,3.13,-.38],[-1.22,3.13,.38],.028,.028,{color:grey});
+  cylinder(body, glow, [-1.22,3.48,0], .095,.14,ice,[0,0,0]);
+  const stationMeshes = body.meshes('Station',root);
+  const instrument = stationMeshes.find(mesh => mesh.material === glow);
+  // Separate material keeps the ROV lamps steady while the station responds.
+  const rovGlow = glow.clone(); rovGlow.name = 'ROV lamps';
+  box(robot,hull,[0,0,0],[.55,.30,.45],yellow);
+  box(robot,hull,[0,.19,0],[.37,.16,.31],grey);
+  cylinder(robot,hull,[.30,0,0],.13,.15,dark);
+  cylinder(robot,rovGlow,[.39,0,0],.075,.055,ice);
+  for(const side of [-1,1]){
+    cylinder(robot,hull,[-.04,-.02,.29*side],.115,.38,grey);
+    box(robot,hull,[0,-.20,.23*side],[.58,.036,.07],dark);
+    box(robot,rovGlow,[.27,.09,.18*side],[.06,.07,.09],amber);
+  }
+  robot.meshes('Inspection ROV',rov);
+  rov.position.set(-.20,2.78,1.63); rov.rotation.y = -.43;
+  let clock = 0, lit = false;
+  const vec = (dx,dy,dz) => new THREE.Vector3(x + dx,base + dy,z + dz);
+  const focus = new THREE.Box3(vec(.6,.55,-1),vec(2.2,2.32,1));
+  const approach = new THREE.Vector3(x + 5.25, Math.max(base + 3.1, floorAt(x+5.25,z) + 3.25), z);
+  const solid = new THREE.Box3(vec(-1.82,.35,-1.04),vec(1.96,2.48,1.04));
+  return {
+    root, focus, approach, solids:[{box:solid,name:'Field Station hull'}],
+    reveal(open) { lit=Boolean(open); if(instrument) instrument.material.emissiveIntensity = lit ? .75 : .28; return open ? 0 : true; },
+    update(step, elapsed, eye, reducedMotion) {
+      const nearby=eye && eye.distanceToSquared(approach) < 52**2;
+      rov.visible = Boolean(nearby);
+      if (!nearby || !step || reducedMotion) return;
+      clock += step;
+      rov.position.set(-.20 + Math.sin(clock*.35)*.22, 2.78 + Math.sin(clock*.55)*.13, 1.63 + Math.cos(clock*.28)*.20);
+      rov.rotation.y = -.43 + Math.sin(clock*.23)*.14;
+    }
+  };
+}

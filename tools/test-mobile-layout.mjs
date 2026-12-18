@@ -189,7 +189,7 @@ async function run(profileName) {
     await press(page.locator('#map-expand'));
     await page.waitForFunction(() => {
       const ranges = [...document.querySelectorAll('#map-legend small')];
-      return ranges.length === 4 && ranges.every(range => /\d+ m$/.test(range.textContent));
+      return ranges.length === 5 && ranges.every(range => /\d+ m$/.test(range.textContent));
     }, null, {timeout:10000});
     await state('atlas');
     await press(page.locator('#map-legend [data-destination="resume"]'));

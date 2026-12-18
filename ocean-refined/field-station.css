@@ -1,0 +1,27 @@
+/* The two local logs are ordinary, accessible HTML; opening them fetches no asset. */
+#field-station-dialog{--fs-line:#465f6e;--fs-mint:#90f4d5;--fs-amber:#ffd184;--fs-ink:#eff8fb;--fs-muted:#c1d5dd;width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:auto;border:1px solid var(--fs-line);border-radius:16px;background:#0c2030;color:var(--fs-ink);overscroll-behavior:contain}
+#field-station-dialog::backdrop{background:#06121ca8}
+.field-station .fs-header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px clamp(12px,4vw,24px);border-bottom:1px solid var(--fs-line);background:#0c2030}
+.field-station .fs-header h2{font:600 clamp(24px,5vw,42px)/1.08 var(--o-display,system-ui);letter-spacing:-.03em;margin:4px 0 0}
+.field-station .fs-kicker{color:var(--fs-mint);margin:0;font:600 11px/1.3 var(--holo-mono,monospace);letter-spacing:.09em;text-transform:uppercase}
+.field-station .fs-kicker i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fs-mint);margin-inline-end:5px}
+#field-station-dialog .dialog-close{position:static;width:44px;height:44px;min-width:44px;color:var(--fs-ink);background:#1b394a;border:1px solid var(--fs-line);font-size:24px}
+.field-station .fs-inner{padding:0 clamp(12px,4vw,24px) 12px}
+.field-station .fs-inner>p,.field-station details p{color:var(--fs-muted);line-height:1.48}
+.field-station .fs-log{border:1px solid var(--fs-line);border-radius:10px;margin-bottom:8px;background:#123044}
+.field-station .fs-log summary{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px 10px;cursor:pointer;list-style:none}
+.field-station .fs-log summary::-webkit-details-marker{display:none}
+.field-station .fs-log summary::after{content:'+';color:var(--fs-mint);font-size:22px}
+.field-station .fs-log[open] summary::after{content:'−'}
+.field-station .fs-log strong,.field-station .fs-log b,.field-station .fs-log small{display:block}
+.field-station .fs-log small{color:var(--fs-muted);font-size:11px;line-height:1.45}
+.field-station .fs-log p{margin:0;padding:0 10px 0 16px}
+.field-station a{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;color:var(--fs-mint);text-underline-offset:4px}
+.field-station .fs-log a{margin:0 6px}
+.field-station .fs-signal{color:var(--fs-mint);background:#0a1f2a;border-radius:6px;padding:5px}
+.field-station .fs-signal--amber{color:var(--fs-amber)}
+.field-station .fs-signal svg{width:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.field-station :is(summary,a,button):focus-visible{outline:2px solid var(--fs-mint);outline-offset:-2px}
+@media(max-height:350px){.field-station .fs-header{position:static}}
+
+:is([data-landmark="field-station"],[data-destination="field-station"])[hidden]{display:none!important}
