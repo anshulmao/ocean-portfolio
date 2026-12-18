@@ -5,6 +5,7 @@ const paths = {
   about:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M6 12H3c0 5 4 9 9 9s9-4 9-9h-3M8 10h8"/>',
   experience:'<path d="m3 14 3 7h12l3-7-9 2-9-2ZM12 3v13M12 4l7 7h-7M10 6l-5 6h5M2 22c2-2 4 2 6 0s4 2 6 0 4 2 8 0"/>',
   projects:'<path d="M4 9h16v12H4ZM4 9l3-5h10l3 5M3 9h18M10 9v5h4V9"/>',
+  station:'<path d="M3 15h18M6 15V8h12v7M7 8l2-3h6l2 3M7 15l-2 4m12-4 2 4"/><circle cx="12" cy="11.5" r="1.6"/>',
   resume:'<path d="M6 3h9l4 4v14H6V3ZM14 3v5h5M9 12h7M9 16h7"/>',
   overview:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   approach:'<path d="M12 3 3 7v6c0 4 5 7 9 9 4-2 9-5 9-9V7l-9-4ZM8 12l3 3 5-6"/>',

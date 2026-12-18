@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { turn as nextTask } from './assets.js';
-import { buildHelmet, buildNursery, buildNautilus, buildDescentLine, buildFishingBoat } from './landmark-builds.js';
+import { buildHelmet, buildNursery, buildNautilus, buildDescentLine, buildFishingBoat, buildFieldStation } from './landmark-builds.js';
 import { RESUME_SITE, NURSERY_SITE } from './reef.js';
+import { FIELD_STATION } from './field-station.js';
 
 // The portfolio landmarks, built in code (landmark-builds.js): nothing is downloaded. The coral habitats that used to be
 // downloaded here (five imported sculptures, fifteen copies, with a prepared cache of them) are gone: the reef's corals
@@ -42,6 +43,7 @@ export function createModelScene({ reef, terrainHeightAt, collisions, economy = 
     { id: 'projects', position: [18, floorAt(18, -39) + 1.6, -39], interactionPosition: [24, floorAt(18, -39) + 4.4, -39], maxRange: 6.5 },
     // The résumé slate hangs at safety-stop depth on the descent line (reef.js RESUME_SITE), not on the sand.
     // Read from the wreck's side of the line (west), where the diver comes up to it.
+    { id: FIELD_STATION.id, position: [...FIELD_STATION.position], interactionPosition: [...FIELD_STATION.position], maxRange: 6.4 },
     { id: 'resume', position: [...RESUME_SITE.position], interactionPosition: [RESUME_SITE.position[0] - 2.8, RESUME_SITE.position[1], RESUME_SITE.position[2]], maxRange: 4 }
   ];
 
@@ -93,7 +95,8 @@ export function createModelScene({ reef, terrainHeightAt, collisions, economy = 
       () => placeBuilt('projects', 'projects-trawler', buildFishingBoat),
       () => placeBuilt('nursery', 'coral-nursery', buildNursery, false, NURSERY_SITE),
       () => placeBuilt('experience', 'experience-nautilus', buildNautilus),
-      () => placeBuilt('resume', 'resume-line', buildDescentLine, false)
+      () => placeBuilt('resume', 'resume-line', buildDescentLine, false),
+      () => placeBuilt(FIELD_STATION.id, FIELD_STATION.id, buildFieldStation, false)
     ];
     let cursor = 0;
     const worker = async () => {
@@ -114,12 +117,12 @@ export function createModelScene({ reef, terrainHeightAt, collisions, economy = 
     return loadPromise;
   }
 
-  function update(dt, elapsed, playerPosition, night = 0, view = null) {
+  function update(dt, elapsed, playerPosition, night = 0, view = null, reducedMotion = false) {
     // The same 0.1 s cap as the rest of the world, so clips do not slow down against movement below 20 fps.
     const step = Math.min(Math.max(dt || 0, 0), .1);
     motionEnabled = step > 0;
     const eye = playerPosition?.isVector3 ? playerPosition : null;
-    for (const site of built.values()) site.update(step, elapsed, eye);
+    for (const site of built.values()) site.update(step, elapsed, eye, reducedMotion);
   }
 
   // The surface markers move with the waves, above water as well as below (world.js calls this from the sky's update).

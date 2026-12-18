@@ -18,6 +18,7 @@ import { createDiverAnimator } from './diver-animation.js';
 import { createDiverProfile } from './diver-profile.js';
 import { createWristComputer } from './wrist-computer.js';
 import { reefSteps, LANDMARKS, RESUME_SITE, terrainHeightAt } from './reef.js';
+import { FIELD_STATION, fieldStationOffTour } from './field-station.js';
 import { marineLifeSteps } from './marine-life.js';
 import { bloomUniforms, responseGLSL, releaseBloom, wave, period } from './bioluminescence.js';
 import { createSlipstream } from './slipstream.js';
@@ -721,9 +722,9 @@ function makeWater(){
 }
 // The landmarks' labels and chart markers need only the list of them: they are on the page from the start.
 function makeLandmarkMarks(){
-  const symbols = {about:'helmet', experience:'nautilus', projects:'wreck', resume:'resume'};
-  const names = {about:'Helmet', experience:'Nautilus', projects:'Wreck', resume:'Slate'};
-  for(const landmark of [...LANDMARKS, RESUME_SITE]){
+  const symbols = {about:'helmet', experience:'nautilus', projects:'wreck', resume:'resume',[FIELD_STATION.id]:'station'};
+  const names = {about:'Helmet', experience:'Nautilus', projects:'Wreck', resume:'Slate',[FIELD_STATION.id]:'Field Notes'};
+  for(const landmark of [...LANDMARKS, RESUME_SITE, FIELD_STATION]){
     const label=document.createElement('div');label.className='reef-label';label.innerHTML=`${landmark.title}<span>${landmark.description.replace(/\d+(?:\.\d+)? m/, `${Math.round(toDisplayDepth(-landmark.position[1]))} m`)}</span><i></i>`;$('#reef-labels').append(label);label.style.left=label.style.top='0';const item={label,landmark,shift:' translate(-50%,-100%)',rise:44,anchor:new THREE.Vector3(...landmark.position).add(new THREE.Vector3(0,2,0))};reefLabels.push(item);labelItems.set(label,item);labelSizes.observe(label);
     item.siteName=names[landmark.id];
     item.caption=document.createElement('small');
@@ -735,7 +736,7 @@ function makeLandmarkMarks(){
     marker.setAttribute('aria-label','Swim to ' + marker.title);
     marker.dataset.landmark=landmark.id;
     marker.style.left=`${across(landmark.position[0])*100}%`;marker.style.top=`${down(landmark.position[2])*100}%`;
-    const visit=()=>{if(!diagnostic.submerged)return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}.`;};
+    const visit=()=>{if(!diagnostic.submerged||landmark===FIELD_STATION&&!fieldStationOffTour(window.oceanTour?.status))return;mapDestination=landmark;const target=modelScene?.landmarks?.find(item=>item.id===landmark.id);const approach=target?.interactionPosition;exploration.travel(approach||landmark.position,target?.position||landmark.position);setExploring(true);canvas.focus({preventScroll:true});$('#map-caption').textContent=`Swimming toward ${landmark.title}.`;};
     marker.addEventListener('click',visit);$('#map-chart').append(marker);
     const legend=document.createElement('button');
     legend.type='button';
@@ -747,6 +748,7 @@ function makeLandmarkMarks(){
     legend.append(icon(symbols[landmark.id], 'atlas-icon'), document.createTextNode(landmark.title), range);
     legend.addEventListener('click',visit);
     $('#map-legend').append(legend);
+    if(landmark===FIELD_STATION){item.marker=marker;item.legend=legend;}
   }
   for(const site of REGIONS){
     const name=site.name;
@@ -988,7 +990,7 @@ function cullWorld(dt){
   // The orbit viewer looks at the whole reef from far away: nothing is culled there.
   const culling=viewerOrbit?null:view;
   reef.userData.cull(view.eye,culling?view.range:Infinity);heroFormations?.cull(culling);setPieces?.cull(culling);
-  marine.update(dt,elapsed,playerPosition,culling);extraLife.update(dt,elapsed,playerPosition,culling);largeMarine?.update(dt,culling);modelScene?.update(dt,elapsed,playerPosition,night,culling);reef.userData.update?.(elapsed,night,uniforms.uDepth.value,view.eye);
+  marine.update(dt,elapsed,playerPosition,culling);extraLife.update(dt,elapsed,playerPosition,culling);largeMarine?.update(dt,culling);modelScene?.update(dt,elapsed,playerPosition,night,culling,reducedMotion);reef.userData.update?.(elapsed,night,uniforms.uDepth.value,view.eye);
 }
 function paintHud(nav,submerged,depth,edge,skyState){
   const ascending=nav.mode==='transition';
@@ -1295,6 +1297,11 @@ function updateWorld(dt,clockDt=dt){
   if(skyAlpha>0||skyLabelsLit){skyLabelsLit=skyAlpha>0;for(const item of skyLabels){if(skyLabelsLit)item.anchor.getWorldPosition(relative);labelVisible(relative,item,skyLabelsLit&&relative.y-camera.position.y>20?skyAlpha:0);}}
   let aimed=null, aimRadius=26;
   for(const item of reefLabels){
+    if(item.landmark===FIELD_STATION){
+      const blocked=!fieldStationOffTour(window.oceanTour?.status);
+      if(item.marker.hidden!==blocked){item.marker.hidden=blocked;item.legend.hidden=blocked;}
+      if(blocked){labelVisible(item.anchor,item,0);continue;}
+    }
     const {anchor}=item;
     if(phoneLayout.matches){
       if(underwater>.55){

@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="./dive-plan.css">
   <link rel="stylesheet" href="./dive-summary.css">
   <link rel="stylesheet" href="./memory-reef.css">
+  <link rel="stylesheet" href="./field-station.css">
   <link rel="stylesheet" href="./instruments.css">
   <link rel="stylesheet" href="./motion.css">
   <link rel="stylesheet" href="./archive.css">
@@ -272,6 +273,22 @@
     <header class="arc-header"><div class="arc-place"><h2 id="landmark-title">About</h2><span id="archive-place" class="arc-place-site"></span></div><button class="dialog-close" type="button" aria-label="Close portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" class="hud-icon"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <article id="archive-page" class="arc-page" tabindex="0" aria-label="Portfolio"></article>
     <p id="archive-live" class="arc-live" role="status" aria-live="polite"></p>
+  </dialog>
+  <dialog id="field-station-dialog" class="ocean-dialog field-station" aria-labelledby="field-station-title">
+    <header class="fs-header"><div><p class="fs-kicker"><i aria-hidden="true"></i> Substation 01 · Log recovered</p><h2 id="field-station-title">Field Station</h2></div><button type="button" class="dialog-close" aria-label="Close Field Station">×</button></header>
+    <div class="fs-inner"><p>Two recordings came back with the ROV. Open a slate to see what the build taught me.</p>
+      <details class="fs-log">
+        <summary><span class="fs-signal" aria-hidden="true"><svg viewBox="0 0 32 18"><path d="M1 10h8l4-6 4 10 3-4h11"/></svg></span><span><b>Sage</b><small>01 / Design log</small></span></summary>
+        <p>A voice-first health journal that started as a one-day prototype.</p>
+        <a href="./blog/building-sage/index.html">Read the Sage note <span aria-hidden="true">↗</span></a>
+      </details>
+      <details class="fs-log">
+        <summary><span class="fs-signal fs-signal--amber" aria-hidden="true"><svg viewBox="0 0 32 18"><path d="M1 12h8V7h6v5h6V4h10"/></svg></span><span><b>OpenClaw</b><small>02 / Operations log</small></span></summary>
+        <p>Three weeks with an always-on assistant, from setup to operating costs.</p>
+        <a href="./blog/openclaw-three-weeks/index.html">Read the OpenClaw note <span aria-hidden="true">↗</span></a>
+      </details>
+      <a class="fs-all" href="./blog/index.html">View all Field Notes <span aria-hidden="true">↗</span></a>
+    </div>
   </dialog>
   <dialog id="credits-dialog" class="ocean-dialog credits-dialog" aria-labelledby="credits-title">
     <button class="dialog-close" type="button" aria-label="Close model credits">×</button>

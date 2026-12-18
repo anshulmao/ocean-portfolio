@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { LANDMARKS, RESUME_SITE } from './reef.js';
+import { FIELD_STATION, fieldStationOffTour } from './field-station.js';
 import { icon } from './ui-icons.js';
 import * as archive from './archive.js';
 import { onTick, ui } from './ui-ticker.js';
@@ -7,13 +8,14 @@ import { onTick, ui } from './ui-ticker.js';
 const prompt = document.querySelector('#interact-prompt');
 const panel = document.querySelector('#landmark-dialog');
 const credits = document.querySelector('#credits-dialog');
+const station = document.querySelector('#field-station-dialog');
 const point = new THREE.Vector3(), ray = new THREE.Ray(), direction = new THREE.Vector3(), hit = new THREE.Vector3();
 let eligible = null, opened = null, returnFocus = null, lifting = 0;
 // The most the records wait for a landmark's reveal before they open (s): the helmet's bubbles, the trawler's lights,
 // the nautilus's chambers and the slate's turn all run about a second (landmark-builds.js).
 const REVEAL_WAIT = 1.6;
 // Everything that can be opened where it stands: the three sites, and the résumé slate on the descent line.
-const READABLE = [...LANDMARKS, RESUME_SITE];
+const READABLE = [...LANDMARKS, RESUME_SITE, FIELD_STATION];
 
 function clearSight(start, end, controls) {
   const world = controls.reef?.userData.collisions;
@@ -39,7 +41,7 @@ archiveToggle.prepend(icon('resume'));
 // they open the at-a-glance view. Nothing here waits on a download before it opens.
 function openArchive(id, fromWaypoint=false, entry=null, site=id) {
   const controls = window.oceanControls;
-  if (controls?.getTransition() || controls?.getMode() === 'transition' || panel.open || credits.open || lifting) return false;
+  if (controls?.getTransition() || controls?.getMode() === 'transition' || panel.open || credits.open || station.open || lifting) return false;
   if (!fromWaypoint) opened = null;
   returnFocus = document.activeElement;controls?.setInterfaceOpen(true);
   // The landmark plays its reveal first, and the records open once it has (the diver holds still meanwhile).
@@ -59,7 +61,7 @@ function aimAgain(controls) {
   if (!controls.recapture?.()) return false;
   // Refused: back to the prompt that asks for a click, rather than a view that follows nothing.
   setTimeout(() => {
-    if (document.pointerLockElement === canvas || panel.open || credits.open || controls.getMode() !== 'diver' || controls.nav?.suspended) return;
+    if (document.pointerLockElement === canvas || panel.open || credits.open || station.open || controls.getMode() !== 'diver' || controls.nav?.suspended) return;
     controls.setInterfaceOpen(false); document.querySelector('#capture-hint')?.focus({ preventScroll: true });
   }, 450);
   return true;
@@ -76,6 +78,16 @@ archiveToggle.addEventListener('click', () => openArchive(archive.GLANCE));
 function interact() {
   const controls = window.oceanControls;
   if (!controls || !eligible || controls.getMode() !== 'diver' || controls.getTransition() || panel.open || credits.open) return;
+  if (eligible === FIELD_STATION) {
+    if (ui.dialog || !fieldStationOffTour(window.oceanTour?.status)) return;
+    returnFocus = document.activeElement;
+    controls.setInterfaceOpen(true);
+    controls.models?.interact(FIELD_STATION.id, true);
+    prompt.hidden = true;
+    station.showModal();
+    station.querySelector('.dialog-close').focus({preventScroll:true});
+    return;
+  }
   opened = eligible;
   // On the guided dive a site can open another page of the records (the helmet opens At a glance).
   openArchive(window.oceanTour?.opens?.(opened.id) ?? opened.id,true,window.oceanSiteCard?.entryFor?.(opened.id) ?? null,opened.id);
@@ -83,9 +95,9 @@ function interact() {
 // The expedition key handler runs in capture phase so it can prioritize a
 // nearby portfolio site over an artifact. Keeping the same eligibility check
 // here avoids depending on which key listener runs first.
-window.oceanLandmarks = { interactNearby() { if (!eligible) return false; interact(); return panel.open || Boolean(lifting); },
+window.oceanLandmarks = { interactNearby() { if (!eligible) return false; interact(); return panel.open || station.open || Boolean(lifting); },
   // A site opened from further off than its own prompt reaches (the guided dive's stops): its reveal plays as from close by.
-  openSite(id, page=id, entry=null) { const site = READABLE.find(item => item.id === id); if (!site) return false; opened = site; if (openArchive(page, true, entry, id)) return true; opened = null; return false; } };
+  openSite(id, page=id, entry=null) { if (id===FIELD_STATION.id) return false; const site = READABLE.find(item => item.id === id); if (!site) return false; opened = site; if (openArchive(page, true, entry, id)) return true; opened = null; return false; } };
 
 // A quiet way in for visitors who would rather read than dive (index.html: the hero's links).
 document.getElementById('logbook-link')?.addEventListener('click', () => openArchive('projects'));
@@ -129,16 +141,22 @@ function close(dialog) { if (dialog.open) dialog.close(); }
 // HUD buttons are hidden while a dialog is open and take a frame or two to come
 // back, so focus is retried briefly instead of being dropped on the body.
 function restoreFocus(target, attempt=0) {
-  if (!target?.isConnected || panel.open || credits.open) return;
+  if (!target?.isConnected || panel.open || credits.open || station.open) return;
   target.focus({preventScroll:true});
   if (document.activeElement !== target && attempt < 6 && [document.body, null].includes(document.activeElement)) setTimeout(() => restoreFocus(target, attempt + 1), 80);
 }
-for (const dialog of [panel, credits]) {
+for (const dialog of [panel, credits, station]) {
   dialog.querySelector('.dialog-close').addEventListener('click', () => close(dialog));
   dialog.addEventListener('close', () => {
     const controls = window.oceanControls;
     // A close event can arrive after the records were opened again; that newer session keeps its state.
     if (dialog === panel && panel.open) return;
+    if (dialog === station && !station.open) {
+      controls?.models?.interact(FIELD_STATION.id, false);
+      if (!panel.open && !credits.open) controls?.setInterfaceOpen(false);
+      if (!aimAgain(controls)) restoreFocus(returnFocus === prompt ? document.querySelector('#world') : returnFocus);
+      return;
+    }
     if (dialog === panel && opened) controls?.models?.interact(opened.id, false);
     if (dialog === panel) { opened = null; archive.leave(); }
     if (!panel.open && !credits.open) controls?.setInterfaceOpen(false);
@@ -193,7 +211,7 @@ function update() {
   const controls = window.oceanControls, state = window.oceanDiagnostics;
   setHidden(archiveToggle, !state?.submerged || Boolean(controls?.getTransition()));
   eligible = null;
-  if (!controls || !state?.ready || controls.getMode() !== 'diver' || controls.getTransition() || panel.open || credits.open || lifting || ui.panel) {
+  if (!controls || !state?.ready || controls.getMode() !== 'diver' || controls.getTransition() || panel.open || credits.open || station.open || lifting || ui.panel) {
     setHidden(prompt, true); return;
   }
   if (state.playerPosition) player.fromArray(state.playerPosition); else player.copy(controls.getPlayerPosition());
@@ -203,6 +221,7 @@ function update() {
     const item = READABLE[i];
     let modelLandmark = null;
     if (placed) for (let j = 0; j < placed.length; j++) if (placed[j].id === item.id) { modelLandmark = placed[j]; break; }
+    if (item === FIELD_STATION && (!modelLandmark || !state.landmarksReady || !fieldStationOffTour(window.oceanTour?.status))) continue;
     const target = modelLandmark?.position || item.position;
     if (target?.isVector3) point.copy(target); else point.fromArray(target);
     const range = (modelLandmark?.maxRange || 6) + .6;
