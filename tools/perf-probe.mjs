@@ -18,7 +18,7 @@
 // --profile adds a CPU profile of the fixed steps (CDP sampling): the functions with the most self time (with
 // PROBE_JS_FLAGS=--max-inlined-bytecode-size=0 a function inlined into its caller is counted as itself), and saves
 // the profile as <out>/<label>-<profile>-<run>.cpuprofile (DevTools opens it).
-//   node tools/perf-probe.mjs [--runs 3] [--only phone|tablet|desktop] [--label name] [--shots] [--real-fill] [--profile] [--seconds 20] [--settle-ms 0] [--ocean-path /ocean.html] [--startup-only | --shell] [--out dir] [--dist dir]
+//   node tools/perf-probe.mjs [--runs 3] [--only phone|tablet|desktop] [--label name] [--shots] [--real-fill] [--profile] [--upload] [--seconds 20] [--settle-ms 0] [--ocean-path /ocean.html] [--startup-only | --shell] [--out dir] [--dist dir]
 // Run `npm run build` first. Writes <out>/perf-<label>.json and prints a table. PLAYWRIGHT_CHROMIUM_PATH as for smoke.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -32,7 +32,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), option = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
 // --dist serves another build (a copy of an earlier one, to compare against); its vercel.json is the one beside it.
 const dist = path.resolve(option('dist', path.join(root, 'dist')));
-const RUNS = Number(option('runs', 3)), ONLY = option('only', ''), LABEL = option('label', 'probe'), SHOTS = args.includes('--shots'), FILL = args.includes('--real-fill') ? 'real' : 'lite', PROFILE = args.includes('--profile');
+const RUNS = Number(option('runs', 3)), ONLY = option('only', ''), LABEL = option('label', 'probe'), SHOTS = args.includes('--shots'), FILL = args.includes('--real-fill') ? 'real' : 'lite', PROFILE = args.includes('--profile'), UPLOAD = args.includes('--upload');
 const OCEAN_PATH = option('ocean-path','/ocean.html'), SHELL = args.includes('--shell'), START_ONLY = args.includes('--startup-only');
 const OUT = path.resolve(option('out', path.join(os.tmpdir(), 'ocean-perf')));
 await fs.mkdir(OUT, {recursive: true});
@@ -74,11 +74,26 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Runs in the page before any of its scripts: long tasks from the start, every resource timed, and the time spent in
 // each animation-frame callback.
-function instrument({cores, lite}) {
+function instrument({cores, lite, upload}) {
   Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {get: () => cores, configurable: true});
   if (lite) Object.defineProperty(window, 'devicePixelRatio', {get: () => .25, configurable: true});
   performance.setResourceTimingBufferSize(5000);
-  const probe = window.__probe = {longTasks: [], rafMs: 0, rafCalls: 0, drawGaps: [], drawWork: [], collecting: false, lastDraw: 0};
+  const probe = window.__probe = {longTasks: [], rafMs: 0, rafCalls: 0, drawGaps: [], drawWork: [], collecting: false, lastDraw: 0, uploadBytes: 0};
+  // Only bufferSubData, not texture traffic or driver allocation. Measure in
+  // a separate run so the wrapper doesn't alter the normal timing samples.
+  if (upload) {
+    const proto = WebGL2RenderingContext.prototype, original = proto.bufferSubData;
+    proto.bufferSubData = function (...args) {
+      if (probe.collecting) {
+        const data = args[2], offset = args[3] ?? 0, length = args[4];
+        if (ArrayBuffer.isView(data)) probe.uploadBytes += length
+          ? length * (data.BYTES_PER_ELEMENT ?? 1)
+          : data.byteLength - offset * (data.BYTES_PER_ELEMENT ?? 1);
+        else if (data instanceof ArrayBuffer) probe.uploadBytes += data.byteLength;
+      }
+      return original.apply(this,args);
+    };
+  }
   try { new PerformanceObserver(list => { for (const entry of list.getEntries()) probe.longTasks.push([Math.round(entry.startTime), Math.round(entry.duration)]); }).observe({type: 'longtask', buffered: true}); } catch {}
   // The dive waits for the landmarks (world.js): the wall-clock moment they settle marks what a first dive must download.
   const watch = setInterval(() => { if (window.oceanDiagnostics?.landmarksSettled) { probe.landmarksAt = Date.now(); clearInterval(watch); } }, 50);
@@ -139,7 +154,7 @@ async function measureShell(name,profile,browser){
 }
 async function measure(name, profile, index, browser) {
   const context = await browser.newContext(profile.context), page = await context.newPage(), errors = [];
-  await context.addInitScript(instrument, {cores: profile.cores, lite: FILL === 'lite'});
+  await context.addInitScript(instrument, {cores: profile.cores, lite: FILL === 'lite', upload: UPLOAD});
   page.on('pageerror', error => errors.push(String(error.message).slice(0, 200)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text().slice(0, 200)); });
   const cdp = await context.newCDPSession(page);
@@ -181,10 +196,10 @@ async function measure(name, profile, index, browser) {
   for (const [i, [eye, look]] of SPOTS.entries()) {
     await page.evaluate(([eye, look]) => window.oceanControls.place(eye, look), [eye, look]);
     await sleep(1500);
-    const start = await page.evaluate(() => { const p = window.__probe; p.lastDraw = 0; p.collecting = true; p.drawGaps = []; p.drawWork = []; return {at: performance.now(), ms: p.rafMs, calls: p.rafCalls, frames: window.oceanDiagnostics.frames, backgroundSteps:window.oceanDiagnostics.work.steps}; });
+    const start = await page.evaluate(() => { const p = window.__probe; p.lastDraw = 0; p.collecting = true; p.drawGaps = []; p.drawWork = []; p.uploadBytes = 0; return {at: performance.now(), ms: p.rafMs, calls: p.rafCalls, frames: window.oceanDiagnostics.frames, backgroundSteps:window.oceanDiagnostics.work.steps}; });
     await sleep(DIVE_SECONDS * 500 - 1500);
-    const end = await page.evaluate(() => { const p = window.__probe, d=window.oceanDiagnostics; p.collecting = false; return {at: performance.now(), ms: p.rafMs, calls: p.rafCalls, frames: d.frames, gaps: p.drawGaps, work: p.drawWork, backgroundSteps:d.work.steps, drawCalls:d.drawCalls, triangles:d.triangles, displayHz:d.displayHz, gpuMs:d.gpuMs}; });
-    frames.push({ms: end.ms - start.ms, calls: end.calls - start.calls, drawn: end.frames - start.frames, elapsed: end.at - start.at, gaps: end.gaps, work: end.work, backgroundSteps:end.backgroundSteps-start.backgroundSteps, drawCalls:end.drawCalls, triangles:end.triangles, displayHz:end.displayHz, gpuMs:end.gpuMs});
+    const end = await page.evaluate(() => { const p = window.__probe, d=window.oceanDiagnostics; p.collecting = false; return {at: performance.now(), ms: p.rafMs, calls: p.rafCalls, frames: d.frames, gaps: p.drawGaps, work: p.drawWork, uploadBytes: p.uploadBytes, backgroundSteps:d.work.steps, drawCalls:d.drawCalls, triangles:d.triangles, displayHz:d.displayHz, gpuMs:d.gpuMs}; });
+    frames.push({ms: end.ms - start.ms, calls: end.calls - start.calls, drawn: end.frames - start.frames, elapsed: end.at - start.at, gaps: end.gaps, work: end.work, uploadBytes: end.uploadBytes, backgroundSteps:end.backgroundSteps-start.backgroundSteps, drawCalls:end.drawCalls, triangles:end.triangles, displayHz:end.displayHz, gpuMs:end.gpuMs});
     if (i === 0) {
       dive = await info(page);
       if (SHOTS) await page.screenshot({path: path.join(OUT, `${LABEL}-${name}-dive.png`)});
@@ -216,7 +231,7 @@ async function measure(name, profile, index, browser) {
     time: {readyMs: ready.readyAt, diveMs: diveStages.stages.firstUsableDive, settledMs: settledAt, longTasksToDive: longUntilDive.length, longTaskMsToDive: longUntilDive.reduce((n, [, d]) => n + d, 0), longestToDive: Math.max(0, ...longUntilDive.map(([, d]) => d))},
     memory: {heapReadyMB: +(heapReady / 1e6).toFixed(1), heapDiveMB: +(heapDive / 1e6).toFixed(1)},
     renderer: {surface, dive},
-    frame: {drawn, rafMsPerFrame: drawn ? +(rafMs / drawn).toFixed(2) : null, scriptMsPerSecond: +((after.script - before.script) / seconds).toFixed(1), taskMsPerSecond: +((after.task - before.task) / seconds).toFixed(1), styleLayoutMsPerSecond: +((after.style + after.layout - before.style - before.layout) / seconds).toFixed(1), ...fixed, ...percentiles, byView: frames.map(({backgroundSteps, drawCalls, triangles, displayHz, gpuMs, ...timing})=>({...summarize(timing), backgroundSteps, drawCalls, triangles, displayHz, gpuMs}))},
+    frame: {drawn, ...(UPLOAD ? {bufferUploadBytesPerDraw: Math.round(frames.reduce((sum,f)=>sum+f.uploadBytes,0)/Math.max(1,drawn))} : {}), rafMsPerFrame: drawn ? +(rafMs / drawn).toFixed(2) : null, scriptMsPerSecond: +((after.script - before.script) / seconds).toFixed(1), taskMsPerSecond: +((after.task - before.task) / seconds).toFixed(1), styleLayoutMsPerSecond: +((after.style + after.layout - before.style - before.layout) / seconds).toFixed(1), ...fixed, ...percentiles, byView: frames.map(({backgroundSteps, drawCalls, triangles, displayHz, gpuMs, ...timing})=>({...summarize(timing), backgroundSteps, drawCalls, triangles, displayHz, gpuMs}))},
     detail, startup: ready.startup, ...(hotspots ? {hotspots} : {})
   };
 }

@@ -184,10 +184,27 @@ export function createClouds({ uniforms, economy = false } = {}) {
       data[at + 4] = puff.lx; data[at + 5] = puff.ly; data[at + 6] = puff.lz; data[at + 7] = puff.cloud.alpha;
       data[at + 8] = puff.seed; data[at + 9] = puff.span;
     }
-    fringe.geometry.instanceCount = drawn; fringe.buffer.needsUpdate = true; mesh.visible = drawn > 0;
-    core.geometry.instanceCount = cores; core.buffer.needsUpdate = true; solid.visible = cores > 0;
+    fringe.geometry.instanceCount = drawn; uploadPrefix(fringe.buffer, drawn); mesh.visible = drawn > 0;
+    core.geometry.instanceCount = cores; uploadPrefix(core.buffer, cores); solid.visible = cores > 0;
   }
   return { group, material, update, counts: { clouds: clouds.length, puffs: puffs.length, drawCalls: 2 } };
+}
+
+// A packed draw rewrites all items in [0,count). Do not transfer the
+// invisible reserve. Reuse its range object: Three consumes the array
+// only when drawing, and multiple CPU frames can precede one draw.
+const prefixRanges = new WeakMap();
+export function uploadPrefix(buffer, count) {
+  if (count === 0) return;
+  const length = count * (buffer.itemSize ?? buffer.stride);
+  if (length < buffer.array.length) {
+    let range = prefixRanges.get(buffer);
+    if (!range) { range = { start: 0, count: length }; prefixRanges.set(buffer, range); }
+    range.count = length;
+    buffer.updateRanges[0] = range;
+    buffer.updateRanges.length = 1;
+  } else buffer.clearUpdateRanges();
+  buffer.needsUpdate = true;
 }
 
 // The frame is bound by its vertices on an integrated GPU: over half a million

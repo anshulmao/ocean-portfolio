@@ -12,7 +12,7 @@ import {OrbitControls} from './vendor/OrbitControls.js';
 import { createExpeditionUI, drawReefChart, REEF_CHART } from './expedition-ui.js';
 import { drawPreparedChart, prepareCharts } from './prepared-charts.js';
 import * as THREE from './vendor/three.module.min.js';
-import { createClouds, seededRandom, shareSteps, setPacer } from './assets.js';
+import { createClouds, seededRandom, shareSteps, setPacer, uploadPrefix } from './assets.js';
 import { createDiver } from './diver.js';
 import { createDiverAnimator } from './diver-animation.js';
 import { createDiverProfile } from './diver-profile.js';
@@ -908,7 +908,7 @@ function updateBubbles(underwater){
     dummy.position.copy(b.position);dummy.position.y+=age*.8;dummy.position.x+=Math.sin(age*2+b.drift)*age*.09;dummy.position.z+=Math.cos(b.drift)*age*.08;
     dummy.scale.setScalar(b.size*(1+age*.18));dummy.updateMatrix();bubbleMesh.setMatrixAt(alive++,dummy.matrix);
   }
-  bubbleMesh.count=alive;bubbleMesh.instanceMatrix.needsUpdate=true;bubblesAlive=alive>0;
+  bubbleMesh.count=alive;uploadPrefix(bubbleMesh.instanceMatrix,alive);bubblesAlive=alive>0;
 }
 // A reef label stands aside for the guided dive's own interface: the clear-screen button, the tour sheet and the
 // look-there marker. Their boxes are read a few times a second, not every frame.
@@ -1485,8 +1485,7 @@ async function boot(){
   window.oceanProfile=diverProfile;
   early(diver.root);
   await stage('diver');
-  const preparedBank=await bankReady;
-  startup.shoreWorker=Boolean(preparedBank);
+  await bankReady.fields;
   skySystem=createSkySystem(uniforms,rng,quality==='economy');scene.add(skySystem.root);
   expeditionUI=createExpeditionUI({sky:skySystem,getPhase:()=>phase,
     setPhase:value=>{phase=skySystem.onCurrentDay(value,phase);phaseTarget=null;wake();},
@@ -1499,6 +1498,7 @@ async function boot(){
   weather=createWeather({uniforms,scene,economy:quality==='economy',onChange:detail=>{diagnostic.weather=detail;wake();}});diagnostic.timeLocked=timeLocked;
   makeWater();early(scene);
   await stage('water');
+  const preparedBank=await bankReady.geometry;startup.shoreWorker=Boolean(preparedBank);
   distantScenery=createDistantScenery({preparedBank,economy:quality==='economy',skyMap:uniforms.uSkyMap});scene.add(distantScenery.root);diagnostic.distantScenery=distantScenery.counts;
   await stage('coast');
   birds=createSeabirds({economy:quality==='economy'});scene.add(birds.root);diagnostic.cloudImpostorsRemoved=true;

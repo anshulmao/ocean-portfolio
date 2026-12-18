@@ -175,35 +175,42 @@ export function tropicalShore(economy,cay=false) {
   return geo;
 }
 
-// Generate the shore buffers and texture data in parallel with WebGL startup.
-// Transfer ownership, so the render thread never copies the large arrays.
+// Send the exact texture fields first: sky/water shader work can start
+// on the main thread while the worker is still generating the shore mesh.
 if(globalThis.WorkerGlobalScope && self instanceof globalThis.WorkerGlobalScope){
   self.onmessage=({data:economy})=>{
-    const geo=tropicalShore(economy),fields=surfaceFields();
+    const fields=surfaceFields();
+    self.postMessage({fields},fields.map(a=>a.buffer));
+    const geo=tropicalShore(economy);
     const attributes=Object.entries(geo.attributes).map(([name,a])=>[name,a.array,a.itemSize]);
     const index=geo.index.array;
-    self.postMessage({fields,attributes,index,grid:geo.userData},
-      [...fields.map(a=>a.buffer),...attributes.map(a=>a[1].buffer),index.buffer]);
+    self.postMessage({attributes,index,grid:geo.userData},
+      [...attributes.map(a=>a[1].buffer),index.buffer]);
   };
 }
 export function prepareShore(economy){
-  return new Promise(resolve=>{
-    let worker,timer;
-    function finish(geo){
-      clearTimeout(timer);worker?.terminate();resolve(geo);
-    }
-    try{
-      worker=new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module'});
-      timer=setTimeout(()=>finish(null),1800);
-      worker.onerror=()=>finish(null);
-      worker.onmessage=({data})=>{
+  let receiveFields,receiveGeometry,worker,timer;
+  const fields=new Promise(resolve=>{receiveFields=resolve;});
+  const geometry=new Promise(resolve=>{receiveGeometry=resolve;});
+  function finish(geo){
+    clearTimeout(timer);worker?.terminate();receiveFields(false);receiveGeometry(geo);
+  }
+  try{
+    worker=new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module'});
+    timer=setTimeout(()=>finish(null),1800);
+    worker.onerror=()=>finish(null);
+    worker.onmessage=({data})=>{
+      try{
+        if(data.fields){
+          installSurfaceFields(data.fields);receiveFields(true);return;
+        }
         const geo=new T.BufferGeometry();
         for(const [name,array,size] of data.attributes)geo.setAttribute(name,new T.BufferAttribute(array,size));
         geo.setIndex(new T.BufferAttribute(data.index,1));geo.userData=data.grid;
-        installSurfaceFields(data.fields);
         finish(geo);
-      };
-      worker.postMessage(economy);
-    }catch{finish(null);}
-  });
+      }catch{finish(null);}
+    };
+    worker.postMessage(economy);
+  }catch{finish(null);}
+  return {fields,geometry};
 }
