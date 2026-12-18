@@ -5,6 +5,8 @@ import {spawnSync} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {renderPortfolio} from './render-portfolio.mjs';
+import {preparePortfolioImages,SURFACE_MEDIA} from './portfolio-images.mjs';
+import {SITE_URL} from './site-identity.mjs';
 import {copyAnalyticsSDK} from './sync-services.mjs';
 const launch=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const source=path.resolve(launch,'ocean-refined');
@@ -121,14 +123,17 @@ html=html.replace(/<label class="arc-variant">[\s\S]*?<\/label>/,'<label hidden>
 html=html.replace('</head>','<meta property="og:title" content="Anshul Ramprasad · Forward deployed AI"><meta property="og:description" content="I run product for an enterprise AI sales platform and build the fixes myself. Read the work, or dive in."><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><style>.launch-profile{display:none;position:fixed;left:24px;bottom:80px;z-index:12;padding:10px 15px;border-radius:24px;background:#e9f8f4e6;color:#173f49;font:14px Outfit,sans-serif;text-decoration:none}body[data-submerged="true"] .launch-profile{display:none}body[data-fallback="true"] .launch-profile{display:block}body[data-submerged="true"] .hero{visibility:hidden!important}@media(max-width:600px){.launch-profile{bottom:112px;left:24px}}</style></head>');
 html=html.replace('</body>','<a class="launch-profile" href="./profile.html">Read without 3D ↗</a></body>').replace('Enable JavaScript to explore the 3D ocean.','<a href="./profile.html">Read the portfolio without the 3D ocean.</a>');html=await bundleHead(html);await fs.writeFile(path.join(out,'ocean.html'),html);
 const {PORTFOLIO_CONTENT,PORTFOLIO_MEDIA}=await import(pathToFileURL(path.join(source,'portfolio-content.js')));
-const siteURL='https://anshul-portfolio-rho.vercel.app';
-const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:PORTFOLIO_MEDIA,siteURL});
-// On phones the homepage is the reading page itself. Its preload scanner only sees reading assets.
+const renderedMedia=await preparePortfolioImages({source,out,media:{...PORTFOLIO_MEDIA,...SURFACE_MEDIA}});
+const siteURL=SITE_URL;
+const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:renderedMedia,siteURL});
+// Reading is the default at every screen size. Only pre-existing reef links take the ocean route.
 const readingHome = await fs.readFile(path.join(out, 'profile.html'), 'utf8');
 const chooseEntry = `<script>
-  const phone = matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px)').matches;
-  const oceanLink = /^#(?:finds|log|profile|records|glance)(?:[/]|$)/i.test(location.hash);
-  if (!phone || oceanLink) location.replace('./ocean.html' + location.search + location.hash);
+  let reefHash = location.hash;
+  try { reefHash = decodeURIComponent(reefHash); } catch {}
+  if (/^#(?:(?:finds|log|profile|records|glance|dives|card|work)(?:[/]|$)|(?:about|experience|projects|resume)[/]|(?:tour|highlights|plan|cave|kelp|meadow|terrace|vents|sponges|helmet|wreck|nautilus|anchor|treasure)$)/i.test(reefHash)) {
+    location.replace('./ocean.html' + location.search + location.hash);
+  }
 </script>`;
 const home = readingHome.replace(/(<meta[^>]*name="viewport"[^>]*>)/i, '$1' + chooseEntry)
   .replaceAll(siteURL + '/profile.html', siteURL + '/');

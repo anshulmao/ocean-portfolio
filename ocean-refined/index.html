@@ -7,6 +7,18 @@
   <meta name="theme-color" content="#b9dfea">
   <meta name="description" content="Explore Anshul Ramprasad’s AI product work, experience, and projects. Take a guided dive or read the portfolio.">
   <title>Anshul Ramprasad · Explore my work</title>
+  <!-- A retired short-route bookmark opens the regular guide. Keep its query and browser navigation intact. -->
+  <script>
+    (() => {
+      const restoreGuideLink = () => {
+        if (location.hash.toLowerCase() === '#highlights') {
+          history.replaceState(history.state, '', location.pathname + location.search + '#tour');
+        }
+      };
+      restoreGuideLink();
+      addEventListener('hashchange', restoreGuideLink);
+    })();
+  </script>
   <script>document.documentElement.classList.add('js');if (!matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches) try{window.oceanGpuProbe=new Promise(function(done){var worker=new Worker(URL.createObjectURL(new Blob(["try{var gl=new OffscreenCanvas(1,1).getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');postMessage(String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||''));var lose=gl.getExtension('WEBGL_lose_context');lose&&lose.loseContext()}catch(error){postMessage(null)}close()"],{type:'text/javascript'})));worker.onmessage=function(event){done(event.data)};worker.onerror=function(){done(null)};setTimeout(function(){done(null)},2000)})}catch(error){}</script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./tokens.css">

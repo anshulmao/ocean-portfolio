@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {checkPortfolioPages} from './check-portfolio-pages.mjs';
+import {SITE_URL} from './site-identity.mjs';
 import {SPECIES,creatureGeometry} from '../ocean-refined/creature-species.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const run=file=>{const result=spawnSync(process.execPath,[path.join(root,file)],{cwd:root,encoding:'utf8'});assert.equal(result.status,0,result.stderr);};
@@ -52,4 +53,4 @@ console.log(`Build checks passed: stale files removed, retired assets excluded, 
 
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/user-sets/sets')));
 const {PORTFOLIO_CONTENT}=await import('../ocean-refined/portfolio-content.js');
-console.log('Static portfolio integrity:',await checkPortfolioPages({out:path.join(root,'dist'),content:PORTFOLIO_CONTENT,siteURL:'https://anshul-portfolio-rho.vercel.app'}));
+console.log('Static portfolio integrity:',await checkPortfolioPages({out:path.join(root,'dist'),content:PORTFOLIO_CONTENT,siteURL:SITE_URL}));

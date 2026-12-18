@@ -2,6 +2,7 @@ import {services} from './services-config.js';
 import {eventProperties, sanitizeEvent, campaignProperties} from './analytics-privacy.js';
 
 import {captureReadingInteractions} from './reading-analytics.js';
+import {createEarlyAnalytics} from './early-analytics.js';
 
 const CONSENT_KEY = 'ocean-analytics-consent-v1';
 // On by default; a visitor who turns it off in Settings stays off ('no' is remembered), and a browser that sends
@@ -12,12 +13,13 @@ if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') ena
 const configured = /^phc_/.test(services.posthogToken) && /^https:\/\//.test(services.posthogHost);
 // The SDK arrives a few seconds after the page (see the end of this file). What a visitor does before then, a résumé
 // opened straight away, a dive begun at once, is kept and sent after the page view instead of being lost.
-const early = [];
+const early = createEarlyAnalytics();
 export function track(event, properties = {}) {
   if (!enabled) return;
-  if (!client) { if (configured && early.length < 20) early.push([event,properties]); return; }
   const clean = eventProperties(event,properties);
-  if (clean) try { client.capture(event,clean); } catch { /* Analytics never interrupts the portfolio. */ }
+  if (!clean) return;
+  if (!client) { if (configured) early.add(event,clean); return; }
+  try { client.capture(event,clean); } catch { /* Analytics never interrupts the portfolio. */ }
 }
 const isReading = document.body.classList.contains('reading-page');
 const pageProject = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
@@ -41,7 +43,7 @@ async function start() {
       advanced_disable_flags:true, capture_performance:false, capture_exceptions:false, enable_heatmaps:false,
       person_profiles:'never', persistence:'localStorage', cross_subdomain_cookie:false, ip:false,
       before_send:event=>enabled?sanitizeEvent(event):null,
-      loaded:sdk=> { client=sdk; if (enabled) { sdk.opt_in_capturing({captureEventName:false}); pageview(); for (const [event,properties] of early.splice(0)) track(event,properties); } else { early.length=0; sdk.opt_out_capturing(); } },
+      loaded:sdk=> { client=sdk; if (enabled) { sdk.opt_in_capturing({captureEventName:false}); pageview(); for (const [event,properties] of early.drain()) track(event,properties); } else { early.clear(); sdk.opt_out_capturing(); } },
     });
   })().catch(()=>{}).finally(()=>{loading=null;});
   return loading;
@@ -59,7 +61,7 @@ document.addEventListener('click',event=> {
   if (toggle) {
     if (toggle.disabled) return;
     enabled=!enabled;try { localStorage.setItem(CONSENT_KEY,enabled?'yes':'no'); } catch {}
-    if (enabled) void start(); else { early.length=0; client?.opt_out_capturing(); }
+    if (enabled) void start(); else { early.clear(); client?.opt_out_capturing(); }
     paint();return;
   }
   const anchor=event.target.closest?.('a[href]');if (!anchor) return;
@@ -67,7 +69,7 @@ document.addEventListener('click',event=> {
   if (/\.pdf$/i.test(url.pathname)) track('resume_clicked',{action:anchor.hasAttribute('download')?'download':'open'});
   else if (url.protocol==='mailto:') track('contact_clicked',{channel:'email'});
   else if (isReading && anchor.hasAttribute('data-project-link')) track('project_link_clicked', {
-    project_id: pageProject, experience: 'reading', link_position: anchor.closest('.dv-case-head') ? 'header' : 'links',
+    project_id: pageProject, experience: 'reading', link_position: anchor.dataset.projectLink === 'header' ? 'header' : 'links',
     destination: url.hostname.replaceAll('.','_'),
   });
   else if (/^(www\.)?linkedin\.com$/.test(url.hostname)) track('contact_clicked',{channel:'linkedin'});
