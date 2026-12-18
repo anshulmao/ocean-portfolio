@@ -1,9 +1,9 @@
 // A/B of the world's per-frame update between two builds, side by side in one browser so that the load on the machine
-// falls on both alike. Each build is opened (phone or desktop profile, as in perf-probe.mjs), dived and left to settle
+// falls on both alike. Each build is opened (phone, tablet or desktop, as in perf-probe.mjs), dived and left to settle
 // with every model pack loaded, then held at the same place with its own frame loop stopped; the two are then stepped
 // in turns, a round of 60 fixed 1/30 s steps each (renderer.render stubbed out: the update alone), and the medians of
 // the rounds are compared.
-//   node tools/perf-ab.mjs <distA> <distB> [--only phone|desktop] [--rounds 9]
+//   node tools/perf-ab.mjs <distA> <distB> [--only phone|tablet|desktop] [--rounds 9]
 // Each dist's vercel.json is the one beside it, as for perf-probe.mjs --dist.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -29,8 +29,9 @@ async function serve(dist) {
   return server;
 }
 const PROFILES = {
-  phone: {context: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, cores: 6},
-  desktop: {context: {viewport: {width: 1440, height: 900}}, cores: 8}
+  phone: {context: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 3}, cores: 6, throttle: 4},
+  tablet: {context: {viewport: {width: 768, height: 1024}, isMobile: true, hasTouch: true, deviceScaleFactor: 2}, cores: 6, throttle: 2},
+  desktop: {context: {viewport: {width: 1440, height: 900}}, cores: 8, throttle: 1}
 };
 const servers = [await serve(distA), await serve(distB)];
 const browser = await launchBrowser({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -43,14 +44,23 @@ try {
       const context = await browser.newContext(profile.context);
       await context.addInitScript(cores => { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {get: () => cores}); Object.defineProperty(window, 'devicePixelRatio', {get: () => .25}); }, profile.cores);
       const page = await context.newPage();
-      await page.goto(`http://127.0.0.1:${server.address().port}/`);
-      await page.waitForFunction(() => window.oceanDiagnostics?.ready, null, {timeout: 300000});
-      await page.evaluate(() => { document.querySelector('#day')?.click(); window.oceanControls.weather.set('clear'); window.oceanControls.weather.lock(true); window.oceanControls.startDive(); });
-      pages.push(page);
-    }
-    for (const page of pages) {
-      await page.waitForFunction(() => window.oceanControls.getMode() === 'diver' && !window.oceanControls.getTransition() && window.oceanDiagnostics.optionalModels === 'settled', null, {timeout: 900000, polling: 500});
+      // The mobile homepage is a reading entry; use the actual 3D entry.
+      await page.goto(`http://127.0.0.1:${server.address().port}/ocean.html`);
+      await page.waitForFunction(() => window.oceanDiagnostics?.ready, null, {timeout: 180000});
+      await page.evaluate(() => {
+        document.querySelector('#day')?.click(); window.oceanControls.weather.set('clear');
+        window.oceanControls.weather.lock(true); window.oceanControls.time.lock(true);
+        window.oceanControls.startDive();
+      });
+      await page.waitForFunction(() => window.oceanControls.getMode() === 'diver' && !window.oceanControls.getTransition() && window.oceanDiagnostics.optionalModels === 'settled', null, {timeout: 240000, polling: 500});
+      // Settle and stop each before loading the next. Only throttle the timed
+      // CPU work: no two software renderers compete for the CPU during it.
       await page.evaluate(() => { window.oceanControls.place([0, -9, 4], [6, -12, -14]); window.requestAnimationFrame = () => 0; });
+      if(profile.throttle>1){
+        const cdp=await context.newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate',{rate:profile.throttle});
+      }
+      pages.push(page);
     }
     const rounds = [[], []];
     const round = page => page.evaluate(() => {

@@ -42,7 +42,7 @@ try {
     await page.evaluate(() => window.oceanTour.next()); await tick(.9); await page.waitForFunction(() => ['dwell', 'done'].includes(window.oceanTour.status), null, {timeout:150000});
   };
 
-  assert.ok(await page.evaluate(() => window.oceanTour.start()), 'the tour starts from the surface');
+  await page.getByRole('button',{name:/Guided Dive/}).click();
   await tick(5);
   await page.waitForFunction(() => window.oceanTour.status === 'intro', null, {timeout:90000});
   await tick(4);

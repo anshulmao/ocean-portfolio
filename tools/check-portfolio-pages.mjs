@@ -31,6 +31,14 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(/\balt="[^"]+"/.test(image[1]),'Image lacks meaningful alt: '+file);
       assert.ok(/\bwidth="\d+"/.test(image[1])&&/\bheight="\d+"/.test(image[1]),'Image lacks layout dimensions: '+file);
     }
+    for(const responsive of html.matchAll(/\bsrcset="([^"]+)"/g)){
+      for(const option of responsive[1].split(',')){
+        const url=new URL(decode(option.trim().split(' ')[0]),'https://build.invalid/'+file);
+        const target=path.resolve(out,decodeURIComponent(url.pathname).slice(1));
+        assert.ok(url.origin==='https://build.invalid'&&target.startsWith(path.resolve(out)+path.sep),'Responsive image escapes build: '+option);
+        await fs.access(target).catch(()=>assert.fail(`Broken srcset option in ${file}: ${option}`));
+      }
+    }
     for(const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)){
       const href=decode(match[1]);
       if(/^(?:https:\/\/|mailto:)/.test(href))continue;
@@ -52,6 +60,10 @@ export async function checkPortfolioPages({out,content,siteURL}){
     const entry=content.projects.entries.find(entry=>file===`projects/${entry.id}/index.html`);
     if(entry){
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
+      const intro=html.slice(html.indexOf('<div class="dv-case-intro-actions">'),html.indexOf('<figure class="dv-case-visual'));
+      const bottom=html.slice(html.indexOf('<section class="dv-block dv-project-links"'),html.indexOf('</section>',html.indexOf('<section class="dv-block dv-project-links"')));
+      assert.equal([...intro.matchAll(/data-project-link="header"/g)].length,entry.links.length,file+' lost introductory link attribution');
+      assert.equal([...bottom.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost bottom link attribution');
       assert.ok(html.includes(`#finds/${entry.id}`),file+' missing ocean deep link');
       for(const value of Object.values(entry.caseStudy??{}))for(const paragraph of Array.isArray(value)?value:[value])assert.ok(html.includes(escapeHTML(paragraph)),file+' missing shared narrative');
     }
