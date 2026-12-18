@@ -28,6 +28,9 @@ export function campClearing(cay){
   const x=cay?-76:-90;
   return {x,z:shoreZ(x,.26,cay),scale:cay ? .64 : 1};
 }
+export const volleyballSite={x:-121,z:shoreZ(-121,.27),width:18,depth:8};
+export function courtDistance(x,z){return Math.hypot(Math.max(0,Math.abs(x-volleyballSite.x)-9.4),Math.max(0,Math.abs(z-volleyballSite.z)-4.4));}
+export function islandClearance(x,z,cay){return cay?campDistance(x,z,cay):Math.min(campDistance(x,z,cay),courtDistance(x,z));}
 const palmSite=campClearing(false),caySite=campClearing(true);
 export function campDistance(x,z,cay){
   const site=cay?caySite:palmSite;
@@ -38,9 +41,10 @@ export function islandHeight(x,v,cay){
     : 3+4*bell((x+123)/25)+1.7*Math.sin(x*.13)+1.1*Math.sin(x*.29+v*9)+.53*Math.sin(x*.52);
   const terraces=.81*Math.sin(.22*x+v*11)*smooth(v,.41,.59)*(1-smooth(v,.8,.95));
   const hill=-1.1+tipAt(x)*(3.38*smooth(v,0,.28)+knoll*smooth(v,.28,.65)+terraces)*(1-smooth(v,.72,1));
-  if(Math.abs(x-(cay?caySite:palmSite).x)>11)return hill;
+  const court=cay?hill:hill+(2.0-hill)*(1-smooth(courtDistance(x,shoreZ(x,v,cay)),0,2.6));
+  if(Math.abs(x-(cay?caySite:palmSite).x)>11)return court;
   const d=campDistance(x,shoreZ(x,v,cay),cay);
-  return hill+(1.98-hill)*(1-smooth(d,4.1,6.9));
+  return court+(1.98-court)*(1-smooth(d,4.1,6.9));
 }
 const cs=Math.cos(.23),sn=Math.sin(.23);
 // Sample the same profiles as the two walkable meshes in island coordinates.

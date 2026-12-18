@@ -241,3 +241,32 @@ body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
   #shore-stills .coast-photos p{font-size:11px;margin-top:5px}
   html body:not([data-submerged=true]) .mobile-surface-hints{display:none!important}
 }
+
+/* One opt-in beach break. The court, not an overlay of menus, is the stage. */
+#island-walk .camp-mouse-hint{font-size:10px;padding:0 3px;color:#c5dad5}
+#island-walk #camp-auto{min-height:44px;color:var(--brass)}
+#island-walk #beach-match{position:absolute;inset:0;pointer-events:none;padding:16px;z-index:4}
+#island-walk[data-volley] > :not(#beach-match){display:none!important}
+#island-walk #beach-match button{pointer-events:auto}
+.volley-score{position:absolute;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:24px;align-items:center;padding:12px 22px;border:1px solid var(--edge);border-radius:var(--ui-sheet);background:var(--shore-glass);text-align:center;white-space:nowrap}
+.volley-score span{display:grid;gap:1px;min-width:35px}.volley-score b{font-size:32px;line-height:1.1;color:var(--brass);font-variant-numeric:tabular-nums}.volley-score small{display:block;font-size:9px;letter-spacing:.12em;color:#b4d9d7}.volley-score strong{display:block;font-size:20px;margin:3px 0 5px;font-weight:500}
+.volley-tools{position:absolute;left:16px;right:16px;top:calc(112px + env(safe-area-inset-top));display:flex;justify-content:center;gap:6px}
+#island-walk .volley-tools button{font-size:12px;min-height:44px}
+.volley-hint{position:absolute;bottom:calc(106px + env(safe-area-inset-bottom));left:50%;width:min(480px,calc(100vw - 32px));transform:translateX(-50%);text-align:center;filter:drop-shadow(0 2px 3px #142a25)}
+.volley-hint output{display:inline-block;background:var(--shore-glass);padding:7px 14px;border-radius:var(--ui-radius);font-size:15px;color:var(--brass)}
+.volley-hint p{font-size:12px;background:var(--shore-glass);width:fit-content;margin:5px auto 0;padding:5px 9px;border-radius:var(--ui-radius)}
+.volley-pad{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:20px;right:20px;display:flex;justify-content:space-between;align-items:end}
+.volley-pad>div{display:flex;gap:8px}#island-walk .volley-pad button{min-width:64px;height:64px;font-size:19px;touch-action:none;user-select:none}#island-walk #volley-jump{background:var(--current);color:var(--lagoon);min-width:112px;font-size:15px}
+#island-walk #beach-match kbd{font-size:9px;opacity:.7}
+@media(max-width:600px){#island-walk #shore-volley span{display:none}#island-walk #shore-volley{padding:9px}.volley-score{gap:13px;padding:10px 14px}.volley-score strong{font-size:18px}.volley-hint p{max-width:285px}#island-walk #beach-match kbd{display:none}.volley-pad{left:14px;right:14px}.volley-pad>div{gap:5px}#island-walk .volley-pad button{min-width:58px}.camp-mouse-hint{display:none}}
+@media(max-height:500px){.volley-score{top:8px;padding:5px 15px;gap:20px}.volley-score strong{font-size:16px}.volley-score b{font-size:23px}.volley-score small{font-size:8px}.volley-tools{top:82px;left:10px;right:auto;display:grid}.volley-hint{bottom:88px;width:55%}.volley-hint p{display:none}.volley-pad{bottom:12px}}
+
+#island-walk .shore-play{position:absolute;top:calc(136px + var(--o-safe-t));left:14px}
+#island-walk:is([data-camp],[data-placing],[data-sailing]) .shore-play,#island-walk:has(#island-list:not([hidden])) .shore-play{display:none}
+@media(max-width:600px){#island-walk .shore-play #shore-volley span{display:inline}#island-walk .shore-play{top:calc(136px + var(--o-safe-t));left:12px}}
+@media(max-height:500px){#island-walk .shore-play{top:70px;left:12px}}
+@media(max-height:500px){
+  #island-walk #camp-placement{width:min(560px,calc(100vw - 28px));grid-template-columns:1fr 1fr}
+  #island-walk #camp-placement :is(.shore-mode-label,#camp-fit,#camp-auto){grid-column:1/-1}
+  #island-walk #camp-placement .camp-mouse-hint{display:none}
+}

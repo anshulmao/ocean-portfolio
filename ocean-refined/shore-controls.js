@@ -4,6 +4,7 @@ export const shoreKeys={
 };
 
 const strokes={
+  volley:'<circle cx="12" cy="12" r="9"/><path d="M5 6q5 2 7 6m0 0q-1 6-4 8m4-8q5-3 9-2M12 3q4 4 4 7M3 13q3-3 7-3m5 10q-1-4-5-5"/>',
   back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
   check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 2.5 2.5L16 10M9 4V2m6 2V2"/>',
   journal:'<path d="M5 3h14v18H7a2 2 0 0 1-2-2Zm0 15c0-1.1.9-2 2-2h12M9 7h6m-6 4h4"/>',
@@ -38,7 +39,8 @@ export const shoreHelp=`<dialog id="shore-controls-help" aria-labelledby="shore-
       <div><dt><kbd>Space</kbd><kbd>Shift</kbd></dt><dd>Jump on land / dive when clear of shore</dd></div>
       <div><dt><kbd>G</kbd><kbd>Q</kbd></dt><dd>Leave or retrieve gear / check equipment</dd></div>
       <div><dt><kbd>B</kbd><kbd>R</kbd><kbd>T</kbd></dt><dd>Camp / sailboat / cross the shoreline</dd></div>
-      <div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Rotate the camp while placing it</dd></div>
+      <div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Rotate camp (or left / right-click the scene). F places it</dd></div>
+      <div><dt><kbd>V</kbd></dt><dd>Walk to volleyball on Palm Island. A/D moves; Space serves or jumps; Escape exits.</dd></div>
       <div><dt><kbd>Esc</kbd><kbd>;</kbd></dt><dd>Close or back out / release the cursor</dd></div>
     </dl>
   </form>

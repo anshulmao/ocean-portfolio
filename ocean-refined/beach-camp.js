@@ -94,7 +94,7 @@ function buildCamp(group){
   motes.setAttribute('position',new T.BufferAttribute(sparks,3));
   const points=new T.Points(motes,new T.PointsMaterial({color:'#ffd881',size:.025,toneMapped:false}));
   points.frustumCulled=false;fire.add(points);
-  return {tent,tick(time,lit,calm){
+  return {tent,get fireVisible(){return fire.visible;},tick(time,lit,calm){
     fire.visible=lit;
     tent.material.emissive.setRGB(lit ? .18 : .03,lit ? .054 : .013,.004);
     if(!lit)return;
@@ -140,6 +140,23 @@ export function campPlacement({x,z,yaw},floor,clear){
   return {valid:true,height:low,reason:'Good spot · Place camp'};
 }
 
+// Search is bounded, deterministic and uses the exact same validator as manual
+// placement. Prefer a nearby position, then the smallest change of heading.
+export function findCampSpot(home, evaluate){
+  for(let radius=0;radius<=10;radius+=1){
+    const count=radius?Math.ceil(radius*8):1;
+    for(let n=0;n<count;n++){
+      const angle=n/count*Math.PI*2;
+      for(const turn of [0,1,-1,2,-2,3,-3,4,-4,6]){
+        const candidate={x:home.x+Math.cos(angle)*radius,z:home.z+Math.sin(angle)*radius,yaw:home.yaw+turn*Math.PI/12};
+        const result=evaluate(candidate);
+        if(result.valid)return {candidate,result};
+      }
+    }
+  }
+  return null;
+}
+
 export function createBeachCamp(parent,shore,index){
   const {x,z}=campClearing(index),site=new T.Group();
   site.name=islands[index]+' camp';
@@ -177,7 +194,7 @@ export function createBeachCamp(parent,shore,index){
     item:{name:islands[index]+' camp',isle:index},point,tent,firePoint,
     get yaw(){return site.rotation.y+Math.PI;},
     get home(){return {x:origin.x,z:origin.z,yaw:facing};},
-    get pitched(){return placed;},get lit(){return lit;},preview,
+    get pitched(){return placed;},get lit(){return lit;},get fireVisible(){return placed&&model?.fireVisible;},preview,
     place(candidate,height){
       if(!editing)return;
       site.position.set(candidate.x,height,candidate.z);site.rotation.y=candidate.yaw;
