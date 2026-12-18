@@ -378,3 +378,126 @@ html body:is([data-clear-ui="true"],[data-safety-stop="true"]) .site-card{visibi
   html body .tour-card .tour-more{min-height:var(--o-tap)}
   html body .site-card-close{min-width:var(--o-tap);min-height:var(--o-tap)}
 }
+
+/* Optical finish. Keep map, warning and instrument geometry with their owners. */
+:root {
+  --ui-radius: 14px;
+  --ui-sheet: 24px;
+  --ui-deep: #0b1931;
+  --ui-deep-raised: #182c49;
+  --ui-foam: #f5f9ff;
+  --ui-foam-muted: #c4d5ee;
+  --rim: inset 0 1px 0 #ffffff38, inset 0 0 0 1px #c5deff21;
+  --lift: var(--rim), 0 5px 12px #02112a1a, 0 18px 42px -14px #02112a66;
+  --ice: linear-gradient(165deg,#fff,#dcedff);
+  --blue: linear-gradient(164deg,#2684ff -25%,#125dda 42%,#153faf);
+}
+html body:not([data-submerged="true"]) :is(#menu-toggle,#surface-links,.surface-nav) {
+  background: #f6fbffcc;
+  color: #112d4b;
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 18px #15366b1a;
+  backdrop-filter: blur(14px);
+}
+html body:not([data-submerged="true"]) :is(#surface-links,.surface-nav) :is(a,button) {color:inherit}
+html body:not([data-submerged="true"]) #surface-links {width:fit-content;max-width:100%;padding-inline:10px}
+html body:not([data-submerged="true"]) .portfolio-actions :is(#guided-dive,#surface-choices,#surface-map,.surface-read,.ds-open) {
+  background: var(--ice);
+  color:#123464;
+  box-shadow:var(--lift);
+  border-radius:16px;
+}
+html body:not([data-submerged="true"]) .portfolio-actions #dive {
+  background:var(--blue);
+  color:white;
+  border-radius:16px;
+  box-shadow:var(--rim),0 8px 20px -5px #00399985;
+}
+html body #guided-dive small {color:#214776;background:#164fb412;border-radius:8px}
+html body :is(#settings-menu,dialog.ds,#credits-dialog,#dive-computer,.dive-prompt,.journey-toast,.tour-card,.site-card) {
+  background: radial-gradient(110% 340px at 4% 0%,#386ca845,transparent 80%),linear-gradient(150deg,#142843fa,#08162bf7);
+  box-shadow:var(--lift);
+}
+html body dialog::backdrop {background:#020b22a3;backdrop-filter:blur(6px)}
+html body #settings-menu {
+  --holo:#99dfff;
+  --holo-fill-on:#215ec1;
+  --holo-fill-hover:#274668;
+  scrollbar-color:#7394ba66 transparent;
+  scrollbar-width:thin;
+}
+#settings-menu .settings-head .holo-label {font-size:21px;letter-spacing:-.025em}
+#settings-menu .settings-body .settings-group {border-top:1px solid #d2e5ff21}
+#settings-menu .settings-group[open] > summary {color:#a8deff}
+#settings-menu .settings-subgroup + .settings-subgroup {border-top:1px solid #d2e5ff1f}
+#settings-menu :is(button, kbd), #landmark-dialog :is(.arc-pill,.arc-tab-pill), html body dialog.ds .holo-chip {
+  box-shadow:var(--rim);
+}
+#settings-menu :is(#dawn,#day,#dusk,#night) svg {color:var(--sky-ink)}
+#dawn {--sky-ink:#ffb498}
+#day {--sky-ink:#ffe390}
+#dusk {--sky-ink:#ffabcf}
+#night {--sky-ink:#bdc8ff}
+html body #settings-menu button[aria-pressed="true"],
+html body .touch-key[aria-pressed="true"],html body dialog.ds button[aria-selected="true"] {
+  background:var(--blue);
+  color:#fff;
+  box-shadow:var(--rim),0 4px 12px #00163550;
+}
+#settings-menu .holo-switch input:checked + i {background:#1564da;border-color:#98cfff}
+#settings-menu .holo-switch input:checked + i::after {background:white}
+html body #landmark-dialog {
+  --pill:#c4e5ff;
+  --pill-ink:#0b2952;
+  --r-el:13px;
+  --r-box:21px;
+  box-shadow:var(--lift);
+}
+#landmark-dialog .arc-find, #landmark-dialog .arc-evidence,
+html body dialog.ds :is(.ds-panel,.ds-tiles,.ds-map,.ds-more-list) {
+  box-shadow:var(--rim),0 10px 22px -12px #0006;
+  border-radius:18px;
+}
+
+
+
+html body :is(.touch-key,#archive-toggle,#dive-computer-toggle,.quiet-ui-toggle,.capture-hint) {box-shadow:var(--rim),0 4px 14px #0003}
+html body :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid #8ae8ff;outline-offset:2px;box-shadow:0 0 0 6px #123267}
+@media (hover:hover) {
+  html body :is(.surface-nav,#surface-links) :is(button,a):hover {background:#1253b114;text-decoration:none}
+  html body :is(#settings-menu,dialog.ds,#landmark-dialog,.portfolio-actions,.tour-card,.site-card) button:enabled:hover {filter:brightness(1.16)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html body :is(#settings-menu,.portfolio-actions,dialog.ds,#landmark-dialog,.tour-card,.site-card) button {
+    transition:background-color 180ms ease, box-shadow 180ms ease, scale 160ms var(--ui-ease), filter 160ms ease;
+  }
+  html body :is(#settings-menu,.portfolio-actions,dialog.ds,#landmark-dialog,.tour-card,.site-card) button:enabled:active:not(.memory-pearl,.ds-pin,.ds-glyph) {scale:.96}
+  #settings-menu details[open] > .settings-group-body {animation:panel-in 220ms var(--ui-ease)}
+  @keyframes panel-in {from {opacity:.3;transform:translateY(-6px)}}
+}
+
+/* Dive actions sit over moving scenery. Keep a solid contrast floor. */
+html body[data-submerged="true"] .dive-tools > button,
+html body .interact-prompt.holo,html body .tour-caption,html body .wildlife-note {
+  background:linear-gradient(155deg,#142b49f2,#091933e8);
+  color:#f4f9ff;
+  box-shadow:var(--rim),0 6px 18px #020a1f40;
+}
+html body[data-submerged="true"] .dive-tools > button:is(:hover,[aria-pressed=true],[aria-expanded=true]),
+html body .tour-card [data-tour="next"],html body #dive-summary .memory-visit {
+  background:var(--blue);
+  color:white;
+  box-shadow:var(--lift);
+}
+html body .tour-card .tour-keys li {background:#122643;box-shadow:var(--rim)}
+html body .tour-card .tour-keys li[data-next=true] {background:#204e8c}
+html body #dive-summary .memory {
+  border-radius:20px;
+  background:linear-gradient(135deg,#12304b,#13213d);
+  box-shadow:var(--lift);
+}
+#dive-summary .memory-time input {accent-color:#94dfff}
+@media (prefers-reduced-motion:no-preference) {
+  html body .dive-tools > button:active {scale:.96}
+  html body .dive-tools > button {transition:scale 140ms var(--ui-ease),box-shadow 180ms ease}
+}
