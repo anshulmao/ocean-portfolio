@@ -1,0 +1,97 @@
+{
+  "project_id": 688555,
+  "dashboard_id": 2444523,
+  "action": "append_after_review",
+  "preserve_existing_tiles": true,
+  "public_sharing": false,
+  "status": "awaiting code deployment; do not label absent events as a measured zero",
+  "window": "rolling 7 days; dashboard date overrides require rewriting WHERE in each CTE, not a cosmetic UI control",
+  "aggregation": "tab-session journey_id only; never person_id or distinct_id; no cross-session joins",
+  "refresh": "Use PostHog supported auto-refresh while dashboard open, if available; verify setting separately. No public proxy or frontend API credentials. Queries recalculate on refresh.",
+  "tiles": [
+    {
+      "name": "Journey telemetry status \u00b7 last 7 days",
+      "description": "Not live yet. No rows means no observed instrumentation, not zero visitors. Last event is collector observation time, not dashboard refresh time.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT\n  if(count() = 0, 'Awaiting journey instrumentation or traffic', 'Journey telemetry observed') AS status,\n  count(DISTINCT journey_id) AS measured_tab_sessions,\n  count() AS received_events,\n  max(timestamp) AS latest_event_at\nFROM journey_events"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "Reading sections \u00b7 seen / not observed",
+      "description": "Only measured sessions entering the reading profile are eligible. Seen = \u22652 seconds visibly intersecting active viewport; engaged = \u226510 visible seconds. Not observed \u2260 skipped or unread. Excludes direct case-only entrants.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT section,\n  count() AS eligible_reading_sessions,\n  countIf(has(seen, section)) AS section_seen,\n  countIf(has(engaged, section)) AS active_10_seconds,\n  countIf(NOT has(seen, section)) AS not_observed,\n  round(100.0 * countIf(has(seen, section)) / nullIf(count(), 0), 1) AS observed_pct\nFROM (\n  SELECT journey_id,\n    max(stage = 'reading' AND action = 'entered') AS reading_entry,\n    groupUniqArrayIf(stage, surface = 'reading' AND action = 'viewed') AS seen,\n    groupUniqArrayIf(stage, surface = 'reading' AND action = 'engaged') AS engaged\n  FROM journey_events GROUP BY journey_id\n)\nARRAY JOIN ['about','experience','projects','resume','contact'] AS section\nWHERE reading_entry = 1\nGROUP BY section\nORDER BY section"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "First case open \u2192 first intent click \u00b7 ordered sessions",
+      "description": "Custom session funnel, not PostHog person funnel. Case means actual page entered or archive case opened, not preview/contents click. Intent must follow case sequence in same tab-session. Clicks do not mean download completed, email sent or job outcome. This first-observation funnel intentionally omits later repeated clicks; it is not every possible case-to-intent path.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT count() AS observed_sessions,\n  countIf(case_sequence > 0) AS opened_case,\n  countIf(case_sequence > 0 AND intent_sequence > case_sequence) AS case_then_intent,\n  round(100.0 * countIf(case_sequence > 0 AND intent_sequence > case_sequence) / nullIf(countIf(case_sequence > 0), 0), 1) AS ordered_intent_pct\nFROM (\n  SELECT journey_id,\n    minIf(sequence, startsWith(stage, 'case_') AND action IN ('entered','opened')) AS case_sequence,\n    minIf(sequence, stage IN ('resume','contact') AND action = 'clicked') AS intent_sequence\n  FROM journey_events GROUP BY journey_id\n)"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "Approved campaigns \u00b7 measured sessions and case actions",
+      "description": "First approved campaign labels in each tab-session; no recipient tags. Unattributed includes direct, stripped/missing tags and unapproved tags. Does not identify who visited. Counts same-session case and intent, not campaign causation.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT campaign_source, campaign_name,\n  count(DISTINCT journey_id) AS measured_sessions,\n  uniqIf(journey_id, startsWith(stage, 'case_') AND action IN ('entered','opened')) AS sessions_opening_cases,\n  uniqIf(journey_id, stage IN ('resume','contact') AND action = 'clicked') AS sessions_with_intent\nFROM journey_events\nGROUP BY campaign_source, campaign_name\nORDER BY measured_sessions DESC LIMIT 30"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "Guided routes \u00b7 started / end chosen / left early",
+      "description": "Separate full vs highlights. End chosen = deliberate surface/explore choice after reaching terminal chapter, not all flybys read. Taken-over is not a failed tour. Skipped counts only explicit early exit/explore/surface. Other endings remain unobserved/in-progress. Repeat tours deduplicated per variant/session.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT tour_variant,\n  countIf(started = 1) AS started_sessions,\n  countIf(started = 1 AND completed = 1) AS end_chosen_sessions,\n  countIf(started = 1 AND skipped = 1 AND completed = 0) AS explicitly_left_early,\n  countIf(started = 1 AND completed = 0 AND skipped = 0) AS no_terminal_choice_observed,\n  round(100.0 * countIf(started = 1 AND completed = 1) / nullIf(countIf(started = 1), 0), 1) AS end_chosen_pct\nFROM (\n  SELECT journey_id, tour_variant,\n    max(stage = 'tour' AND action = 'started') AS started,\n    max(stage = 'tour' AND action = 'completed') AS completed,\n    max(stage = 'tour' AND action = 'skipped') AS skipped\n  FROM journey_events WHERE stage = 'tour' GROUP BY journey_id, tour_variant\n)\nGROUP BY tour_variant"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "Feedback entry points \u00b7 opened / sent",
+      "description": "Counts measured tab-sessions per entry point. Submitted only after intake reports saved. Opted-out feedback still saves but has no analytics event; use separate Supabase notebook for actual submission totals. No message/contact contents or submission ID joins. Rate includes only sessions with both open and save observed in the window; unmatched saves remain separately visible.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT surface,\n  countIf(opened = 1) AS opened_sessions,\n  countIf(submitted = 1) AS saved_sessions,\n  countIf(opened = 1 AND submitted = 1) AS opened_and_saved_sessions,\n  round(100.0 * countIf(opened = 1 AND submitted = 1) / nullIf(countIf(opened = 1), 0), 1) AS saved_after_observed_open_pct\nFROM (\n  SELECT journey_id, surface,\n    max(action = 'opened') AS opened,\n    max(action = 'submitted') AS submitted\n  FROM journey_events WHERE stage = 'feedback'\n  GROUP BY journey_id, surface\n)\nGROUP BY surface"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    },
+    {
+      "name": "Common coarse journey transitions",
+      "description": "Aggregated ordered transitions within the same tab-session. Only finite stage IDs; no user list, exact movement path or raw dive logs. Preview/viewed and clicked remain distinct in labels. Best effort with opt-outs, blocked requests and cap; absence is not rejection.",
+      "query": {
+        "kind": "DataTableNode",
+        "source": {
+          "kind": "HogQLQuery",
+          "query": "WITH journey_events AS (\nSELECT\n  toString(properties.journey_id) AS journey_id,\n  toString(properties.stage) AS stage,\n  toString(properties.action) AS action,\n  toString(properties.surface) AS surface,\n  toInt(properties.sequence) AS sequence,\n  coalesce(nullIf(toString(properties.campaign_source), ''), 'unattributed') AS campaign_source,\n  coalesce(nullIf(toString(properties.campaign_name), ''), 'unattributed') AS campaign_name,\n  coalesce(nullIf(toString(properties.tour_variant), ''), 'unknown') AS tour_variant,\n  timestamp\nFROM events\nWHERE event = 'journey_step'\n  AND properties.schema_version = 1\n  AND properties.$host = 'anshulramprasad-portfolio.vercel.app'\n  AND timestamp >= now() - INTERVAL 7 DAY AND timestamp < now()\n  AND notEmpty(toString(properties.journey_id))\n)\nSELECT previous_step, current_step, count(DISTINCT journey_id) AS measured_sessions\nFROM (\n  SELECT journey_id, concat(stage, ':', action) AS current_step,\n    lagInFrame(concat(stage, ':', action), 1, '') OVER (\n      PARTITION BY journey_id ORDER BY sequence\n      ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n    ) AS previous_step\n  FROM journey_events WHERE action IN ('entered','viewed','opened','clicked','started','completed','submitted','skipped')\n)\nWHERE previous_step != '' AND previous_step != current_step\nGROUP BY previous_step, current_step ORDER BY measured_sessions DESC LIMIT 30"
+        }
+      },
+      "validation": "All seven SQL templates compiled and returned expected aggregates in PostHog using synthetic constant rows on 2026-12-18. No synthetic rows inserted. New journey_step is not in live taxonomy; validate actual properties/data after approved code release."
+    }
+  ]
+}
