@@ -175,6 +175,9 @@ html body button.collection-link {display:flex;align-items:center;gap:8px;border
   #dive-summary :is(.ds-sites-side,.ds-sites-body),.plan-main,.plan-main>* {min-width:0}
   #dive-summary :is(.ds-features,.ds-checks):not([hidden]),html body .dive-plan .outer-sites {display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 0 7px;gap:6px}
   #dive-summary :is(.ds-features,.ds-checks) li,html body .dive-plan .outer-sites button {flex:none;scroll-snap-align:start;white-space:nowrap}
+  /* The board is as wide as its chart (width:min-content). A row that scrolls must not count towards that width,
+     or the chips set it and the chart is laid out off the left of the screen. */
+  html body .dive-plan .outer-sites{width:0;min-width:100%;box-sizing:border-box}
   html body .dive-plan .plan-info {gap:8px;padding:14px}
   .dive-plan .plan-art {display:none}
   .dive-plan .plan-main {grid-template-columns:minmax(0,1fr)}
