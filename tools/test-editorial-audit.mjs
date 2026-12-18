@@ -37,10 +37,19 @@ try {
       await local(page); assert.equal((await page.goto(current.base)).status(), 200);
       await page.evaluate(() => document.fonts.ready);
       assert.equal(page.url(), current.base, 'normal home must not auto-navigate');
-      assert.equal(await links(page).count(), 2);
+      assert.deepEqual(await links(page).evaluateAll(items => items.map(el => el.getAttribute('href'))),
+        ['./projects/rae/index.html','./projects/reengage/index.html']);
+      assert.equal(await page.locator('.dv-greeting').textContent(),'Hi, I’m Anshul.');
+      assert.match(await page.locator('.dv-hero .dv-lead').textContent(), /I work with sales teams/);
+      await page.locator('.dv-greeting').evaluate(el => {
+        if (!(el.compareDocumentPosition(document.querySelector('.dv-evidence-links')) & Node.DOCUMENT_POSITION_FOLLOWING)) throw Error('The greeting must precede evidence');
+      });
       assert.ok(await fit(page));
-      const proofTop = await links(page).last().evaluate(el => el.getBoundingClientRect().top);
-      if (height >= 568) assert.ok(proofTop < height, `second evidence link below ${width}×${height} fold (${proofTop}px)`);
+      const proofBottom = await links(page).last().evaluate(el => el.getBoundingClientRect().bottom);
+      if (height >= 568) assert.ok(proofBottom <= height, `second evidence link exceeds ${width}×${height} fold (${proofBottom}px)`);
+      assert.equal(await page.getByRole('link',{name:'Enter the ocean'}).getAttribute('href'),'./ocean.html');
+      assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);
+      assert.equal(await page.locator('.dv-porthole-glass img').getAttribute('fetchpriority'),'high');
       if (captures) await page.screenshot({path:path.join(captures,`reading-${width}x${height}.png`)});
       if (width === 320 || width === 390 || width === 1440) {
         await links(page).first().click();
@@ -58,6 +67,29 @@ try {
       }
       await page.close();
     }
+    for (const [os, saved, expected] of [['no-preference', null, 'dv-water-glimmer'], ['reduce', null, 'none'], ['no-preference','reduced','none']]) {
+      const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:os});
+      await local(page);
+      if (saved) await page.addInitScript(value => localStorage.setItem('ocean-motion',value), saved);
+      await page.goto(current.base);
+      const motion = () => page.locator('.dv-porthole-glass').evaluate(el => {
+        const style = getComputedStyle(el,'::after');
+        return [style.animationName, style.animationPlayState, style.animationIterationCount];
+      });
+      const state = await motion();
+      assert.equal(state[0],expected);
+      if (expected !== 'none') {
+        assert.equal(state[2],'1');
+        await page.evaluate(() => {
+          Object.defineProperty(document,'hidden',{configurable:true,value:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        assert.equal((await motion())[1],'paused');
+      }
+      await page.close();
+    }
+    console.log('PASS finite ambient motion, hidden-tab pause, OS and saved opt-outs');
+
     // Simulate the SDK arriving after scrolling. Stop all external requests and use a fake transport.
     const reading = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
     await local(reading);

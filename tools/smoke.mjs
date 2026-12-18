@@ -75,6 +75,26 @@ try {
     await page.close();
   });
 
+  await check('the reading entrance still leads to a free dive', async () => {
+    const {page, problems} = await open('./', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.getByRole('link',{name:'Enter the ocean'}).click();
+    await page.locator('#dive').click({timeout:35000});
+    await page.waitForFunction(() => ['transition','diver'].includes(window.oceanControls?.getMode()) && window.oceanTour?.status === 'off',
+      null, {timeout:25000});
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
+  await check('a retired short-dive bookmark opens the regular guided dive', async () => {
+    const {page, problems} = await open('./?utm_source=legacy#highlights', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.waitForURL(/\/ocean\.html\?utm_source=legacy#tour$/);
+    await page.waitForFunction(() => window.oceanTour?.plan().stops > 1, null, {timeout:20000});
+    assert.deepEqual(await page.locator('.tour-stations button').allTextContents(), ['About','Experience','Projects','Résumé']);
+    assert.equal(await page.getByRole('dialog',{name:/short dive/i}).count(), 0);
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
   const expectedProjects = PORTFOLIO_CONTENT.projects.entries.map(entry => new URL(`projects/${entry.id}/index.html`, base).href).sort();
   await check('reading page renders at desktop and phone widths', async () => {
     for (const javaScriptEnabled of [true, false]) {

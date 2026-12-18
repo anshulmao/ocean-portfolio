@@ -6,7 +6,7 @@ const INTENT_EVENTS = new Set([
   'tour_started', 'tour_step', 'tour_ended', 'feedback_saved', 'artifact_collected',
   'reef_photo_taken', 'reef_photo_downloaded', 'reef_photo_shared',
 ]);
-const EARLY_ACTIONS = new Set(['open_project', 'open_ocean', 'open_highlights', 'resume_download', 'resume_open', 'email', 'linkedin', 'project_link']);
+const EARLY_ACTIONS = new Set(['open_project', 'open_ocean', 'resume_download', 'resume_open', 'email', 'linkedin', 'project_link']);
 const isIntent = (event, properties) => INTENT_EVENTS.has(event) || event === 'reading_cta_clicked' && EARLY_ACTIONS.has(properties.action);
 function milestone(event, properties) {
   if (event !== 'reading_scroll_depth' && event !== 'reading_section_reached') return null;

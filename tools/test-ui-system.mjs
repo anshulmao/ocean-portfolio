@@ -57,7 +57,7 @@ try {
       await page.goto(base);
       assert.equal(await page.locator('body.reading-page').count(),1);
       assert.deepEqual(worldRequests,[]);
-      await page.getByRole('link',{name:'Take a dive'}).first().click();
+      await page.getByRole('link',{name:'Enter the ocean'}).first().click();
       await page.locator('#surface-choices').waitFor();
       await page.locator('#dive').waitFor({state:'visible'});
       assert.equal(await page.locator('#guided-dive').isVisible(),false);

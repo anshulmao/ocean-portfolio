@@ -62,7 +62,6 @@ export function captureReadingInteractions(track, enabled, project_id) {
       : /^(www\.)?linkedin\.com$/.test(url.hostname) ? 'linkedin'
       : /\.pdf$/i.test(url.pathname) ? (link.hasAttribute('download') ? 'resume_download' : 'resume_open')
       : target_project ? 'open_project'
-      : url.origin === location.origin && /\/ocean\.html$/.test(url.pathname) && url.hash === '#highlights' ? 'open_highlights'
       : href.startsWith('#') ? 'section_jump'
       : link.classList.contains('dv-ocean-link') || /\/(?:ocean|index)\.html$/.test(url.pathname) && url.origin === location.origin ? 'open_ocean'
       : link.classList.contains('dv-pill') ? 'portfolio_link' : undefined;

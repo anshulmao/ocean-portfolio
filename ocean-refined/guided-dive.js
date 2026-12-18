@@ -2,9 +2,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { LANDMARKS, terrainHeightAt } from './reef.js';
 import { onFrame, setQuiet, discover, say, splash } from './journey.js';
 import { planGuidedRoute } from './guided-route.js';
-import { STEPS as DESKTOP_STEPS, PHONE_STEPS, HIGHLIGHT_STEPS, SPEED, FLYBY, REACH, SLOW, BRIEF, WELCOME, flyBys, pointOf } from './guided-script.js';
+import { STEPS as DESKTOP_STEPS, PHONE_STEPS, SPEED, FLYBY, REACH, SLOW, BRIEF, WELCOME, flyBys, pointOf } from './guided-script.js';
 import { track } from './analytics.js';
-import { installHighlightsLink } from './dive-highlights-link.js';
 
 // The guided dive runs the steps in guided-script.js. Each leg is a scripted route, not a camera path: it hands
 // waypoints to the same autopilot the atlas uses, so the diver still collides and still routes over terrain. The
@@ -23,10 +22,8 @@ export const STOPS = STEPS.filter(step => step.kind === 'stop');
 // whale shark on the way up, and the end at the descent line, so the ending's key changes; 11: the whale shark out over the
 // deep water as the swim leaves the nautilus, and the descent line moved beside the wreck, reached over the top of it).
 // 12: selectable chapters, stops-only playback and a real keepsake on the approach to the helmet.
-const VERSION = 12, HIGHLIGHT_VERSION = 13;
-let highlights = false;
-const version = () => highlights ? HIGHLIGHT_VERSION : VERSION;
-const note = (event, extra = {}) => track(event, { step: STEPS[index].key, index, tour_version: version(), ...extra });
+const VERSION = 12;
+const note = (event, extra = {}) => track(event, { step: STEPS[index].key, index, tour_version: VERSION, ...extra });
 const ARRIVE_RADIUS = 1.6, PAN_BEAT = 3, INTRO_BEAT = 4.5, HOLD_SIGNAL = '#8ff4ff';
 // The opening from the surface (SPEC step 0): a held beat while the surface copy fades, the camera eases in on the diver
 // (world.js frameDiver), and the dive starts in first person. Underwater, the title card shows before the welcome sheet.
@@ -128,7 +125,6 @@ card.innerHTML = `
       ${stations.map((step,i) => `<button type="button" data-tour="jump" data-chapter="${i+1}"
         style="--pin:${step.signal};--level:${step.y}px" aria-label="Jump to ${step.chapter}">${step.chapter}</button>`).join('')}
     </nav>
-    <ol class="tour-highlights" aria-label="Highlights route" hidden><li>Descend</li><li>Barracuda</li><li>The wreck</li></ol>
     <ul class="tour-keys" aria-label="Controls to try" hidden></ul>
     <p class="tour-teach" hidden></p>
   </div>
@@ -140,7 +136,6 @@ card.innerHTML = `
     <button type="button" data-tour="next">Next <kbd>N</kbd></button>
     <button type="button" data-tour="quick">Stops only</button>
     <button type="button" data-tour="rejoin">Rejoin <kbd>G</kbd></button>
-    <a class="tour-work-link holo-chip holo-chip--go" href="./projects/rae/index.html#case-evidence" hidden>Read the Rae case</a>
     <button type="button" data-tour="contact">Contact</button>
     <button type="button" data-tour="surface">Surface <kbd>N</kbd></button>
     <button type="button" data-tour="explore">Keep exploring</button>
@@ -303,13 +298,9 @@ function paint() {
   card.dataset.sheet = wide ? 'expanded' : 'collapsed';
   if (visible) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
   card.inert = !visible; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
-  const count = highlights ? '3 moments' : index ? `${index} / ${chapters.length}` : `${chapters.length} stops`;
-  part('.tour-stations').hidden = highlights;
-  part('.tour-highlights').hidden = !highlights;
-  part('.tour-work-link').hidden = !highlights || !visible || !(intro || moving || status === 'done');
-  part('.tour-work-link').textContent = status === 'done' ? 'Read the Rae case' : 'Skip to the work';
+  const count = index ? `${index} / ${chapters.length}` : `${chapters.length} stops`;
   const label = status === 'free' ? 'Guide on hold' : moving ? (paused ? 'Paused' : 'To') + ' · ' + step.chapter
-    : intro ? (highlights ? 'Guided highlights' : instant() ? 'Stops only' : 'Guided dive') : step.chapter ?? step.place;
+    : intro ? (instant() ? 'Stops only' : 'Guided dive') : step.chapter ?? step.place;
   part('.tour-count').textContent = count;
   part('.tour-kicker').textContent = label;
   const head = part('.tour-head');
@@ -325,7 +316,7 @@ function paint() {
     : moving ? (routeIssue ? 'Resume to try a new route, or skip to this stop.'
       : paused ? 'The swim is paused. Resume here, or choose another stop.'
         : fingers ? 'Drag to look around. Move the stick to swim on your own.' : 'Look around with the mouse or arrows. Use W A S D to take over.')
-    : intro && instant() ? (highlights ? 'Go straight to the wreck without a moving camera.' : 'Jump between stops without the swim. Open any chapter at your own pace.')
+    : intro && instant() ? 'Jump between stops without the swim. Open any chapter at your own pace.'
     : small ? step.short ?? step.line : step.line;
   const lines = part('.tour-lines');
   if (lines.textContent !== text) lines.textContent = text;
@@ -333,7 +324,7 @@ function paint() {
   const show = {
     back: index > 1 && (active || moving), pause: moving, read: readable() && !carded,
     next: touring() && !(active && carded), quick: intro && !instant(), rejoin: status === 'free',
-    contact: status === 'done' && !highlights, surface: status === 'done' && !carded,
+    contact: status === 'done', surface: status === 'done' && !carded,
     explore: status === 'done', exit: touring() || status === 'free'
   };
   for (const button of card.querySelectorAll('footer [data-tour]')) {
@@ -347,7 +338,7 @@ function paint() {
   part('[data-tour="pause"]').firstChild.textContent = paused ? 'Resume ' : 'Pause ';
   part('[data-tour="pause"]').setAttribute('aria-pressed', String(paused));
   part('[data-tour="next"]').firstChild.textContent = moving ? 'Skip ' : intro ? (instant() ? 'Start ' : 'Swim the reef ') : 'Continue ';
-  part('[data-tour="read"]').firstChild.textContent = status === 'done' && !highlights ? 'Résumé ' : 'Open ';
+  part('[data-tour="read"]').firstChild.textContent = status === 'done' ? 'Résumé ' : 'Open ';
   part('.tour-pace').textContent = status === 'dwell' && !carded ? 'Open this stop to read at your pace. Close it to return here.' : '';
   setQuiet(touring() || status === 'starting');
   showProgress();
@@ -356,7 +347,7 @@ function paint() {
 }
 function showProgress() {
   const portion = (status === 'dwell' || status === 'done') ? 1 : legProgress;
-  setBar(index === 0 ? 0 : (index - 1 + portion) / Math.max(1, STEPS.length - 1));
+  setBar(index === 0 ? 0 : (index - 1 + portion) / chapters.length);
 }
 // Treat real actions as learning, never infer a pickup from proximity.
 function markUsed(id) {
@@ -425,7 +416,7 @@ function paintControls(step, fingers) {
   const tip = part('.tour-teach'), input = fingers ? 1 : 0;
   let text = '', html = '';
   paintKeys(fingers);
-  if (status === 'intro' && (instant() || highlights)) { part('.tour-keys').hidden = true; }
+  if (status === 'intro' && instant()) { part('.tour-keys').hidden = true; }
   else if (status === 'intro' && starting) text = 'Getting the reef ready…';
   else if (status === 'intro') {
     const left = primerLeft(), next = left[0];
@@ -585,7 +576,7 @@ function flyBy(dt, at) {
     held = null; const following = sights[0]?.look && subjectOf(sights[0].look);
     turn(following && !behind(following, at, 1.2) ? following : null);
   }
-  if (!due) { if (!highlights && !held && !spot(dt, at)) lookRound(dt, at); return; }
+  if (!due) { if (!held && !spot(dt, at)) lookRound(dt, at); return; }
   held = null;
   if (spotted) spotted = null;
   looking = 0; lookFish = null; calmFor = 0; turnedAt = tourTime;
@@ -762,7 +753,7 @@ function begin() {
   const api = controls(); index = 0; arrived = 0; status = 'intro'; paused = false; inputs = api.nav.inputs;
   roaming = starting = false; introFor = 0; start.fromArray(window.oceanDiagnostics.playerPosition);
   // The welcome sheet follows the title card by REVEAL, counted from when the card went up during the descent.
-  if (titled < 0) { titled = 0; splash(highlights ? 'Guided highlights' : 'Guided dive', 'Welcome to the reef'); }
+  if (titled < 0) { titled = 0; splash('Guided dive', 'Welcome to the reef'); }
   endPrelude(); reveal = Math.max(.4, REVEAL - titled); titled = -1; note('tour_step');
   api.guide(true, true, true); api.tether?.(CEILING); drift(); startPan(); paint();
 }
@@ -793,17 +784,16 @@ function stop(message, how = 'stopped') {
   paint();
   if (message) say('Guided dive', message, HOLD_SIGNAL, 3200);
 }
-export function startTour({mode = 'full'} = {}) {
+export function startTour() {
   const api = controls();
   if (!api || !window.oceanDiagnostics?.ready || status !== 'off' || document.body.dataset.roaming === 'true') return false;
   if (api.getMode() !== 'surface' && api.getMode() !== 'diver') return false;
   stopsOnly = false; routeIssue = false; detours = 0; legProgress = 0;
-  highlights = mode === 'highlights';
-  STEPS = highlights ? HIGHLIGHT_STEPS : compact.matches ? PHONE_STEPS : DESKTOP_STEPS;
+  STEPS = compact.matches ? PHONE_STEPS : DESKTOP_STEPS;
   // From the surface the opening plays first; under water the tour starts where the diver is.
   // The ocean starts on what the dive will wait for now, not when the prelude ends 1.6 s from here (world.js expectDive).
   if (api.getMode() === 'surface') { prelude = 0; document.body.dataset.prelude = 'on'; api.expectDive?.(); }
-  track('tour_started', { from: prelude === 0 ? 'surface' : 'underwater', tour_version: version() });
+  track('tour_started', { from: prelude === 0 ? 'surface' : 'underwater', tour_version: VERSION });
   status = 'starting'; index = 0; arrived = -1; waited = 0; paused = false; titled = -1; used.clear(); spottedAt.clear(); seen = null; cheer = null; cheerFor = 0; paint();
   return true;
 }
@@ -811,10 +801,9 @@ export const tourStatus = () => status;
 // Swimming and scenic time only. Reading at the welcome and the sites has no countdown or automatic advance: the
 // visitor chooses Continue after reading as much as they want.
 export const DIVE_IN = 4.2;
-export function tourPlan({mode = 'full'} = {}) {
-  const short = mode === 'highlights' || status !== 'off' && highlights;
-  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = short ? [-18, -6, -90] : [0, -6, -2];
-  for (const item of short ? HIGHLIGHT_STEPS : compact.matches ? PHONE_STEPS : DESKTOP_STEPS) {
+export function tourPlan() {
+  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = [0, -6, -2];
+  for (const item of status === 'off' && compact.matches ? PHONE_STEPS : STEPS) {
     if (item.kind === 'intro') continue;
     resolve(item, point, subject);
     for (const next of [...(item.via || []).map(pointOf), point]) { const d = from.fromArray(last).distanceTo(to.fromArray(next)); distance += d; seconds += d / (item.speed ?? SPEED); last = [...next]; }
@@ -822,7 +811,7 @@ export function tourPlan({mode = 'full'} = {}) {
     for (const sight of flyBys(item)) seconds += (sight.hold ?? FLYBY) * (1 - (sight.slow ?? SLOW));
     seconds += 1.4;
   }
-  return { stops: short ? 1 : STOPS.length, distance, seconds };
+  return { stops: STOPS.length, distance, seconds };
 }
 
 function update(dt, api, state, diving) {
@@ -839,7 +828,7 @@ function update(dt, api, state, diving) {
       return;
     }
     // The title card goes up as the camera goes under, so the descent is not a wait with nothing to read.
-    if (titled < 0 && state.submerged) { titled = 0; splash(highlights ? 'Guided highlights' : 'Guided dive', 'Welcome to the reef'); }
+    if (titled < 0 && state.submerged) { titled = 0; splash('Guided dive', 'Welcome to the reef'); }
     else if (titled >= 0) titled += dt;
     // Navigation started during the entry animation is overwritten by startDive.
     // Landmarks also move while models load: wait for their final viewpoints.
@@ -922,7 +911,7 @@ addEventListener('oceansitecard', () => { if (status === 'dwell' || status === '
 // A phone turned on its side, or a window narrowed past the phone width, changes the copy the sheet carries.
 compact.addEventListener?.('change', () => { if (status !== 'off') paint(); });
 // Something to read here: a site's landmark at its stop, or the ending's own (the résumé on the descent line).
-function readable() { const step = STEPS[index]; return (status === 'dwell' && Boolean(step.landmark)) || (status === 'done' && Boolean(step.site || step.landmark)) || Boolean(nearing()); }
+function readable() { const step = STEPS[index]; return (status === 'dwell' && Boolean(step.landmark)) || (status === 'done' && Boolean(step.site)) || Boolean(nearing()); }
 // On the way in to a site, once within NEAR_READ m of it and with no caption up, it may be read already (the owner's notes,
 // round 14: round the wreck, Read it at any time): the site's card comes up and the sheet offers Read it. Reading holds the
 // swim where it is; closing the page lets it go on.
@@ -999,4 +988,3 @@ window.oceanTour = { start: startTour, stop, rejoin, next, back, jump, quick, su
     if (status === 'dwell') return { point: look, label: STEPS[index].place.split(' · ')[1] ?? STEPS[index].title };
     return null;
   } };
-installHighlightsLink(startTour);

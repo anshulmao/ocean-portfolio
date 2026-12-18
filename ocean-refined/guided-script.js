@@ -162,21 +162,6 @@ export const PHONE_STEPS = STEPS.map(step => {
   if (step.key === 'projects') return { ...step, via: [step.via[0], [-12, -40, -73], clam, [-15, -21, -46]] };
   return step;
 });
-// The short work-first route: descend, pass one resident school, then reach the wreck.
-// Its western approach avoids the wreck hull and stays on the shallow side of the reef ridge.
-export const HIGHLIGHT_STEPS = [
-  {...STEPS[0], at: [-22, -12, -70], title: 'A first dive in three moments',
-    line: 'Descend, look for a barracuda wheel, then meet me at the wreck for a piece of the work.',
-    short: 'Descend, spot the school, read the work.'},
-  {...STEPS[3], key:'highlight-wreck', kind:'end', chapter:'The wreck', speed:1.14, lead:8,
-    title:'The work at the wreck', line:'Read how we took mode selection out of Rae, or keep swimming.',
-    short:'See one product decision from Rae, or keep exploring.', via:[
-      [-22,-12,-70],
-      {at:[-23,-14,-48], key:'barracuda', title:'A barracuda wheel', line:'Look across the reef for the silver ring.',
-        reach:7, look:[-36,-20,-44], hold:6, slow:.48},
-      [-14,-18,-46], [-2,-19.5,-34],
-    ]},
-];
 // Shown on the At a glance page, only while the tour is on (D6).
 export const WELCOME = 'Close this page to pick up the dive where you left off.';
 // The fly-bys of a step's scenic route, and where any route point is.
