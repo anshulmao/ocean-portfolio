@@ -119,6 +119,18 @@ try {
     assert.ok(names.includes('contact_clicked'));
     assert.ok(names.includes('reading_section_reached'));
     console.log('PASS exact built fast-scroll résumé/contact regression');
+    await reading.goto(current.base + 'projects/rae/');
+    await reading.evaluate(async () => {
+      for (const selector of ['.dv-case-intro-actions a[data-project-link]', '.dv-project-links a[data-project-link]']) {
+        const link = document.querySelector(selector);
+        link.addEventListener('click', event => event.preventDefault(), {once:true});
+        link.click();
+      }
+      window.auditLoad();
+    });
+    await reading.waitForFunction(() => window.auditEvents.filter(([name]) => name === 'project_link_clicked').length === 2);
+    assert.deepEqual(await reading.evaluate(() => window.auditEvents.filter(([name]) => name === 'project_link_clicked').map(([, p]) => p.link_position)), ['header','links']);
+    console.log('PASS built case introductory and bottom links retain separate attribution');
     await reading.close();
 
     // Check matching OS, explicit overrides, and runtime changes when there is no override.

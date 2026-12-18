@@ -69,7 +69,7 @@ document.addEventListener('click',event=> {
   if (/\.pdf$/i.test(url.pathname)) track('resume_clicked',{action:anchor.hasAttribute('download')?'download':'open'});
   else if (url.protocol==='mailto:') track('contact_clicked',{channel:'email'});
   else if (isReading && anchor.hasAttribute('data-project-link')) track('project_link_clicked', {
-    project_id: pageProject, experience: 'reading', link_position: anchor.closest('.dv-case-head') ? 'header' : 'links',
+    project_id: pageProject, experience: 'reading', link_position: anchor.dataset.projectLink === 'header' ? 'header' : 'links',
     destination: url.hostname.replaceAll('.','_'),
   });
   else if (/^(www\.)?linkedin\.com$/.test(url.hostname)) track('contact_clicked',{channel:'linkedin'});
