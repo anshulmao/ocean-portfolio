@@ -67,6 +67,11 @@ const CONTROLS = {
 // no later beat teaches them there (DESK).
 const PRIMER = { keys: ['swim', 'updown', 'computer', 'view'], touch: ['swim', 'updown'] }, DESK = new Set(['computer', 'view']);
 const CHEER = 1.5, MOVED = 1.2;
+// An interrupted lesson still counts as attempted; replay stays explicit.
+const TUTORIAL_KEY = 'ocean-guided-controls-attempted-v1';
+let tutorial = true;
+function tutorialAttempted() { try { return localStorage.getItem(TUTORIAL_KEY) === '1'; } catch { return false; } }
+function rememberTutorial() { try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* The tour also works without storage. */ } }
 // CEILING: in the welcome the visitor may swim anywhere, up and down included, but no higher than this (world y), so rising
 // cannot carry them out of the tour and up to the surface. Only choosing a route leaves the welcome.
 const CEILING = -3.5;
@@ -137,6 +142,7 @@ card.innerHTML = `
     <button type="button" data-tour="read">Open it <kbd>F</kbd></button>
     <button type="button" data-tour="next">Next <kbd>N</kbd></button>
     <button type="button" data-tour="quick">Stops only</button>
+    <button type="button" data-tour="tutorial">Try the controls again</button>
     <button type="button" data-tour="rejoin">Rejoin <kbd>G</kbd></button>
     <button type="button" data-tour="contact">Contact</button>
     <button type="button" data-tour="surface">Surface <kbd>N</kbd></button>
@@ -313,19 +319,20 @@ function paint() {
     button.setAttribute('aria-current', current ? 'step' : 'false');
     button.disabled = current && active;
   }
-  part('.tour-title').textContent = status === 'free' ? 'The reef is yours' : moving ? (routeIssue ? 'The way is blocked' : step.place.split(' · ')[1]) : step.title;
+  part('.tour-title').textContent = status === 'free' ? 'The reef is yours' : moving ? (routeIssue ? 'The way is blocked' : step.place.split(' · ')[1]) : intro && !tutorial && !instant() ? 'Welcome back to the reef' : step.title;
   const text = status === 'free' ? `Swim anywhere. ${fingers ? 'Tap Rejoin' : 'Press G'} to pick up the route.`
     : moving ? (routeIssue ? 'Resume to try a new route, or skip to this stop.'
       : paused ? 'The swim is paused. Resume here, or choose another stop.'
         : fingers ? 'Drag to look around. Move the stick to swim on your own.' : 'Look around with the mouse or arrows. Use W A S D to take over.')
     : intro && instant() ? 'Jump between stops without the swim. Open any chapter at your own pace.'
+    : intro && !tutorial ? 'Your guide is ready. Continue to the reef, or try the controls again.'
     : small ? step.short ?? step.line : step.line;
   const lines = part('.tour-lines');
   if (lines.textContent !== text) lines.textContent = text;
   const tip = paintControls(step, fingers);
   const show = {
     back: index > 1 && (active || moving), pause: moving, read: readable() && !carded,
-    next: touring() && !(active && carded), quick: intro && !instant(), rejoin: status === 'free',
+    next: touring() && !(active && carded), quick: intro && !instant(), tutorial: intro && !tutorial && !instant(), rejoin: status === 'free',
     contact: status === 'done', surface: status === 'done' && !carded,
     explore: status === 'done', exit: touring() || status === 'free'
   };
@@ -339,7 +346,7 @@ function paint() {
   }
   part('[data-tour="pause"]').firstChild.textContent = paused ? 'Resume ' : 'Pause ';
   part('[data-tour="pause"]').setAttribute('aria-pressed', String(paused));
-  part('[data-tour="next"]').firstChild.textContent = moving ? 'Skip ' : intro ? (instant() ? 'Start ' : 'Swim the reef ') : 'Continue ';
+  part('[data-tour="next"]').firstChild.textContent = moving ? 'Skip ' : intro ? (instant() ? 'Start ' : tutorial ? 'Swim the reef ' : 'Continue ') : 'Continue ';
   part('[data-tour="read"]').firstChild.textContent = status === 'done' ? 'Résumé ' : 'Open ';
   part('.tour-pace').textContent = status === 'dwell' && !carded ? 'Open this stop to read at your pace. Close it to return here.' : '';
   setQuiet(touring() || status === 'starting');
@@ -397,13 +404,13 @@ function notice(api) {
 }
 // The welcome's controls, as key buttons ticked once done with the one to try next lit, and one prompt at a time; a beat's
 // one tip. All worded for the input in hand.
-const primer = () => touch() ? PRIMER.touch : PRIMER.keys, primerLeft = () => primer().filter(id => !used.has(id));
+const primer = () => tutorial ? (touch() ? PRIMER.touch : PRIMER.keys) : [], primerLeft = () => primer().filter(id => !used.has(id));
 // The tick: its key pressed in, then the check drawn on (journey.css tour-press, tour-draw). Built from constants only.
 const TICK = '<svg class="tour-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.5 5 9l4.7-5.6" pathLength="1"/></svg>';
 const cheerHTML = (id, fingers) => `<span class="tour-cheer">${fingers ? '' : `<kbd>${CONTROLS[id].key}</kbd>`}${TICK}${fingers ? CONTROLS[id].touch : CONTROLS[id].name}</span>`;
 function paintKeys(fingers) {
   const list = part('.tour-keys'), next = primerLeft()[0];
-  list.hidden = status !== 'intro';
+  list.hidden = status !== 'intro' || !tutorial;
   const shown = list.hidden ? '' : primer().map(id => `${id}:${used.has(id)}`).join() + next + fingers;
   if (shown && shown !== keysShown) list.replaceChildren(...primer().map(id => {
     const control = CONTROLS[id], item = document.createElement('li');
@@ -420,7 +427,7 @@ function paintControls(step, fingers) {
   paintKeys(fingers);
   if (status === 'intro' && instant()) { part('.tour-keys').hidden = true; }
   else if (status === 'intro' && starting) text = 'Getting the reef ready…';
-  else if (status === 'intro') {
+  else if (status === 'intro' && tutorial) {
     const left = primerLeft(), next = left[0];
     if (cheer) html = cheerHTML(cheer, fingers);
     text = cheer ? `✓ ${CONTROLS[cheer].name}`
@@ -430,7 +437,7 @@ function paintControls(step, fingers) {
     // A stop or the ending teaches once it is reached; a fly-by teaches in its own caption.
     const id = step.teach, here = status === 'dwell' || status === 'done';
     if (here && id && cheer === id) { html = cheerHTML(id, fingers); text = `✓ ${CONTROLS[id].name}`; }
-    else if (here && id && !used.has(id) && !(fingers && DESK.has(id))) text = CONTROLS[id]?.tip?.[input] ?? '';
+    else if (tutorial && here && id && !used.has(id) && !(fingers && DESK.has(id))) text = CONTROLS[id]?.tip?.[input] ?? '';
   }
   if ((html || text) !== tipShown) { tipShown = html || text; if (html) tip.innerHTML = html; else tip.textContent = text; }
   tip.hidden = !text; card.dataset.tip = String(Boolean(text));
@@ -442,7 +449,7 @@ function paintCaption(fingers) {
   // A glimpse (a fly-by with no title: a look out at the water or the reef on the way) has no caption.
   const id = sight?.teach, on = status === 'travel' && Boolean(sight?.title);
   const cameraOff = id === 'photo' && controls()?.nav.perspective === 'third';
-  const tip = on && id && !used.has(id) && !(fingers && DESK.has(id))
+  const tip = tutorial && on && id && !used.has(id) && !(fingers && DESK.has(id))
     ? cameraOff ? (fingers ? 'Photos use first-person view.' : 'Press V for first person, then C for a photo.') : CONTROLS[id]?.tip?.[fingers ? 1 : 0] ?? ''
     : '';
   // Tried while it was asked for: the caption shows it pressed and ticked, and the deck key flashes.
@@ -553,8 +560,9 @@ function flyBy(dt, at) {
     // A subject the swim has left well behind (BEHIND: the cathedral once the swim is past its front) ends its fly-by early,
     // after BRIEF; one beside the diver never does.
     // A fly-by that stays (the circle round the wreck) keeps its subject whichever way the swim turns, to its end.
-    const passed = !sight.stay && sightTime >= BRIEF && behind(subjectOf(sight.look), at);
-    if (passed || sightTime >= holdFor || (due && sightTime >= BRIEF)) {
+    const protectedShot = Boolean(sight.encounter) && sightTime < holdFor;
+    const passed = !sight.stay && !protectedShot && sightTime >= BRIEF && behind(subjectOf(sight.look), at);
+    if (passed || sightTime >= holdFor || (!protectedShot && due && sightTime >= BRIEF)) {
       // Back to back, the view stays on this subject until the next one's pan, rather than swinging back to the way ahead
       // between them; not one the swim has already left behind.
       // If the next one's subject is already in sight ahead, the view eases straight across to it instead.
@@ -595,7 +603,7 @@ function flyBy(dt, at) {
   }
   sightTime = 0; absent = 0; holdFor = sight.hold ?? FLYBY;
   if (sight.look?.visitor) spottedAt.set(sight.look.visitor, tourTime);
-  waiting = Boolean(sight.wait) && !used.has(sight.wait);
+  waiting = tutorial && Boolean(sight.wait) && !used.has(sight.wait);
   applySight(api);
   if (sight.through) throughBall(at);
   paint();
@@ -763,6 +771,7 @@ function quick() {
 function begin() {
   const api = controls(); index = 0; arrived = 0; status = 'intro'; paused = false; inputs = api.nav.inputs;
   roaming = starting = false; introFor = 0; start.fromArray(window.oceanDiagnostics.playerPosition);
+  if (!instant()) rememberTutorial();
   // The welcome sheet follows the title card by REVEAL, counted from when the card went up during the descent.
   if (titled < 0) { titled = 0; splash('Guided dive', 'Welcome to the reef'); }
   endPrelude(); reveal = Math.max(.4, REVEAL - titled); titled = -1; note('tour_step');
@@ -800,6 +809,7 @@ export function startTour() {
   if (!api || !window.oceanDiagnostics?.ready || status !== 'off' || document.body.dataset.roaming === 'true') return false;
   if (api.getMode() !== 'surface' && api.getMode() !== 'diver') return false;
   stopsOnly = false; routeIssue = false; detours = 0; legProgress = 0;
+  tutorial = !tutorialAttempted();
   STEPS = phone.matches ? PHONE_STEPS : DESKTOP_STEPS;
   // From the surface the opening plays first; under water the tour starts where the diver is.
   // The ocean starts on what the dive will wait for now, not when the prelude ends 1.6 s from here (world.js expectDive).
@@ -917,6 +927,10 @@ card.addEventListener('click', event => {
   else if (action === 'explore') stop('The reef is yours. Follow the lights to revisit a stop.', 'explore');
   else if (action === 'exit') stop('Tour ended. The reef is yours.', 'exit');
   else if (action === 'toggle') { open = card.dataset.sheet !== 'expanded'; paint(); }
+  else if (action === 'tutorial' && status === 'intro') {
+    tutorial = true; for (const id of PRIMER.keys) used.delete(id);
+    cheer = null; cheerFor = 0; keysShown = ''; paint();
+  }
   // The sheet's own toggles keep the focus where it is, for a keyboard; the actions hand it back to the scene.
   if (action && !['read', 'toggle', 'contact'].includes(action)) document.querySelector('#world')?.focus({ preventScroll: true });
 });
