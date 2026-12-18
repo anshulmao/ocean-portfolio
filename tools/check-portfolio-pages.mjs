@@ -4,21 +4,21 @@ import path from 'node:path';
 
 const decode=value=>value.replaceAll('&amp;','&').replaceAll('&quot;','"');
 export async function checkPortfolioPages({out,content,siteURL}){
-  const previews=['directions.html',...Array.from({length:5},(_,i)=>`direction-0${i+1}.html`)];
-  const files=['profile.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`),...previews];
+  const previews=['folio.html','directions.html',...Array.from({length:5},(_,i)=>`direction-0${i+1}.html`)];
+  const files=['profile.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`),...previews,...content.projects.entries.map(entry=>`folio/${entry.id}/index.html`)];
   const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');
   let linkCount=0,imageCount=0;
   for(const file of files){
     const html=await fs.readFile(path.join(out,file),'utf8');
-    const route=file==='profile.html'||previews.includes(file)?'/profile.html':'/'+file.replace(/index\.html$/,'');
-    if(previews.includes(file))assert.ok(html.includes('name="robots" content="noindex,follow"'),'Design option should not be indexed: '+file);
+    const route=file==='profile.html'||previews.includes(file)?'/profile.html':'/'+file.replace(/^folio\//,'projects/').replace(/index\.html$/,'');
+    if(previews.includes(file)||file.startsWith('folio/'))assert.ok(html.includes('name="robots" content="noindex,follow"'),'Design option should not be indexed: '+file);
     assert.ok(html.includes(`<link rel="canonical" href="${siteURL}${route}">`),'Missing or wrong canonical: '+file);
     assert.ok(sitemap.includes(`<loc>${siteURL}${route}</loc>`),'Page missing from sitemap: '+file);
     assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length,1,'Expected one page heading: '+file);
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main">/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
       if (script[1].includes('type="module"') && /src="(?:\.\/|\.\.\/\.\.\/)analytics\.js"/.test(script[1])) continue;
-      if (file==='profile.html' && script[1].includes('type="module"') && script[1].includes('src="./dive-scroll.js"')) continue;
+      if (['profile.html','folio.html'].includes(file) && script[1].includes('type="module"') && script[1].includes('src="./dive-scroll.js"')) continue;
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);

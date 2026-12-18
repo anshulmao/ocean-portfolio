@@ -59,7 +59,7 @@ export async function renderPortfolio({out,content,media={},siteURL}){
     // The reading site is read on the ocean's night palette, like the portfolio sheet in the dive (render-dive.mjs).
     // The five layout previews (render-portfolio-directions.mjs) keep the earlier sheet they were drawn on.
     const sheets=dive?`<link rel="stylesheet" href="${prefix}tokens.css"><link rel="stylesheet" href="${prefix}portfolio-dive.css?v=${diveHash}">`:`<link rel="stylesheet" href="${prefix}tokens.css"><link rel="stylesheet" href="${prefix}portfolio-reading.css?v=${styleHash}"><link rel="stylesheet" href="${prefix}ui-system.css">`;
-    const body=dive?`<body class="reading-page dive-page reading-page--${page} ${bodyClass}"${bodyStyle?` style="${bodyStyle}"`:''}><a class="reading-skip" href="#main">Skip to content</a>${dive.ocean}<div class="reading-progress" aria-hidden="true"></div>${dive.nav(prefix,page==='home')}${page==='home'?`${dive.gauge}<script type="module" src="${prefix}dive-scroll.js"></script>`:''}<main id="main">${main}</main>${page==='home'?auroraFooter():footer(prefix)}</body></html>\n`
+    const body=dive?`<body class="reading-page dive-page reading-page--${page} ${bodyClass}"${bodyStyle?` style="${bodyStyle}"`:''}><a class="reading-skip" href="#main">Skip to content</a>${page === 'home' ? '' : dive.ocean}<div class="reading-progress" aria-hidden="true"></div>${dive.nav(prefix,page==='home')}${page==='home'?`<script type="module" src="${prefix}dive-scroll.js"></script>`:''}<main id="main">${main}</main>${page==='home'?auroraFooter():footer(prefix)}</body></html>\n`
       :`<body class="reading-page reading-page--${page} ${bodyClass}"${bodyStyle?` style="${bodyStyle}"`:''}><a class="reading-skip" href="#main">Skip to content</a><div class="reading-progress" aria-hidden="true"></div>${navigation??nav(prefix)}${beforeMain}<main id="main">${main}</main>${page==='home'?auroraFooter():''}${footer(prefix)}</body></html>\n`;
     return `<!doctype html>\n<html lang="en"${dive?' data-theme="night"':''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${dive?'dark':'light dark'}"><meta name="theme-color" content="${dive?'#0b1630':'#f3fbfa'}"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(canonical)}"><meta property="og:site_name" content="Anshul Ramprasad"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${escape(canonical)}"><meta property="og:image" content="${escape(social)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(social)}"><link rel="icon" href="${prefix}favicon.svg"><link rel="preload" href="${prefix}assets/fonts/outfit-300.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="${prefix}assets/fonts/outfit-400.woff2" as="font" type="font/woff2" crossorigin>${sheets}${extraHead}<script type="application/ld+json">${json(structured)}</script><script type="module" src="${prefix}analytics.js"></script></head>${body}`;
   };
@@ -92,13 +92,24 @@ export async function renderPortfolio({out,content,media={},siteURL}){
   const resumeSection=resume?`<section id="resume" class="reading-section reading-section--deep reading-section--resume">${sectionHeading('05','Résumé','The work, at a glance.')}<div class="reading-resume"><div class="reading-resume-content"><span class="reading-document-icon">${icon('file')}</span><h3>AI Product Manager</h3><p class="reading-resume-date">Updated ${escape(resume.issued)}</p><p>Product strategy, applied AI, and hands-on delivery. Download the PDF for the full record.</p>${links(resume,'./','reading-resume-links')}${resume.alternatives?.length?`<details class="reading-resume-variants"><summary><span>Looking for a specific role?</span>${icon('arrow')}</summary><p>Choose a résumé for the role.</p><ul>${resume.alternatives.map((link,i)=>`<li><a href="${escape(localURL(link.url,'./'))}" download><span><small>0${i+1} / PDF</small>${escape(link.label)}</span>${icon('download')}</a></li>`).join('')}</ul></details>`:''}</div><a class="reading-resume-preview" href="${escape(localURL(resumeLink.url,'./'))}" aria-label="Open the featured résumé PDF">${image('portfolio-resume','./',{caption:false})}<span>Open the full résumé ${icon('diagonal')}</span></a></div></section>`:'';
   const contact=`<section id="contact" class="reading-section reading-section--deep reading-contact"><div><h2>Have a problem<br>worth solving<span>?</span></h2><div class="reading-contact-copy"><p>Get in touch about a product role, an AI project, or an idea you want to make real.</p>${links(overview,'./','reading-contact-links')}</div></div></section>`;
   await write('profile.html',document({title:'Anshul Ramprasad · Forward deployed AI, product and engineering',description:overview.summary,route:'/profile.html',prefix:'./',main:dive.home,dive}));
+  const alternate = {
+    bodyClass:'folio',extraHead:'<meta name="robots" content="noindex,follow">',
+    dive:{...dive,nav:dive.folioNav,ocean:''}
+  };
+  await write('folio.html',document({
+    title:'Anshul Ramprasad · Selected work',description:overview.summary,route:'/profile.html',prefix:'./',
+    ...alternate,main:dive.folio
+  }));
   await renderPortfolioDirections({out,document,write,content,media,parts:{hero,introduction,work,about,experience,resume:resumeSection,contact,portrait,personalCopy,process:processMarkup},helpers:{escape,icon,links,cover,card,sectionHeading}});
 
   for(let index=0;index<projects.length;index++){
     const entry=projects[index];
     const route=`/projects/${entry.id}/`;
     const creativeWork={'@context':'https://schema.org','@type':'CreativeWork',name:entry.title,description:entry.summary,url:origin+route,creator:{'@id':person['@id'],'@type':'Person',name:person.name}};
-    await write(`projects/${entry.id}/index.html`,document({title:`${entry.title} · Anshul Ramprasad`,description:entry.summary,route,main:dive.project(index),socialImage:media[entry.id]?.src,structured:[person,creativeWork],page:'project',dive}));
+    const info = {title:`${entry.title} · Anshul Ramprasad`, description:entry.summary,route,
+      socialImage:media[entry.id]?.src,structured:[person,creativeWork],page:'project'};
+    await write(`projects/${entry.id}/index.html`,document({...info,main:dive.project(index),dive}));
+    await write(`folio/${entry.id}/index.html`,document({...info,...alternate,main:dive.project(index,'folio.html')}));
   }
   return {files:paths,routes:['/','/profile.html',...projects.map(entry=>`/projects/${entry.id}/`)]};
 }

@@ -183,3 +183,42 @@ html body button.collection-link {display:flex;align-items:center;gap:8px;border
   #collectibles-page .reef-collection ul {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .log-jumps .log-icon {width:14px;margin-right:4px}
 }
+
+/* Keep the horizontal habitat list inside the chart, even with long site names. */
+@media(max-width:760px) {
+  #dive-plan :is(.plan-wrap,.plan-main) {grid-template-columns:minmax(0,1fr)}
+  #dive-plan .plan-sign {width:min(100%,352px);min-width:0;rotate:none}
+  #dive-plan .plan-board {width:100%;box-sizing:border-box}
+  #dive-plan .plan-chart {width:100%}
+  #dive-plan .outer-sites {scrollbar-width:thin;scrollbar-color:#adcaff66 transparent}
+}
+html body #dive-plan :is(.plan-board,.plan-info) {
+  background:linear-gradient(150deg,#172d4b,#0d1d34);
+  box-shadow:var(--lift);
+}
+#dive-plan .plan-chart canvas {border-radius:14px}
+html body #dive-plan :is(.plan-start,.outer-sites button[aria-pressed=true]),
+#diver-profile :is(.diver-profile-more,[data-ending=log]) {
+  background:var(--blue);color:white;box-shadow:var(--rim),0 4px 12px #112c5c38;
+}
+html body dialog#dive-summary {
+  background:radial-gradient(100% 480px at 0 0,#1b375a,transparent),#09162c;
+  box-shadow:var(--lift);
+}
+html body #dive-summary :is(.ds-panel,.ds-tiles),#landmark-dialog .dl-stats {
+  --row-label:#d1dff5;--row-accent:#98caff;
+  background:linear-gradient(140deg,#213957,#122440);
+  box-shadow:var(--rim),0 12px 26px -14px #03081daa;
+  border-radius:18px;
+}
+:is(#dive-summary .ds-tiles,#landmark-dialog .dl-stats)>div:nth-child(3) {--row-accent:#ffcc91}
+:is(#dive-summary .ds-tiles,#landmark-dialog .dl-stats)>div:nth-child(4) {--row-accent:#dfbaff}
+:is(#dive-summary .ds-tiles,#landmark-dialog .dl-stats)>div:nth-child(5) {--row-accent:#80ead6}
+#diver-profile {box-shadow:var(--lift);border-radius:24px}
+@media(prefers-reduced-motion:no-preference) {
+  #dive-plan .outer-sites button,#diver-profile button {transition:scale 160ms var(--ui-ease),background-color 180ms ease}
+  #dive-plan .outer-sites button:active,#diver-profile button:active {scale:.97}
+  #dive-summary[open] .ds-tiles > div {animation:panel-in 260ms var(--ui-ease) backwards}
+  #dive-summary[open] .ds-tiles > div:nth-child(n+3) {animation-delay:45ms}
+  #dive-summary[open] .ds-tiles > div:nth-child(n+5) {animation-delay:90ms}
+}

@@ -103,6 +103,66 @@ try {
       }
     });
   }
+  await check('navigation follows reading and all project cards open responsive cases', async () => {
+    const page = await browser.newPage({viewport:{width:1280,height:800}, reducedMotion:'reduce'});
+    try {
+      await page.goto(base + 'profile.html');
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator('.dv-tabs a[href="#projects"]').click();
+      await page.locator('.dv-tabs a[href="#projects"][aria-current="location"]').waitFor();
+      for (const section of ['about','experience','resume','contact']) {
+        await page.locator('#' + section).evaluate(el => el.scrollIntoView());
+        await page.locator(`.dv-tabs a[href="#${section}"][aria-current="location"]`).waitFor({timeout:4000});
+        assert.equal(await page.locator('.dv-tabs [aria-current]').count(),1);
+        await shot(page, section);
+      }
+      const cards = await page.locator('.dv-find').evaluateAll(items => items.map(a => a.href));
+      assert.equal(new Set(cards).size,6);
+      for (const url of cards) {
+        assert.equal((await page.goto(url)).status(),200);
+        await page.evaluate(() => document.fonts.ready);
+        await fit(page);
+        await shot(page, 'case-' + new URL(url).pathname.split('/')[2]);
+        await page.setViewportSize({width:320,height:640});
+        await fit(page);
+        await page.setViewportSize({width:1280,height:800});
+      }
+    } finally { await page.close(); }
+  });
+  await check('alternate work index opens from the keyboard without JavaScript', async () => {
+    for (const width of [320,390,768,1440]) {
+      const page = await browser.newPage({viewport:{width,height:900},javaScriptEnabled:false,reducedMotion:'reduce'});
+      try {
+        await page.goto(base + 'folio.html');
+        await page.evaluate(() => document.fonts.ready);
+        await fit(page);
+        await shot(page, 'folio-' + width);
+        const summaries = page.locator('.folio-item summary');
+        assert.equal(await summaries.count(),6);
+        for (let index = 1; index < await summaries.count(); index++) {
+          await summaries.nth(index).focus();
+          await page.keyboard.press('Enter');
+          assert.ok(await page.locator('.folio-story').nth(index).isVisible());
+          await fit(page);
+        }
+        await page.locator('.folio-story').last().click();
+        await page.locator('.folio .dv-case-head').waitFor();
+        await fit(page);
+        await page.locator('.dv-crumb a').click();
+        await page.waitForURL('**/folio.html#projects');
+      } finally { await page.close(); }
+    }
+  });
+  await check('utility pages fit narrow screens and recover to the correct destination', async () => {
+    const page = await browser.newPage({viewport:{width:320,height:640}});
+    try {
+      await page.goto(base + 'privacy.html');
+      await fit(page);
+      await page.goto(base + '404.html');
+      await fit(page);
+      assert.equal(await page.getByRole('link',{name:'Enter the ocean'}).getAttribute('href'),'/ocean.html');
+    } finally { await page.close(); }
+  });
   await check('reading path works without JavaScript', async () => {
     const context = await browser.newContext({javaScriptEnabled:false,reducedMotion:'reduce',viewport:{width:390,height:844}});
     try {
@@ -156,6 +216,10 @@ try {
         if (compact) await page.locator('#surface-choices').click();
         await page.locator(compact ? '#surface-map' : '#plan-dive').click();
         await page.locator('dialog[open]').waitFor();
+        if (viewport.width <= 760) {
+          const chart = await page.locator('#dive-plan .plan-chart').boundingBox();
+          assert.ok(chart && chart.x >= 0 && chart.x + chart.width <= viewport.width, 'site map stays horizontally visible');
+        }
         await shot(page, `sites-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.evaluate(() => dispatchEvent(new CustomEvent('oceandivelog', {detail:{

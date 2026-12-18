@@ -24,10 +24,6 @@ html body :is(.calm-card,.wildlife-note,.reef-collection,.ds-panel,.expedition-d
 html body .reef-collection button[aria-pressed=true],html body .dive-plan .plan-start{background:var(--current);color:var(--lagoon)}
 @media(prefers-reduced-motion:no-preference){body[data-ready=true] #world{animation:lagoon-in .53s ease both}@keyframes lagoon-in{from{opacity:.12}to{opacity:1}}}
 /* The surface and beach use the same controls and focus colours. */
-html body:not([data-submerged=true]) .portfolio-actions :is(#dive,#guided-dive,#explore,#surface-choices,.surface-read),html body:not([data-submerged=true]) #menu-toggle{border-radius:var(--ui-radius);box-shadow:none}
-html body:not([data-submerged=true]) .portfolio-actions #dive{background:var(--lagoon);color:var(--foam);border:1px solid var(--glass-edge)}
-html body:not([data-submerged=true]) .portfolio-actions :is(#guided-dive,#surface-choices,.surface-read){color:var(--lagoon);background:#eef9f5ee}
-html body:not([data-submerged=true]) .portfolio-actions #dive:hover{background:var(--current);color:var(--lagoon)}
 html body:not([data-submerged=true]) .view-controls{gap:1px;opacity:.78;background:#092d3d88;border-radius:10px;overflow:hidden}
 html body:not([data-submerged=true]) .view-controls button{border:0;border-radius:0;background:none;box-shadow:none;color:var(--foam)}
 html body:not([data-submerged=true]) .view-controls button:hover{background:var(--lagoon-glass)}

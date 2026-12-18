@@ -1,10 +1,4 @@
-// The reading site's markup, drawn from the portfolio sheet in the ocean (ocean-refined/archive.js): the same sections in
-// the same order (About, Experience, Projects, Résumé), the same night palette with one light per section, and the same
-// pieces (the portrait hero, the career track, the project finds, the case-study blocks, the résumé and its versions).
-// The page reads as a dive: it starts at the surface and the water darkens with the scroll, a depth gauge counts down to
-// 40 m, and each section rises in as it is reached. The page is markup and CSS (portfolio-dive.css), with a small optional
-// depth-gauge fallback for browsers without scroll timelines or visitors who request reduced motion. Links, anchors and
-// disclosures work without JavaScript.
+// Static portfolio and case studies. Navigation and project links work without scripts.
 import {readingIcon as icon} from './reading-icons.mjs';
 import {PROJECT_EDITORIAL} from './project-editorial.mjs';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
@@ -19,13 +13,13 @@ const duration = months => {
 };
 const pad = n => String(n).padStart(2, '0');
 
-// Each section is read at a depth and lit by the colour of its site in the ocean (archive.css, section tints).
+// Each section retains its corresponding reef accent.
 export const DIVE_SECTIONS = [
-  {id: 'projects', label: 'Projects', depth: 8, tint: '#c9a2ff'},
-  {id: 'about', label: 'About', depth: 16, tint: '#7ff0cf'},
-  {id: 'experience', label: 'Experience', depth: 26, tint: '#ffcf7a'},
-  {id: 'resume', label: 'Résumé', depth: 34, tint: '#ff9d8a'},
-  {id: 'contact', label: 'Contact', depth: 40, tint: '#8ff4ff'},
+  {id: 'projects', label: 'Projects', tint: '#c9a2ff'},
+  {id: 'about', label: 'About', tint: '#7ff0cf'},
+  {id: 'experience', label: 'Experience', tint: '#ffcf7a'},
+  {id: 'resume', label: 'Résumé', tint: '#ff9d8a'},
+  {id: 'contact', label: 'Contact', tint: '#8ff4ff'},
 ];
 export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code'};
 const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw'};
@@ -65,15 +59,13 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   };
   // A project with no screenshot shows its steps on a field of its own colour.
   const plate = entry => `<span class="dv-plate" role="img" aria-label="${escape(entry.title)}${entry.diagram ? `: ${escape(entry.diagram.steps.join(', then '))}` : ''}">${icon(PROJECT_ICONS[entry.id])}${entry.diagram ? `<span class="dv-plate-steps" aria-hidden="true">${entry.diagram.steps.map((step, i) => `<span><b>${pad(i + 1)}</b>${escape(step)}</span>`).join('')}</span>` : ''}</span>`;
-  const thumb = (entry, prefix, sizes = '(max-width: 650px) calc(100vw - 56px), (max-width: 1100px) 44vw, 350px') => picture(entry.id, prefix, {sizes}) || plate(entry);
+  const thumb = (entry, prefix, sizes = '(max-width: 650px) calc(100vw - 56px), (max-width: 1100px) 44vw, 540px') => picture(entry.id, prefix, {sizes}) || plate(entry);
   const label = (text, mark) => `<p class="dv-label">${mark ? icon(mark) : ''}<span>${text}</span></p>`;
 
-  // --- The frame of every page: the water, the nav, the gauge and the footer ------------------------------------------
+  // --- The frame of every page: the water, the nav and the footer ------------------------------------------
   // Fixed layers behind the page: the water column, the caustics near the surface, marine snow and a few bubbles.
   const ocean = `<div class="dv-ocean" aria-hidden="true"><i class="dv-ocean-light"></i><i class="dv-ocean-snow"></i><i class="dv-ocean-deep"></i>${Array.from({length: 9}, (_, i) => `<b class="dv-bubble" style="--i:${i}"></b>`).join('')}</div>`;
   const nav = (prefix, home) => `<header class="dv-nav"><a class="dv-wordmark" href="${prefix}profile.html${home ? '#top' : ''}" aria-label="Anshul Ramprasad, portfolio home"><span class="dv-monogram" aria-hidden="true">a.</span><span>Anshul Ramprasad<small>Forward deployed AI</small></span></a><nav class="dv-tabs" aria-label="Portfolio"><ul>${DIVE_SECTIONS.map(section => `<li><a href="${home ? '' : prefix + 'profile.html'}#${section.id}" style="--tint:${section.tint}">${section.label}</a></li>`).join('')}</ul></nav><a class="dv-pill dv-pill--dive" aria-label="Dive in" href="${prefix}ocean.html">${icon('wave')}<span>Dive in</span></a></header>`;
-  // The gauge: the dive computer's depth, read off the scroll. Ticks name the sections at their depths.
-  const gauge = `<aside class="dv-gauge" aria-hidden="true"><p class="dv-gauge-read"><span class="dv-gauge-value"></span><small>m</small></p><div class="dv-gauge-rail"><i></i>${[{label: 'Surface', depth: 0, tint: '#e8f3f7'}, ...DIVE_SECTIONS].map(stop => `<span style="--at:${stop.depth / 40};--tint:${stop.tint}">${stop.label}</span>`).join('')}</div></aside>`;
 
   // --- Home ------------------------------------------------------------------------------------------------------------
   const resumeLink = resume?.links?.find(link => link.download);
@@ -85,22 +77,22 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   }).join('');
   const hero = `<section class="dv-hero" id="top" data-reading-section="top" aria-labelledby="hero-title">
     <div class="dv-hero-copy reading-hero-copy">
-      <p class="dv-depth-tag"><i></i>AI product manager · Kuala Lumpur</p>
+      <p class="dv-depth-tag"><i aria-hidden="true"></i>AI product manager · Kuala Lumpur</p>
       <h1 id="hero-title">${escape(overview.title)}</h1>
       <p class="dv-lead"><strong class="dv-greeting">Hi, I’m ${escape(overview.name || 'Anshul')}.</strong> ${escape(overview.summary)}</p>
       <ul class="dv-evidence-links" aria-label="Two projects and their results">${evidenceLinks}</ul>
       <div class="dv-pills"><a class="dv-pill dv-pill--primary" href="#projects">Explore my work ${icon('arrow')}</a>${resumeLink ? `<a class="dv-pill" href="${escape(localURL(resumeLink.url, './'))}" download aria-label="Download résumé">${icon('download')}Résumé</a>` : ''}</div>
     </div>
     <figure class="dv-porthole">
-      <div class="dv-porthole-glass">${picture('surface-day', './', {eager:true, priority:true, sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px',dark:'surface-night'})}<span class="dv-horizon-line" aria-hidden="true"></span></div>
-      <figcaption><div class="dv-dive-notes"><small>INTERACTIVE PORTFOLIO · 00 M</small><strong>Explore beneath the surface</strong><p>Swim at your own pace or follow the guided dive.</p></div><a class="dv-pill dv-dive-entry" href="./ocean.html">${icon('wave')}<span>Enter the ocean</span>${icon('diagonal')}</a></figcaption>
+      <div class="dv-porthole-glass">${picture('surface-night', './', {eager:true, priority:true, sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px'})}<span class="dv-porthole-sweep" aria-hidden="true"></span><span class="dv-horizon-line" aria-hidden="true"></span></div>
+      <figcaption><div class="dv-dive-notes"><small>Interactive portfolio</small><strong>Dive into my work</strong><p>Explore freely or take a guided tour.</p></div><a class="dv-pill dv-dive-entry" href="./ocean.html">${icon('wave')}<span>Enter the ocean</span>${icon('diagonal')}</a></figcaption>
     </figure>
   </section>`;
 
 
   const section = (id, body, extra = '') => {
     const info = DIVE_SECTIONS.find(item => item.id === id);
-    return `<section id="${id}" data-reading-section="${id}" class="dv-section dv-section--${id}" style="--tint:${info.tint}" aria-labelledby="${id}-title"${extra}><p class="dv-site" aria-hidden="true"><i></i>${pad(info.depth)} m · ${info.label}</p>${body}</section>`;
+    return `<section id="${id}" data-reading-section="${id}" class="dv-section dv-section--${id}" style="--tint:${info.tint}" aria-labelledby="${id}-title"${extra}><p class="dv-site" aria-hidden="true"><i></i>${info.label}</p>${body}</section>`;
   };
   const head = (id, title, strap, aside = '') => `<header class="dv-head${aside ? ' dv-head--stat' : ''}"><div><h2 id="${id}-title">${title}</h2>${strap ? `<p class="dv-strap">${strap}</p>` : ''}</div>${aside}</header>`;
 
@@ -134,7 +126,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // Projects: every find on one grid, each in its own colour.
   const find = (entry, i) => {
     const {kind, status} = split(entry), featured = Object.hasOwn(FEATURED_EVIDENCE, entry.id);
-    return `<li class="dv-find-item${featured ? ' dv-find-item--featured' : ''}" style="--n:${i % 3}"><a class="dv-find reading-project-card" href="./projects/${entry.id}/index.html" style="${accentStyle(entry.id)}"><span class="dv-find-art">${thumb(entry, './', featured ? '(max-width: 650px) calc(100vw - 56px), (max-width: 1100px) 44vw, 525px' : undefined)}</span><span class="dv-find-text"><span class="dv-find-kind">${icon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span></span><span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">Read the story ${icon('arrow')}</span></span></a></li>`;
+    return `<li class="dv-find-item${featured ? ' dv-find-item--featured' : ''}" style="--n:${i % 3}"><a class="dv-find reading-project-card" href="./projects/${entry.id}/index.html" style="${accentStyle(entry.id)}"><span class="dv-find-art">${thumb(entry, './', featured ? '(max-width: 650px) calc(100vw - 56px), (max-width: 1100px) 44vw, 525px' : undefined)}</span><span class="dv-find-text"><span class="dv-find-kind">${icon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span></span><span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">View case study ${icon('arrow')}</span></span></a></li>`;
   };
   const work = section('projects', `${head('projects', escape(content.projects.title), escape(content.projects.subtitle))}<ul class="dv-grid" aria-label="Projects">${projects.map(find).join('')}</ul>`);
 
@@ -142,13 +134,43 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const others = (resume?.alternatives ?? []).filter(link => localURL(link.url, './'));
   const resumeSection = resume ? section('resume', `<div class="dv-resume"><a class="dv-document" href="${escape(localURL(resumeLink.url, './'))}"${external(resumeLink.url)} aria-label="Open the featured résumé PDF">${picture('portfolio-resume', './', {sizes:'(max-width: 650px) 260px, (max-width: 900px) 340px, 380px'})}<span class="dv-document-open">${icon('diagonal')}Open the full résumé</span></a><div class="dv-resume-text">${head('resume', 'Résumé', escape(resume.summary))}<p class="dv-resume-meta">${escape(resume.facts.join(' · '))}</p><div class="dv-prose">${resume.body.map(text => `<p>${escape(text)}</p>`).join('')}</div>${pills(resume.links, './', 'Résumé', true)}${others.length ? `<div class="dv-versions"><p>Other versions</p><ul>${others.map((link, i) => `<li style="--n:${i}"><a href="${escape(localURL(link.url, './'))}" download>${icon('file')}<span>${escape(link.label)}</span>${icon('download')}</a></li>`).join('')}</ul></div>` : ''}</div></div>`) : '';
 
-  const contact = section('contact', `<div class="dv-contact"><h2 id="contact-title">Have a customer problem<br>that needs building?</h2><div><p>I’m looking for forward deployed product and engineering roles in AI. Email is the fastest way to reach me.</p>${pills([...contacts].sort((a, b) => b.url.startsWith('mailto:') - a.url.startsWith('mailto:')), './', 'Contact', true)}<p class="dv-contact-foot"><a class="dv-textlink" href="#top">${icon('arrow')}Back to the surface</a><a class="dv-quietlink" href="./privacy.html">Privacy</a></p></div></div>`);
+  const contact = section('contact', `<div class="dv-contact"><h2 id="contact-title">Let’s talk.</h2><div><p>I’m looking for forward deployed product and engineering roles in AI. Email is the fastest way to reach me.</p>${pills([...contacts].sort((a, b) => b.url.startsWith('mailto:') - a.url.startsWith('mailto:')), './', 'Contact', true)}<p class="dv-contact-foot"><a class="dv-textlink" href="#top">${icon('arrow')}Back to top</a><a class="dv-quietlink" href="./privacy.html">Privacy</a></p></div></div>`);
+
+  // Alternate composition for review. Native disclosures keep the index usable offline.
+  const folioItem = (entry, index) => {
+    const proof = FEATURED_EVIDENCE[entry.id];
+    return `<details class="folio-item" name="work-index" ${index === 0 ? 'open' : ''} style="${accentStyle(entry.id)}">
+      <summary><span>${pad(index + 1)}</span><strong>${escape(entry.title)}</strong><small>${escape(split(entry).kind)}</small><i aria-hidden="true"></i></summary>
+      <a class="folio-story" href="./folio/${entry.id}/index.html">
+        <span class="folio-art">${index === 0 ? picture(entry.id, './', {eager:true, priority:true, sizes:'(max-width: 900px) 90vw, 700px'}) || plate(entry) : thumb(entry, './', '(max-width: 900px) 90vw, 700px')}</span>
+        <span class="folio-description">${escape(entry.summary)}</span>
+        ${proof ? `<span class="folio-proof"><b>${escape(proof.metric)}</b> ${escape(proof.hero)}</span>` : ''}
+        <span class="folio-open">View case study ${icon('diagonal')}</span>
+      </a>
+    </details>`;
+  };
+  const folio = `<div class="folio-layout" id="top">
+    <section class="folio-bio" data-reading-section="top" aria-labelledby="folio-name">
+      ${picture('overview', './', {eager:true, sizes:'100px'})}
+      <p>AI product manager &middot; Kuala Lumpur</p>
+      <h1 id="folio-name">Anshul<br>Ramprasad</h1>
+      <p>${escape(overview.summary)}</p>
+      <div class="dv-pills"><a class="dv-pill dv-pill--primary" href="#contact">Get in touch ${icon('arrow')}</a>
+        ${resumeLink ? `<a class="dv-pill" href="${escape(localURL(resumeLink.url, './'))}" download>${icon('download')}R&eacute;sum&eacute;</a>` : ''}</div>
+    </section>
+    <section class="folio-index" id="projects" data-reading-section="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">Selected work</h2>${projects.map(folioItem).join('')}
+    </section>
+  </div>` + experience + about.replaceAll('./projects/', './folio/') + resumeSection + contact;
+  const folioNav = (prefix, home) => `<header class="folio-nav"><nav aria-label="Portfolio">
+    ${DIVE_SECTIONS.map(({id,label}) => `<a href="${home ? '' : prefix + 'folio.html'}#${id}">${label}</a>`).join('')}
+    </nav><a href="${prefix}ocean.html">${icon('wave')} Dive in</a></header>`;
 
   const home = hero + work + about + experience + resumeSection + contact;
 
   // --- A project: what it is, my part, the screens, then the story in blocks ----------------------------------------
   const STORY = PROJECT_SECTIONS;
-  const project = index => {
+  const project = (index, homePage = 'profile.html') => {
     const entry = projects[index], study = entry.caseStudy, {kind, status} = split(entry), prefix = '../../';
     const neighbours = [[projects[index - 1], 'Previous', 'prev'], [projects[index + 1] ?? projects[0], index + 1 < projects.length ? 'Next' : 'Back to the first', 'next']].filter(([target]) => target);
     const screens = (entry.gallery ?? []).filter(id => media[id] && media[id].src !== media[entry.id]?.src);
@@ -170,9 +192,9 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     }).join('');
     const gallery = screens.length ? `<section class="dv-screens" data-reading-section="project-screens" aria-labelledby="screens-title"><header class="dv-head"><div><p class="dv-label">Inside the product</p><h2 id="screens-title">${escape(entry.galleryTitle || 'Product screens')}</h2>${entry.galleryIntro ? `<p class="dv-strap">${escape(entry.galleryIntro)}</p>` : ''}</div></header><ol class="dv-screen-grid${entry.galleryLayout === 'wide' ? ' dv-screen-grid--wide' : ''}">${screens.map((id, i) => { const asset = media[id]; return `<li style="--n:${i % 2}"><figure><a class="dv-frame" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size image: ${escape(asset.caption)}">${picture(id, prefix, {sizes:entry.galleryLayout === 'wide' ? '(max-width: 650px) calc(100vw - 56px), 48vw' : '(max-width: 650px) 43vw, 230px'})}</a><figcaption><span>${pad(i + 1)}</span><div><strong>${escape(asset.caption)}</strong>${asset.description ? `<p>${escape(asset.description)}</p>` : ''}</div></figcaption></figure></li>`; }).join('')}</ol></section>` : '';
     const diagram = entry.diagram && media[entry.id] ? `<div class="dv-diagram"><p>${escape(entry.diagram.label)}</p><ol>${entry.diagram.steps.map((step, i) => `<li><span>${pad(i + 1)}</span><strong>${escape(step)}</strong></li>`).join('')}</ol><small>${escape(entry.diagram.caption ?? '')}</small></div>` : '';
-    const main = `<div class="dv-case" style="${accentStyle(entry.id)}"><nav class="dv-crumb" aria-label="Breadcrumb"><a class="dv-pill dv-pill--small" href="${prefix}profile.html#projects">${icon('arrow')}<span>All projects</span></a><span class="dv-crumb-count">${index + 1} of ${projects.length}</span></nav><header class="dv-case-head" data-reading-section="project-intro"><p class="dv-kind">${icon(PROJECT_ICONS[entry.id])}<span>${escape(kind)}</span>${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}</p><p class="dv-case-name">${escape(entry.title)}</p><h1>${escape(editorial?.headline ?? entry.title)}</h1>${!evidence ? `<p class="dv-strap">${escape(editorial?.context ?? entry.summary)}</p>` : ''}</header>${proof}${evidence ? `<p class="dv-strap dv-case-context">${escape(editorial?.context ?? entry.summary)}</p>` : ''}<div class="dv-case-intro-actions">${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'header'})), prefix, `${entry.title} project links`, true)}</div>${hero}${comparison}${details}<div class="dv-case-body">${contents}<div class="dv-story">${blocks}</div></div>${diagram}<section class="dv-block dv-project-links" data-reading-section="project-links" aria-labelledby="project-links-title"><h2 id="project-links-title">Links</h2>${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'links'})), prefix, `${entry.title} links`, true)}</section>${gallery}<aside class="dv-exit" aria-label="Keep exploring"><a class="dv-ocean-link" href="${prefix}ocean.html#finds/${encodeURIComponent(entry.id)}">${icon('wave')}<span>Explore the ocean<strong>Find ${escape(entry.title)} underwater</strong></span>${icon('diagonal')}</a><nav class="dv-turner" aria-label="Other projects">${neighbours.map(([target, word, side]) => `<a class="dv-turn dv-turn--${side}" href="../${target.id}/index.html" style="${accentStyle(target.id)}"><span class="dv-turn-art" aria-hidden="true">${thumb(target, prefix, '100px')}</span><span class="dv-turn-text"><span>${word} project</span><strong>${escape(target.title)}</strong></span>${icon('arrow')}</a>`).join('')}</nav></aside></div>`;
+    const main = `<div class="dv-case" style="${accentStyle(entry.id)}"><nav class="dv-crumb" aria-label="Breadcrumb"><a class="dv-pill dv-pill--small" href="${prefix}${homePage}#projects">${icon('arrow')}<span>All projects</span></a><span class="dv-crumb-count">${index + 1} of ${projects.length}</span></nav><header class="dv-case-head" data-reading-section="project-intro"><p class="dv-kind">${icon(PROJECT_ICONS[entry.id])}<span>${escape(kind)}</span>${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}</p><p class="dv-case-name">${escape(entry.title)}</p><h1>${escape(editorial?.headline ?? entry.title)}</h1>${!evidence ? `<p class="dv-strap">${escape(editorial?.context ?? entry.summary)}</p>` : ''}</header>${proof}${evidence ? `<p class="dv-strap dv-case-context">${escape(editorial?.context ?? entry.summary)}</p>` : ''}<div class="dv-case-intro-actions">${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'header'})), prefix, `${entry.title} project links`, true)}</div>${hero}${comparison}${details}<div class="dv-case-body">${contents}<div class="dv-story">${blocks}</div></div>${diagram}<section class="dv-block dv-project-links" data-reading-section="project-links" aria-labelledby="project-links-title"><h2 id="project-links-title">Links</h2>${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'links'})), prefix, `${entry.title} links`, true)}</section>${gallery}<aside class="dv-exit" aria-label="Keep exploring"><a class="dv-ocean-link" href="${prefix}ocean.html#finds/${encodeURIComponent(entry.id)}">${icon('wave')}<span>Explore the ocean<strong>Find ${escape(entry.title)} underwater</strong></span>${icon('diagonal')}</a><nav class="dv-turner" aria-label="Other projects">${neighbours.map(([target, word, side]) => `<a class="dv-turn dv-turn--${side}" href="../${target.id}/index.html" style="${accentStyle(target.id)}"><span class="dv-turn-art" aria-hidden="true">${thumb(target, prefix, '100px')}</span><span class="dv-turn-text"><span>${word} project</span><strong>${escape(target.title)}</strong></span>${icon('arrow')}</a>`).join('')}</nav></aside></div>`;
     return main;
   };
 
-  return {ocean, nav, gauge, home, project};
+  return {ocean, nav, home, project, folio, folioNav};
 }
