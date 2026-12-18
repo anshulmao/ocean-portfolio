@@ -96,8 +96,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   const note=text=>{write(el('#shore-note'),text);noticeUntil=clock+4;};
   const distance=p=>Math.hypot(position.x-p.x,position.z-p.z);
-  const reset=()=>{keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';};
-  let deckState='';
+  const reset=()=>{diveShift=null;keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';};
+  let deckState='',diveShift=null;
   const activeDepth=()=>!land&&canDive();
   function syncDeck(){
     const dock=canBoard(),go=Boolean(goal),equipped=Boolean(atGear());
@@ -458,7 +458,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   kit.onclick=gear;
   const canDive=()=>insideSea(position.x,position.z)&&shoreDistance(position.x,position.z)>10;
   function dive(){
-    if(!active||dialog.open||cameraTools.open||camping||placing||boat.riding||!list.hidden)return false;
+    if(!active||dialog.open||cameraTools.open||help.open||camping||placing||boat.riding||!list.hidden)return false;
     if(!wearing){note('Surface swimming only. Retrieve your gear to dive.');return false;}
     if(land||jumpY!==null||!canDive()){note('Swim farther from shore to dive.');return false;}
     close();
@@ -482,12 +482,18 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   action.onclick=interact;
   function key(e){
-    if(!active||e.ctrlKey||e.metaKey||e.altKey)return;
-    const down=e.type==='keydown',first=down&&!e.repeat;
+    if(!active)return;
+    const code=e.code,down=e.type==='keydown',first=down&&!e.repeat;
+    const shift=code==='ShiftLeft'||code==='ShiftRight';
+    // Commit a bare Shift on release. Opening help with ? or using Shift+Tab
+    // must not start a dive on the initial modifier keydown.
+    if((down&&!shift)||e.ctrlKey||e.metaKey||e.altKey)diveShift=null;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(!down)keys.delete(e.code);
-    if(dialog.open||cameraTools.open||help.open)return;
+    // Native Tab, Enter and Escape still work inside help; only stop forwarding to game shortcuts.
+    if(help.open){e.stopImmediatePropagation();return;}
+    if(dialog.open||cameraTools.open)return;
     if(e.code==='Tab'||e.code==='Enter'||e.target.closest?.('input, textarea, select, [contenteditable]'))return;
-    const code=e.code;
     const take=()=>{e.preventDefault();e.stopImmediatePropagation();};
     if((e.key==='?'||code==='Slash'&&e.shiftKey)&&first){take();openHelp();return;}
     if(code===shoreKeys.photo||code==='KeyP'){
@@ -538,7 +544,11 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     }
     const target=code===shoreKeys.interact?action:code===shoreKeys.boat?boatButton:code===shoreKeys.check?check:code===shoreKeys.gear?kit:code===shoreKeys.cross?swim:code===shoreKeys.camp?camp:null;
     if(target){take();if(first)target.click();return;}
-    if(code==='ShiftLeft'||code==='ShiftRight'){take();if(first)dive();}
+    if(shift){
+      take();
+      if(first)diveShift=code;
+      else if(!down&&diveShift===code){diveShift=null;dive();}
+    }
   }
   addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   addEventListener('blur',reset);
