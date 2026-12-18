@@ -1,58 +1,252 @@
-// An additive design lab. No existing portfolio route or interactive ocean is replaced.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../design/four-directions');
-const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const arrow='<span aria-hidden="true"><svg viewBox="0 0 20 20" width=".85em" height=".85em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></span>';
-export const DIRECTIONS=[
- {id:'folio',name:'Folio',number:'01',strap:'A personal publication.',description:'Warm paper, generous serif type and an asymmetric editorial rhythm. Your work reads like a considered feature, not a dashboard.',tone:'Warm · Editorial · Human',tradeoff:'Best balance of personality and readable case studies. Quieter than the other directions.',motion:'Ink-like rules reveal once; images settle gently into the page.',font:'Fraunces + Outfit',colors:['#f3efe5','#232922','#943c27'],pick:true},
- {id:'signal',name:'Signal',number:'02',strap:'A builder with a point of view.',description:'Cobalt, acid yellow and punchy geometric typography. Oversized project numbers and bold split panels put the work on a stage.',tone:'Bold · Graphic · Energetic',tradeoff:'Most memorable at a glance. Its strong visual personality will not suit every audience.',motion:'Staggered type arrives once; project covers lift like printed posters.',font:'Syne + Outfit',colors:['#263cca','#f3ff89','#faf8ee']},
- {id:'pelagic',name:'Pelagic',number:'03',strap:'Depth without the loading screen.',description:'A cinematic dark surface, fluid light and large full-width project scenes. Keeps a connection to the ocean without loading the 3D engine.',tone:'Cinematic · Immersive · Calm',tradeoff:'Closest to the dive experience. Long, spacious chapters ask for more scrolling.',motion:'A slow CSS horizon breathes; reveals are optional and every scene is pausable.',font:'Outfit + Martian Mono',colors:['#091b27','#b6eee2','#c6a7ff']},
- {id:'workbench',name:'Workbench',number:'04',strap:'The work, with the thinking exposed.',description:'A pinned index, moss-green ink and a pale drafting grid. Project files, compact evidence and a clear working method make the site feel like a product studio.',tone:'Technical · Precise · Approachable',tradeoff:'Fastest to scan and navigate. More restrained emotionally than the other three.',motion:'A short schematic trace and precise hover states, with no continuous motion.',font:'Martian Mono + Outfit',colors:['#e9eee8','#1c4537','#a9c2ac']}
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../design/four-directions/', import.meta.url));
+const esc = (v) =>
+  String(v)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const lab = '/design-lab/';
+const resume = '/assets/portfolio/portfolio-resume.pdf';
+const mail = 'mailto:anshulramprasad@gmail.com';
+const icon = (paths, cls = '') =>
+  `<svg class="${cls}" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`;
+const arrow = icon('<path d="M3 12h17m-7-7 7 7-7 7"/>', 'arrow');
+const up = icon('<path d="M5 19 19 5M6 5h13v13"/>');
+const menu = icon('<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>');
+const play = icon('<path d="M7 4v16l12-8Z"/>', 'play');
+const pause = icon('<path d="M8 5v14M16 5v14"/>', 'pause');
+const sun = icon('<path d="M2 15h20M5 19h14M6 15a6 6 0 1 1 12 0M12 3v2M4 6l2 2m12 0 2-2"/>');
+const DIRS = [
+  [
+    'directory',
+    'Directory',
+    'Browse by project',
+    'Focus a project to see a preview, then open its case study.',
+  ],
+  ['daybreak', 'Daybreak', 'Meet the person', 'A story that starts at the water’s edge.'],
+  ['pocket', 'Pocket', 'Try an experiment', 'A deck of independent projects and prototypes.'],
+  ['pulse', 'Pulse', 'Look at the numbers', 'Three interactive views of product adoption.'],
 ];
-export async function renderFourDirections({out,content,media}){
- const target=path.join(out,'design-lab');await fs.mkdir(target,{recursive:true});
- for(const f of ['common.css','folio.css','signal.css','pelagic.css','workbench.css','lab.js'])await fs.copyFile(path.join(root,f),path.join(target,f));
- await fs.cp(path.join(root,'fonts'),path.join(target,'fonts'),{recursive:true});
- try{await fs.cp(path.join(root,'previews'),path.join(target,'previews'),{recursive:true});}catch(e){if(e.code!=='ENOENT')throw e;}
- const projects=content.projects.entries, about=content.about.entries[0], experience=content.experience.entries;
- const image=(id,{eager=false,cls='',sizes='(max-width: 700px) 92vw, 55vw'}={})=>{
-  const m=media[id];if(!m)return `<div class="abstract-cover" aria-hidden="true"><span>Context</span><i><svg viewBox="0 0 20 20" width=".85em" height=".85em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></i><span>Action</span><i><svg viewBox="0 0 20 20" width=".85em" height=".85em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></i><span>Learning</span></div>`;
-  const toURL=s=>'/'+s.replace(/^\.\//,''); const source=m.responsive?.length?m.responsive.at(-1).src:m.src;
-  return `<img class="${cls}" src="${toURL(source)}"${m.responsive?.length?` srcset="${m.responsive.map(v=>toURL(v.src)+' '+v.width+'w').join(', ')}" sizes="${sizes}"`:''} alt="${esc(m.alt)}" width="${m.width}" height="${m.height}" loading="${eager?'eager':'lazy'}"${eager?' fetchpriority="high"':''} decoding="async">`;
- };
- const projectURL=(d,p)=>`/design-lab/${d.id}/${p.id}/`;
- const home=d=>`/design-lab/${d.id}/`;
- const nav=(d,isCase=false)=>`<a class="skip" href="#main">Skip to content</a><div class="review-bar"><a href="/design-lab/">← All four directions</a><span>${d.number} / ${d.name}</span><button data-motion type="button" hidden aria-pressed="false">Pause motion</button></div><header class="site-header"><a class="wordmark" href="${home(d)}">${d.id==='workbench'?'<span class="mark" aria-hidden="true">[ar]</span>':'<span class="mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></span>'}<span>Anshul<br>Ramprasad</span></a><nav aria-label="Portfolio"><a href="${isCase?home(d):''}#work">Work</a><a href="${isCase?home(d):''}#about">About</a><a href="${isCase?home(d):''}#experience">Experience</a><a href="${isCase?home(d):''}#contact">Let’s talk ${arrow}</a></nav><div class="sidebar-note"><span class="eyebrow">Product / AI / Curiosity</span><p>Made in Kuala Lumpur.<br>Thinking beyond the screen.</p><a href="/assets/portfolio/portfolio-resume.pdf">Résumé ${arrow}</a></div></header>`;
- const footer=d=>`<footer id="contact" class="contact"><span class="eyebrow">A good place to start</span><h2>Let’s make<br><em>something useful.</em></h2><a class="contact-mail" href="mailto:anshulramprasad@gmail.com">Email me ${arrow}</a><div class="footer-meta"><span>Anshul Ramprasad · Kuala Lumpur</span><nav aria-label="Contact links"><a href="https://www.linkedin.com/in/anshulramprasad/">LinkedIn ${arrow}</a><a href="https://github.com/anshulmao">GitHub ${arrow}</a><a href="/assets/portfolio/portfolio-resume.pdf">Résumé ${arrow}</a><a href="/privacy.html">Privacy</a></nav></div><p class="prototype-note">${d.name} · Design exploration. Existing portfolio and ocean remain unchanged.</p></footer>`;
- const document=(d,title,body,isCase=false)=>`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="${d.id==='pelagic'?'dark':'light'}"><title>${esc(title)} · ${d.name} · Anshul Ramprasad</title><meta name="description" content="${esc(d.description)}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design-lab/common.css"><link rel="stylesheet" href="/design-lab/${d.id}.css"><script src="/design-lab/lab.js" defer></script></head><body class="${d.id}${isCase?' case-page':''}">${nav(d,isCase)}<main id="main" tabindex="-1">${body}</main>${footer(d)}</body></html>`;
- const evidence=`<dl class="evidence"><div><dt>350+</dt><dd>Registered Rae users</dd></div><div><dt>104</dt><dd>Multilingual test cases</dd></div><div><dt>15 → 175</dt><dd>Monthly active users recovered</dd></div></dl>`;
- const bio=`<section class="about section" id="about"><div class="section-label"><span class="eyebrow">Beyond the work</span><span aria-hidden="true">02 /</span></div><div class="about-layout"><figure class="about-portrait">${image('overview')}<figcaption>Anshul Ramprasad · Kuala Lumpur</figcaption></figure><div class="about-copy"><h2>Curiosity is<br><em>the throughline.</em></h2><p class="lead">I’m an AI product manager, hands-on builder, and a diver since I was ten.</p><p>I work with sales teams to find out where they get stuck, then build and test AI tools with them. My computer science background helps me move between the customer conversation and the code.</p><p>Outside work, you’ll find me on a basketball court, on a climbing wall, or underwater.</p><a class="text-link" href="/assets/portfolio/portfolio-resume.pdf">The full story, on one page ${arrow}</a></div></div></section>`;
- const career=`<section class="experience section" id="experience"><div class="section-label"><span class="eyebrow">Experience</span><span aria-hidden="true">03 /</span></div><h2>From questions<br><em>to things that work.</em></h2><div class="timeline">${experience.map(e=>`<article><span class="eyebrow">${esc(e.tag)}</span><div><h3>${esc(e.title)}</h3><p>${esc(e.summary)}</p></div></article>`).join('')}</div></section>`;
- const ocean=`<aside class="ocean-invite"><div><span class="eyebrow">A different way in</span><h2>There’s a whole<br>world below.</h2><p>My portfolio is also an ocean you can swim through. Take the guided dive, or find your own way.</p><a class="action" href="/ocean.html">Explore the ocean ${arrow}</a></div><a class="ocean-art" href="/ocean.html" aria-label="Open the interactive ocean">${image('ocean-world')}</a></aside>`;
- const method=`<section class="method section"><div class="section-label"><span class="eyebrow">How I work</span><span aria-hidden="true">04 /</span></div><div class="method-grid">${[['01','Listen closely','Pair what customers say with what they actually do.'],['02','Build deliberately','Turn the real bottleneck into something people can use.'],['03','Test what matters','Use real conversation patterns, not only happy paths.'],['04','Keep learning','Ship with training, measure adoption, and iterate.']].map(([n,t,p])=>`<article><span class="eyebrow">${n}</span><h3>${t}</h3><p>${p}</p></article>`).join('')}</div></section>`;
- const card=(d,p,i)=>`<article class="project project-${p.id} reveal"><a class="project-image" href="${projectURL(d,p)}" aria-label="Read ${esc(p.title)} case study">${image(p.id)}<span class="image-arrow" aria-hidden="true"><svg viewBox="0 0 20 20" width=".85em" height=".85em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></span></a><div class="project-copy"><span class="project-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><p class="eyebrow">${esc(p.tag)}</p><h3><a href="${projectURL(d,p)}">${esc(p.title)} ${arrow}</a></h3><p>${esc(p.summary)}</p><span class="project-proof">${esc(p.facts?.[0]??'Independent exploration')}</span><a class="text-link" href="${projectURL(d,p)}">Read the case study ${arrow}</a></div></article>`;
- const heroes={
- folio:`<section class="hero"><div class="hero-index"><span>Selected work &amp; a few things about me</span><span>Kuala Lumpur, MY</span></div><div class="hero-layout"><div class="hero-copy"><p class="eyebrow">Product manager · Hands-on AI builder</p><h1>Hi, I’m<br><em>Anshul.</em></h1><p class="lead">I like finding the real problem.<br>Then making something useful.</p><a class="action" href="#work">A look at my work <span aria-hidden="true">↓</span></a></div><figure class="hero-portrait">${image('overview',{eager:true,sizes:'(max-width: 700px) 84vw, 30vw'})}<figcaption><span>Fig. 01 / A work in progress</span><span>Anshul Ramprasad</span></figcaption><span class="portrait-stamp" aria-hidden="true">Always<br>curious.</span></figure></div><div class="hero-bottom"><p>Enterprise agents. Independent experiments.<br>A little depth beneath the surface.</p><span class="huge-star" aria-hidden="true"><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></span></div></section>`,
- signal:`<section class="hero"><div class="hero-topline"><span>AI PRODUCT / DESIGN / BUILD</span><span>KUALA LUMPUR <svg viewBox="0 0 20 20" width=".85em" height=".85em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></span></div><div class="hero-layout"><div class="hero-copy"><p class="eyebrow">Hello, world.</p><h1>Hi, I’m<br><span>Anshul.</span></h1><p class="lead">Curious by default.<br>Hands-on by choice.</p><a class="action" href="#work">SEE WHAT I’VE MADE <span aria-hidden="true">↓</span></a></div><div class="signal-composition"><figure class="hero-portrait">${image('overview',{eager:true,sizes:'(max-width: 700px) 78vw, 35vw'})}<figcaption>PRODUCT MANAGER + AI BUILDER</figcaption></figure><span class="signal-seal" aria-hidden="true">MAKE<br>IT<br>MATTER.</span><span class="signal-star" aria-hidden="true"><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></span></div></div><div class="signal-strip"><span>REAL USERS</span><span aria-hidden="true"><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></span><span>REAL PROBLEMS</span><span aria-hidden="true"><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></span><span>WORKING PRODUCTS</span></div></section>`,
- pelagic:`<section class="hero"><div class="pelagic-scene" aria-hidden="true"><div class="halo halo-one"></div><div class="halo halo-two"></div><div class="horizon"></div><span class="depth-line"></span></div><div class="hero-copy"><p class="eyebrow">Product thinking. Builder energy.</p><h1>Hi, I’m <em>Anshul.</em></h1><p class="lead">I make useful things from complex problems.<br>Sometimes, I make worlds.</p><div class="hero-actions"><a class="action" href="#work">Explore my work <span aria-hidden="true">↓</span></a><a class="text-link" href="#about">Meet the person ${arrow}</a></div></div><div class="hero-bottom"><span>Based in Kuala Lumpur<br>AI product manager &amp; hands-on builder</span><figure class="hero-portrait">${image('overview',{eager:true,sizes:'120px'})}<figcaption>A human<br>behind the work.</figcaption></figure><span class="coordinate" aria-hidden="true">03° 08′ N<br>101° 41′ E</span></div></section>`,
- workbench:`<section class="hero"><div class="hero-topline"><span class="eyebrow">PERSONAL WORKSPACE / VOL. 01</span><span class="status">Kuala Lumpur, MY</span></div><div class="hero-layout"><div class="hero-copy"><p class="eyebrow">A note of introduction</p><h1>Hi, I’m<br><span>Anshul.</span></h1><p class="lead">Product manager.<br>AI builder. Curious human.</p><p>I connect what customers need with what teams can build, test, and put to work.</p><a class="action" href="#work">Open the project files ${arrow}</a></div><div class="identity-file"><div class="file-label"><span>PROFILE / AR–01</span><span aria-hidden="true">+</span></div><figure class="hero-portrait">${image('overview',{eager:true,sizes:'(max-width: 700px) 85vw, 26vw'})}</figure><dl><div><dt>Currently</dt><dd>Product at Twimbit</dd></div><div><dt>Working on</dt><dd>Enterprise AI agents</dd></div><div><dt>Off screen</dt><dd>Basketball · Diving</dd></div></dl></div></div><div class="workflow" aria-label="Working method"><span>Understand</span><i aria-hidden="true">→</i><span>Build</span><i aria-hidden="true">→</i><span>Evaluate</span><i aria-hidden="true">→</i><span>Learn</span></div></section>`
- };
- for(const d of DIRECTIONS){
-  const dir=path.join(target,d.id);await fs.mkdir(dir,{recursive:true});
-  const work=`<section class="work section" id="work"><div class="section-label"><span class="eyebrow">${d.id==='workbench'?'The project files':'Selected work'}</span><span>01 / 06 projects</span></div><h2>${d.id==='folio'?'Ideas, out<br><em>in the world.</em>':d.id==='signal'?'LESS TALK.<br>MORE <em>MADE.</em>':d.id==='pelagic'?'A few things<br><em>worth diving into.</em>':'From the<br><em>workbench.</em>'}</h2>${d.id==='workbench'?`<nav class="project-index" aria-label="Jump to a project">${projects.map(p=>`<a href="#file-${p.id}">${esc(p.title)} ${arrow}</a>`).join('')}</nav>`:''}<div class="projects">${projects.map((p,i)=>card(d,p,i).replace('<article ',`<article id="file-${p.id}" `)).join('')}</div></section>`;
-  await fs.writeFile(path.join(dir,'index.html'),document(d,'Hi, I’m Anshul',heroes[d.id]+evidence+work+bio+method+career+ocean));
-  for(const p of projects){
-   const c=p.caseStudy??{}, items=Object.entries(c).filter(([k])=>k!=='what');
-   const external=(p.links??[]).map(l=>`<a class="action" href="${esc(l.url.startsWith('./')?'/'+l.url.slice(2):l.url)}">${esc(l.label)} ${arrow}</a>`).join('');
-   const text=`<div class="case-wrap"><a class="text-link" href="${home(d)}#file-${p.id}">← Back to selected work</a><header class="case-hero"><p class="eyebrow">${esc(p.tag)}</p><h1>${esc(p.title)}</h1><p class="lead">${esc(c.what??p.summary)}</p><div class="case-facts">${(p.facts??[]).map(f=>`<span>${esc(f)}</span>`).join('')}</div></header><figure class="case-cover">${image(p.id,{eager:true,sizes:'(max-width: 700px) 92vw, 85vw'})}</figure><div class="case-body">${items.length?items.map(([k,v])=>`<section><h2>${esc(({role:'My role',work:'What I did',outcome:'What changed',why:'Why this exists',future:'What’s next',involvement:'My contribution'})[k]??k)}</h2>${Array.isArray(v)?v.map(t=>`<p>${esc(t)}</p>`).join(''):`<p>${esc(v)}</p>`}</section>`).join(''):`<section><h2>The story</h2>${(p.body??[]).map(t=>`<p>${esc(t)}</p>`).join('')}</section>`}</div>${p.gallery?.length?`<section class="case-gallery"><h2>Inside the product</h2><div>${p.gallery.map(id=>`<figure>${image(id)}<figcaption>${esc(media[id]?.caption)}</figcaption></figure>`).join('')}</div></section>`:''}<div class="case-links">${external}</div><a class="text-link" href="${home(d)}#work">← All the work</a></div>`;
-   await fs.mkdir(path.join(dir,p.id),{recursive:true});await fs.writeFile(path.join(dir,p.id,'index.html'),document(d,p.title,text,true));
+const labels = {
+  rae: 'Sales copilot',
+  reengage: 'Lead generation',
+  sage: 'Voice & health',
+  wattmana: 'Home energy',
+  'ocean-world': 'Interactive portfolio',
+  openclaw: 'Personal agent',
+};
+const stories = {
+  rae: 'How do you get sales teams to come back?',
+  reengage: 'Where do potential customers drop out?',
+  wattmana: 'Why doesn’t my electricity bill add up?',
+  sage: 'What if I could talk through my health history?',
+  openclaw: 'What breaks when an agent runs for three weeks?',
+  'ocean-world': 'Can a portfolio feel like a dive?',
+};
+const art = {
+  wattmana: `<path fill="#fff7df" d="M84 26 39 100h53l-18 61 78-88H99l26-47Z"/><path d="M32 45 19 34m11 36-16 1m130 50 13 12m-3-36 17 2"/><path d="M75 68v6m13-6v6m-15 9q7 9 15 0"/>`,
+  sage: `<rect x="68" y="22" width="54" height="95" rx="27" fill="#fff7df"/><path d="M48 87a47 47 0 0 0 94 0M95 134v22m-21 0h42m-35-96v8m28-8v8M85 79q10 10 20 0M25 64v27M12 72v11m153-19v27m13-19v11"/>`,
+  'ocean-world': `<path fill="#fff7df" d="M25 111h140l-20 28H46Z"/><path d="M96 110V20l50 75H96M83 47 41 95h42Z" fill="#fffbdf"/><path d="M14 152q14-12 27 0t27 0 27 0 27 0 27 0 27 0"/><circle cx="38" cy="38" r="16" fill="#ffd13b"/>`,
+  openclaw: `<rect x="33" y="47" width="124" height="91" rx="24" fill="#fff7df"/><path d="M95 47V23M63 79v10m64-10v10m-49 19h34M33 80H18v24h15m124-24h15v24h-15M66 138l-8 18m66-18 8 18"/><circle cx="95" cy="20" r="9" fill="#fff7df"/>`,
+};
+const drawing = (id) =>
+  `<svg aria-hidden="true" viewBox="0 0 190 180" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
+const documentPage = (title, body, dir, cls = '') =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Anshul Ramprasad</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${lab}common.css">${dir ? `<link rel="stylesheet" href="${lab}${dir}.css">` : ''}<script src="${lab}lab.js" defer></script></head><body class="${dir || 'chooser'} ${cls}">${body}</body></html>`;
+
+function chooser() {
+  return documentPage(
+    'Choose a portfolio',
+    `<main><header><span>Anshul Ramprasad</span><a href="/profile.html">Current portfolio ${up}</a></header><h1>Four ways to explore my work</h1><div class="choices">${DIRS.map(([d, title, what, desc]) => `<a href="${lab}${d}/" aria-label="Explore ${title}"><img src="${lab}previews/${d}.webp" alt="" width="1440" height="900"><div><h2>${title}</h2><span>${what} ${arrow}</span></div><p>${desc}</p></a>`).join('')}</div></main>`,
+  );
+}
+
+export async function renderFourDirections({ out, content, media }) {
+  const target = path.join(out, 'design-lab');
+  await fs.mkdir(target, { recursive: true });
+  for (const name of ['common.css', 'lab.js', 'fonts', 'previews', ...DIRS.map(([d]) => d + '.css')])
+    await fs.cp(path.join(root, name), path.join(target, name), { recursive: true });
+  await fs.writeFile(path.join(target, 'index.html'), chooser());
+  const projects = content.projects.entries;
+  const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
+  const image = (id, eager = false, sizes = '(max-width: 760px) 92vw, 50vw') => {
+    const m = media[id],
+      src = (x) => esc(x.src.replace(/^\.\//, '/'));
+    return `<img src="${src(m)}" ${m.responsive?.length ? `srcset="${m.responsive.map((x) => src(x) + ' ' + x.width + 'w').join(', ')}" sizes="${sizes}"` : ''} alt="${esc(m.alt)}" width="${m.width}" height="${m.height}" loading="${eager ? 'eager' : 'lazy'}">`;
+  };
+  const zoom = (id) =>
+    `<figure><a href="${media[id].src.replace(/^\.\//, '/')}" aria-label="Open full size — ${esc(media[id].alt)}">${image(id, false, '(max-width: 1000px) 96vw, 960px')}</a><figcaption>${esc(media[id].caption || media[id].alt)} ${up}</figcaption></figure>`;
+  for (const [d, name] of DIRS) {
+    const home = lab + d + '/';
+    const link = (id, label, cls = 'text-link') =>
+      `<a class="${cls}" href="${home}${id}/">${label} ${arrow}</a>`;
+    const header = `<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="${home}">${d === 'daybreak' ? sun : d === 'pulse' ? '<i></i>' : ''}Anshul Ramprasad</a><nav><a href="${home}#work">Work</a><a href="${home}#about">About</a><a href="${home}#contact">Contact</a></nav><div class="review"><a href="${lab}" aria-label="All designs">${menu} <span>All designs</span></a><button data-motion hidden>${pause}${play}</button></div></header>`;
+    const contact = `<footer id="contact" class="bound"><h2><a href="${mail}">Get in touch ${up}</a></h2><div><a href="${resume}">Résumé ${up}</a><a href="https://www.linkedin.com/in/anshulramprasad/">LinkedIn ${up}</a><a href="https://github.com/anshulmao">GitHub ${up}</a><a href="/ocean.html">Dive in ${up}</a></div></footer>`;
+    const experience = `<section class="experience bound"><h2>Experience</h2><div>${content.experience.entries.map((p) => `<article><h3>${esc(p.title)}</h3><small>${esc(p.tag)}</small><p>${esc(p.summary)}</p></article>`).join('')}</div></section>`;
+    const about = `<section class="about bound" id="about"><figure>${image('overview', false, '(max-width: 700px) 50vw, 300px')}</figure><div><h2>About me</h2><p>I’m a product manager at Twimbit in Kuala Lumpur. I sit with sales teams to see where they get stuck, then work with engineers on the prompts, retrieval and testing behind Rae.</p><p>Outside work, I climb, play basketball and dive. I built an <a href="/ocean.html">ocean you can swim through</a> to show you that part of my life.</p><a class="text-link" href="${resume}">Read my résumé ${up}</a></div></section>`;
+    const project = (id, body) =>
+      `<article class="project project-${id}" id="file-${id}">${body}</article>`;
+
+    function directory() {
+      const order = ['reengage', 'rae', 'wattmana', 'sage', 'ocean-world', 'openclaw'];
+      const showcase = {
+        reengage: ['reengage-welcome', 'reengage-plan'],
+        rae: ['rae-proposals'],
+        wattmana: ['wattmana-home', 'wattmana-my-use'],
+        sage: ['sage'],
+        'ocean-world': ['ocean-world'],
+        openclaw: [],
+      };
+      return `<div class="bound index-intro"><h1>Anshul Ramprasad</h1><div><p>AI product manager &amp; builder</p><p>Kuala Lumpur, Malaysia</p><a href="${resume}">Résumé ${up}</a></div></div><section id="work" class="bound index-work"><div><h2>Selected work</h2><div class="rows">${order.map((id) => project(id, `<div class="listing">${link(id, `<strong>${byId[id].title}</strong><span>${labels[id]}</span>`)}<button class="peek" hidden aria-label="Preview ${byId[id].title}" aria-controls="preview-${id}">+</button></div>`)).join('')}</div></div><div class="proof">${order.map((id, i) => `<a href="${home}${id}/" id="preview-${id}" data-preview="${id}" ${i ? 'hidden' : ''}><div class="show show-${id}">${id === 'openclaw' ? drawing(id) : showcase[id].map((x) => image(x, !i)).join('')}</div><p>${esc(byId[id].summary)} ${up}</p></a>`).join('')}</div></section>${about}${experience}`;
+    }
+    function daybreak() {
+      const essay = (id, text, asset) =>
+        project(
+          id,
+          `<div><h3>${stories[id]}</h3><p>${text}</p>${link(id, id === 'openclaw' ? 'Read the OpenClaw notes' : 'Read about ' + byId[id].title)}</div>${asset ? zoom(asset) : ''}`,
+        );
+      return `<section class="shore">${image('surface-day', true, '100vw')}<div><h1>Between dives,<br>I build AI products.</h1><a href="#about">My story ${arrow}</a></div></section>
+   <section id="about" class="bound letter"><div><h2>I’ve been diving since I was ten.</h2><p>I’m Anshul, a product manager in Kuala Lumpur. When I wanted to build a portfolio, I started with the place I feel most at home.</p>${project('ocean-world', link('ocean-world', 'How I built the ocean'))}</div>${image('overview')}</section>
+   <section id="work" class="bound essays"><h2>Questions from work</h2>
+   ${essay('rae', 'At Twimbit, I sat with account managers and used their real questions to test Rae in English, Malay and Chinese.', 'rae-chat')}
+   ${essay('reengage', 'I followed the path from a visitor’s first message to a completed lead form on CelcomDigi’s website.', 'reengage-plan')}
+   <h2>Questions from home</h2>${essay('wattmana', 'I wanted to see the gap between a meter reading and what my appliances could explain.', 'wattmana-my-use')}
+   ${essay('sage', 'I built a voice journal to turn spoken notes into a timeline I could bring to an appointment.', 'sage')}
+   ${essay('openclaw', 'I gave a personal agent an inbox for the articles and videos I kept losing. Seven reinstalls later, I had a story to tell.')}</section>${experience}`;
+    }
+    function pocket() {
+      const deck = ['wattmana', 'sage', 'ocean-world', 'openclaw'];
+      return `<section class="desk bound" id="work"><div class="desk-copy"><h1>Things I build<br>after work<span>.</span></h1><p>By day I lead product for Rae. These are the small experiments I make when a question follows me home.</p><a class="pill" href="#day-job">See my day job ${arrow}</a></div>
+   <div class="deck"><div class="pack">${deck.map((id, i) => `<div class="ticket" data-slot="${i}" data-card="${id}" aria-hidden="true"><span>${labels[id]}</span>${drawing(id)}<strong>${byId[id].title}</strong></div>`).join('')}</div><div class="controls" hidden><button data-step="-1" aria-label="Previous experiment">${arrow}</button><a data-card-link href="${home}wattmana/" aria-live="polite">Open WattMana</a><button data-step="1" aria-label="Next experiment">${arrow}</button></div></div></section>
+   <section class="day-job bound" id="day-job"><h2>At work</h2>${['rae', 'reengage'].map((id) => project(id, `<div><h3>${byId[id].title}</h3><p>${esc(byId[id].summary)}</p>${link(id, 'See the project')}</div>${zoom(id === 'rae' ? 'rae-proposals' : 'reengage-plan-details')}`)).join('')}</section>
+   <section class="shelf bound"><h2>After hours</h2>${deck.map((id) => project(id, link(id, drawing(id) + `<strong>${byId[id].title}</strong><span>${stories[id]}</span>`))).join('')}</section>${about}${experience}`;
+    }
+    function pulse() {
+      const metrics = [
+        [
+          'Rae',
+          'Monthly active users',
+          '15',
+          '175',
+          'I helped bring sales teams back to Rae through product updates, launches and training.',
+          15,
+          175,
+          'rae',
+        ],
+        [
+          'Rae Engage',
+          'Lead rate',
+          '7%',
+          '18.1%',
+          'Share of engaged visitors who became leads, from the first journey to the latest.',
+          70,
+          181,
+          'reengage',
+        ],
+        [
+          'Rae Engage',
+          'Form completion',
+          '25%',
+          '46%',
+          'More visitors finished the lead form after we shortened it.',
+          25,
+          46,
+          'reengage',
+        ],
+      ];
+      const dots = (start, end) =>
+        Array.from({ length: end }, (_, i) => {
+          const a = i * 2.39996323,
+            r = Math.sqrt((i + 0.5) / end) * 46;
+          return `<circle cx="${(50 + Math.cos(a) * r).toFixed(2)}" cy="${(50 + Math.sin(a) * r).toFixed(2)}" r="${(4.55 / Math.sqrt(end / 40)).toFixed(2)}" style="--i:${i}" fill="${i < start ? 'currentColor' : 'var(--hot)'}"/>`;
+        }).join('');
+      return `<section class="score bound"><h1>AI product manager · Kuala Lumpur</h1><div class="results" aria-live="polite">${metrics.map(([title, label, start, end, copy, a, b, id], i) => `<article data-metric="${i}" ${i ? 'hidden' : ''}><div><h2>${title} / ${label}</h2><div class="count">${start}${arrow}<strong>${end}</strong></div><p>${copy}</p>${link(id, 'Read the case study')}</div><figure><svg viewBox="0 0 100 100" aria-hidden="true">${dots(a, b)}</svg><figcaption>One dot = ${['one active user', '0.1 percentage point', 'one percentage point'][i]} · White shows the starting value</figcaption></figure></article>`).join('')}</div>
+   <div class="selectors" hidden>${['Adoption', 'Lead rate', 'Completion'].map((label, i) => `<button data-index="${i}" aria-pressed="${!i}">${label}</button>`).join('')}</div></section>
+   <section id="work" class="bound bill"><h2>All projects</h2>${projects.map((p) => project(p.id, link(p.id, `<strong>${p.title}</strong><span>${esc(p.summary)}</span>`))).join('')}</section>${about}${experience}`;
+    }
+    const opening = { directory, daybreak, pocket, pulse }[d]();
+    await fs.mkdir(path.join(target, d), { recursive: true });
+    await fs.writeFile(
+      path.join(target, d, 'index.html'),
+      documentPage(
+        name,
+        header + `<main id="main" tabindex="-1">${opening}</main>` + contact,
+        d,
+        'home',
+      ),
+    );
+    for (const p of projects) {
+      const c = p.caseStudy;
+      const titles = {
+        role: 'My role',
+        work: 'What I did',
+        outcome: 'What changed',
+        why: 'Why this exists',
+        future: 'What’s next',
+        involvement: 'My contribution',
+      };
+      const gallery = p.gallery || (media[p.id] ? [p.id] : []);
+      const paragraphs = Object.entries(c)
+        .filter(([k]) => k !== 'what')
+        .map(
+          ([k, v]) =>
+            `<section><h2>${titles[k]}</h2><div>${[v]
+              .flat()
+              .map((t) => `<p>${esc(t)}</p>`)
+              .join('')}</div></section>`,
+        );
+      const exhibit = (ids) =>
+        ids.length ? `<div class="gallery ${p.id}">${ids.map(zoom).join('')}</div>` : '';
+      const facts = `<ul>${p.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
+      const intro = `<h1>${esc(p.title)}</h1><p>${esc(c.what)}</p>`;
+      const lead = `<section class="lead">${intro}</section>`;
+      const contentBlocks = () => {
+        switch (d) {
+          case 'directory':
+            return (
+              lead +
+              facts +
+              exhibit(gallery.slice(0, 1)) +
+              paragraphs.join('') +
+              exhibit(gallery.slice(1))
+            );
+          case 'daybreak':
+            return (
+              lead +
+              paragraphs.map((para, i) => para + exhibit(gallery.slice(i * 2, i * 2 + 2))).join('') +
+              facts
+            );
+          case 'pocket':
+            return (
+              `<section class="lead"><div>${intro}</div>${art[p.id] ? drawing(p.id) : ''}</section>` +
+              facts +
+              paragraphs[0] +
+              exhibit(gallery) +
+              paragraphs.slice(1).join('')
+            );
+          case 'pulse':
+            return (
+              lead +
+              facts +
+              (c.outcome ? [paragraphs.at(-1), ...paragraphs.slice(0, -1)] : paragraphs).join('') +
+              exhibit(gallery)
+            );
+        }
+      };
+      const sources = p.links
+        .map((l) => `<a href="${esc(l.url.replace(/^\.\//, '/'))}">${esc(l.label)} ${up}</a>`)
+        .join('');
+      const back = `<a class="back" href="${home}#file-${p.id}">← Back to selected work</a>`;
+      const contents = `<main id="main" tabindex="-1" class="bound">${back}${contentBlocks()}<div class="sources">${sources}</div>${back}</main>`;
+      await fs.mkdir(path.join(target, d, p.id), { recursive: true });
+      await fs.writeFile(
+        path.join(target, d, p.id, 'index.html'),
+        documentPage(p.title, header + contents + contact, d, 'case'),
+      );
+    }
   }
- }
- const minis={folio:'<span>01 / FOLIO</span><strong>Hi, I’m<br><em>Anshul.</em></strong><i></i><small>Ideas, out in the world.</small>',signal:'<span>02 / SIGNAL</span><strong>HI, I’M<br>ANSHUL.</strong><i><svg viewBox="0 0 40 40" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 2v36M2 20h36M7 7l26 26M7 33L33 7"/></svg></i><small>LESS TALK. MORE MADE.</small>',pelagic:'<span>03 / PELAGIC</span><strong>Hi, I’m <em>Anshul.</em></strong><i></i><small>A little depth beneath the surface.</small>',workbench:'<span>04 / WORKBENCH</span><strong>Hi, I’m<br>Anshul.</strong><i>[ar]</i><small>UNDERSTAND → BUILD → LEARN</small>'};
- const compare=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Four new directions · Anshul’s portfolio</title><link rel="stylesheet" href="/design-lab/common.css"><style>body{background:#f5f4f0;color:#222b28}.lab{max-width:1240px;margin:auto;padding:32px 28px 80px}.lab-top{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #c9ceca;padding-bottom:20px}.lab h1{font:400 clamp(46px,8vw,100px)/1.02 'Fraunces',Georgia,serif;letter-spacing:-.05em;margin:65px 0 24px;max-width:900px}.lab-intro{font-size:22px;max-width:680px}.lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 30px;margin-top:60px}.direction-cover{display:block;text-decoration:none}.mini{height:320px;padding:28px;position:relative;overflow:hidden}.mini>span{font:11px 'Martian',monospace;letter-spacing:.1em}.mini strong{display:block;font-size:72px;line-height:.95;margin-top:35px;font-weight:400}.mini small{position:absolute;bottom:24px;font-size:12px}.mini i{position:absolute}.mini-folio{background:#ede6d7;color:#29342c;font-family:'Fraunces',serif}.mini-folio i{width:84px;height:115px;right:40px;top:115px;background:#b0b9a7;transform:rotate(5deg)}.mini-signal{background:#293dcb;color:#f4ff91;font-family:'Syne',sans-serif}.mini-signal strong{font-weight:800;font-size:58px}.mini-signal i{right:30px;bottom:40px;font-size:95px;color:#ff9a7e}.mini-pelagic{background:radial-gradient(ellipse at 50% 90%,#277477,transparent 62%),#091b27;color:#dbf8ef;text-align:center}.mini-pelagic strong{font-size:53px;margin-top:70px}.mini-pelagic i{border:1px solid #59b4a5;width:500px;height:220px;border-radius:50%;left:50%;top:180px;transform:translateX(-50%)}.mini-pelagic small{left:0;right:0}.mini-workbench{background:repeating-linear-gradient(0deg,transparent,transparent 23px,#204c3720 24px),repeating-linear-gradient(90deg,transparent,transparent 23px,#204c3720 24px),#e7eee6;color:#194833}.mini-workbench strong{font:52px/1.1 'Martian',monospace}.mini-workbench i{right:22px;top:150px;font:38px 'Martian',monospace}.lab-card h2{font-size:36px;line-height:1.1;margin:24px 0 12px}.lab-card p{max-width:58ch}.lab-card dl{margin:24px 0}.lab-card dt{font:12px 'Martian',monospace;margin-top:16px}.lab-card dd{margin:5px 0 0}.swatches{display:flex;gap:6px}.swatches span{width:27px;height:27px;border:1px solid #0002;border-radius:50%}.lab-card .action{border:1px solid #222b28;background:#222b28;color:#fff;display:inline-flex}.recommendation{margin-top:70px;border-top:1px solid #c9ceca;padding-top:30px;max-width:800px}.recommendation h2{font:36px 'Fraunces',serif}.lab a:focus-visible{outline:3px solid #a24723;outline-offset:5px}@media(max-width:680px){.lab{padding:20px}.lab-grid{grid-template-columns:1fr}.mini{height:290px}.lab-top{align-items:flex-start}.lab-top span{max-width:150px;text-align:right}}
-</style></head><body><a class="skip" href="#main">Skip to concepts</a><main class="lab" id="main" tabindex="-1"><div class="lab-top"><a href="/profile.html">← Current portfolio</a><span class="eyebrow">Design study / Four directions</span></div><h1>Same person.<br>Four different worlds.</h1><p class="lab-intro">A complete rethink of the static portfolio. Not four themes: four ways to introduce Anshul, explore his work, and remember it.</p><p>Each direction includes the homepage, all six project stories, about, experience, résumé, and contact links. Nothing replaces the current site.</p><div class="lab-grid">${DIRECTIONS.map(d=>`<article class="lab-card"><a class="direction-cover" href="${home(d)}" aria-label="Explore ${d.name}"><div class="mini mini-${d.id}" aria-hidden="true">${minis[d.id]}</div></a><h2>${d.name}${d.pick?' <span class="eyebrow">/ My pick</span>':''}</h2><p class="eyebrow">${d.tone}</p><div class="swatches" aria-hidden="true">${d.colors.map(c=>`<span style="background:${c}"></span>`).join('')}</div><p>${d.description}</p><dl><dt>Type</dt><dd>${d.font}</dd><dt>Motion</dt><dd>${d.motion}</dd><dt>The tradeoff</dt><dd>${d.tradeoff}</dd></dl><a class="action" href="${home(d)}">Explore ${d.name} ${arrow}</a></article>`).join('')}</div><section class="recommendation"><h2>I’d start with Folio.</h2><p>It gives your story room to breathe without making a recruiter work to find the evidence. Signal is the boldest alternative; Pelagic is the most immersive; Workbench is the clearest expression of your technical product work.</p><p>These are working design explorations, not a winner already picked. Try a homepage and a case study in each, then choose a direction or borrow the parts you like.</p></section></main></body></html>`;
- await fs.writeFile(path.join(target,'index.html'),compare);
- return {routes:['/design-lab/',...DIRECTIONS.flatMap(d=>[home(d),...projects.map(p=>projectURL(d,p))])]};
 }

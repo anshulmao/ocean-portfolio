@@ -1,42 +1,32 @@
-# Four static portfolio directions
+# Four ways to read the portfolio
 
-An additive, noindex design lab at `/design-lab/`. Nothing replaces `/profile.html`, `/`, the current projects or the interactive ocean. No existing PR is stacked or modified. Pick a direction before promoting anything.
+Open `/design-lab/` on the draft deployment. Each preview is a capture of its real page. The 29 pages use noindex and the same first-party project records as the reading site. The default routes, interactive ocean and sitemap stay unchanged.
 
-## Explore
+| Direction | Start here | Layout and type | Motion and small screens |
+| --- | --- | --- | --- |
+| [Directory](/design-lab/directory/) | Pick a project by name | Manrope throughout, a full-width name, then an index beside the relevant image | Focus or hover a row to change the preview. On a phone, expand it in place or open the case directly. |
+| [Daybreak](/design-lab/daybreak/) | Follow Anshul from diving to product work | Instrument Serif for story headings and Manrope for reading. The opening uses the ocean’s own daylight scene. | The water moves slowly. The picture essays stack on phones and preserve the question next to each example. |
+| [Pocket](/design-lab/pocket/) | Turn through the after-hours projects | Bricolage Grotesque and four original SVG illustrations in a deck, followed by professional work | The stack turns one card per click. The complete list remains available below the deck. |
+| [Pulse](/design-lab/pulse/) | Inspect outcomes | Anton for numbers and titles, Manrope for labels and prose. Cases lead with outcomes where available. | Dots appear from the centre. Each measure has its own unit and starting value. The values and explanation remain available without motion. |
 
-- **Folio:** warm editorial publication, Fraunces serif, staggered two-column projects. Recommended balance of personality and readable evidence.
-- **Signal:** cobalt/acid-yellow poster system, Syne display type, oversized numbers and split project panels. Most assertive.
-- **Pelagic:** dark cinematic chapters, mint/lilac light, centered introduction and alternating full-width scenes. Closest to the ocean, without its 3D payload.
-- **Workbench:** pinned navigation, drafting grid, Martian Mono and structured project files. Most efficient to scan.
+## Design review
 
-Each includes six fully navigable case studies generated from `PORTFOLIO_CONTENT`, plus about, experience, direct contact and résumé links. Facts and qualifications come from the canonical content, not invented project results. The existing portrait and project media are reused; missing OpenClaw media is an explicitly illustrative process diagram.
+The earlier options all began with the same greeting. We tried six compositions, including a poster strip and a stack of text links. The latter two offered less distinction from the index and card interaction. Taste’s written guidance on a single focal point, changing scale, matching pictures to a question, and keeping controls next to their effect guided the four selected layouts. No Taste scripts, templates, or runtime dependencies ship with this project.
 
-## Design process
+The Directory opens on Rae Engage’s plan selection flow. Daybreak uses a portrait only where the personal story starts. Pocket uses drawings for navigation and actual product UI in the study. Pulse’s dots encode two values per measure, with no interpolated historical data. The 15 to 175 recovery is attributed to the wider product and adoption effort. The first-party screenshots in case studies link to the original files for inspection.
 
-Used the installed UI/UX Pro Max searches for editorial, brutalist, cinematic and technical typography systems. Used Extract Taste's code-first token discipline to separate composition, type, surface, motion and interactions. No external reference site was supplied or copied.
+The four local Latin WOFF2 subsets are from Fontsource. The SIL Open Font License files sit alongside the fonts. No runtime font request leaves the site.
 
-The exploration considered additional directions: a cream minimal gallery, a monochrome Swiss résumé, a neon dashboard, a scrapbook, a horizontal film strip, and a terminal. These were set aside because they overlapped too much with the selected directions or made navigation/reading less natural. The chosen four vary structure and content rhythm, not just color.
+## Reproduce
 
-## Accessibility and performance
+Run from the repository root with Node and npm. The browser test expects Playwright Chromium. Set `PLAYWRIGHT_CHROMIUM_PATH` to select a compatible system Chromium with its sandbox enabled.
 
-- Real HTML navigation and case content work without JavaScript.
-- Keyboard skip link, visible focus, semantic headings, labeled links, image dimensions and descriptive alt text.
-- OS reduced motion wins over page motion. An explicit Pause motion control also disables decorative animation and smooth scrolling.
-- Local fonts with `font-display: swap`; responsive WebP images, eager portrait, lazy below-fold media.
-- No WebGL, new analytics, visitor data collection or external runtime resources.
-- New fonts (Fraunces and Syne) include SIL Open Font License files. Existing Outfit and Martian assets retain their repository licenses.
-
-## Reproduce verification
-
-```
+```sh
 npm ci
 npm run lint
 npm test
 npm run test:build
-npm run build
 node tools/test-four-directions.mjs
 ```
 
-The browser script expects Playwright Chromium installed. Optionally supply `PLAYWRIGHT_CHROMIUM_PATH` for an existing sandbox-capable Chromium. It does not disable the browser sandbox. Tests cover 320, 390, 768, 1024, 1440 and 1920px, chooser → homepage → case → return, all six case pages per design, keyboard skip, pause/resume, live reduced-motion, no-JS reading and all 29 pages' internal links/assets.
-
-Desktop and mobile screenshots are generated in `.ci-reports/four-directions/`. Browser emulation is not a physical-device test. No winner is selected automatically and no live site replacement is part of this PR.
+The browser suite tests the chooser, four homes, case links and return anchors at 320, 390, 768, 1024, 1440 and 1920 CSS pixels. It also checks every case at 320, 390 and 1440, plus keyboard focus, individual interactions, pause and resume, live reduced motion, and reading without JavaScript. Inspect the captures in `.ci-reports/four-directions/`. For changes to the openings, refresh the four WebP files in `previews/` from 1440 × 900 reduced-motion screenshots.

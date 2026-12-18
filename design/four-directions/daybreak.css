@@ -1,0 +1,208 @@
+@font-face {
+  font-family: Instrument;
+  src: url(fonts/instrument-serif.woff2) format('woff2');
+  font-display: swap;
+}
+.daybreak {
+  --ink: #192d30;
+  --bg: #fbf7f1;
+  --headline: Instrument, Georgia, serif;
+  --weight: 400;
+  --tracking: -0.035em;
+}
+.daybreak .brand {
+  font:
+    400 29px/1 Instrument,
+    serif;
+  letter-spacing: -0.025em;
+}
+.home .top {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.shore {
+  min-height: max(640px, 100svh);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  background: #f2d6c1;
+}
+.shore img,
+.shore:after {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 53%;
+  z-index: -2;
+}
+.shore:after {
+  content: '';
+  background: linear-gradient(#fff4e74a, transparent 65%);
+  z-index: -1;
+}
+.shore > div {
+  padding: clamp(138px, 21svh, 325px) 0 100px;
+  margin-left: 9vw;
+}
+.shore h1 {
+  font-size: min(8.8vw, 14svh, 180px);
+  line-height: 0.96;
+  letter-spacing: -0.042em;
+}
+.shore a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: fit-content;
+  margin-top: 40px;
+  font-weight: 700;
+  min-height: 48px;
+}
+.shore .arrow {
+  transform: rotate(90deg);
+  font-size: 24px;
+}
+.motion-on .shore img {
+  animation: tide 18s ease-in-out infinite alternate;
+}
+@keyframes tide {
+  to {
+    transform: scale(1.075) translateY(-1%);
+  }
+}
+.letter,
+.essays,
+.daybreak .experience,
+.daybreak footer {
+  max-width: 1160px;
+}
+.letter {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 10%;
+  padding-block: clamp(75px, 11vw, 210px);
+}
+.letter img {
+  border-radius: 50% 50% 0 0;
+}
+.letter h2,
+.essays h2 {
+  font-size: clamp(56px, 6.8vw, 120px);
+}
+.essays h2 {
+  padding: 65px 0;
+  border-block: 1px solid var(--line);
+  text-align: center;
+}
+.essays article {
+  padding-block: clamp(55px, 8vw, 145px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 9%;
+}
+.essays h3 {
+  font-size: clamp(42px, 4.4vw, 81px);
+  margin-bottom: 24px;
+}
+.essays article:nth-of-type(even) figure {
+  order: -1;
+}
+.essays figure {
+  max-width: 370px;
+  justify-self: center;
+}
+.essays .project-rae,
+.essays .project-sage,
+.essays .project-openclaw {
+  display: block;
+}
+.essays article > div {
+  max-width: 610px;
+}
+.essays article:has(figure) + article {
+  border-top: 1px solid var(--line);
+}
+.essays .project-rae figure,
+.essays .project-sage figure {
+  max-width: none;
+  margin-top: 54px;
+}
+.essays .project-openclaw > div {
+  margin-left: auto;
+}
+.daybreak .experience h3 {
+  font-size: clamp(32px, 3.3vw, 60px);
+}
+@media (max-width: 760px) {
+  .daybreak .top .brand {
+    font-size: 24px;
+  }
+  .shore > div {
+    margin: 0;
+    padding: 23svh var(--gap) 60px;
+  }
+  .shore h1 {
+    font-size: 12.4vw;
+  }
+  .shore img {
+    object-position: 70% center;
+  }
+  .shore a {
+    margin-top: 24px;
+  }
+  .letter,
+  .essays article {
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
+    align-items: flex-start;
+  }
+  .letter img {
+    max-width: 75%;
+    align-self: center;
+  }
+  .essays article:nth-of-type(even) figure {
+    order: 0;
+  }
+  .essays h2 {
+    text-align: left;
+    padding: 38px 0;
+  }
+}
+.daybreak.case main {
+  max-width: 970px;
+}
+.daybreak.case .lead {
+  text-align: center;
+  margin: 9vw auto 7vw;
+}
+.daybreak.case .lead p {
+  margin-inline: auto;
+  max-width: 35ch;
+}
+.daybreak.case main > section:not(.lead) {
+  display: block;
+  max-width: 690px;
+  margin: auto;
+  padding-block: 48px;
+  border: 0;
+}
+.daybreak.case h2 {
+  margin-bottom: 24px;
+  font-size: clamp(44px, 5vw, 74px);
+}
+.daybreak.case .gallery {
+  padding-bottom: 0;
+}
+.daybreak.case main ul {
+  max-width: 690px;
+  margin: auto;
+  border-top: 1px solid var(--line);
+  padding-block: 30px 0;
+}
