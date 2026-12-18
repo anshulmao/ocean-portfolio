@@ -15,22 +15,30 @@ try{
   await page.waitForFunction(()=>window.oceanDiagnostics?.ready&&window.oceanShore,null,{timeout:90000});
   await page.click('#visit-shore');await page.click('[data-visit="0"]');await step(1);
   assert.ok(await page.evaluate(()=>window.oceanDiagnostics.distantScenery.shoreWildlife.every(n=>n>=4)));
+  await key('Shift+Slash');
+  assert.ok(await page.locator('#shore-controls-help').isVisible());
+  await key('Escape');assert.ok(!await page.locator('#shore-controls-help').isVisible());
+  await key('c');
+  await page.waitForFunction(()=>window.oceanShore.state.photos===1&&document.querySelector('.coast-photos img').naturalWidth>0);
+  await key('Escape');assert.ok(!await page.locator('#shore-stills').isVisible());
+  await key('i');assert.ok(await page.locator('#island-list').isVisible());
+  await key('Escape');assert.ok(!await page.locator('#island-list').isVisible());
   await key('b');await step(12);
   const initial=await state();
   assert.ok(initial.placing&&initial.campValid);
   await capture('placement');
-  await key('e');await step(.2);assert.notEqual((await state()).campHeading,initial.campHeading);
+  await key('x');await step(.2);assert.notEqual((await state()).campHeading,initial.campHeading);
   await key('Escape');await step(.2);assert.ok(!(await state()).placing&&!(await state()).pitched);
   await key('b');await step(12);await key('f');await step(.4);
   assert.ok((await state()).camping&&(await state()).pitched);
   await page.click('#camp-pack');await step(.4);
-  await key('v');await step(24);
+  await key('r');await step(24);
   const dock=await state();
   assert.ok(dock.boat.riding, JSON.stringify(dock));
   await capture('docked');
   await key('Escape');await step(.4);
   assert.ok((await state()).land&&!(await state()).boat.riding,'step off on dock when moored');
-  await key('v');await step(.4);
+  await key('r');await step(.4);
   assert.ok((await state()).boat.riding);
   await page.keyboard.down('w');await step(2.2);
   const drive=(await state()).boat;
@@ -40,9 +48,27 @@ try{
   assert.ok((await state()).boat.yaw<drive.yaw-.5);
   await key('Escape');await step(.4);
   assert.ok(!(await state()).land&&!(await state()).boat.riding);
-  // Same live underwater view, no scooter changing the guiding or dive lock.
-  await page.click('#leave-shore');
-  await page.evaluate(async()=>{oceanControls.startDive({capture:false});oceanControls.world.finish();await oceanControls.world.whenEnriched;});
+  // Shift is a dive shortcut, but within Controls help Shift+Tab must remain keyboard navigation.
+  for(let attempt=0;attempt<12&&await page.locator('#shore-dive').isDisabled();attempt++){
+    const direction=await page.evaluate(async()=>{
+      const {insideSea,shoreDistance}=await import('./reef-regions.js');
+      const {x,z}=window.oceanShore.state,yaw=window.oceanControls.getCamera().rotation.y-Math.PI;
+      return Object.entries({w:[Math.sin(yaw),Math.cos(yaw)],s:[-Math.sin(yaw),-Math.cos(yaw)],
+        a:[Math.cos(yaw),-Math.sin(yaw)],d:[-Math.cos(yaw),Math.sin(yaw)]})
+        .map(([key,[dx,dz]])=>[key,insideSea(x+8*dx,z+8*dz)?shoreDistance(x+8*dx,z+8*dz):-Infinity])
+        .sort((p,q)=>q[1]-p[1])[0][0];
+    });
+    await page.keyboard.down(direction);await step(1);await page.keyboard.up(direction);
+  }
+  assert.ok(!await page.locator('#shore-dive').isDisabled(),'fixture must reach diveable water: '+JSON.stringify(await state()));
+  await key('Shift+Slash');assert.ok(await page.locator('#shore-controls-help').isVisible());
+  await key('Shift+Tab');await step(.2);
+  assert.ok((await state()).active&&!await page.evaluate(()=>document.body.dataset.submerged==='true'),'Shift+Tab must not dive while help is open');
+  assert.ok(await page.locator('#shore-controls-help').isVisible());
+  await key('Escape');assert.ok(!await page.locator('#shore-controls-help').isVisible());
+  // Bare Shift still starts a dive; the chord guards do not disable the normal action.
+  await key('Shift');
+  await page.evaluate(async()=>{oceanControls.world.finish();await oceanControls.world.whenEnriched;});
   await step(8);
   await page.keyboard.down('w');await page.keyboard.down('e');await step(2.2);
   const scooter=await page.evaluate(()=>({...oceanDiagnostics.scooterModel}));

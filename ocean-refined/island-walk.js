@@ -9,6 +9,7 @@ import {berth,boatRange,tickSailing} from './lagoon-sailing.js';
 import {createShoreCamera} from './shore-camera.js';
 import {createIslandProps} from './island-props.js';
 import {islands,trail,recover,recovered} from './island-journal.js';
+import {shoreButton,shoreKeys,shoreHelp,shoreStick} from './shore-controls.js';
 
 const clamp=T.MathUtils.clamp;
 const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
@@ -17,7 +18,15 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const landings=shoreTargets(coast,i=>open(window.oceanControls.getCamera(),i));
   ui.id='island-walk';ui.hidden=true;ui.tabIndex=-1;ui.setAttribute('aria-label','Island exploration');
   ui.innerHTML=`<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
-    <header><button id="leave-shore">← Back</button><button id="check-gear" aria-haspopup="dialog">Check gear</button><button id="shore-log"></button></header>
+    <header class="shore-utility">
+      ${shoreButton('leave-shore','back','Back','','aria-label="Back to the surface"')}
+      <div class="shore-utility-tools" role="group" aria-label="Shore tools">
+        ${shoreButton('shore-help','help','Controls','?','aria-haspopup="dialog"')}
+        ${shoreButton('check-gear','check','Check','Q','aria-label="Check gear" aria-haspopup="dialog"')}
+        ${shoreButton('shore-log','journal','Journal','I','aria-expanded="false" aria-controls="island-list"')}
+      </div>
+    </header>
+    ${shoreHelp}
     <dialog id="gear-check" aria-labelledby="gear-title">
       <form method="dialog">
         <h2 id="gear-title">Equipment check</h2>
@@ -32,32 +41,48 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     <div id="trail"><strong></strong><span></span></div>
     <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
     <output id="shore-note" role="status"></output>
-    <div id="shore-stick"><i></i></div>
-    <button id="shore-jump">Jump</button>
-    <div id="shore-rest" role="group" aria-label="At camp" hidden>
-      <button id="camp-fire">Light fire</button><button id="camp-seat">Sit down</button>
-      <button id="camp-pack">Pack up</button><button id="camp-walk">Walk away</button>
+    ${shoreStick}
+    <div id="shore-rest" class="shore-mode-panel" role="group" aria-label="At camp" hidden>
+      <p class="shore-mode-label">At camp</p>
+      ${shoreButton('camp-fire','fire','Fire','','aria-pressed="false"')}
+      ${shoreButton('camp-seat','seat','Seat','','aria-pressed="false"')}
+      ${shoreButton('camp-pack','camp','Pack up')}
+      ${shoreButton('camp-walk','back','Leave','Esc','aria-label="Leave camp"')}
     </div>
-    <div id="camp-placement" role="group" aria-label="Position your camp" hidden>
+    <div id="camp-placement" class="shore-mode-panel" role="group" aria-label="Position your camp" hidden>
+      <p class="shore-mode-label">Camp placement</p>
       <output id="camp-fit" aria-live="polite"></output>
       <div class="camp-nudge">
         <button data-nudge="-1,0" aria-label="Move camp left">←</button><button data-nudge="0,1" aria-label="Move camp forward">↑</button>
         <button data-nudge="0,-1" aria-label="Move camp backward">↓</button><button data-nudge="1,0" aria-label="Move camp right">→</button>
       </div>
       <div class="camp-confirm">
-        <button data-rotate="-1" aria-label="Rotate camp left">↺</button><button data-rotate="1" aria-label="Rotate camp right">↻</button>
-        <button id="camp-place">Place camp</button><button id="camp-cancel">Cancel</button>
+        <button data-rotate="-1" aria-label="Rotate camp left" aria-keyshortcuts="Z">↺</button><button data-rotate="1" aria-label="Rotate camp right" aria-keyshortcuts="X">↻</button>
+        <button id="camp-place" aria-keyshortcuts="F">Place</button><button id="camp-cancel" aria-keyshortcuts="Escape">Cancel</button>
       </div>
     </div>
-    <div id="sailing-panel" role="group" aria-label="Sailboat controls" hidden>
-      <output id="sailing-speed" aria-live="off"></output><span>WASD or stick to sail</span>
-      <button id="leave-boat">Step off</button>
+    <div id="sailing-panel" class="shore-mode-panel" role="group" aria-label="Sailboat controls" hidden>
+      <p class="shore-mode-label">At the helm</p>
+      <output id="sailing-speed" aria-live="off"></output>
+      ${shoreButton('leave-boat','back','Step off','F')}
     </div>
-    <footer><small></small><button id="shore-camp" title="Set up camp (B)">Set up camp</button>
-    <button id="shore-boat" hidden>Board sailboat</button><button id="surface-swim">Swim on surface</button><button id="gear"></button><button id="shore-action"></button></footer>`;
+    <footer>
+      <p id="shore-context"><span>Field action</span><strong></strong></p>
+      <div class="shore-actions" role="group" aria-label="Travel and equipment">
+        ${shoreButton('surface-swim','water','Cross','T','aria-label="Cross the shoreline"')}
+        ${shoreButton('shore-jump','jump','Jump','Space')}
+        ${shoreButton('shore-dive','dive','Dive','Shift')}
+        ${shoreButton('gear','gear','Gear','G')}
+        ${shoreButton('shore-camp','camp','Camp','B')}
+        ${shoreButton('shore-boat','boat','Boat','R')}
+        ${shoreButton('shore-action','interact','Interact','F','aria-describedby="shore-context"')}
+      </div>
+    </footer>`;
   document.body.append(ui);
   const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
   const check=el('#check-gear'),dialog=el('#gear-check'),swim=el('#surface-swim'),leap=el('#shore-jump');
+  const help=el('#shore-controls-help'),helpButton=el('#shore-help'),diveButton=el('#shore-dive');
+  const context=el('#shore-context strong'),ad=el('#shore-ad'),deck=el('footer');
   const camp=el('#shore-camp'),rest=el('#shore-rest'),flame=el('#camp-fire'),seat=el('#camp-seat');
   const placement=el('#camp-placement'),place=el('#camp-place'),boatButton=el('#shore-boat'),sailing=el('#sailing-panel');
   const boat=coast.boat,dockPoint={point:new T.Vector3(-62.1,1.58,42.05),item:{name:'Sailboat mooring',isle:0}};
@@ -71,17 +96,47 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   const note=text=>{write(el('#shore-note'),text);noticeUntil=clock+4;};
   const distance=p=>Math.hypot(position.x-p.x,position.z-p.z);
-  const reset=()=>{keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;el('#shore-stick i').style.transform='';};
+  const reset=()=>{diveShift=null;keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';};
+  let deckState='',diveShift=null;
+  const activeDepth=()=>!land&&canDive();
+  function syncDeck(){
+    const dock=canBoard(),go=Boolean(goal),equipped=Boolean(atGear());
+    const busy=placing?'placing':boat.riding?'sailing':camping?'camp':'';
+    const caption=busy==='placing'?'Position the camp, then confirm':busy==='sailing'?'Steer with A/D or the stick':busy==='camp'?'Tend the fire or take a seat':
+      go?'Stop route':near?'Collect '+near.item.name:activeDepth()?wearing?'Dive here':'Dive locked · Gear ashore':point?'Follow trail':'Open journal';
+    const signature=[busy,go,dock,equipped,land,wearing,here,jumpY!==null,atBerth(),Boolean(camps?.[here]?.pitched),caption,goal===dockPoint,goal===camps?.[here],settings.keyboardMode].join('|');
+    if(deckState===signature)return;
+    deckState=signature;
+    write(context,caption);
+    write(ad,settings.keyboardMode==='turn'?'Turn (also the left and right arrows)':'Strafe (left and right arrows turn)');
+    deck.dataset.mode=busy|| (land?'land':'water');
+    action.disabled=Boolean(busy);
+    diveButton.disabled=Boolean(busy)||land||jumpY!==null||!activeDepth();
+    // A locked dive is still actionable so a visitor learns why it is blocked.
+    diveButton.title=wearing?'Dive when clear of shore':'Dive locked: retrieve your gear first';
+    leap.disabled=Boolean(busy)||!land||jumpY!==null;
+    swim.disabled=Boolean(busy);swim.title=land?'Swim out into the lagoon':'Swim ashore';
+    camp.disabled=Boolean(busy)||!land||jumpY!==null;
+    camp.title=goal===camps?.[here]?'Stop walking':camps?.[here]?.pitched?'Return to camp':'Walk to a clearing and set up camp';
+    const ashore=here===0&&atBerth()&&land;
+    boatButton.disabled=Boolean(busy)||!(dock||ashore);
+    boatButton.title=goal===dockPoint?'Stop walking':dock?'Board sailboat':ashore?'Walk to sailboat':'Move closer to the sailboat';
+    kit.disabled=Boolean(busy)||wearing&&!land;
+    kit.title=wearing?'Leave gear on the sand':equipped?'Put on gear':'Go to your gear';
+    check.disabled=Boolean(busy)||!land||(!wearing&&!equipped);
+    journal.disabled=Boolean(busy);
+  }
   const cameraTools=createShoreCamera({
-    visit:i=>open(window.oceanControls.getCamera(),i,true),prepare:reset,header:el('header'),
+    visit:i=>open(window.oceanControls.getCamera(),i,true),prepare:reset,header:el('.shore-utility-tools'),
     location:()=>boat.riding?'Palm lagoon sailboat':!active||!land?'Open water':islands[here]
   });
   function close(){
     if(!active)return;
     if(document.pointerLockElement===ui)document.exitPointerLock();
     if(dialog.open)dialog.close();
+    if(help.open)help.close();
     // Leave the tent standing for a return visit, never a burning fire.
-    cancelPlacement();leaveCamp();leaveBoat(false);reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;props.visible=false;
+    cancelPlacement();leaveCamp();leaveBoat(false);reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;journal.setAttribute('aria-expanded','false');props.visible=false;
     delete document.body.dataset.roaming;
     onChange(false);
     if(enteredFromDock)document.getElementById('visit-shore').focus({preventScroll:true});
@@ -149,7 +204,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   function headTo(entry){
     goal=entry;
     if(entry.obj)point=entry;
-    plan(goal);list.hidden=true;reset();wake();
+    plan(goal);list.hidden=true;journal.setAttribute('aria-expanded','false');reset();wake();
   }
   function next(){
     return propsReady.items.find(e=>!recovered.has(e.item.name)&&e.item.isle===here)
@@ -170,6 +225,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     point=propsReady.items.find(e=>e.item.isle===here);goal=null;
     yaw=Math.atan2(point.point.x-position.x,point.point.z-position.z);
     note('You arrived on the island. Explore with the controls.');
+    deckState='';syncDeck();
     ui.focus({preventScroll:true});
   }
   el('#leave-shore').onclick=close;
@@ -181,11 +237,11 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(!camping)return;
     if(camping.lit)camping.light();
     seated=framing=false;camping=null;rest.hidden=true;delete ui.dataset.camp;
-    reset();wake();
+    reset();syncDeck();wake();
   }
   function campLabels(){
-    write(flame,camping.lit?'Douse fire':'Light fire');
-    write(seat,seated?'Stand up':'Sit down');
+    flame.title=camping.lit?'Douse fire':'Light fire';
+    seat.title=seated?'Stand up':'Sit down';
     flame.setAttribute('aria-pressed',String(camping.lit));seat.setAttribute('aria-pressed',String(seated));
     ui.dataset.camp=seated?'seated':'standing';
   }
@@ -195,13 +251,13 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(!site.pitched){
       placing={site,candidate:site.home,result:null};
       placement.hidden=false;ui.dataset.placing='true';
-      paintPlacement();wake();return;
+      paintPlacement();syncDeck();wake();return;
     }
     openCamp(site);
   }
   function openCamp(site){
     camping=site;framing=true;rest.hidden=false;
-    campLabels();note('Camp ready · Drag to look around');wake();
+    campLabels();syncDeck();note('Camp ready · Drag to look around');wake();
   }
   const evaluateLocal=new T.Vector3();
   function paintPlacement(){
@@ -238,7 +294,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   function cancelPlacement(){
     if(!placing)return;
     placing.site.cancel();placing=null;placement.hidden=true;delete ui.dataset.placing;
-    reset();wake();
+    reset();syncDeck();wake();
   }
   place.onclick=()=>{
     if(!placing?.result?.valid)return;
@@ -266,7 +322,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     releaseMouse();goal=null;route.length=0;boat.riding=true;boat.blocked=false;boat.speed=0;
     ui.dataset.sailing='true';sailing.hidden=false;land=false;pitch=-.14;yaw=boat.yaw-.255;
     position.set(boat.x,0,boat.z);
-    note('Take the tiller · W/S speed, A/D turns');wake();
+    syncDeck();note('Take the tiller · W/S speed, A/D turns');wake();
   }
   function leaveBoat(announce=true){
     if(!boat.riding)return;
@@ -283,7 +339,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     }
     pitch=-.03;eye=land?3.17:1.21;
     if(announce)note(land?'Back on the dock.':'Back in the water.');
-    wake();
+    syncDeck();wake();
   }
   boatButton.onclick=()=>{
     if(boat.riding||camping||placing)return;
@@ -304,11 +360,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     leaveBoat();
   };
   flame.onclick=()=>{
+    if(!camping)return;
     camping.light();campLabels();
     note(camping.lit?'The fire goes out when you leave.':'Fire out.');
   };
-  seat.onclick=()=>{seated=!seated;framing=true;campLabels();};
-  el('#camp-pack').onclick=()=>{camping.pack();leaveCamp();note('Camp packed.');};
+  seat.onclick=()=>{if(!camping)return;seated=!seated;framing=true;campLabels();};
+  el('#camp-pack').onclick=()=>{if(!camping)return;camping.pack();leaveCamp();note('Camp packed.');};
   el('#camp-walk').onclick=()=>{leaveCamp();note('Your tent stays here until you reload.');};
 
   // Aim for a real stretch of sand or open water, not a teleport to
@@ -333,6 +390,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     write(el('#gear-check output'),'0 of 4');
   }
   dialog.onchange=()=>write(el('#gear-check output'),dialog.querySelectorAll(':checked').length+' of 4');
+  const openHelp=()=>{
+    if(help.open||dialog.open||cameraTools.open)return;
+    if(document.pointerLockElement===ui)document.exitPointerLock();
+    reset();help.showModal();
+  };
+  helpButton.onclick=openHelp;
   check.onclick=()=>{
     if(!land||(!wearing&&!atGear())||dialog.open)return;
     if(document.pointerLockElement===ui)document.exitPointerLock();
@@ -343,11 +406,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   // Restore movement controls after a pointer click. Tab/Space can
   // still activate buttons when navigating with the keyboard.
   ui.addEventListener('click',e=>{
-    if(active&&e.detail&&list.hidden&&!dialog.open&&e.target.closest('button'))ui.focus({preventScroll:true});
+    if(active&&e.detail&&list.hidden&&!dialog.open&&!help.open&&!cameraTools.open&&e.target.closest('button'))ui.focus({preventScroll:true});
   });
   function toggleJournal(){
     if(document.pointerLockElement===ui)document.exitPointerLock();
-    reset();list.hidden=!list.hidden;
+    if(journal.disabled)return;
+    reset();list.hidden=!list.hidden;journal.setAttribute('aria-expanded',String(!list.hidden));
     if(list.hidden)return;
     list.querySelectorAll('button').forEach(b=>b.remove());
     for(const entry of propsReady.items){
@@ -394,7 +458,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   kit.onclick=gear;
   const canDive=()=>insideSea(position.x,position.z)&&shoreDistance(position.x,position.z)>10;
   function dive(){
-    if(!active||dialog.open||cameraTools.open||camping||placing||boat.riding||!list.hidden)return false;
+    if(!active||dialog.open||cameraTools.open||help.open||camping||placing||boat.riding||!list.hidden)return false;
     if(!wearing){note('Surface swimming only. Retrieve your gear to dive.');return false;}
     if(land||jumpY!==null||!canDive()){note('Swim farther from shore to dive.');return false;}
     close();
@@ -405,6 +469,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     goal=null;jumpY=Math.max(ground+1.59,eye);jumpSpeed=4.25;wake();
   }
   leap.onclick=jump;
+  diveButton.onclick=dive;
   function interact(){
     if(near&&!goal){
       recover(near.item);near.obj.visible=false;
@@ -417,75 +482,84 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   action.onclick=interact;
   function key(e){
-    if(!active||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(dialog.open||cameraTools.open){e.stopPropagation();return;}
-    if(e.code==='Tab'||e.code==='Enter')return;
-    if(e.code==='KeyP'&&list.hidden){e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat)cameraTools.capture();return;}
+    if(!active)return;
+    const code=e.code,down=e.type==='keydown',first=down&&!e.repeat;
+    const shift=code==='ShiftLeft'||code==='ShiftRight';
+    // Commit a bare Shift on release. Opening help with ? or using Shift+Tab
+    // must not start a dive on the initial modifier keydown.
+    if((down&&!shift)||e.ctrlKey||e.metaKey||e.altKey)diveShift=null;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!down)keys.delete(e.code);
+    // Native Tab, Enter and Escape still work inside help; only stop forwarding to game shortcuts.
+    if(help.open){e.stopImmediatePropagation();return;}
+    if(dialog.open||cameraTools.open)return;
+    if(e.code==='Tab'||e.code==='Enter'||e.target.closest?.('input, textarea, select, [contenteditable]'))return;
+    const take=()=>{e.preventDefault();e.stopImmediatePropagation();};
+    if((e.key==='?'||code==='Slash'&&e.shiftKey)&&first){take();openHelp();return;}
+    if(code===shoreKeys.photo||code==='KeyP'){
+      if(!list.hidden)return;
+      take();if(first)cameraTools.capture();return;
+    }
     if(placing){
-      if((e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))return;
-      e.stopImmediatePropagation();
-      if(e.type!=='keydown')return;
+      if(code==='Space'&&e.target.closest?.('button'))return;
+      if(code==='Escape'||code===shoreKeys.interact||code==='Space'){
+        take();if(first)(code==='Escape'?el('#camp-cancel'):place).click();return;
+      }
       let side=0,forward=0,angle=0;
-      if(e.code==='Escape'){el('#camp-cancel').click();return;}
-      if(e.code==='KeyF'||e.code==='Space'){e.preventDefault();if(!e.repeat)place.click();return;}
-      if(e.code==='KeyQ')angle=-Math.PI/12;
-      if(e.code==='KeyE')angle=Math.PI/12;
-      if(e.code==='ArrowLeft'||e.code==='KeyA')side=-.64;
-      if(e.code==='ArrowRight'||e.code==='KeyD')side=.64;
-      if(e.code==='ArrowUp'||e.code==='KeyW')forward=.64;
-      if(e.code==='ArrowDown'||e.code==='KeyS')forward=-.64;
-      if(side||forward||angle){e.preventDefault();moveCamp(side,forward,angle);}
+      if(code==='KeyZ')angle=-Math.PI/12;
+      if(code==='KeyX')angle=Math.PI/12;
+      if(code==='ArrowLeft'||code==='KeyA')side=-.64;
+      if(code==='ArrowRight'||code==='KeyD')side=.64;
+      if(code==='ArrowUp'||code==='KeyW')forward=.64;
+      if(code==='ArrowDown'||code==='KeyS')forward=-.64;
+      if(side||forward||angle){take();if(down)moveCamp(side,forward,angle);}
       return;
     }
+    if(code==='Semicolon'&&first){take();releaseMouse();return;}
     if(boat.riding){
-      if(e.code==='Space'&&e.target.closest?.('button'))return;
-      e.stopImmediatePropagation();
-      if(e.type==='keyup'){keys.delete(e.code);return;}
-      if(e.code==='Escape'||e.code==='KeyF'){if(!e.repeat)leaveBoat();return;}
-      if(/^(Key[WASD]|Arrow)/.test(e.code)){keys.add(e.code);e.preventDefault();wake();}
+      if(code==='Escape'||code===shoreKeys.interact){take();if(first)leaveBoat();return;}
+      if(/^(Key[WASD]|Arrow)/.test(code)){take();if(down){keys.add(code);wake();}}
       return;
     }
     if(camping){
-      if(e.code==='Space' &&e.target.closest?.('button'))return;
-      e.stopImmediatePropagation();
-      if(e.type==='keyup'){keys.delete(e.code);return;}
-      if(e.code==='Escape'){leaveCamp();return;}
-      if(e.code==='ArrowLeft'||e.code==='ArrowRight'){framing=false;keys.add(e.code);}
+      if(code==='Escape'){take();if(first)leaveCamp();return;}
+      if(code.startsWith('Arrow')){take();if(down){framing=false;keys.add(code);wake();}}
       return;
     }
-    if(e.code==='Space'){
-      if(!list.hidden)return;
-      const aiming=document.pointerLockElement===ui;
-      if(!aiming&&e.target.closest?.('button, input, select, textarea, a[href], [contenteditable]'))return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      if(e.type==='keydown'&&!e.repeat)jump();
+    if(code==='Escape'){
+      take();if(!first)return;
+      if(document.pointerLockElement===ui)document.exitPointerLock();
+      else if(!list.hidden)toggleJournal();else close();
       return;
     }
-    e.stopImmediatePropagation();
-    if(e.type==='keyup'){keys.delete(e.code);return;}
-    if(e.repeat)return;
-    if(e.code==='Escape'){if(document.pointerLockElement===ui){document.exitPointerLock();return;}if(!list.hidden)toggleJournal();else close();return;}
-    if(e.code==='KeyI'){toggleJournal();return;}
+    if(code===shoreKeys.journal){take();if(first)toggleJournal();return;}
     if(!list.hidden)return;
-    if(e.code==='KeyF')interact();
-    if(e.code==='KeyV')boatButton.click();
-    if(e.code==='KeyC')check.click();
-    if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.target.closest?.('button'))dive();
-    if(e.code==='KeyG')gear();
-    if(e.code==='KeyB')camp.click();
-    if(/^(Key[WASD]|Arrow)/.test(e.code)){goal=null;keys.add(e.code);e.preventDefault();}
-    wake();
+    if(code==='Space'){
+      const aiming=document.pointerLockElement===ui;
+      if(!aiming&&e.target.closest?.('button, a[href]'))return;
+      take();if(first)jump();return;
+    }
+    if(/^(Key[WASD]|Arrow)/.test(code)){
+      take();if(down){goal=null;keys.add(code);wake();}return;
+    }
+    const target=code===shoreKeys.interact?action:code===shoreKeys.boat?boatButton:code===shoreKeys.check?check:code===shoreKeys.gear?kit:code===shoreKeys.cross?swim:code===shoreKeys.camp?camp:null;
+    if(target){take();if(first)target.click();return;}
+    if(shift){
+      take();
+      if(first)diveShift=code;
+      else if(!down&&diveShift===code){diveShift=null;dive();}
+    }
   }
   addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   addEventListener('blur',reset);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
   ui.onpointerdown=e=>{
-    if(dialog.open||cameraTools.open||!list.hidden||placing||e.target.closest('button'))return;
+    if(dialog.open||cameraTools.open||help.open||!list.hidden||placing||e.target.closest('button, a, #shore-context'))return;
     if(document.pointerLockElement===ui){if(e.button===0)interact();return;}
     const pad=e.target.closest('#shore-stick');
     if(pad){
       const rect=pad.getBoundingClientRect();
-      stick.id=e.pointerId;stick.left=rect.left+rect.width/2;stick.top=rect.top+rect.height/2;goal=null;
+      stick.id=e.pointerId;stick.left=rect.left+rect.width/2;stick.top=rect.top+rect.height/2;pad.dataset.held='true';goal=null;
     }else{
       Object.assign(look,{x:e.clientX,y:e.clientY,id:e.pointerId});
       if(!camping&&!boat.riding&&e.pointerType==='mouse'&&settings.pointerLock&&ui.requestPointerLock){
@@ -508,9 +582,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       turn(e.movementX,e.movementY,settings.mouseSensitivity);return;
     }
     if(e.pointerId===stick.id){
-      const x=e.clientX-stick.left,y=e.clientY-stick.top,d=Math.max(34,Math.hypot(x,y));
-      stick.x=x/d;stick.y=-y/d;
-      el('#shore-stick i').style.transform='translate('+stick.x*29+'px,'+(-stick.y*29)+'px)';
+      const x=e.clientX-stick.left,y=e.clientY-stick.top,len=Math.hypot(x,y);
+      const reach=34,travel=Math.min(1,len/reach),dead=Math.min(.9,Math.max(0,settings.stickDeadZone));
+      const effort=travel<=dead?0:Math.pow((travel-dead)/(1-dead),1.5);
+      stick.x=len?x/len*effort:0;stick.y=len?-y/len*effort:0;
+      const unit=len?Math.min(len,29)/len:0;
+      el('#shore-stick i').style.transform='translate('+x*unit+'px,'+y*unit+'px)';
     }else if(e.pointerId===look.id){
       const dx=e.clientX-look.x,dy=e.clientY-look.y;
       if(!dx&&!dy)return;
@@ -519,7 +596,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     wake();
   };
   function finishPointer(e){
-    if(e.pointerId===stick.id){stick.x=stick.y=0;stick.id=null;el('#shore-stick i').style.transform='';}
+    if(e.pointerId===stick.id){stick.x=stick.y=0;stick.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';}
     if(e.pointerId===look.id)look.id=null;
     if(ui.hasPointerCapture(e.pointerId))ui.releasePointerCapture(e.pointerId);
   }
@@ -549,7 +626,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       const throttle=pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')+stick.y;
       const rudder=pressed('KeyD')+pressed('ArrowRight')-pressed('KeyA')-pressed('ArrowLeft')+stick.x;
       const oldYaw=boat.yaw;
-      tickSailing(boat,cameraTools.open?0:dt,throttle,rudder);
+      tickSailing(boat,cameraTools.open||help.open?0:dt,throttle,rudder);
       yaw+=Math.atan2(Math.sin(boat.yaw-oldYaw),Math.cos(boat.yaw-oldYaw));
       position.set(boat.x-.76*Math.sin(boat.yaw),0,boat.z-.76*Math.cos(boat.yaw));
       // Offset the chase view off the starboard quarter so the mast and
@@ -560,12 +637,15 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       speed=Math.abs(boat.speed);
       write(el('#sailing-speed'),boat.blocked?'Shallows · Turn away':Math.round(speed*1.94)+' kn');
       if(clock>noticeUntil)write(el('#shore-note'),'');
-      return;
+      syncDeck();return;
     }
-    if(!list.hidden||dialog.open||cameraTools.open)dt=0;
-    let forward=pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')+stick.y;
-    let side=pressed('KeyD')-pressed('KeyA')+stick.x;
-    yaw+=dt*1.7*(pressed('ArrowLeft')-pressed('ArrowRight'));
+    if(!list.hidden||dialog.open||cameraTools.open||help.open)dt=0;
+    let forward=pressed('KeyW')-pressed('KeyS')+stick.y;
+    let side=camping?0:pressed('KeyD')-pressed('KeyA')+stick.x;
+    const turnKeys=settings.keyboardMode==='turn';
+    yaw+=dt*(settings.keyTurnSpeed*(pressed('ArrowLeft')-pressed('ArrowRight'))-(turnKeys?side*settings.turnSpeed:0));
+    pitch=clamp(pitch+dt*settings.keyLookSpeed*(pressed('ArrowUp')-pressed('ArrowDown')),-1.33,1.18);
+    if(turnKeys)side=0;
     const selected=goal||point;
     if(goal){
       while(route.length&&distance(route[0])<.86)route.shift();
@@ -642,28 +722,15 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ');
     propsReady.animate(time,position);
     for(const site of camps)site.tick(time,calm);
-    camp.hidden=!land;
-    write(camp,goal===camps[here]?'Stop walk':camps[here].pitched?'Return to camp':'Set up camp');
     near=propsReady.items.find(e=>e.obj.visible&&distance(e.point)<2.8);
     const range=selected?distance(selected.point):0;
-    const inReef=canDive();
     const turn=selected?Math.atan2(selected.point.x-position.x,selected.point.z-position.z)-yaw:0;
     const arrow=Math.cos(turn)>.94?'↑':Math.sin(turn)>0?'←':'→';
     write(el('#trail strong'),(land?islands[here]:'Open water')+(wearing?'':' · Gear ashore'));
     write(el('#trail span'),selected?arrow+' '+selected.item.name+' · '+Math.round(range)+' m':'All seven island finds collected');
-    write(journal,'Journal  '+recovered.size+'/'+trail.length);
-    kit.hidden=wearing&&!land;
-    check.hidden=!land||(!wearing&&!atGear());
-    leap.hidden=!land;
-    write(swim,land?'Swim on surface':'Swim ashore');
-    boatButton.hidden=!canBoard()&&!(here===0&&atBerth()&&land);
-    write(boatButton,goal===dockPoint?'Stop walk':canBoard()?'Board sailboat':'Walk to sailboat');
-    const controls=land?'WASD to move · Space to jump':wearing?'WASD to swim · Shift to dive':'WASD to swim · G to retrieve gear';
-    write(el('footer small'),controls+(document.pointerLockElement===ui?' · Click to interact':' · Click to look')+' · Esc for cursor');
-    write(kit,wearing?'Leave gear':atGear()?'Put on gear':'Retrieve gear');
-    write(el('#leave-shore'),wearing?'← Back':'← Back with gear');
-    const diveLabel=wearing?'Dive here':'Dive locked';
-    write(action,goal?'Stop route':near?'Collect '+near.item.name:!land&&inReef?diveLabel:point?'Follow trail':'View finds');
+    const journalTitle='Journal '+recovered.size+'/'+trail.length;
+    if(journal.getAttribute('aria-label')!==journalTitle)journal.setAttribute('aria-label',journalTitle);
+    syncDeck();
     if(clock>noticeUntil)write(el('#shore-note'),'');
   }
   return {landings,takePhoto:cameraTools.capture,get active(){return active;},get state(){return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,finds:recovered.size,camping:Boolean(camping),seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camping?.lit),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),campHeading:placing?.candidate.yaw??camps?.[here].yaw,boat:{...boat},photos:cameraTools.count};},update,close,dive};

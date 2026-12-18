@@ -12,6 +12,11 @@ try {
   const tap=selector=>page.locator(selector).tap();
   const step=seconds=>page.evaluate(t=>window.oceanControls.step(t,1/15),seconds);
   const state=()=>page.evaluate(()=>window.oceanShore.state);
+  const rects=selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(node=>{
+    const r=node.getBoundingClientRect();
+    return [node.id,node.querySelector('span')?.textContent,r.x,r.y,r.width,r.height];
+  }));
+  const deck=()=>rects('.shore-actions button');
   const fit=async selector=>{
     const problems=await page.evaluate(selector=>{
       const controls=document.querySelectorAll(selector+' button,'+selector+' a');
@@ -40,12 +45,14 @@ try {
     await step(1);
     assert.equal((await state()).here,index);
     await fit('#island-walk');
+    const start=await deck();
     const existed=(await state()).pitched;
     await tap('#shore-camp');await step(12);
     if(!existed){
       const initial=await state();
       assert.ok(initial.placing&&!initial.pitched,'walking to the clearing opens the preview, not a pitched camp');
       assert.ok(initial.campValid,await page.innerText('#camp-fit'));
+      assert.deepEqual(await deck(),start,'camp placement keeps navigation slots fixed');
       await fit('#island-walk');
       await tap('[data-rotate="1"]');await step(.3);
       assert.notEqual((await state()).campHeading,initial.campHeading);
@@ -59,6 +66,7 @@ try {
       await tap('#camp-place');await step(.5);
     }
     assert.ok((await state()).camping);
+    assert.deepEqual(await deck(),start,'at camp keeps navigation slots fixed');
     assert.ok(!(await state()).lit);
     await tap('#camp-fire');await tap('#camp-seat');await step(2);
     const s=await state();
@@ -79,7 +87,10 @@ try {
   assert.match(source,/scene-terrain$/);
   await tap('.plan-close');await tap('#surface-choices');
   console.log('Phone planner:',source);
+  const surface=await rects('#coast-tools button');
+  assert.ok(await page.locator('#coast-tools .coast-roll').isDisabled());
   await snapshot('#coast-tools','Open water',1);
+  assert.deepEqual(await rects('#coast-tools button'),surface,'a first photo enables the album without moving the dock');
   await camp(0);await snapshot('#island-walk','Palm Island',2);
   for(const [width,height] of [[320,568],[375,667],[844,390]]){
     await page.setViewportSize({width,height});await step(1);await fit('#island-walk');
@@ -89,9 +100,11 @@ try {
   await fit('#island-walk');await tap('#camp-walk');await step(1);
   assert.ok((await state()).pitched&&!(await state()).lit);
   await fit('#island-walk');
+  const shoreSlots=await deck();
   await tap('#shore-boat');await step(24);
   const docked=await state();
   assert.ok(docked.boat.riding, 'walk the pier and board '+JSON.stringify(docked));
+  assert.deepEqual(await deck(),shoreSlots,'sailing leaves the deck slots in place');
   await fit('#island-walk');
   assert.equal(await page.evaluate(()=>window.oceanControls.startDive()),false);
   const grip=await page.locator('#shore-stick').boundingBox();
