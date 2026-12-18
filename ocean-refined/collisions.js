@@ -7,8 +7,10 @@ import * as THREE from './vendor/three.module.min.js';
 // Soft grass/tentacles, animated fish and glowing decorations are not colliders.
 const AXES = ['x', 'y', 'z'];
 const EPSILON = 1e-5;
-// Ten bits a coordinate: cells 512 either side of the origin, far beyond the reef.
-const cellKey = (x, y, z) => (x & 1023) | ((y & 1023) << 10) | ((z & 1023) << 20);
+// The reef is inside the packed grid; keep a distinct fallback key for
+// tooling or a custom scene outside it rather than aliasing distant cells.
+const cellKey = (x, y, z) => x >= -512 && x < 512 && y >= -512 && y < 512 && z >= -512 && z < 512
+  ? (x & 1023) | ((y & 1023) << 10) | ((z & 1023) << 20) : `${x},${y},${z}`;
 
 function geometryPieces(geometry, kind) {
   geometry.computeBoundingBox();
@@ -65,11 +67,16 @@ export class CollisionWorld {
   constructor({ cellSize = 2.5 } = {}) {
     this.cellSize = Math.max(.5, cellSize);
     this.boxes = [];
-    this.grid = new Map();
-    // The same cells under integer keys, for nearby(): a query that must not build strings every frame.
+    // One occupancy index serves navigation, sightlines and proximity.
     this.cells = new Map();
     this._seen = new Uint32Array(0);
     this._query = 0;
+    this._indices = [];
+    this._segmentDelta = new THREE.Vector3();
+    this._segmentEnd = new THREE.Vector3();
+    this._segmentMin = new THREE.Vector3();
+    this._segmentMax = new THREE.Vector3();
+    this._segmentInverse = new THREE.Vector3();
     this.blocked = false;
     this._queryBounds = new THREE.Box3();
     this._normal = new THREE.Vector3();
@@ -81,23 +88,20 @@ export class CollisionWorld {
   // Spatially bounded segment query used for landmark sightlines and camera
   // placement. The final half metre is ignored so a ray can end at a target.
   segmentClear(start, end, padding = 0) {
-    const delta = new THREE.Vector3().subVectors(end, start);
+    const delta = this._segmentDelta.subVectors(end, start);
     const fullLength = delta.length();
     const length = Math.max(0, fullLength - .5);
     if (length <= EPSILON) return true;
     delta.multiplyScalar(length / fullLength);
-    const clippedEnd = new THREE.Vector3().copy(start).add(delta);
-    const bounds = new THREE.Box3().setFromPoints([start, clippedEnd]).expandByScalar(Math.max(0, padding));
-    const candidates = new Set();
-    this._cells(bounds, key => {
-      for (const index of this.grid.get(key) || []) candidates.add(index);
-    });
-    const inverse = new THREE.Vector3(
+    const clippedEnd = this._segmentEnd.copy(start).add(delta);
+    const bounds = this._queryBounds.set(this._segmentMin.copy(start).min(clippedEnd), this._segmentMax.copy(start).max(clippedEnd)).expandByScalar(Math.max(0, padding));
+    const candidates = this._collect(bounds);
+    const inverse = this._segmentInverse.set(
       Math.abs(delta.x) > EPSILON ? 1 / delta.x : Infinity,
       Math.abs(delta.y) > EPSILON ? 1 / delta.y : Infinity,
       Math.abs(delta.z) > EPSILON ? 1 / delta.z : Infinity
     );
-    const low = new THREE.Vector3(), high = new THREE.Vector3();
+    const low = this._segmentMin, high = this._segmentMax;
     for (const index of candidates) {
       const box = this.boxes[index].box;
       low.copy(box.min).addScalar(-padding);
@@ -123,10 +127,6 @@ export class CollisionWorld {
     if (box.isEmpty()) return;
     const index = this.boxes.length;
     this.boxes.push({ box: box.clone(), ...metadata });
-    this._cells(box, key => {
-      if (!this.grid.has(key)) this.grid.set(key, []);
-      this.grid.get(key).push(index);
-    });
     const s = this.cellSize;
     for (let x = Math.floor(box.min.x / s); x <= Math.floor(box.max.x / s); x++) {
       for (let y = Math.floor(box.min.y / s); y <= Math.floor(box.max.y / s); y++) {
@@ -157,8 +157,7 @@ export class CollisionWorld {
     const limit = sampleRadius + Math.max(0, reach), s = this.cellSize, capacity = out.gaps.length;
     out.count = 0;
     if (!Number.isFinite(position.x + position.y + position.z) || !Number.isFinite(limit)) return 0;
-    if (this._seen.length < this.boxes.length) this._seen = new Uint32Array(this.boxes.length);
-    if (++this._query > 4e9) { this._seen.fill(0); this._query = 1; }
+    this._beginQuery();
     const seen = this._seen, query = this._query;
     const x1 = Math.floor((position.x + Math.abs(hx) * half + limit) / s), y1 = Math.floor((position.y + Math.abs(hy) * half + limit) / s), z1 = Math.floor((position.z + Math.abs(hz) * half + limit) / s);
     let count = 0;
@@ -226,24 +225,32 @@ export class CollisionWorld {
     return this;
   }
 
-  _cells(box, visit) {
-    const s = this.cellSize;
-    for (let x = Math.floor(box.min.x / s); x <= Math.floor(box.max.x / s); x++) {
-      for (let y = Math.floor(box.min.y / s); y <= Math.floor(box.max.y / s); y++) {
-        for (let z = Math.floor(box.min.z / s); z <= Math.floor(box.max.z / s); z++) visit(`${x},${y},${z}`);
+  _beginQuery() {
+    if (this._seen.length < this.boxes.length) this._seen = new Uint32Array(this.boxes.length);
+    if (++this._query > 4e9) { this._seen.fill(0); this._query = 1; }
+  }
+
+  _collect(box) {
+    this._beginQuery();
+    const seen = this._seen, query = this._query, candidates = this._indices;
+    candidates.length = 0;
+    const s = this.cellSize, x1 = Math.floor(box.max.x / s), y1 = Math.floor(box.max.y / s), z1 = Math.floor(box.max.z / s);
+    for (let x = Math.floor(box.min.x / s); x <= x1; x++) {
+      for (let y = Math.floor(box.min.y / s); y <= y1; y++) {
+        for (let z = Math.floor(box.min.z / s); z <= z1; z++) {
+          const list = this.cells.get(cellKey(x, y, z));
+          if (!list) continue;
+          for (const index of list) if (seen[index] !== query) { seen[index] = query; candidates.push(index); }
+        }
       }
     }
+    return candidates;
   }
 
   _candidates(position, offsets, radius) {
     const bounds = this._queryBounds.makeEmpty();
     for (const offset of offsets) bounds.expandByPoint(this._closest.copy(position).add(offset));
-    bounds.expandByScalar(radius);
-    const candidates = new Set();
-    this._cells(bounds, key => {
-      for (const index of this.grid.get(key) || []) candidates.add(index);
-    });
-    return candidates;
+    return this._collect(bounds.expandByScalar(radius));
   }
 
   _penetration(center, box, radius) {

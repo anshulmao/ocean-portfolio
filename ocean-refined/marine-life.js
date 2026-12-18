@@ -1,3 +1,4 @@
+import { uploadPrefix } from './assets.js';
 import * as THREE from './vendor/three.module.min.js';
 import { fishNavigator } from './fish-navigation.js';
 import { SCHOOL_SPECIES, schoolMesh, loadSchoolLooks } from './school-fish.js';
@@ -163,7 +164,7 @@ export function* marineLifeSteps({ economy = false, terrainHeightAt = () => -54,
         for (let m = 0; m < members.length; m++) reach = Math.max(reach, bounds3.center.distanceToSquared(members[m].position));
         bounds3.radius = Math.sqrt(reach) + 1.2;
         // A metre-long fish is lost in the haze well before the range itself.
-        home.shown = view.eye.distanceTo(bounds3.center) - bounds3.radius < view.range * .75 && view.frustum.intersectsSphere(bounds3);
+        home.shown = view.eye.distanceTo(bounds3.center) - bounds3.radius < view.range && view.frustum.intersectsSphere(bounds3);
       }
       if (!home.shown) continue;
       // A school is drawn between its last two steps, by the time gathered since the last one (one step behind).
@@ -188,7 +189,7 @@ export function* marineLifeSteps({ economy = false, terrainHeightAt = () => -54,
       mesh.count = look.drawn;
       // Until its look has loaded a mesh stays in the scene drawing nothing, so the world can compile its program.
       mesh.visible = !look.ready || look.drawn > 0;
-      if (look.drawn) { mesh.instanceMatrix.needsUpdate = true; look.swim.needsUpdate = true; }
+      if (look.drawn) { uploadPrefix(mesh.instanceMatrix, look.drawn); uploadPrefix(look.swim, look.drawn); }
     }
   }
 

@@ -23,7 +23,7 @@ export class Mesher {
     return this.count - 1;
   }
   /** A tube through points. radii: a number or [across, up] per point. */
-  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true } = {}) {
+  sweep(points, radii, radial, paint, rig, { up = [0, 1, 0], capStart = true, capEnd = true, shoulder = 1 } = {}) {
     const n = points.length, rings = [];
     const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), U = new THREE.Vector3(...up);
     for (let i = 0; i < n; i++) {
@@ -34,7 +34,9 @@ export class Mesher {
       B.normalize(); N.crossVectors(B, T);
       const rad = radii[i], rx = Array.isArray(rad) ? rad[0] : rad, ry = Array.isArray(rad) ? rad[1] : rad, ring = [];
       for (let j = 0; j < radial; j++) {
-        const angle = j / radial * TAU, cx = Math.cos(angle) * rx, cy = Math.sin(angle) * ry;
+        const angle = j / radial * TAU, cos = Math.cos(angle), sin = Math.sin(angle);
+        const cx = rx * (shoulder === 1 ? cos : Math.sign(cos) * Math.abs(cos) ** shoulder);
+        const cy = ry * (shoulder === 1 ? sin : Math.sign(sin) * Math.abs(sin) ** shoulder);
         ring.push(this.v(points[i][0] + N.x * cx + B.x * cy, points[i][1] + N.y * cx + B.y * cy, points[i][2] + N.z * cx + B.z * cy, paint, rig, i / (n - 1), angle));
       }
       rings.push(ring);
@@ -130,18 +132,90 @@ function tubeGeometry(radial, heights, radii) {
   return m.build();
 }
 
-/** Moray: the den mouth is the origin, the body runs back into it. rig: z lower jaw. */
-function morayGeometry() {
-  const m = new Mesher(), olive = tone('#6f8a2e'), dark = tone('#3d4c1c'), pale = tone('#ecdcc0');
-  const body = [[-.72, 0, .05, .065], [-.45, 0, .056, .085], [-.15, 0, .056, .087], [.1, 0, .056, .083], [.24, .004, .058, .074], [.31, .012, .052, .058], [.39, .018, .041, .04], [.445, .02, .024, .02]];
-  m.sweep(body.map(s => [0, s[1], s[0]]), body.map(s => [s[2], s[3]]), 8, (x, y, z) => z > .25 && y < -.004 ? pale : blend(dark, olive, smooth(y, -.06, .05)), null, { capStart: false });
-  const jaw = [[.2, -.052, .046, .02], [.3, -.05, .042, .018], [.385, -.043, .032, .014], [.435, -.037, .014, .008]];
-  m.sweep(jaw.map(s => [0, s[1], s[0]]), jaw.map(s => [s[2], s[3]]), 6, (x, y) => y > -.044 && Math.abs(x) < .026 ? pale : olive, (x, y, z) => [0, 0, clamp01((z - .2) / .235), 0]);
-  const ridge = [-.65, -.45, -.25, -.05, .12, .22];
-  m.ribbon(ridge.map(z => [0, .078, z]), ridge.map((z, k) => [0, .12 + (k === ridge.length - 1 ? -.03 : .012), z - .03]), tone('#93a04f'));
-  for (const side of [-1, 1]) { m.blob(side * .041, .036, .335, .014, .014, .014, 5, 4, tone('#f6efc4')); m.blob(side * .051, .037, .341, .006, .008, .008, 4, 3, [.01, .01, .012]); }
+/** Tail to nose in a single unit, +Z forward. aRig.z is a rigid jaw, w masks the spotted skin. */
+export function morayGeometry() {
+  const m = new Mesher(), ink = tone('#1d181b'), tooth = tone('#fae7be'), lip = tone('#bd9765');
+  const belly = tone('#e0c28c'), back = tone('#72543a'), flank = tone('#ae8447'), palate = tone('#532a30');
+  const skin = [0, 0, 0, 1], jaw = [0, 0, 1, 0];
+  // Cross-sections: z, lateral offset, underside, crown, half breadth. Keep the cheek and
+  // forehead continuous with the back. Above the gape the last few sections flatten underneath.
+  const profile = [
+    [-.55,-.13,-.113,-.107,.002],[-.5,-.115,-.122,-.085,.009],[-.45,-.065,-.121,-.06,.014],
+    [-.38,.016,-.117,-.031,.021],[-.30,.083,-.104,-.004,.03],[-.22,.098,-.093,.029,.036],
+    [-.14,.065,-.085,.05,.042],[-.06,.018,-.08,.065,.048],[.02,-.01,-.072,.072,.051],
+    [.10,-.014,-.063,.081,.055],[.16,-.007,-.049,.094,.057],[.215,0,-.029,.118,.06],
+    [.254,0,-.009,.138,.061],[.285,0,.006,.144,.059],[.31,0,.039,.142,.057],
+    [.332,0,.065,.135,.055],[.365,0,.075,.119,.049],[.406,0,.081,.116,.039],
+    [.435,0,.084,.113,.029],[.45,0,.092,.104,.013]
+  ];
+  const section = [[1,.48],[.89,.76],[.55,.93],[0,1],[-.55,.93],[-.89,.76],[-1,.48],
+    [-.96,.25],[-.7,.078],[0,0],[.7,.078],[.96,.25]];
+  function loft(rows, lower) {
+    const n = section.length, start = m.count;
+    for (const [z, offset, low, high, width] of rows) {
+      for (const [x, h] of section) {
+        const inside = lower ? h >= .93 : z >= .332 && h <= .08;
+        const edge = lower ? h === .76 : z >= .332 && h === .25;
+        const color = inside ? palate : edge ? lip : lower || h < .25 ? belly : blend(flank, back, h * h);
+        m.v(offset + x * width, low + (high - low) * h, z, color, lower ? jaw : inside || edge ? null : skin);
+      }
+    }
+    const end = m.count - n;
+    for (let j = 0; j < n; j++) {
+      const next = (j + 1) % n;
+      for (let k = start; k < end; k += n) {
+        const a = k + j, b = k + next;
+        m.i.push(a, b, a + n, b, b + n, a + n);
+      }
+      if (j > 0 && j < n - 1) m.i.push(start, start + next, start + j, end, end + j, end + next);
+    }
+  }
+  loft(profile, false);
+  loft([[.276,0,.018,.056,.043],[.31,0,.013,.063,.051],[.347,0,.026,.064,.049],
+    [.396,0,.044,.069,.041],[.431,0,.055,.078,.027],[.445,0,.064,.08,.012]], true);
+
+  // A low, continuous fin fold around the tail; no separate fins at the gills.
+  const crest = profile.slice(0, 12), fin = (x, y, z, t, a) => a ? lip : back;
+  m.ribbon(crest.map(([z,x,,top]) => [x,top-.004,z]),
+    crest.map(([z,x,,top], i) => [x,top + .035*Math.sin(i*Math.PI/(crest.length-1)),z]), fin, skin);
+  const hem = profile.slice(0, 7);
+  m.ribbon(hem.map(([z,x,low]) => [x,low+.004,z]),
+    hem.map(([z,x,low], i) => [x,low - .017*Math.sin(i*Math.PI/(hem.length-1)),z]), fin, skin);
+  for (const s of [-1, 1]) {
+    // Gill slit in a dark cheek patch, bronze iris under the brow and a pair of tubular nostrils.
+    m.blob(s*.058,.047,.22,.004,.021,.014,7,4,ink);
+    m.blob(s*.061,.047,.22,.003,.012,.004,6,3,lip);
+    m.blob(s*.049,.105,.356,.008,.013,.013,8,5,ink);
+    m.blob(s*.054,.105,.357,.005,.010,.010,8,4,tone('#faa537'));
+    m.blob(s*.058,.105,.358,.003,.006,.006,7,4,ink);
+    m.blob(s*.061,.108,.36,.001,.002,.002,5,3,tooth);
+    m.sweep([[s*.018,.108,.433],[s*.022,.115,.44],[s*.022,.121,.444]],
+      [.005,.004,.0035],6,back,null,{capEnd:false});
+    m.blob(s*.022,.121,.444,.0027,.001,.0027,5,3,ink);
+    for (const [x, y, z, length] of [[.035,.081,.369,.009],[.032,.084,.39,.012],[.026,.085,.412,.014],[.016,.086,.433,.019]]) {
+      m.sweep([[s*x,y,z],[s*x*.89,y-length,z-.005]],[.0038,.0003],5,tooth);
+      m.sweep([[s*x,.058,z-.011],[s*x*.91,.068+length,z-.014]],[.0035,.0003],5,tooth,jaw);
+    }
+  }
   return m.build();
 }
+
+// Rotate the whole mandible (including teeth) at the cheek instead of stretching the chin.
+export const morayStroke = time => /* glsl */ `
+  float breath = aRig.z * (.21 + .135 * sin(${time} * 1.65));
+  vec2 hinge = vec2(.055, .286);
+  float cb = cos(breath), sb = sin(breath);
+  transformed.yz = hinge + mat2(cb, sb, -sb, cb) * (transformed.yz - hinge);
+  transformed.x += .012 * sin(${time} * .91) * smoothstep(.02, .32, position.z);
+`;
+
+// Pigment in rest coordinates, so markings move with the skin but never paint the eyes or teeth.
+export const moraySpots = (pos, mask) => /* glsl */ `
+  vec3 skinCoord = ${pos} * 126.;
+  float freckles = sin(skinCoord.x + sin(skinCoord.z)) * sin(skinCoord.y + .4 * skinCoord.x)
+    + .8 * cos(skinCoord.z - .8 * skinCoord.y) + .3 * sin(skinCoord.z * 2.6 + skinCoord.x);
+  diffuseColor.rgb *= 1. - .84 * ${mask} * smoothstep(.61, .84, freckles);
+`;
 
 /** Octopus: arms splayed on the ground plane, mantle toward +Z (it leads when jetting). rig: x along arm, y mantle. */
 function octopusGeometry() {
@@ -218,7 +292,7 @@ function dolphinGeometry() {
     [.2,0,.099,.107],[.067,.002,.105,.119],[-.08,.004,.092,.103],
     [-.226,.007,.068,.077],[-.36,.012,.032,.052],[-.463,.014,.018,.023],[-.49,.012,.019,.012]];
   const rig=(x,y,z)=>[Math.pow(clamp01((.1-z)/.6),1.3),0,0,0];
-  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),14,(x,y,z)=>{
+  m.sweep(stations.map(s=>[0,s[1],s[0]]),stations.map(s=>[s[2],s[3]]),8,(x,y,z)=>{
     const stripe=y+.02*Math.sin(8*z)-.01;
     return blend(blend(belly,flank,smooth(stripe,-.052,-.012)),back,smooth(stripe,.0,.057));
   },rig);
@@ -275,11 +349,14 @@ function whaleTailGeometry() {
 
 /** Bait fish: a 20 cm sliver, eight triangles and a tail. */
 function baitGeometry() {
-  const m = new Mesher(), back = tone('#7c97a6'), flank = tone('#e6f0f2');
-  const nose = m.v(0, 0, .1, flank), tail = m.v(0, 0, -.07, flank);
-  const ring = [m.v(0, .027, .015, back), m.v(.012, 0, .015, flank), m.v(0, -.024, .015, flank), m.v(-.012, 0, .015, flank)];
-  for (let j = 0; j < 4; j++) { m.i.push(nose, ring[j], ring[(j + 1) % 4]); m.i.push(tail, ring[(j + 1) % 4], ring[j]); }
-  m.fan([[0, 0, -.06], [0, .027, -.105], [0, -.027, -.105]], back);
+  const m = new Mesher(), back = tone('#367593'), flank = tone('#e2f8ff'), tail = tone('#f3ca64');
+  m.sweep([[0,0,-.083],[0,0,-.012],[0,0,.062],[0,0,.116]],
+    [[.004,.009],[.017,.03],[.015,.027],[.003,.004]],6,
+    (x,y)=>y>.01 ? back : flank);
+  for(const side of [-1,1]) {
+    m.fan([[0,0,-.074],[0,side*.04,-.14],[0,0,-.112]],tail);
+    m.fan([[side*.016,0,.06],[side*.016,.009,.049],[side*.016,-.007,.047]],tone('#122334'));
+  }
   const geometry = m.build(); geometry.deleteAttribute('aRig');
   return geometry;
 }
@@ -329,12 +406,11 @@ vLifePos = position; vLifeTint = aTint; vLifeInfo = vec4(aLife.w, aLife.y, aLife
     transformed += normal * aRig.y * mix(sin(lt * 1.6 + ph), sin(lt * 9.0 + ph), st) * .012;
   } else if (kind < 59.5) {
     // The neck bends progressively toward where the head is looking; ph carries the pitch, pr the yaw.
-    float w = smoothstep(-.15, .5, position.z);
-    transformed.x += sin(lt * 1.1 + position.z * 4.0) * .026 * w;
-    transformed.y += sin(lt * .9 + position.z * 3.0 + 1.3) * .018 * w - aRig.z * (.012 + .034 * (.5 + .5 * sin(lt * 1.5)));
+    ${morayStroke('lt')}
+    float w = smoothstep(.0, .3, position.z) * (1. - st);
     float cy = cos(pr * w), sy = sin(pr * w); transformed.xz = vec2(transformed.x * cy + transformed.z * sy, -transformed.x * sy + transformed.z * cy);
     float cp = cos(ph * w), sp = sin(ph * w); transformed.yz = vec2(transformed.y * cp + transformed.z * sp, -transformed.y * sp + transformed.z * cp);
-    transformed.z -= st * .62;
+    transformed.z -= st * .56 * smoothstep(-.55, .3, position.z);
   } else if (kind < 69.5) {
     transformed.x += sin(lt * 1.2 + ph + position.y * 9.0) * .012 * aRig.x;
     transformed.z += sin(lt * .8 + ph * 1.3) * .01 * aRig.x;
@@ -383,7 +459,7 @@ const LIFE_FRAGMENT_COLOR = /* glsl */ `#include <color_fragment>
       diffuseColor.rgb = mix(mix(diffuseColor.rgb, vLifeTint.rgb, m), vec3(.56, .45, .27), clamp(sand, 0.0, .92)); m = 0.0;
     }
     else if (k > 39.5 && k < 49.5) m = (.5 + .5 * sin(q.x * 37.0 + sin(q.z * 29.0) * 2.0) * sin(q.z * 33.0 + q.y * 21.0)) * (.22 + .3 * vLifeInfo.z);
-    else if (k > 49.5 && k < 59.5) m = smoothstep(.3, .7, sin(q.z * 44.0 + q.y * 30.0) * sin(q.y * 52.0 - q.z * 17.0)) * .7 * step(-.04, q.y);
+    else if (k > 49.5 && k < 59.5) { ${moraySpots('vLifePos', 'vLifeInfo.w')} }
     else if (k > 59.5 && k < 69.5) m = step(.55, fract(q.y * 42.0)) * .35;
     diffuseColor.rgb = mix(diffuseColor.rgb, vLifeTint.rgb, clamp(m, 0.0, 1.0));
   }
@@ -396,7 +472,7 @@ if (vLifeTint.a > 0.0) {
 }`;
 
 function lifeMaterial(shared, { fog = false, look = {} } = {}) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .62, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     shader.uniforms.uLifeTime = shared.uLifeTime; shader.uniforms.uLifeNight = shared.uLifeNight;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${LIFE_VERTEX_HEAD}`).replace('#include <begin_vertex>', LIFE_VERTEX_BODY);
@@ -430,7 +506,12 @@ float bTh = aOrbit.w + uBallMove.x * (.55 + .9 * (1.0 - aOrbit.x)) * (.85 + .3 *
 float bR = uBall.w * aOrbit.x * (1.0 + .1 * sin(bT * .9 + aOrbit.w * 3.0));
 vec3 bC = baitOrbit(bTh, bCt, bSt, bCn, bSn) * bR;
 vec3 bF = baitOrbit(bTh + .06, bCt, bSt, bCn, bSn) * bR - bC;
+// The shoal stretches along a rotating current, then folds back on itself.
+float swell = .24 * sin(bT * .53);
+bC.x += swell * bC.z; bF.x += swell * bF.z;
 bC.y *= uBallMove.y; bF.y *= uBallMove.y;
+bC.x += .32 * sin(bC.y * .75 + bT);
+bF.x += .24 * cos(bC.y * .75 + bT) * bF.y;
 vec3 bW = uBall.xyz + bC;
 // The diver opens a tunnel: a capsule along the way they are heading.
 vec3 bD = bW - uBallDiver.xyz; bD -= uBallDiverDir * clamp(dot(bD, uBallDiverDir), -3.0, 5.0);
@@ -450,7 +531,7 @@ vColor.rgb *= .72 + .6 * pow(abs(sin(bTh * 1.5 + aSeed.x * 6.0 + bT * .7)), 6.0)
 #endif`;
 
 function baitMaterial(uniforms) {
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: .5, metalness: 0, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${BAIT_VERTEX_HEAD}`)

@@ -84,3 +84,27 @@ Evidence: `newqa/distributed-ecology.mjs`, `newqa/large-marine.mjs`, `newqa/expa
 - Studio workflow and file ownership: `STUDIO_GUIDE.md`. Browser captures and reports are in `qa/captures/`; development captures are excluded from the private source repository.
 
 - Final `newqa/crt-expedition.mjs` regression passed after the creature additions: local-time solar hemispheres, smooth dive/return, surface third-person and pointer reset, terrain atlas, archive and desktop/mobile overflow, with no browser errors.
+
+## Dry-land campsite and sailboat
+- Use **Islands → Palm Island** or **North Cay** from the 3D surface.
+- Walk to the clearing with **Camp**. Move the cyan tent-and-hearth
+  preview with the arrow buttons, WASD or the keyboard arrows. Z/X and the
+  rotate buttons turn the whole layout. A red preview and disabled **Place** mean the footprint touches water, a slope, a plant, gear or a path.
+  Esc cancels; F confirms a valid preview. The camp is session-only.
+- On Palm Island, tap **Boat** or press R to follow the jetty.
+  The helm uses W/S for speed and A/D for turns, or the same touch stick.
+  Step off at the dock, or into surface swim elsewhere. **Photo** still
+  works on the boat. Gear and dive rules are unchanged.
+- The guided welcome, arch reef, and portfolio aren't required to try these.
+  Camp, helm, wildlife and photo tests run against the built `/ocean.html`
+  with `ocean-refined/newqa/island-camp.mjs` (touch) and
+  `ocean-refined/newqa/island-boat-desktop.mjs` (keyboard). Standalone
+  terrain / placement / steering tests run in `npm test`.
+
+### Shore control deck
+
+Surface camera and album keep stable slots, including before the first photo. Both islands use the dive layout's left stick and right action deck. Travel and equipment buttons keep their labels and positions on land, at the camp, aboard the boat and while swimming. A cue names what Interact will do; unavailable controls stay visible but disabled.
+
+C takes a photo, F interacts, I opens the local journal/finds, and Q opens equipment information (dive computer below water; equipment check on the beach). Space jumps rather than rises ashore, and Shift enters a dive where safe. R boards the boat, B opens camp, and T crosses the shore. During campsite placement use WASD/arrows to nudge, Z/X to rotate, F to place, Escape to cancel. On a boat, W/S controls throttle, A/D steers, and F/Escape dismounts.
+
+Browser checks: `island-camp.mjs` (both beaches, touch layouts, hit-tested 44px controls and stable slots, campsite, photos and sailing), `island-boat-desktop.mjs` (shortcut help, C/I, camp placement, keyboard sailing, scooter) and `island-walk.mjs` (legacy finds, gear and diving).

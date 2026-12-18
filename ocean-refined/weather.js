@@ -114,7 +114,7 @@ export function createWeather({ uniforms, scene, economy = false, onChange } = {
   climate.set(Math.random(), Math.random());
   cloudShape.set(0, span(CLOUDS.cirrus), span(CLOUDS.bias), 0);
   const skyTarget = { cirrus: span(CLOUDS.cirrus), bias: span(CLOUDS.bias) };
-  let skyWander = span(CLOUDS.wander);
+  let skyWander = span(CLOUDS.wander), coverage = cloudShape.z;
 
   let stored = null; try { stored = localStorage.getItem('ocean-weather'); } catch {}
   if (WEATHER_STATES.includes(stored)) { target = stored; locked = true; Object.assign(intensity, LEVELS[stored]); }
@@ -163,7 +163,7 @@ export function createWeather({ uniforms, scene, economy = false, onChange } = {
     remember(); announce(); return locked;
   }
 
-  function update(dt, elapsed, cameraPosition, underwater, night) {
+  function update(dt, elapsed, cameraPosition, underwater, night, cloudDt = dt) {
     lastDt = dt;
     if (fade < 1) { if (dt > 0) settle(Math.min(1, fade + dt / fadeSeconds)); }
     else if (!locked && dt > 0 && (dwell -= dt) <= 0) go(pick(DRIFT[target].next), FADE.drift);
@@ -177,7 +177,9 @@ export function createWeather({ uniforms, scene, economy = false, onChange } = {
     uniforms.uWeather.value.set(w.rain, w.wind, w.storm, w.cloud);
     // Cloud and rain are carried by the same wind; gusts only lean the rain.
     const speed = 3 + 14 * w.wind, gust = 1 + .16 * Math.sin(elapsed * .31) * Math.sin(elapsed * .17 + 1);
-    cloudOffset.addScaledVector(wind, speed * dt);
+    // Only clouds follow the accelerated sky clock. Seeking to sunset must
+    // not advance the rain, lightning, waves or weather transitions.
+    cloudOffset.addScaledVector(wind, speed * cloudDt);
     uniforms.uCloudDrift.value.copy(cloudOffset).multiplyScalar(-.004);
     // The cloud fields' texture coordinates are a fixed linear map of the ray's projection for the frame (see skyDetail):
     // the cumulus field turned and scaled, carried by the drift; the cirrus streaked along its own direction, at a
@@ -190,14 +192,17 @@ export function createWeather({ uniforms, scene, economy = false, onChange } = {
     // The drift is turned with the pattern (c, n carry the 2.4 * s scale), so the cumulus moves with the wind whatever the turn.
     cloudShift.set((c * drift.x - n * drift.y) / 2.4 + visit.offset.x, (n * drift.x + c * drift.y) / 2.4 + visit.offset.y, (r0x * hx + r0y * hy) * .03125, (r1x * hx + r1y * hy) * .03125);
     // The coverage field moves in its own units (.008 of the cloud's, see cloudClimate), at a share of the cloud's speed.
-    const climateStep = -speed * dt * .004 * .008;
+    const climateStep = -speed * cloudDt * .004 * .008;
     climate.x += climateStep * (CLOUDS.climate[0] * wind.x - CLOUDS.climate[1] * wind.y);
     climate.y += climateStep * (CLOUDS.climate[0] * wind.y + CLOUDS.climate[1] * wind.x);
     if (dt > 0) {
       if ((skyWander -= dt) <= 0) { skyWander = span(CLOUDS.wander); skyTarget.cirrus = span(CLOUDS.cirrus); skyTarget.bias = span(CLOUDS.bias); }
       const ease = 1 - Math.exp(-dt / CLOUDS.ease);
-      cloudShape.y += (skyTarget.cirrus - cloudShape.y) * ease; cloudShape.z += (skyTarget.bias - cloudShape.z) * ease;
+      cloudShape.y += (skyTarget.cirrus - cloudShape.y) * ease; coverage += (skyTarget.bias - coverage) * ease;
     }
+    // The warmer daytime sky builds fuller cumulus; cooler nights thin it.
+    // This is a reversible bias, independent of the slow random variation.
+    cloudShape.z = coverage + .075 * smoothstep(uniforms.uSun.value.y, -.08, .88) - .035;
     const push = (2 + 9 * w.wind) * gust;
     rainOffset.x += dt * RAIN.fall; rainOffset.y += dt * push * wind.x; rainOffset.z += dt * push * wind.y;
     rainSlant.copy(wind).multiplyScalar(push / RAIN.fall);
