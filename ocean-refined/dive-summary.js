@@ -1,3 +1,5 @@
+import {paintMemory,stopGrowth} from './memory-reef.js';
+import {collection} from './collection.js';
 import { mountDiveSong } from './dive-song.js';
 import {collectionLink,openCollection,catalogue} from './collection.js';
 import { SITES, features } from './dive-log.js';
@@ -95,6 +97,7 @@ dialog.innerHTML = `<div class="ds-inner">
     <article class="ds-detail" aria-live="polite"></article>
     <div class="ds-grid"></div>
   </section>
+  <details class="memory-reef-panel"><summary class="holo-chip">Memory Reef</summary><section class="memory" aria-label="The Memory Reef"></section></details>
   <footer class="ds-foot ds-step" style="--i:5"><p></p><div></div></footer>
   <div class="ds-finds"></div>
 </div>`;
@@ -105,6 +108,11 @@ if (guidedButton) guidedButton.after(button); else (document.querySelector('.por
 
 // latest: the newest dive, which the button opens; record: the dive the page is showing.
 let latest = null, record = null, photos = [], current = 0, selected = null, filter = 'dive', closing = 0;
+const memoryPanel=$('.memory-reef-panel',dialog);
+memoryPanel.addEventListener('toggle',()=>{
+  if(memoryPanel.open&&record&&dialog.open)paintMemory($('.memory',memoryPanel),record);
+  else stopGrowth();
+});
 // Sites found: those the journey has found this session, and any this dive reached.
 const foundSites = () => new Set([...(window.oceanDiagnostics?.journey?.found || []), ...Object.keys(record.sites)]);
 
@@ -521,6 +529,9 @@ function paint() {
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${time(started)} to ${time(ended)}`;
   $('.ds-finds',dialog).innerHTML=collectionLink();
   $('.ds-story',dialog).open=false;
+  memoryPanel.open=false;
+  stopGrowth();
+  $('.memory',memoryPanel).replaceChildren();
   paintMore(); paintPhotos(); paintStats(); paintProfile(); paintSites(); paintGuide(); paintFoot();
 }
 // Other dives: the visit's other dives, newest first, in a small list under the button.
@@ -557,6 +568,7 @@ function close(now = false) {
 }
 dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
 dialog.addEventListener('close', () => {
+  stopGrowth();
   clearTimeout(closing); delete dialog.dataset.closing; delete document.body.dataset.summary;
   button.setAttribute('aria-expanded', 'false');
   window.oceanControls?.setInterfaceOpen?.(false);
@@ -569,7 +581,7 @@ button.addEventListener('click', () => open());
 addEventListener('oceandivelog', ({ detail }) => {
   latest = record = detail;
   const seen = Object.keys(detail.seen).length;
-  $('small', button).textContent = 'New';
+  $('small', button).textContent = 'New coral';
   button.setAttribute('aria-label', `Dive log: ${clock(detail.time)}, ${detail.maxDepth.toFixed(1)} metres, ${seen} species`);
   button.hidden = false; button.dataset.seen = 'false'; button.setAttribute('aria-expanded', 'false');
 });

@@ -1,3 +1,4 @@
+import {memorySite} from './memory-bed.js';
 import {siteFacts} from './site-facts.js';
 import { X0,Z0,LENGTH,WIDTH,across,down, REGIONS } from './reef-regions.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
@@ -159,6 +160,13 @@ function build() {
     button.addEventListener('click',()=>{ select(site); if(innerWidth<760)info.scrollIntoView({block:'nearest'}); });
     return button;
   }));
+  const garden=memorySite();
+  if(garden){
+    const visit=node('button','memory-route','Visit the Memory Reef <span aria-hidden="true">→</span>');
+    visit.type='button';
+    visit.addEventListener('click',()=>startAt(garden));
+    plan.querySelector('.outer-sites').append(visit);
+  }
   const plan3 = tourPlan();
   plan.querySelector('.plan-overview ol').replaceChildren(...PRIMARY.map(site => { const item = node('li', '', `<b>0${site.number}</b><span>${site.name}</span><em>${depthOf(site)} m</em>`); item.style.setProperty('--signal', site.signal); return item; }));
   plan.querySelector('.plan-total').textContent = `Guided dive · ${plan3.stops} stories · about ${Math.round(plan3.distance / 10) * 10} m · ${about(plan3.seconds)} swimming, plus reading at your pace`;

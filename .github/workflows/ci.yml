@@ -61,6 +61,8 @@ jobs:
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
       - run: npm run test:tour
+      - name: Memory Reef return and print
+        run: node tools/test-memory-reef-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
