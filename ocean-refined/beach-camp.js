@@ -140,6 +140,23 @@ export function campPlacement({x,z,yaw},floor,clear){
   return {valid:true,height:low,reason:'Good spot · Place camp'};
 }
 
+// Search is bounded, deterministic and uses the exact same validator as manual
+// placement. Prefer a nearby position, then the smallest change of heading.
+export function findCampSpot(home, evaluate){
+  for(let radius=0;radius<=10;radius+=1){
+    const count=radius?Math.ceil(radius*8):1;
+    for(let n=0;n<count;n++){
+      const angle=n/count*Math.PI*2;
+      for(const turn of [0,1,-1,2,-2,3,-3,4,-4,6]){
+        const candidate={x:home.x+Math.cos(angle)*radius,z:home.z+Math.sin(angle)*radius,yaw:home.yaw+turn*Math.PI/12};
+        const result=evaluate(candidate);
+        if(result.valid)return {candidate,result};
+      }
+    }
+  }
+  return null;
+}
+
 export function createBeachCamp(parent,shore,index){
   const {x,z}=campClearing(index),site=new T.Group();
   site.name=islands[index]+' camp';

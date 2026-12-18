@@ -1,10 +1,11 @@
 import {shoreTargets} from './shore-targets.js';
-import {insideSea,shoreDistance,X0,X1,Z0,Z1} from './reef-regions.js';
+import {insideSea,shoreDistance,X0,X1,Z0,Z1,courtDistance} from './reef-regions.js';
 import {settings} from './movement-settings.js';
 import * as T from './vendor/three.module.min.js';
 import {groundAt,shoreZ} from './tropical-shore.js';
 import {waveHeight} from './shaders.js';
-import {campPlacement,createBeachCamp} from './beach-camp.js';
+import {campPlacement,findCampSpot,createBeachCamp} from './beach-camp.js';
+import {createBeachVolleyball} from './beach-volleyball.js';
 import {berth,boatRange,tickSailing} from './lagoon-sailing.js';
 import {createShoreCamera} from './shore-camera.js';
 import {createIslandProps} from './island-props.js';
@@ -39,6 +40,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       </form>
     </dialog>
     <div id="trail"><strong></strong><span></span></div>
+    <div class="shore-play">${shoreButton('shore-volley','volley','Volleyball','V','aria-label="Play beach volleyball on Palm Island"')}</div>
     <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
     <output id="shore-note" role="status"></output>
     ${shoreStick}
@@ -56,6 +58,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
         <button data-nudge="-1,0" aria-label="Move camp left">←</button><button data-nudge="0,1" aria-label="Move camp forward">↑</button>
         <button data-nudge="0,-1" aria-label="Move camp backward">↓</button><button data-nudge="1,0" aria-label="Move camp right">→</button>
       </div>
+      <button id="camp-auto">Find best spot</button><small class="camp-mouse-hint">Click / right-click to rotate · F to place</small>
       <div class="camp-confirm">
         <button data-rotate="-1" aria-label="Rotate camp left" aria-keyshortcuts="Z">↺</button><button data-rotate="1" aria-label="Rotate camp right" aria-keyshortcuts="X">↻</button>
         <button id="camp-place" aria-keyshortcuts="F">Place</button><button id="camp-cancel" aria-keyshortcuts="Escape">Cancel</button>
@@ -85,6 +88,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const context=el('#shore-context strong'),ad=el('#shore-ad'),deck=el('footer');
   const camp=el('#shore-camp'),rest=el('#shore-rest'),flame=el('#camp-fire'),seat=el('#camp-seat');
   const placement=el('#camp-placement'),place=el('#camp-place'),boatButton=el('#shore-boat'),sailing=el('#sailing-panel');
+  const volleyButton=el('#shore-volley');let volleyball=null;
+  const campRoot=new T.Group();campRoot.name='Persistent island camps';coast.root.add(campRoot);
   const boat=coast.boat,dockPoint={point:new T.Vector3(-62.1,1.58,42.05),item:{name:'Sailboat mooring',isle:0}};
   let camps=null,camping=null,placing=null,seated=false,framing=false,enteredFromDock=false;
   const position=new T.Vector3(),local=new T.Vector3(),target=new T.Vector3();
@@ -101,7 +106,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const activeDepth=()=>!land&&canDive();
   function syncDeck(){
     const dock=canBoard(),go=Boolean(goal),equipped=Boolean(atGear());
-    const busy=placing?'placing':boat.riding?'sailing':camping?'camp':'';
+    const busy=volleyball?.active?'volleyball':placing?'placing':boat.riding?'sailing':camping?'camp':'';
     const caption=busy==='placing'?'Position the camp, then confirm':busy==='sailing'?'Steer with A/D or the stick':busy==='camp'?'Tend the fire or take a seat':
       go?'Stop route':near?'Collect '+near.item.name:activeDepth()?wearing?'Dive here':'Dive locked · Gear ashore':point?'Follow trail':'Open journal';
     const signature=[busy,go,dock,equipped,land,wearing,here,jumpY!==null,atBerth(),Boolean(camps?.[here]?.pitched),caption,goal===dockPoint,goal===camps?.[here],settings.keyboardMode].join('|');
@@ -110,6 +115,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     write(context,caption);
     write(ad,settings.keyboardMode==='turn'?'Turn (also the left and right arrows)':'Strafe (left and right arrows turn)');
     deck.dataset.mode=busy|| (land?'land':'water');
+    volleyButton.disabled=Boolean(busy)||!land||here!==0;volleyButton.title=here?'The volleyball court is on Palm Island':'Walk to the court and play a friendly match';
     action.disabled=Boolean(busy);
     diveButton.disabled=Boolean(busy)||land||jumpY!==null||!activeDepth();
     // A locked dive is still actionable so a visitor learns why it is blocked.
@@ -130,13 +136,22 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     visit:i=>open(window.oceanControls.getCamera(),i,true),prepare:reset,header:el('.shore-utility-tools'),
     location:()=>boat.riding?'Palm lagoon sailboat':!active||!land?'Open water':islands[here]
   });
+  function ensureCourt(){
+    volleyball??=createBeachVolleyball(coast.root,coast.shores[0],ui,wake,()=>{reset();syncDeck();ui.focus({preventScroll:true});note('Back on the beach. Your camp and journey are unchanged.');});
+    return volleyball;
+  }
+  volleyButton.onclick=()=>{
+    if(!active||!land||here||camping||placing||boat.riding||volleyball?.active)return;
+    ensureCourt();
+    headTo(volleyball.entry);note('Walking to the court · Steer to cancel');
+  };
   function close(){
     if(!active)return;
     if(document.pointerLockElement===ui)document.exitPointerLock();
     if(dialog.open)dialog.close();
     if(help.open)help.close();
-    // Leave the tent standing for a return visit, never a burning fire.
-    cancelPlacement();leaveCamp();leaveBoat(false);reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;journal.setAttribute('aria-expanded','false');props.visible=false;
+    // Camps and their chosen fire state survive shore, boat and swim transitions.
+    volleyball?.exit();cancelPlacement();leaveCamp();leaveBoat(false);reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;list.hidden=true;journal.setAttribute('aria-expanded','false');props.visible=false;
     delete document.body.dataset.roaming;
     onChange(false);
     if(enteredFromDock)document.getElementById('visit-shore').focus({preventScroll:true});
@@ -214,8 +229,9 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   function open(camera,index,fromDock=false){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanControls.getTransition()||document.querySelector('dialog[open]'))return;
     enteredFromDock=fromDock;
-    camps??=coast.shores.map((shore,i)=>createBeachCamp(props,shore,i));
+    camps??=coast.shores.map((shore,i)=>createBeachCamp(campRoot,shore,i));
     propsReady??=createIslandProps(props,coast.shores,materials);
+    if(index===0)ensureCourt();
     gearPoint=null;clearCheck();
     const start=index?-84:-78;
     position.copy(coast.shores[index].localToWorld(new T.Vector3(start,0,shoreZ(start,.21,index))));wearing=true;propsReady.gear.visible=false;
@@ -235,7 +251,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   function leaveCamp(){
     if(!camping)return;
-    if(camping.lit)camping.light();
+
     seated=framing=false;camping=null;rest.hidden=true;delete ui.dataset.camp;
     reset();syncDeck();wake();
   }
@@ -262,10 +278,18 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const evaluateLocal=new T.Vector3();
   function paintPlacement(){
     if(!placing)return;
-    const {site,candidate}=placing,shore=coast.shores[here];
-    const result=campPlacement(candidate,floor,(x,z)=>{
+    const {site,candidate}=placing;
+    const result=evaluateCamp(candidate);
+    site.preview(candidate,result);placing.result=result;
+    placement.dataset.valid=String(result.valid);
+    write(el('#camp-fit'),result.reason);place.disabled=!result.valid;
+  }
+  function evaluateCamp(candidate){
+    const shore=coast.shores[here];
+    return campPlacement(candidate,floor,(x,z)=>{
       evaluateLocal.set(x,0,z).applyMatrix4(inverses[here]);
       const sx=evaluateLocal.x,sz=evaluateLocal.z;
+      if(!here&&courtDistance(sx,sz)<1.4)return 'Leave the volleyball court clear';
       if(sz<shoreZ(sx,.11,here)||Math.abs(z-42)<2.1&&x>-81&&x<-58&&!here)
         return 'Leave the beach path clear';
       if(sz>shoreZ(sx,.51,here)&&sz<shoreZ(sx,.63,here)
@@ -278,10 +302,14 @@ export function createIslandWalk({coast,materials,wake,onChange}){
         return 'Move away from the gear or trail finds';
       return '';
     });
-    site.preview(candidate,result);placing.result=result;
-    placement.dataset.valid=String(result.valid);
-    write(el('#camp-fit'),result.reason);place.disabled=!result.valid;
   }
+  el('#camp-auto').onclick=()=>{
+    if(!placing)return;
+    const found=findCampSpot(placing.site.home,evaluateCamp);
+    if(!found){write(el('#camp-fit'),'No clear spot nearby. Move the camp or try another clearing.');return;}
+    placing.candidate=found.candidate;paintPlacement();
+    write(el('#camp-fit'),'Clear spot found · Press F or Place to confirm');wake();
+  };
   function moveCamp(side,forward,angle=0){
     if(!placing)return;
     const {candidate,site}=placing,home=site.home;
@@ -362,7 +390,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   flame.onclick=()=>{
     if(!camping)return;
     camping.light();campLabels();
-    note(camping.lit?'The fire goes out when you leave.':'Fire out.');
+    note(camping.lit?'Fire lit · It stays on until you extinguish it or pack camp.':'Fire out.');
   };
   seat.onclick=()=>{if(!camping)return;seated=!seated;framing=true;campLabels();};
   el('#camp-pack').onclick=()=>{if(!camping)return;camping.pack();leaveCamp();note('Camp packed.');};
@@ -419,7 +447,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       button.innerHTML='<b>'+(recovered.has(item.name)?'✓ ':'')+item.name+'</b><span>'+islands[item.isle]+' · '+item.hint+'</span>';
       button.onclick=()=>headTo(entry);list.append(button);
     }
-    list.append(swimBack);
+    const play=document.createElement('button');play.textContent='Beach volleyball · Play a monkey on Palm Island';
+    play.onclick=()=>{ensureCourt();headTo(volleyball.entry);};list.append(play,swimBack);
   }
   journal.onclick=toggleJournal;
   const swimBack=document.createElement('button');
@@ -483,6 +512,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   action.onclick=interact;
   function key(e){
     if(!active)return;
+    if(volleyball?.key(e))return;
     const code=e.code,down=e.type==='keydown',first=down&&!e.repeat;
     const shift=code==='ShiftLeft'||code==='ShiftRight';
     // Commit a bare Shift on release. Opening help with ? or using Shift+Tab
@@ -542,7 +572,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(/^(Key[WASD]|Arrow)/.test(code)){
       take();if(down){goal=null;keys.add(code);wake();}return;
     }
-    const target=code===shoreKeys.interact?action:code===shoreKeys.boat?boatButton:code===shoreKeys.check?check:code===shoreKeys.gear?kit:code===shoreKeys.cross?swim:code===shoreKeys.camp?camp:null;
+    const target=code==='KeyV'?volleyButton:code===shoreKeys.interact?action:code===shoreKeys.boat?boatButton:code===shoreKeys.check?check:code===shoreKeys.gear?kit:code===shoreKeys.cross?swim:code===shoreKeys.camp?camp:null;
     if(target){take();if(first)target.click();return;}
     if(shift){
       take();
@@ -553,7 +583,13 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   addEventListener('keydown',key,true);addEventListener('keyup',key,true);
   addEventListener('blur',reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+  ui.oncontextmenu=e=>{if(placing&&!e.target.closest('button, a'))e.preventDefault();};
   ui.onpointerdown=e=>{
+    if(volleyball?.active)return;
+    if(placing&&e.pointerType==='mouse'&&!e.target.closest('button, a, #camp-placement')){
+      if(e.button===0||e.button===2){e.preventDefault();moveCamp(0,0,(e.button===0?-1:1)*Math.PI/12);}
+      return;
+    }
     if(dialog.open||cameraTools.open||help.open||!list.hidden||placing||e.target.closest('button, a, #shore-context'))return;
     if(document.pointerLockElement===ui){if(e.button===0)interact();return;}
     const pad=e.target.closest('#shore-stick');
@@ -611,8 +647,11 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   const pressed=code=>Number(keys.has(code));
   function update(camera,dt,time,calm){
+    // Fire stays visible, but distant camps do not need flame/spark animation.
+    for(const site of camps||[])if(site.pitched&&camera.position.distanceToSquared(site.firePoint)<6400)site.tick(time,calm);
     if(!active)return;
     clock+=dt;
+    if(volleyball?.active){volleyball.update(camera,dt,calm);return;}
     if(placing){
       const target=placing.site.tent,aim=Math.atan2(target.x-position.x,target.z-position.z);
       const easing=calm?1:1-Math.exp(-dt*5);
@@ -653,10 +692,11 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       const d=distance(target);
       // Get close enough to put the kit on even when it sits at the waterline.
       const campRoute=goal===camps[here];
-      const mooring=goal===dockPoint;
-      const stopDistance=campRoute||goal===gearPoint&&!land ? .2 : mooring ? .45 : 2.04;
+      const mooring=goal===dockPoint,playing=goal===volleyball?.entry;
+      const stopDistance=playing?.45:campRoute||goal===gearPoint&&!land ? .2 : mooring ? .45 : 2.04;
       if(dt&&!route.length&&d<stopDistance){
         goal=null;
+        if(playing){reset();releaseMouse();volleyball.start();syncDeck();return;}
         if(campRoute){arrive(selected);return;}
         else if(mooring){board();return;}
         else if(!wearing&&!land)note('Surface swimming only. Retrieve your gear to dive.');
@@ -721,7 +761,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     camera.position.set(position.x,Math.max(jumpY??eye,wave+.39)+(calm||jumpY!==null?0:Math.min(speed*.012,.047)*Math.sin(step*3)),position.z);
     camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ');
     propsReady.animate(time,position);
-    for(const site of camps)site.tick(time,calm);
+
     near=propsReady.items.find(e=>e.obj.visible&&distance(e.point)<2.8);
     const range=selected?distance(selected.point):0;
     const turn=selected?Math.atan2(selected.point.x-position.x,selected.point.z-position.z)-yaw:0;
@@ -733,5 +773,5 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     syncDeck();
     if(clock>noticeUntil)write(el('#shore-note'),'');
   }
-  return {landings,takePhoto:cameraTools.capture,get active(){return active;},get state(){return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,finds:recovered.size,camping:Boolean(camping),seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camping?.lit),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),campHeading:placing?.candidate.yaw??camps?.[here].yaw,boat:{...boat},photos:cameraTools.count};},update,close,dive};
+  return {landings,takePhoto:cameraTools.capture,get active(){return active;},get state(){return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,finds:recovered.size,camping:Boolean(camping),seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camps?.[here]?.lit),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),campHeading:placing?.candidate.yaw??camps?.[here].yaw,volleyball:volleyball?.state??null,boat:{...boat},photos:cameraTools.count};},update,close,dive};
 }

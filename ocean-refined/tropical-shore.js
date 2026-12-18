@@ -3,7 +3,7 @@ import {surfaceFields,installSurfaceFields} from './shaders.js';
 import { seededRandom } from './assets.js';
 
 // Ground is sampled by the walker using the same triangulation as the beach.
-import {beach,shoreZ,islandHeight,campDistance} from './reef-regions.js';
+import {beach,shoreZ,islandHeight,islandClearance as campDistance} from './reef-regions.js';
 export {beach,shoreZ};
 export function groundAt(geometry,x,z){
   const {cols,rows}=geometry.userData;

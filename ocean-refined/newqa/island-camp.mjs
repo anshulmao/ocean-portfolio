@@ -67,8 +67,8 @@ try {
     }
     assert.ok((await state()).camping);
     assert.deepEqual(await deck(),start,'at camp keeps navigation slots fixed');
-    assert.ok(!(await state()).lit);
-    await tap('#camp-fire');await tap('#camp-seat');await step(2);
+    if(!existed)assert.ok(!(await state()).lit);
+    if(!(await state()).lit)await tap('#camp-fire');await tap('#camp-seat');await step(2);
     const s=await state();
     assert.ok(s.pitched&&s.seated&&s.lit);
     assert.equal(await page.evaluate(()=>window.oceanControls.startDive()),false);
@@ -98,7 +98,7 @@ try {
     await tap('#shore-camp');await step(2);assert.ok((await state()).camping);
   }
   await fit('#island-walk');await tap('#camp-walk');await step(1);
-  assert.ok((await state()).pitched&&!(await state()).lit);
+  assert.ok((await state()).pitched&&(await state()).lit,'lit fire persists after leaving camp');
   await fit('#island-walk');
   const shoreSlots=await deck();
   await tap('#shore-boat');await step(24);
