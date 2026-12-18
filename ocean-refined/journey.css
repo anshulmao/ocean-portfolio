@@ -240,14 +240,6 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
   /* Folded, the row's one action is the size of the row, so the row stays one finger tall. */
   .tour-card[data-sheet="collapsed"] footer button{min-height:var(--o-tap)}
 }
-/* A wider tablet has room between the two thumb zones. Keep the guide low in
-   that space, instead of lifting a full-width sheet across the scene's middle. */
-@media(pointer:coarse) and (min-width:600px) and (min-height:500px) and (orientation:landscape){
-  section.tour-card,body[data-computer-open="true"][data-camera="third"] section.tour-card{
-    left:0;right:0;width:min(560px,calc(100vw - 360px));margin-inline:auto;
-    bottom:calc(var(--o-pad) + var(--o-safe-b));
-  }
-}
 /* A phone held sideways: a bottom-centre panel no wider than 60vw. Open, the actions join the stop's row and the
    caption keeps to two lines, so the panel stays below the middle of the view. */
 @media (pointer:coarse) and (max-height:499px){
@@ -269,4 +261,125 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
   .zone-card b,.zone-card[data-show="true"] b{scale:1 1;transition:none}
   .waypoint[data-show] i,.journey-toast[data-show="true"] i{animation:none}
   .surface-wash[data-play="true"]{animation:none}
+}
+
+/* Guided route. The depth trace and its four tap targets share a grid: each dot
+   is a real chapter and follows its button even on a 320px screen. */
+html body section.tour-card.holo--reading[data-show="true"]{
+  border-radius:var(--ui-sheet);background:color-mix(in srgb,var(--ui-deep) 89%,transparent);
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+html body section.tour-card.holo--reading[data-sheet="expanded"]{
+  grid-template-areas:"head head" "title title" "body body" "pace pace" "actions actions";
+}
+html body section.tour-card .tour-head{gap:8px;color:var(--ui-foam-muted)}
+html body section.tour-card .tour-kicker{font-weight:500;font-size:14px}
+html body section.tour-card .tour-count{font-variant-numeric:tabular-nums;color:var(--ui-foam-muted)}
+html body section.tour-card .tour-stations{
+  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 4px;
+}
+.tour-stations svg{width:100%;height:36px;position:absolute;inset:0;pointer-events:none}
+.tour-stations polyline{fill:none;stroke:#c4ece768;stroke-width:1.3;vector-effect:non-scaling-stroke}
+html body section.tour-card .tour-stations button{
+  position:relative;display:block;background:none;color:var(--ui-foam);border-radius:var(--ui-radius);
+  font:400 13px/18px var(--o-display);padding:36px 0 5px;cursor:pointer;
+}
+html body section.tour-card .tour-stations button::before{
+  content:"";position:absolute;top:var(--level);left:50%;translate:-50% -50%;border-radius:50%;
+  width:7px;height:7px;background:var(--pin);box-shadow:0 0 0 3px var(--ui-deep);
+}
+html body section.tour-card .tour-stations button:is(:hover,:focus-visible,[aria-current="step"]){
+  color:var(--pin);background:color-mix(in srgb,var(--pin) 10%,transparent);
+}
+html body section.tour-card .tour-stations button[aria-current="step"]::before{
+  outline:1px solid var(--pin);outline-offset:3px;
+}
+html body section.tour-card .tour-stations button:disabled{opacity:1;cursor:default}
+html body section.tour-card .tour-keys li,html body section.tour-card footer button{border-radius:var(--ui-radius)}
+html body section.tour-card footer button{min-height:40px;gap:6px;padding-inline:10px}
+html body section.tour-card[data-state="intro"] footer [data-tour="next"]{
+  color:var(--ui-ink);background:var(--holo);text-shadow:none;
+}
+html body section.tour-card[data-state="intro"] footer [data-tour="next"] kbd{color:inherit;border-color:currentColor}
+html body section.tour-card .tour-teach{color:var(--ui-foam-muted)}
+html body section.tour-card .tour-progress{height:2px}
+html body .tour-caption{
+  padding:11px 16px;border-left:0;border-radius:var(--ui-radius);color:var(--ui-foam);
+  background:color-mix(in srgb,var(--ui-deep) 86%,transparent);font-family:var(--o-display);
+}
+html body .tour-caption small{color:#9adbd5}
+body[data-tour-teach="pulse"] .bloom,body[data-tour-teach="finds"] .finds-tool,
+body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artifact-prompt{
+  outline:2px solid #9adbd5;outline-offset:2px;
+}
+@media (max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body section.tour-card.holo--reading[data-show="true"]{column-gap:5px;max-height:min(42dvh,300px)}
+  html body section.tour-card .tour-title,html body section.tour-card .tour-keys{display:none}
+  html body section.tour-card[data-sheet="expanded"] .tour-lines{display:block;overflow:visible}
+  html body section.tour-card .tour-stations{margin:3px 0}
+  html body section.tour-card .tour-stations button{font-size:12px}
+  html body section.tour-card footer{gap:4px;flex-wrap:wrap}
+  html body section.tour-card footer button{font-size:13px;padding-inline:9px;min-height:44px}
+  html body section.tour-card .tour-teach{margin-top:4px}
+  html body section.tour-card[data-sheet="expanded"] footer{margin-top:6px}
+  html body section.tour-card .tour-head{min-height:44px}
+  /* The welcome already has a control prompt and two route choices. Don't
+     repeat the welcome caption over the centre of the dive on a phone. */
+  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"] .tour-lines{display:none}
+  html body section.tour-card[data-state="intro"] .tour-stations{margin:0}
+  html body section.tour-card[data-state="intro"] .tour-stations svg{height:22px}
+  html body section.tour-card[data-state="intro"] .tour-stations button{padding:22px 0 4px}
+  html body section.tour-card[data-state="intro"] .tour-stations button::before{top:calc(var(--level) * 22 / 36)}
+}
+@media (max-width:599px) and (min-height:500px){
+  /* Use the gap above the stick without taking space from its touch target. */
+  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 14px)}
+}
+@media (min-width:600px) and (min-height:500px){
+  html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{bottom:calc(170px + var(--o-safe-b));max-height:calc(100dvh - 220px)}
+}
+@media (max-height:499px) and (pointer:coarse){
+  html body section.tour-card.holo--reading[data-show="true"]{max-height:calc(100dvh - 90px - var(--o-safe-b))}
+  html body section.tour-card .tour-head{min-height:40px}
+  html body section.tour-card .tour-stations{margin:0}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-lines{display:none}
+  html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{
+    grid-template-areas:"head actions" "body body";
+  }
+  html body section.tour-card[data-state="intro"][data-sheet="expanded"] footer{margin:0}
+}
+
+
+/* A pinned stop uses the space occupied by the bearing tape or mini chart.
+   Keep the live depth and settings available, and bring the chart back as we swim. */
+body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) .heading-indicator{visibility:hidden}
+@media (max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) :is(.wildlife-note,.reef-map:not([data-view="full"])){visibility:hidden}
+  /* The pickup receipt and pulse feedback normally share the caption's slot.
+     Place them above the folded guide, between the two thumbs in landscape. */
+  html body[data-tour-flyby="true"][data-sheet="collapsed"] .expedition-notice{
+    left:50%;top:auto;bottom:calc(var(--o-sheet-bottom) + 56px);transform:translateX(-50%);
+    width:max-content;max-width:min(360px,calc(100vw - 2 * var(--o-pad)));text-align:center;
+  }
+  html body[data-tour-flyby="true"][data-sheet="expanded"]:has(.expedition-notice:not(:empty)) .tour-caption{visibility:hidden}
+  html[data-input="touch"] body[data-tour="travel"] .artifact-prompt{bottom:calc(var(--o-sheet-bottom) + 56px)}
+  html body:is([data-tour="dwell"],[data-tour="done"]) .site-card-actions button{min-height:44px}
+}
+@media (min-width:600px) and (max-width:1120px){
+  html:not([data-input="touch"]) body section.tour-card.holo--reading[data-show="true"]{
+    bottom:calc(74px + var(--o-safe-b));max-height:calc(100dvh - 100px - var(--o-safe-b));
+  }
+}
+@media (pointer:coarse) and (max-height:499px){
+  html body[data-tour-flyby="true"][data-sheet="collapsed"] .expedition-notice{max-width:52vw}
+}
+
+/* Dock below the centre on larger landscape tablets. The sheet sits above
+   the bottom computer row and between both active thumb zones. */
+@media (pointer:coarse) and (min-width:900px) and (min-height:500px) and (orientation:landscape){
+  html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{
+    left:0;right:0;width:min(480px,calc(100vw - 500px));margin-inline:auto;
+    bottom:calc(74px + var(--o-safe-b));
+    max-height:var(--o-sheet-max);overflow-y:auto;overscroll-behavior:contain;
+  }
 }

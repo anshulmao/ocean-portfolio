@@ -36,3 +36,19 @@ if (gauge) {
     update();
   }
 }
+
+
+// Keep the finite surface ambience static without JavaScript or after a visitor opts out.
+// A hidden tab pauses the same pass; returning does not start a new loop.
+const readingRoot = document.documentElement;
+const setAmbient = () => {
+  let reduce = false;
+  try { reduce = localStorage.getItem('ocean-motion') === 'reduced'; } catch {}
+  readingRoot.classList.toggle('dv-ambient-ready', !reduce);
+};
+const setAmbientVisibility = () => readingRoot.classList.toggle('dv-ambient-hidden', document.hidden);
+setAmbientVisibility();
+setAmbient();
+document.addEventListener('visibilitychange', setAmbientVisibility);
+addEventListener('storage', ({key}) => { if (!key || key === 'ocean-motion') setAmbient(); });
+addEventListener('pageshow', setAmbient);

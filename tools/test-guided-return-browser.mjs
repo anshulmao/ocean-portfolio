@@ -24,48 +24,74 @@ try {
   browser=await launchBrowser({args:['--enable-unsafe-swiftshader']});
   for(const profile of [
     {name:'desktop',viewport:{width:1440,height:900},reducedMotion:'no-preference'},
-    {name:'phone',viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},
+    {name:'phone',viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'},
+    {name:'phone-reduced',viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},
   ]) {
     const {name,...options}=profile,context=await browser.newContext(options),page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     // Keep the regression offline from third-party telemetry.
     await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin ? route.continue() : route.abort());
+    // The same world loop runs at fixed steps where cloud software WebGL is slow.
+    const step=async seconds=>page.evaluate(t=>window.oceanControls.step(t),seconds);
+    const stage=async expected=>page.waitForFunction(want=>{
+      if(window.oceanTour.status!==want)window.oceanControls.step(.24);
+      return window.oceanTour.status===want;
+    },expected,{timeout:60000});
+    const press=async locator=>options.hasTouch ? locator.tap() : locator.click();
     const start=async()=>{
       await page.waitForFunction(()=>window.oceanDiagnostics?.ready && window.oceanTour,null,{timeout:60000});
-      assert.equal(await page.evaluate(()=>window.oceanTour.start()),true);
-      await page.waitForFunction(()=>window.oceanTour.status==='intro',null,{timeout:60000});
+      if(await page.locator('#surface-choices').isVisible())await press(page.locator('#surface-choices'));
+      await press(page.getByRole('button',{name:/Guided Dive/}));
+      await stage('intro');await step(4);
       await page.locator('.tour-card[data-show="true"]').waitFor({timeout:60000});
     };
     try {
-      // Main deliberately opens with a moving ocean. Exercise the effective
-      // in-page motion preference, rather than assuming the OS setting changes it.
+      // Exercise the effective in-page choice in both motion modes.
       await page.goto(base + (profile.reducedMotion==='reduce' ? '?motion=reduced' : '?motion=full'));await start();
-      assert.equal(await page.locator('.tour-keys').isVisible(),true);
+      const primer=page.locator(name==='desktop' ? '.tour-keys' : '.tour-teach');
+      if(profile.reducedMotion==='reduce') {
+        assert.equal(await page.evaluate(()=>localStorage.getItem('ocean-guided-controls-attempted-v1')),null,'a stops-only visit does not attempt the controls');
+        assert.equal(await primer.isVisible(),false);
+        assert.equal(await page.getByRole('button',{name:'Try the controls again'}).isVisible(),false);
+        await press(page.getByRole('button',{name:'Start', exact:true}));
+        await stage('dwell');
+        assert.equal(await page.evaluate(()=>window.oceanDiagnostics.tour.sight),null);
+        assert.deepEqual(errors,[]);
+        console.log('PASS phone-reduced: no movement tutorial or fly-bys, no stale attempt');
+        continue;
+      }
+      await primer.waitFor({state:'visible'});
       assert.equal(await page.evaluate(()=>localStorage.getItem('ocean-guided-controls-attempted-v1')),'1');
       await page.screenshot({path:path.join(out,`${name}-first.png`)});
       await page.reload();
       await page.waitForFunction(()=>window.oceanTour);
       assert.equal(await page.evaluate(()=>window.oceanTour.status),'off','a returning page never starts a tour itself');
       await start();
-      assert.equal(await page.locator('.tour-title').innerText(),'Welcome back to the reef');
+      assert.equal(await page.locator('.tour-title').textContent(),'Welcome back to the reef');
       assert.equal(await page.locator('.tour-keys').isVisible(),false);
       assert.equal(await page.locator('.tour-teach').isVisible(),false);
       await page.screenshot({path:path.join(out,`${name}-return.png`)});
-      await page.getByRole('button',{name:'Try the controls again'}).click();
-      await page.locator('.tour-keys').waitFor({state:'visible'});
-      await page.keyboard.press('n');
-      if(profile.reducedMotion==='reduce') {
-        await page.waitForFunction(()=>window.oceanTour.status==='dwell');
-        assert.equal(await page.evaluate(()=>window.oceanDiagnostics.tour.sight),null);
+      const replay=page.getByRole('button',{name:'Try the controls again'});
+      if(!await replay.isVisible()) await press(page.locator('.tour-head'));
+      await press(replay);
+      await primer.waitFor({state:'visible'});
+      if(name!=='desktop') {
+        assert.match(await primer.textContent(),/Swim with the stick/i);
       } else {
-        await page.waitForFunction(()=>window.oceanTour.status==='travel');
+        await page.keyboard.press('n');
+        await stage('travel');
         await page.keyboard.press('p');
         assert.equal(await page.evaluate(()=>window.oceanDiagnostics.tour.paused),true);
         await page.keyboard.press('p');
         assert.equal(await page.evaluate(()=>window.oceanDiagnostics.tour.paused),false);
-        await page.waitForFunction(()=>window.oceanDiagnostics.tour.sight==='scooter',null,{timeout:45000});
-        await page.waitForTimeout(800);
-        assert.ok(await page.locator('.tour-caption').evaluate(el=>Number(getComputedStyle(el).opacity)>.95),'caption settles to readable ink');
+        await page.waitForFunction(()=>{
+          if(window.oceanDiagnostics.tour.sight!=='scooter')window.oceanControls.step(.22);
+          return window.oceanDiagnostics.tour.sight==='scooter';
+        },null,{timeout:45000});
+        await page.waitForFunction(()=>{
+          const caption=document.querySelector('.tour-caption[data-show="true"]');
+          return caption && Number(getComputedStyle(caption).opacity)>.95;
+        },null,{timeout:12000});
         await page.screenshot({path:path.join(out,`${name}-caption.png`)});
       }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no page overflow');

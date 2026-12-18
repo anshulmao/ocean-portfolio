@@ -119,7 +119,7 @@ onFrame((dt, controls, state, diving, player) => {
     // logged as reached at 0:00 and 5 m, so its real visit at 45 m never was.
     for (const id of Object.keys(SITES)) {
       const [x, y, z] = landmarkAt(id);
-      if (!dive.sites[id] && Math.hypot(player.x - x, player.z - z) < SITE_REACH && Math.abs(player.y - y) < SITE_DEPTH) dive.sites[id] = { t: Math.round(dive.time), depth: +depth.toFixed(1) };
+      if (!dive.sites[id] && Math.hypot(player.x - x, player.z - z) < SITE_REACH && Math.abs(player.y - y) < SITE_DEPTH) { dive.sites[id] = { t: Math.round(dive.time), depth: +depth.toFixed(1) }; dispatchEvent(new CustomEvent('oceancheckpoint',{detail:{stage:id}})); }
     }
     for (const [name, x, z, radius] of features()) if (dive.features[name]==null && (Math.abs(x)<62||player.y<terrainHeightAt(x,z)+16) && Math.hypot(player.x - x, player.z - z) < radius + FEATURE_REACH) dive.features[name] = Math.round(dive.time);
   }

@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { createMorayDenMotion, updateMorayDenMotion, MORAY_DEN_GEOMETRY } from '../moray-resident.js';
+import { Vector3, Raycaster, Group } from '../vendor/three.module.min.js';
+import { createReefResidents } from '../reef-residents.js';
+import { createHeroFormations } from '../hero-formations.js';
+import { terrainHeightAt } from '../reef.js';
+import { STEPS } from '../guided-script.js';
+import { createMorayDenMotion, updateMorayDenMotion, MORAY_DEN_GEOMETRY, morayMouth } from '../moray-resident.js';
 
 const mouth = { x: 4, y: -22, z: -18 };
 const yaw = Math.PI / 2; // local +Z faces world +X
@@ -35,6 +40,43 @@ assert.throws(() => createMorayDenMotion({ mouth, yaw, length: 0 }), TypeError);
 const scaled = createMorayDenMotion({ mouth, yaw, scale: .5 }), output = {};
 assert.equal(scaled.length, 6.95 * .5);
 assert.equal(updateMorayDenMotion(scaled, 0, null, output), output, 'runtime can reuse its output pose');
-assert.ok(Math.abs(output.x + MORAY_DEN_GEOMETRY.headFromWrapper * .5 - (mouth.x - MORAY_DEN_GEOMETRY.retractedInset * .5)) < 1e-9, 'wrapper and GLB head offset scale together');
+assert.ok(Math.abs(output.x + MORAY_DEN_GEOMETRY.headFromWrapper * .5 - (mouth.x - MORAY_DEN_GEOMETRY.retractedInset * .5)) < 1e-9, 'wrapper and head offset scale together');
 assert.throws(() => createMorayDenMotion({ mouth, yaw, scale: 0 }), TypeError);
 console.log('Moray den motion passed: anchored, bounded, eased, and retracting.');
+
+// Probe the actual rock triangles, not the collision proxy: at both detail levels the mouth is
+// enclosed on five sides, while a guide approaching from the sixth can see the eye.
+globalThis.document = { createElement: () => ({ getContext: () => ({
+  createImageData: (w, h) => ({ data: new Uint8Array(w * h * 4) }), putImageData() {}
+}) }) };
+for (const economy of [true, false]) {
+  const reef = createHeroFormations({ terrainHeightAt, economy });
+  const dome = reef.sites.find(site => site.name === 'Brain coral dome');
+  const anchor = new Vector3().copy(morayMouth(...dome.position));
+  const ray = new Raycaster();
+  function rockDistance(origin, direction) {
+    ray.set(origin, direction.normalize());
+    return ray.intersectObject(reef.root)[0]?.distance ?? Infinity;
+  }
+  for (const direction of [[-1,0,0], [0,-1,0], [0,1,0], [0,0,-1], [0,0,1]]) {
+    const d = rockDistance(anchor, new Vector3(...direction));
+    assert.ok(d > .5 && d < 1.6, `neck clearance and shelter in ${direction}: ${d}`);
+  }
+  assert.ok(rockDistance(anchor, new Vector3(1,0,0)) > 3, 'room to emerge');
+  const residents = createReefResidents(new Group(), terrainHeightAt, terrainHeightAt);
+  const wrapper = residents.addMoray(), geometry = wrapper.children[0].geometry;
+  assert.ok(geometry.index.count / 3 <= 2000, 'fits the resident draw budget');
+  const rig = geometry.attributes.aRig;
+  assert.ok(Array.from({ length: rig.count }, (_, i) => rig.getZ(i)).includes(1), 'lower jaw is hinged');
+  const waypoint = STEPS.find(s => s.key === 'about').via.find(s => s.key === 'brain-coral');
+  const view = new Vector3(...waypoint.at);
+  const den = createMorayDenMotion({ mouth: anchor, yaw });
+  for (const duration of [0, 12]) {
+    const pose = updateMorayDenMotion(den, duration, anchor.clone().add(new Vector3(2,0,0)));
+    wrapper.position.copy(pose); wrapper.rotation.y = pose.yaw;
+    const eye = new Vector3(...residents.sites().find(s => s.id === 'giant-moray').position);
+    assert.ok(eye.x > anchor.x && eye.x < anchor.x + 2.2, 'eye sits just outside the shelter');
+    assert.ok(rockDistance(view, eye.clone().sub(view)) > view.distanceTo(eye), 'stone does not obscure the eye');
+  }
+}
+console.log('PASS: the moving moray and both dome meshes share a real, visible den.');

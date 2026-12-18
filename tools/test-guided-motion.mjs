@@ -23,8 +23,8 @@ class Element {
   addEventListener(name, fn) { const group = this.listeners.get(name) ?? new Set(); group.add(fn); this.listeners.set(name, group); }
   removeEventListener(name, fn) { this.listeners.get(name)?.delete(fn); }
   dispatchEvent(event) { for (const fn of this.listeners.get(event.type) ?? []) fn(event); }
-  attributes = {}; children = [];
-  setAttribute(name, value) { this.attributes[name] = value; } focus() {} append(...children) { this.children.push(...children); } replaceChildren() {}
+  children = [];
+  setAttribute() {} focus() {} append(...children) { this.children.push(...children); } replaceChildren() {}
   querySelector(selector) { if (!this.parts.has(selector)) this.parts.set(selector, new Element()); return this.parts.get(selector); }
   querySelectorAll() { return []; }
 }
@@ -37,7 +37,7 @@ let phoneViewport = false;
 Object.assign(globalThis, { document, window, matchMedia: query => ({ get matches() { return query.includes('reduced-motion') || phoneViewport && query.includes('max-width'); } }),
   addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window) });
 const { startTour, tourStatus, STOPS, STEPS, tourPlan } = await import('../ocean-refined/guided-dive.js');
-const { flyBys, pointOf } = await import('../ocean-refined/guided-script.js');
+const { flyBys, pointOf, FLYBY, SPEED, BRIEF } = await import('../ocean-refined/guided-script.js');
 const { eventProperties } = await import('../ocean-refined/analytics-privacy.js');
 
 function environment(hz, { reducedMotion = false, unavailable = false, collision = null, residents = {}, surface = false } = {}) {
@@ -199,12 +199,33 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   env.tick(2.5);
   assert.notEqual(env.state.tour.sight, 'scooter', 'and once tried, the fly-by goes on');
   // The lamp under the arch, the camera as the whale shark passes; the computer at the nautilus was tried in the welcome.
+  until(() => env.state.tour.sight === 'brain-coral');
+  assert.match(env.state.tour.flyTip, /Press B/);
+  window.dispatchEvent({ type: 'oceanbloom' });
+  assert.ok(window.oceanTour.tried.includes('pulse'));
+  until(() => env.state.tour.sight === 'compass');
+  assert.match(env.state.tour.flyTip, /Collect/);
+  env.tick(1);
+  key('KeyP'); env.tick(1);
+  assert.equal(env.state.tour.sight, 'compass', 'pausing preserves the collectible cue');
+  assert.ok(env.state.tour.paused);
+  key('KeyP'); env.tick(.5);
+  assert.equal(env.state.tour.sight, 'compass', 'resuming keeps the pickup opportunity');
+  window.dispatchEvent({ type: 'oceanfind', detail: { id: 'compass' } });
+  assert.ok(window.oceanTour.tried.includes('collect'));
+  assert.equal(env.state.tour.flyTip, '');
+  until(() => env.state.tour.sight === 'nursery');
+  assert.match(env.state.tour.flyTip, /Press I/);
+  until(() => env.state.tour.sight === 'tower');
+  assert.match(env.state.tour.flyTip, /Hold M/);
   until(() => env.state.tour.sight === 'arch');
   assert.equal(env.state.tour.flyTip, 'It’s dark under the arch. Press H for your lamp.');
   until(() => env.state.tour.key === 'experience' && tourStatus() === 'dwell');
   assert.equal(env.state.tour.tip, '', 'the computer was tried in the welcome');
   until(() => env.state.tour.sight === 'whale-shark');
-  assert.equal(env.state.tour.flyTip, 'Press C to take a photo of it.');
+  assert.equal(env.state.tour.flyTip, 'Press V for first person, then C for a photo.');
+  env.nav.togglePerspective(); env.tick(.1);
+  assert.equal(env.state.tour.flyTip, 'Press C to take a photo.');
   window.oceanExpedition = { photos: 1 }; env.tick(.1);
   assert.equal(env.state.tour.flyTip, '', 'a tried control is not taught again');
   window.oceanTour.stop(); env.nav.destroy(); delete window.oceanExpedition; delete window.oceanArchive;
@@ -243,9 +264,9 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   window.oceanTour.next();
   for (let frame = 0; frame < 60 * 25 && tourStatus() === 'intro'; frame++) slow.tick();
   assert.equal(tourStatus(), 'travel', 'never longer than ASSETS_WAIT');
-  assert.ok(slow.clock < 21.5, `led on after ${slow.clock.toFixed(1)} s`);
+  assert.ok(slow.clock < 4.5, `led on after ${slow.clock.toFixed(1)} s`);
   window.oceanTour.stop(); slow.nav.destroy();
-  console.log('PASS: Start waits for the creature set, at most 20 s.');
+  console.log('PASS: Start waits for the creature set, at most 3 s.');
 }
 
 // Build the production procedural reef and its collision geometry. Only the
@@ -257,6 +278,11 @@ const reefCollision = createReef({ economy: true }).userData.collisions;
 const WRECK = { min: [12, -28.5, -50.1], max: [29, -17.1, -30] };
 // The barracuda's beat off the wreck's bow: the charted wreck plus [-12, 8, -14], an oval 7 x 4.5 m.
 const beat = p => { let nearest = Infinity; for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; nearest = Math.min(nearest, Math.hypot(p[0] - 6 - Math.cos(a) * 7, p[1] + 15, p[2] + 53 - Math.sin(a) * 4.5)); } return nearest; };
+function baitBallTurn(env, previousYaw) {
+  if (env.state.tour.sight !== 'bait-ball') return 0;
+  const delta = env.nav.state.yaw - previousYaw;
+  return Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
+}
 for (const hz of [30, 60, 120]) {
   // The nurse shark sleeps on the sand by the coral nursery in the app; a stand-in spot near it.
   const sleeper = [-6, terrainHeightAt(-6, 9.5) + .45, 9.5];
@@ -285,9 +311,11 @@ for (const hz of [30, 60, 120]) {
   for (let i = 1; i < STEPS.length; i++) {
     const step = STEPS[i], before = env.samples.length, shown = new Map();
     assert.equal(tourStatus(), 'travel', `${step.key}: swims there`);
-    let calm = 0;
+    let calm = 0, crossingTurn = 0;
     for (let frame = 0; frame < hz * 160 && tourStatus() === 'travel'; frame++) {
+      const beforeYaw = env.nav.state.yaw;
       env.tick();
+      crossingTurn += baitBallTurn(env, beforeYaw);
       if (window.oceanTour.nearSite) nearRead.add(`${window.oceanTour.nearSite}:${env.state.tour.sight ?? ''}`);
       // Between fly-bys, once the view has had time to come round (a calm turn's 3.5 s, and a little), it never looks back
       // over the diver's shoulder: no further round than abeam of the way the swim is going (a subject still close by is
@@ -325,17 +353,18 @@ for (const hz of [30, 60, 120]) {
     assert.deepEqual([...shown.keys()], flyBys(step).map(item => item.key), `${step.key}: every fly-by, in order`);
     for (const sight of flyBys(step)) {
       // A fly-by waits up to 7 s for a control to be tried, and one for a passing animal up to 8 s for the animal (ABSENT).
-      const record = shown.get(sight.key), hold = (sight.hold ?? 5) + (sight.wait ? 7 : 0) + (sight.look?.visitor ? 8 : 0);
-      // Its hold, or cut short once the next is in reach: never under BRIEF (2.5 s).
-      assert.ok(record.frames / hz > 2.45 && record.frames / hz < hold + .1, `${sight.key}: lasts up to ${hold} s (${(record.frames / hz).toFixed(2)})`);
+      const record = shown.get(sight.key), hold = (sight.hold ?? FLYBY) + (sight.wait ? 7 : 0) + (sight.look?.visitor ? 8 : 0);
+      // Its hold, or cut short once the next is in reach: never under BRIEF.
+      assert.ok(record.frames / hz > BRIEF - .05 && record.frames / hz < hold + .1, `${sight.key}: lasts up to ${hold} s (${(record.frames / hz).toFixed(2)})`);
       if (sight.look && record.frames / hz > 3.5) assert.ok(record.nearest < .2, `${sight.key}: the view turns to it (${record.nearest.toFixed(3)} rad off at nearest)`);
-      if (!sight.scooter) assert.ok(record.slowest < 3.6 * (sight.slow ?? .5) + .4, `${sight.key}: the swim slows (${record.slowest.toFixed(2)} m/s)`);
+      if (!sight.scooter) assert.ok(record.slowest < SPEED * (sight.slow ?? .5) + .4, `${sight.key}: the swim slows (${record.slowest.toFixed(2)} m/s)`);
       assert.equal(record.scooter > .5, Boolean(sight.scooter), `${sight.key}: the scooter runs only where the guide shows it`);
       if (sight.key === 'cathedral') assert.ok(record.side < .8, `the cathedral is seen from its open front (up to ${(record.side * 180 / Math.PI).toFixed(0)}° off it)`);
     }
     // The leg to the nautilus goes straight through the middle of the bait ball where it has wandered to, not past its edge,
     // and swims through the arch itself, under its roof.
     if (step.key === 'experience') {
+      assert.ok(crossingTurn < .45, `no automatic look back in the bait ball (${crossingTurn.toFixed(2)} rad total)`);
       const middle = Math.min(...leg.map(p => distance(p, [50.5, -27.8, -66])));
       assert.ok(middle < 1.5, `straight through the bait ball (${middle.toFixed(2)} m from its middle)`);
       const under = underArch(leg);
@@ -355,6 +384,12 @@ for (const hz of [30, 60, 120]) {
       assert.ok(off > 4 && off < 9 && at[1] < -9, `beside the descent line's slate (${off.toFixed(1)} m off, at ${at[1].toFixed(1)})`);
       const tail = leg.slice(-Math.round(hz * 2)), heading = Math.atan2(tail.at(-1)[0] - tail[0][0], tail.at(-1)[2] - tail[0][2]), facing = Math.atan2(slate[0] - at[0], slate[2] - at[2]);
       assert.ok(Math.abs(Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing))) < .6, 'and comes in facing it');
+    }
+    if (step.key === 'about') {
+      const compass = [-20, terrainHeightAt(-20,-10) + .5, -10];
+      const seconds = leg.filter(p => distance(p, compass) < 3.4).length / hz;
+      assert.ok(seconds >= 4, `compass in collecting range for ${seconds.toFixed(1)} s`);
+      assert.equal(window.oceanTour.tried.includes('collect'), false, 'proximity is not collection');
     }
     // No leg swims through the wreck (its masts and sails have no collision volume) or crowds the barracuda off it.
     const wreck = Math.min(...leg.map(p => Math.hypot(...[0, 1, 2].map(k => Math.max(WRECK.min[k] - p[k], 0, p[k] - WRECK.max[k]))))), cuda = Math.min(...leg.map(beat));
@@ -386,9 +421,8 @@ for (const hz of [30, 60, 120]) {
   assert.equal(env.placed, 0, 'full-motion tour never places the player, even when OS reduced motion is enabled');
   assert.ok(maxStep < 7 / hz, `bounded continuous body steps (${maxStep})`);
   assert.ok(totalDistance > 250, `the player crossed the whole reef (${totalDistance})`);
-  // Round 6: the far side of the reef and more of its life, about three minutes of motion (SPEC: timing budget); the
-  // welcome's drift and the reading are on top, at the visitor's pace.
-  assert.ok(moving > 140 && moving < 260, `a full dive's pace (${moving.toFixed(0)} s of motion)`);
+  // Roughly four minutes of motion. The welcome drift and reading stay at the visitor's pace.
+  assert.ok(moving > 210 && moving < 260, `a full dive's pace (${moving.toFixed(0)} s of motion)`);
   const plan = tourPlan();
   assert.ok(Math.abs(plan.seconds - moving) < 40, `the planner's estimate is close (${plan.seconds.toFixed(0)} s planned)`);
   // Swimming about at the ending keeps the tour, and the visitor within ROAM (18 m) of the line, however long they swim.
@@ -535,8 +569,8 @@ for (const hz of [30, 60, 120]) {
   window.oceanTour.stop('The reef is yours.', 'explore');
   const steps = tracked.filter(([event]) => event === 'tour_step').map(([, p]) => p.index);
   assert.deepEqual(steps, STEPS.map((step, i) => i), 'a tour_step for every step, in order');
-  assert.deepEqual(tracked[0], ['tour_started', { from: 'underwater', tour_version: 11 }]);
-  assert.deepEqual(tracked.at(-1), ['tour_ended', { step: 'descent-line', index: STEPS.length - 1, how: 'explore', tour_version: 11 }]);
+  assert.deepEqual(tracked[0], ['tour_started', { from: 'underwater', tour_version: 12 }]);
+  assert.deepEqual(tracked.at(-1), ['tour_ended', { step: 'descent-line', index: STEPS.length - 1, how: 'explore', tour_version: 12 }]);
   for (const [event, properties] of tracked) assert.deepEqual(eventProperties(event, properties), properties, `${event} passes the privacy allowlist whole`);
   env.nav.destroy();
   console.log(`PASS: reduced motion runs the tour on fades with no pans; ${tracked.length} analytics events, all allowed.`);
@@ -640,8 +674,9 @@ console.log('PASS: rejected routes hold, explicit Skip and reduced motion fade, 
   const at = env.state.playerPosition, ahead = env.nav.state.yaw, side = ahead + 1.2;
   const point = yaw => [at[0] - Math.sin(yaw) * 20, at[1], at[2] - Math.cos(yaw) * 20];
   window.oceanControls.glance(point(ahead - .6)); env.tick(3);
+  // Sample long enough to see both ends of the slower sweep.
   const yaws = []; window.oceanControls.glance(point(side));
-  for (let i = 0; i < 120 * 4; i++) { env.tick(1 / 120); yaws.push(env.nav.state.yaw); }
+  for (let i = 0; i < 120 * 6; i++) { env.tick(1 / 120); yaws.push(env.nav.state.yaw); }
   const steps = yaws.slice(1).map((v, i) => Math.atan2(Math.sin(v - yaws[i]), Math.cos(v - yaws[i])));
   const turning = Math.sign(steps.reduce((sum, v) => sum + v, 0)), back = steps.filter(v => Math.sign(v) === -turning && Math.abs(v) > 2e-3).length;
   const moving = steps.findLastIndex(v => Math.abs(v) * 120 > .05) + 1, rates = steps.slice(0, moving).map(Math.abs), peak = Math.max(...rates);
@@ -754,7 +789,7 @@ console.log('PASS: F at a site opens it from the stop’s viewpoint.');
   const toOrcas = () => { const p = env.state.playerPosition; return angle(aim(), [orcas.x - p[0], orcas.y - p[1], orcas.z - p[2]]); };
   window.oceanControls.visitors = () => [orcas];
   env.tick(2); assert.ok(toOrcas() > .9, `not straight after the view last turned (${toOrcas().toFixed(2)} rad off them)`);
-  env.tick(6.5); assert.ok(toOrcas() < .3, `then turned to, calmly (${toOrcas().toFixed(2)} rad off them)`);
+  env.tick(7); assert.ok(toOrcas() < .3, `then turned to, calmly (${toOrcas().toFixed(2)} rad off them)`);
   window.oceanControls.visitors = () => [];
   env.tick(4.2); assert.ok(angle(aim(), way()) < .45, `and once gone, back to the way ahead (${angle(aim(), way()).toFixed(2)} rad off it)`);
   assert.equal(env.state.tour.sight, null, 'on the calm climb still, short of the wreck');
@@ -791,17 +826,51 @@ console.log('PASS: passing orcas are turned to calmly, after a quiet spell, then
   for (const step of route.slice(1)) {
     window.oceanTour.next();
     const visited = new Set();
+    let crossingTurn = 0;
     for (let frame = 0; frame < 30 * 220 && tourStatus() === 'travel'; frame++) {
+      const beforeYaw = env.nav.state.yaw;
       env.tick();
+      crossingTurn += baitBallTurn(env, beforeYaw);
       if (env.state.tour.sight) visited.add(env.state.tour.sight);
     }
     assert.equal(tourStatus(), step.kind === 'end' ? 'done' : 'dwell', step.key);
     assert.deepEqual([...visited], flyBys(step).map(item => item.key), step.key + ': every phone fly-by');
+    assert.ok(crossingTurn < .45, 'phone view holds its heading through the bait ball');
     assert.ok(!visited.has('wreck-circle'));
   }
   window.oceanTour.stop();
   env.nav.destroy();
   console.log('PASS: phone route visits every fly-by and stops at the wreck and slate.');
+}
+
+// A shorter read follows the same real stops. It must not bypass the swim
+// controls from the island, place the diver after exit or persist into a replay.
+{
+  const env = environment(60);
+  document.body.dataset.roaming = 'true';
+  assert.equal(startTour(), false);
+  delete document.body.dataset.roaming;
+  assert.ok(startTour()); env.tick(1);
+  env.state.optionalModels = 'loading';
+  window.oceanTour.quick(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'about');
+  assert.equal(tourStatus(), 'dwell');
+  window.oceanTour.next(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'experience');
+  assert.equal(tourStatus(), 'dwell');
+  window.oceanTour.jump(4); env.tick(.5);
+  assert.equal(tourStatus(), 'done');
+  key('KeyJ'); env.tick(.5);
+  assert.equal(env.state.tour.key, 'projects');
+  window.oceanTour.back(); env.tick(.5);
+  assert.equal(env.state.tour.key, 'experience');
+  const before = env.placed;
+  window.oceanTour.jump(4); window.oceanTour.stop(); env.tick(1);
+  assert.equal(before, env.placed, 'no cut after exit');
+  assert.ok(startTour()); env.tick(.5);
+  assert.equal(env.state.tour.stopsOnly, false, 'a fresh tour defaults to swimming');
+  window.oceanTour.stop(); env.nav.destroy();
+  console.log('PASS: island guard, stops only, chapter jumps, Back, cancellation and replay.');
 }
 
 // A scripted whale-shark shot cannot be interrupted by another passing animal
@@ -838,7 +907,8 @@ console.log('PASS: scripted whale-shark shot keeps priority for its full hold, t
 // a tour, and a denied storage API must never prevent the guide from running.
 {
   const values = new Map();
-  globalThis.localStorage = {getItem:key=>values.get(key) ?? null, setItem:(key,value)=>values.set(key,value)};
+  const storageDescriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value)}});
   let env = environment(60);
   assert.equal(values.size, 0);
   assert.equal(tourStatus(), 'off');
@@ -860,6 +930,6 @@ console.log('PASS: scripted whale-shark shot keeps priority for its full hold, t
   globalThis.localStorage = {getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};
   env = environment(60); assert.equal(startTour(), true); env.tick(.5);
   assert.equal(tourStatus(), 'intro');
-  window.oceanTour.stop(); env.nav.destroy(); delete globalThis.localStorage;
+  window.oceanTour.stop(); env.nav.destroy(); if(storageDescriptor)Object.defineProperty(globalThis,'localStorage',storageDescriptor);else delete globalThis.localStorage;
 }
 console.log('PASS: interrupted tutorial attempts persist, repeats skip teaching, replay and blocked storage work.');

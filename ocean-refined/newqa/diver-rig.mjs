@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.min.js';
-import { createDiver } from '../diver.js';
+import { createDiver, createShoreKit } from '../diver.js';
 import { createDiverAnimator, sampleDiverPose } from '../diver-animation.js';
 
 const diver = createDiver(), animator = createDiverAnimator(diver);
@@ -19,6 +19,16 @@ assert(meshes <= 28, `Diver has ${meshes} meshes`);
 assert(triangles < 35000, `Diver has ${triangles} triangles`);
 assert.equal(diver.arms.length, 2); assert.equal(diver.legs.length, 2);
 assert.equal(diver.root.userData.asset.toeAxis, '+Z');
+
+const kit = createShoreKit(diver.materials);
+const { painted, lens, tank, metal } = diver.materials;
+assert.equal(kit.children.length, 4, 'Dropped kit batches its parts by material');
+for (const material of [painted, lens, tank, metal]) {
+  assert(kit.children.some(mesh => mesh.material === material), 'Shore kit uses the worn equipment materials');
+}
+const box = new THREE.Box3().setFromObject(kit);
+assert(Math.abs(box.min.y) < .03 && box.max.y > 1 && box.max.y < 1.2, 'Upright kit rests on the ground');
+assert(box.min.x < -.65 && box.max.x > .65, 'Fins lie beside the pack');
 
 const scenarios = {
   surface: { dive: 0 }, hover: { dive: 1 }, swimming: { dive: 1, moving: true },

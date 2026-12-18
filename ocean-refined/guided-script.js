@@ -29,7 +29,7 @@ import { toDisplayDepth } from './depth-metrics.js';
 //                       coming into reach; slow: the pace through it, a fraction of the cruise (up to 1.4).
 //              reach    how near (m) the diver comes before it begins (default REACH).
 //              scooter  the guide runs the scooter through it, for the visitor to see. The boost (2.2×) is on top of
-//                       slow, so .7 makes about 5.5 m/s.
+//                       slow, so .7 makes about 4.4 m/s.
 //              teach    the control it introduces (skipped if tried); wait: the same control, waited for (up to 7 s, the
 //                       swim all but still) before the fly-by goes on.
 //              encounter  an animal called in on its own course: `course` is the line of its pass, measured from this
@@ -49,15 +49,15 @@ import { toDisplayDepth } from './depth-metrics.js';
 // of water), 9 m above the diver: looking up and to the right from the nautilus, out over the drop-off. It starts 16 m
 // short of its closest approach, so it comes in from the right front and crosses ahead while the swim waits.
 // Copy is a signpost, not a summary: one short line. The portfolio itself lives in the archive.
-export const SPEED = 3.6, FLYBY = 5, REACH = 9, SLOW = .5, BRIEF = 2.5;
+export const SPEED = 2.85, FLYBY = 6, REACH = 9, SLOW = .5, BRIEF = 3.75;
 const depth = y => `${Math.round(toDisplayDepth(-y))} m`;
 
 export const STEPS = [
   // The site starts at the surface out over the deep end, west of the reef (exploration.js SURFACE_START). The welcome is
   // read as the guide drifts in toward the reef, and the controls are tried on the way.
-  { key: 'welcome', kind: 'intro', at: [-22, -12, -66], place: 'Guided dive', title: 'This is the reef',
-    line: 'Explore my work through a guided reef tour. Try the controls as we swim in; you can take over at any time.',
-    short: 'Explore my work on a guided reef tour. Try the controls as we swim in.',
+  { key: 'welcome', kind: 'intro', at: [-22, -12, -66], place: 'Guided dive', title: 'I’m Anshul. Let’s dive.',
+    line: 'I build AI products in Kuala Lumpur. Follow me through the reef, or jump straight to a stop.',
+    short: 'Follow the reef or jump to a stop.',
     // The reef rising ahead, the barracuda wheel off to the right, the wreck down to the left.
     pan: [[-22, -18, -30], [-36, -20, -44], [18, -21, -39], [-22, -16, -36]] },
   // The scooter first, the reef being a way off. Then on past the barracuda wheel on its reef side, by the pink whipray, to the
@@ -66,25 +66,28 @@ export const STEPS = [
   // stands 7 m east of it and the swim comes in on that line.
   { key: 'about', kind: 'stop', landmark: 'about', opens: 'about', place: `About · The Helmet · ${depth(-9)}`, signal: '#7ff0cf',
     view: [-5.6, -8.6, -12.1], lead: 9,
-    title: 'This helmet is me', line: 'I’ve dived since I was ten. Open it for my portfolio at a glance: who I am and where everything lives.',
+    chapter: 'About', title: 'The diver behind the work', line: 'I’ve been diving since I was ten. Inside the helmet: how I work with customers and the teams building for them.',
     via: [
-      { at: [-28, -12, -56], key: 'scooter', title: 'The scooter', line: 'The reef is a way off yet. Let’s take the scooter.',
+      { at: [-28, -12, -56], key: 'scooter', title: 'The scooter', line: 'We’ll ride to the shallows. Look around while I steer.',
         scooter: true, teach: 'scooter', wait: 'scooter', hold: 5, slow: .7 },
       // On along the way the swim set out on, the barracuda wheel passed on its reef side, off to the right (the owner's notes,
       // round 15: it used to swing out west round its far side and turn back, facing the open sea).
-      { at: [-22, -14, -45], key: 'barracuda', title: 'A barracuda wheel', line: 'Young barracuda turning slowly in mid-water.',
-        look: [-36, -20, -44], hold: 6 },
-      { at: [-28, -15.5, -27], key: 'whipray', title: 'A pink whipray', line: 'It glides low over the sand by the cleaning reef.',
-        look: { resident: 'whipray', near: [-41, -23, -16] }, hold: 6 },
-      // On to the dome's east side: the moray's den faces east (user-creature-routes.js dens, angle 1.5), and the view follows
-      // it where it settled (user-creatures.js resting.moray). Under 30 m from the whipray's fly-by, so the view hands
-      // straight across from the ray to the moray.
-      { at: [-26, -16, -12], key: 'brain-coral', title: 'The brain coral dome', line: 'A giant moray keeps a den at its foot. There, mouth open.',
-        look: { resident: 'moray', near: [-34.2, -21.2, -3.8] }, hold: 6, reach: 8 },
-      // Up over the lip of the shelf the nursery stands on.
-      [-16, -10.5, -6],
+      { at: [-22, -14, -45], key: 'barracuda', title: 'A barracuda wheel', line: 'Follow the silver ring. The fish you spot go in your dive log.',
+        look: [-36, -20, -44], hold: 7 },
+      { at: [-28, -15.5, -27], key: 'whipray', title: 'A pink whipray', line: 'Watch the sand beside the cleaning reef for a low, gliding shadow.',
+        look: { resident: 'whipray', near: [-41, -23, -16] }, hold: 7 },
+      // Take the den from the side. Ease down in time to see the eye and jaw, then climb the shelf to the compass.
+      [-31, -17.5, -16],
+      { at: [-32, -18.3, -10.5], key: 'brain-coral', title: 'The moray’s den', line: 'Watch the moray breathe in the opening below the coral.', teach: 'pulse',
+        look: { resident: 'moray', near: [-34.8, -20.1, -6.7] }, hold: 8, reach: 5, slow: .16, stay: true },
+      [-29.5, -16.5, -11],
+      // Come within reach of the real compass (-20, -10), outside the helmet's interaction radius.
+      // The diver may pick it up with the usual F/tap prompt. The guide never collects it for them.
+      { at: [-21.2, -9, -12.5], key: 'compass', title: 'A glint in the sand', line: 'A gold compass from the wreck. It’s yours if you want it.',
+        look: [-20, -10.85, -10], teach: 'collect', hold: 8, slow: .055, reach: 3.8, stay: true },
+      [-16, -10, -11.3],
       // A short pause: the swim all but stops while the view rests on the nursery.
-      { at: [-12, -10, -5], key: 'nursery', title: 'The coral nursery', line: 'Coral grows on these trees until it can go back on the reef. A nurse shark sleeps beside it.',
+      { at: [-12, -10, -5], key: 'nursery', title: 'The coral nursery', line: 'Young corals grow on these frames before they move to the reef.', teach: 'finds',
         look: [-2.5, -11.5, 4], hold: 7, slow: .08, reach: 6 },
       [-1, -9, -6],
     ] },
@@ -93,31 +96,31 @@ export const STEPS = [
   // nautilus on its ledge. Through it, past the lantern garden, and up the ledge to the nautilus: the deepest stop comes
   // first, as on a real dive. It is seen from the east, the side its spiral and the horseshoe of stone open to.
   { key: 'experience', kind: 'stop', landmark: 'experience', view: [-8.5, -44.4, -81.5], teach: 'computer', place: `Experience · The Nautilus · ${depth(-45)}`, signal: '#ffcf7a',
-    title: 'The nautilus', line: 'It grows one chamber at a time. This is where you’ll find my experience.',
+    chapter: 'Experience', title: 'From research to product', line: 'At Twimbit I went from studying customer journeys to leading Rae, an AI sales platform for CelcomDigi.',
     via: [
       [4, -9, -14],
-      { at: [22, -12, -14], key: 'tower', title: 'The table coral tower', line: 'Plates of coral stacked up a leaning stone trunk.',
-        look: [38, -15.5, -8], hold: 6 },
+      { at: [22, -12, -14], key: 'tower', title: 'Down the reef wall', line: 'Past the table corals, we’ll descend to the nautilus.', teach: 'chart',
+        look: [38, -15.5, -8], hold: 7 },
       // Down from the tower to look in at the cathedral's open side, which faces the wreck (hero-formations.js `open`): a
       // gentle descent under the barracuda's beat (9 m off it: it bolts only inside 6 m, user-creatures.js), over the rock in
       // front of the cathedral and clear of the wreck. The fly-by stays within about 40° of the open side, 15 m out.
       [28, -17.5, -19], [32, -21, -24], [34.5, -22.5, -29],
-      { at: [35, -23, -35], key: 'cathedral', title: 'The pillar coral cathedral', line: 'Organ-pipe columns in a horseshoe.',
-        look: [48, -23.5, -28], hold: 6, reach: 9 },
+      { at: [35, -23, -35], key: 'cathedral', title: 'The coral cathedral', line: 'The columns curve around a clearing. The arch is deeper still.',
+        look: [48, -23.5, -28], hold: 7, reach: 9 },
       [39, -26, -47],
       // Out to the bait ball's depth over the spire, a look across at it, then straight through its middle and out the far side.
-      { at: [43, -28, -55], key: 'bait-ahead', title: 'A bait ball, ahead', line: 'Thousands of fry turning as one. We’ll swim straight through it.',
-        look: { bait: true }, through: true, hold: 5, slow: .35, reach: 8 },
-      // The guide runs the scooter through it: the boost (2.2×) on top of slow makes about 4.8 m/s.
-      { at: [52, -28, -75], key: 'bait-ball', title: 'Through the bait ball', line: 'They open a tunnel around you. Scooter on.',
-        scooter: true, slow: .6, hold: 4, reach: 6 },
+      { at: [43, -28, -55], key: 'bait-ahead', title: 'A bait ball, ahead', line: 'Watch how the school makes room as we approach.',
+        look: { bait: true }, through: true, hold: 7, slow: .5, reach: 8 },
+      // Let the school part around the diver without a boost or an automatic look back.
+      { at: [48, -28, -67], key: 'bait-ball', title: 'Through the bait ball', line: 'Glide through the opening as the fish part around you.',
+        slow: .64, hold: 6, reach: 6 },
       // Down the deep slope to the arch's east mouth, the nautilus framed in its passage.
       [46, -38, -80], [38, -48, -83],
       { at: [31, -51.5, -83], key: 'arch', title: 'Through the arch', line: 'Look through it: the nautilus waits on the ledge beyond.',
-        look: [-18, -46.5, -82], teach: 'lamp', wait: 'lamp', hold: 6, reach: 6 },
+        look: [-18, -46.5, -82], teach: 'lamp', wait: 'lamp', hold: 7, reach: 6 },
       [20, -51.5, -83],
-      { at: [12, -51, -83], key: 'lanterns', title: 'The lantern garden', line: 'Soft lights on the deep sand.',
-        look: [6, -54.5, -86.5], hold: 6, slow: .4, reach: 5 },
+      { at: [12, -51, -83], key: 'lanterns', title: 'The lantern garden', line: 'These lights mark the deepest stretch of our dive.', teach: 'computer',
+        look: [6, -54.5, -86.5], hold: 7, slow: .4, reach: 5 },
       [2, -48, -81.5],
     ] },
   // The way back up. Leaving the nautilus the swim goes out to the lip of its ledge and all but stops, and a whale shark
@@ -125,42 +128,42 @@ export const STEPS = [
   // wreck and once round it before the stop: past its bow, along its deck side (out beyond the descent line) and round its
   // stern, and in to its west side, 10 m off, to see it whole. The barracuda patrols off the bow, well clear of the swim.
   { key: 'projects', kind: 'stop', landmark: 'projects', view: [8, -20, -37.5], approach: 9, place: `Projects · The Wreck · ${depth(-21)}`, signal: '#c9a2ff',
-    title: 'Here’s the wreck', line: 'A trawler, and the fish that live in it now. This is where you’ll find my projects.',
+    chapter: 'Projects', title: 'Inside the wreck', line: 'Explore six builds, from Rae and Sage to the ocean you’re swimming through.',
     via: [
-      { at: [-9, -43, -86.5], key: 'whale-shark', title: 'Look out to sea', line: 'A whale shark, crossing the deep water above the drop-off.',
+      { at: [-9, -43, -86.5], key: 'whale-shark', title: 'The drop-off', line: 'Watch the open water above the ledge for a whale shark.',
         look: { visitor: 'whale-shark' }, teach: 'photo', hold: 12, slow: .12, reach: 6,
         encounter: { id: 'whale-shark', cue: 20, course: { angle: Math.PI / 2, side: 1, pass: 16, y: -34, ahead: 16 } } },
       [-6, -42.5, -91], [4, -41, -89], [10, -39, -78], [14, -31, -66],
       // Once round her, without a word: in at the bow, down the starboard side, round the stern and up the port side to
       // the stop, the view held on her all the way (stay) while the swim goes round.
-      // A quarter faster than the cruise (slow over 1), a little closer in than it was: about 17 s round, and her card is up all the way
+      // At cruising speed, her card is up all the way
       // round (guided-dive.js nearing), so she may be read at any point of it.
-      { at: [20, -22, -60], key: 'wreck-circle', look: [19, -22.5, -39.5], stay: true, hold: 80, slow: 1.25, reach: 8 },
+      { at: [20, -22, -60], key: 'wreck-circle', look: [19, -22.5, -39.5], stay: true, hold: 80, slow: 1, reach: 8 },
       [28, -20.5, -56.5], [34.5, -19, -48], [35.5, -18.5, -37], [32.5, -18.5, -26], [23, -19, -21], [12, -19.5, -24], [3, -19.5, -31],
     ] },
   // From the wreck's west side across the top of it, over its rigging, to the descent line just beyond it (return-route.js
   // DESCENT_LINE), and up the line to the résumé's slate at the safety stop. Surface from here: the ascent holds the safety
   // stop beside the line and comes up by the buoy.
   { key: 'descent-line', kind: 'end', at: [27, -9.4, -37.2], approach: 8, site: 'resume', teach: 'view', place: `The descent line · ${depth(-9.5)}`, signal: '#ff9d8a',
-    title: 'Up the line', line: 'That’s the tour. My résumé hangs on the slate here. Keep exploring, or head up the line: the work, and how to reach me, are waiting at the surface.',
-    short: 'That’s the tour. My résumé is on the slate; the work is waiting at the surface.',
-    via: [[9, -15, -37], [16, -12.5, -37.5]],
-    // The slate, the line up to the buoy, and the wreck below.
-    pan: [[32.6, -7.9, -37], [33, -1.5, -37], [18, -22, -39], [32.6, -7.9, -37]] },
+    chapter: 'Résumé', title: 'Meet me at the surface', line: 'The slate holds my résumé. Head up to see your dive log, or stay to search the wreck.',
+    short: 'My résumé is on the slate. Surface to see your dive log.',
+    via: [[9, -15, -37], { at: [16, -12.5, -37.5], key: 'ascent', title: 'Back into the light',
+      line: 'Follow the line to my résumé. Your dive log waits at the surface.', reach: 4, hold: 4, slow: .65, teach: 'view' }],
+    // Keep the last action in view instead of panning away from the slate.
+    pan: [[32.6, -7.9, -37]] },
 ];
 // The phone route includes the charted formations and comes straight to the wreck's west side.
 const kelp = { key: 'kelp', title: 'The kelp grove', line: 'Tall kelp fronds rise from the slope.', at: [-38, -18, -52], look: [-50, -24, -52], reach: 6 };
-const spire = { key: 'spire', title: 'The soft coral spire', line: 'Soft corals cover the rock below the bait ball.', at: [46, -38, -80], look: [50, -37, -72], reach: 5 };
+const spire = { key: 'spire', title: 'The soft coral spire', line: 'Soft corals cover the rock below the bait ball.', at: [54.5, -31, -72], look: [50, -37, -73.7], hold: 7, slow: .17, reach: 3, stay: true };
 const clam = { key: 'clam', title: 'The giant clam', line: 'Look for the glowing mantle inside the shell.', at: [-17, -24, -59], look: [-9, -30, -54], reach: 5 };
 export const PHONE_STEPS = STEPS.map(step => {
   if (step.key === 'about') return { ...step, via: step.via.flatMap(item => item.key === 'scooter' ? [item, kelp] : [item]) };
-  if (step.key === 'experience') return { ...step, via: step.via.map(item => Array.isArray(item) && item[0] === 46 ? spire : item) };
+  if (step.key === 'experience') return { ...step, via: step.via.flatMap(item => Array.isArray(item) && item[0] === 46 ? [spire, item] : [item]) };
   if (step.key === 'projects') return { ...step, via: [step.via[0], [-12, -40, -73], clam, [-15, -21, -46]] };
-  if (step.site === 'resume') return { ...step, pan: [step.pan[0]] };
   return step;
 });
 // Shown on the At a glance page, only while the tour is on (D6).
-export const WELCOME = 'Hi, I’m Anshul. Welcome to my portfolio: a dive world I made for you to explore my work. You’re free to swim off, or continue the guided dive from here.';
+export const WELCOME = 'Close this page to pick up the dive where you left off.';
 // The fly-bys of a step's scenic route, and where any route point is.
 export const flyBys = step => (step.via ?? []).filter(item => !Array.isArray(item));
 export const pointOf = item => Array.isArray(item) ? item : item.at;

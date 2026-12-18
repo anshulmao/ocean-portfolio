@@ -200,7 +200,7 @@ function kelpForest(root,low,floor,random){
       const t=j/steps,u=stem?t:level+reach*t/h;
       const curl=.12*Math.sin(t*5+phase)*t;
       const a=angle+curl, r=stem?0:Math.sin(t*2.15)*reach*.64;
-      const w=stem?.047:width*(.04+Math.pow(Math.sin(t*Math.PI),.64))*(1+.16*Math.sin(t*26));
+      const w=stem?.036:width*(.04+Math.pow(Math.sin(t*Math.PI),.64))*(1+.16*Math.sin(t*26));
       for(const side of [-1,1]){
         pos.push(x+u*u*Math.sin(phase+u*4)*.63+Math.cos(a)*r+side*w*Math.sin(a),
           y+h*u+(stem?0:curl),z+Math.sin(phase+u*5)*u*.44+Math.sin(a)*r-side*w*Math.cos(a));
@@ -214,44 +214,77 @@ function kelpForest(root,low,floor,random){
   for(let i=0;i<count;i++){
     const x=-105+random()*41,z=-62+random()*43;
     if(Math.abs(z+39)<2.4 && x>-90)continue;
-    const y=floor(x,z)-.18,h=5+random()*12,phase=random()*TAU;
+    const y=floor(x,z)-.18,h=Math.min(5+random()*12,Math.max(1,-y-2.9)),phase=random()*TAU;
     strip(x,z,y,h,phase,0,phase,.05,1,true);
     strip(x,z,y,h,phase,0,phase+1.57,.05,1,true);
     for(let k=0;k<(low?13:19);k++){
-      strip(x,z,y,h,phase,.04+k*(low?.069:.048),k*2.4+phase,.16+random()*.21,1.2+random()*1.5,false);
+      strip(x,z,y,h,phase,.04+k*(low?.069:.048),k*2.4+phase,.105+random()*.145,1.2+random()*1.5,false);
     }
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('blade',new T.Float32BufferAttribute(attributes,4));
   g.setIndex(indices);g.computeBoundingSphere();
-  const kelp=new T.Mesh(g,new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:look,
-    vertexShader:`
-      attribute vec4 blade;
-      uniform float uLookTime,uLookClarity;
-      varying vec4 tex;varying float haze;
-      void main(){
-        vec3 p=position;
-        float current=uLookTime*.79+position.y*.27+blade.y;
-        p.x+=blade.x*(.8*sin(current)+.14*cos(uLookTime*1.9+blade.w*4.));
-        p.z+=blade.x*.44*cos(current*.51);
-        tex=blade;haze=exp(-distance(cameraPosition,p)*.042/max(.25,uLookClarity));
-        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      uniform float uLookLight,uLookTime;varying vec4 tex;varying float haze;
-      void main(){
-        float a=abs(tex.z);
-        float mixTone=.34+.17*cos(tex.y)+.26*tex.x+.21*tex.w;
-        vec3 c=mix(vec3(.04,.17,.105),vec3(.57,.66,.19),mixTone);
-        c*=.65+.29*a+.14*sin(tex.w*40.+a*7.)+.17*sin(tex.x*24.+uLookTime);
-        c+=vec3(.13,.16,.07)*(1.-smoothstep(0.,.15,a));
-        c*=.38+.62*uLookLight;
-        gl_FragColor=vec4(mix(vec3(.016,.154,.19),c,haze),1.);
-      }`
-  }));
+  // Shade the bent blade at its actual position. The same material path as
+  // fish and rock gives it the dive lamp, caustics and the view-dependent
+  // water colour, including the blue drop-off and the night sky.
+  const material=new T.MeshStandardMaterial({side:T.DoubleSide,flatShading:true,roughness:.88});
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec4 blade; varying vec4 vBlade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vBlade=blade;
+      float current=uLookTime*.79+position.y*.27+blade.y;
+      transformed.x+=blade.x*(.8*sin(current)+.14*cos(uLookTime*1.9+blade.w*4.));
+      transformed.z+=blade.x*.44*cos(current*.51);
+    `);
+    shader.fragmentShader='varying vec4 vBlade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      float edge=abs(vBlade.z);
+      float tone=.31+.17*cos(vBlade.y)+.28*vBlade.x+.18*vBlade.w;
+      vec3 bladeColor=mix(vec3(.012,.057,.042),vec3(.19,.305,.098),tone);
+      bladeColor*=.7+.22*edge+.09*sin(vBlade.w*40.+edge*7.)+.1*sin(vBlade.x*24.+uLookTime);
+      diffuseColor.rgb*=bladeColor+vec3(.038,.055,.021)*(1.-smoothstep(0.,.12,edge));
+      #include <color_fragment>
+    `);
+  };
+  material.customProgramCacheKey=()=>'giant-kelp';
+  stylize(material,{toon:.12,rim:.06,caustics:.7});
+  const kelp=new T.Mesh(g,material);
   kelp.name='Giant kelp · swaying canopy';root.add(kelp);
+}
+
+// Continuous fluted sulphide walls, mineral lips and dark inner throats.
+// All smokers share one indexed mesh. The buried skirt anchors steep sites.
+function chimneys(root,stacks,low){
+  const positions=[],colors=[],indices=[],random=seededRandom(8172),n=low?9:15;
+  const profile=[[-.4,1.6],[0,1.36],[.23,.93],[.45,.82],[.61,.58],[.76,.63],
+    [.88,.43],[.97,.46],[1,.38],[1,.23],[.89,.16],[.84,0]];
+  for(const [x,y,z,h,lean] of stacks){
+    const radius=.46+random()*.47,phase=random()*TAU;
+    for(let k=0;k<n;k++){
+      const a=TAU*k/n,flute=.8+.4*random(),lip=(random()-.5)*.22;
+      const start=positions.length/3;
+      for(let j=0;j<profile.length;j++){
+        const [t,w]=profile[j],u=Math.min(1,Math.max(0,t));
+        const r=radius*w*flute*(.89+.22*random());
+        const bend=u*(1-u)*Math.sin(phase+u*5);
+        positions.push(x+lean*u+bend+r*Math.cos(a),y+t*h+lip*u,z+r*Math.sin(a)+bend*.61);
+        const crust=j>=10?'#1b1920':j>=8?'#e4af65':j>=6?'#a37751':k%3?'#4b4645':'#615042';
+        const c=new T.Color(crust).multiplyScalar(.62+.62*random());
+        colors.push(c.r,c.g,c.b);
+        if(!j)continue;
+        const b=start+j,d=b+(k===n-1?1-n:1)*profile.length;
+        indices.push(b-1,b,d,d,d-1,b-1);
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide});
+  stylize(material,{toon:.06,rim:.1,caustics:.44});
+  const mesh=new T.Mesh(geometry,material);
+  mesh.name='Mineral chimneys';root.add(mesh);
 }
 
 function mineralPlumes(root,vents,low,random) {
@@ -323,7 +356,7 @@ function glassGarden(root,plants,low){
 }
 
 export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,grass,glow,whips,staghorn,seaFan,brains,inRock}) {
-  const random=seededRandom(49381),boxes=[],vents=[],baskets=[];
+  const random=seededRandom(49381),boxes=[],vents=[],stacks=[],baskets=[];
   const grit=seededRandom(310);
   const counts={regions:REGIONS.length,outerBeds:0};
   cathedral(root,boxes,economy,{plates,carpets,seaFan,whips,glow,staghorn});yield;
@@ -361,13 +394,24 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     if(Math.abs(z+82)<3.8 && x>=-86)z+=z<-82?-4.5:4.5;
     const y=floor(x,z);
     const h=2.6+random()*5.6;
-    for(let j=0;j<7;j++){
-      const t=j/6,w=(1.12-.74*t)*(.84+.32*random());
-      rocks.add(at(x,y+h*t,z),[w,h*.162,w],[.06,random()*3,0],j%2?'#39323b':'#514543');
-    }
-    vents.push([x,y+h*1.1,z]);
-    glow.add(at(x,y+h*1.106,z),[.32,.13,.32],null,'#f5ac68');yield;
+    const lean=.58*Math.sin(a);
+    stacks.push([x,y,z,h,lean]);
+    vents.push([x+lean,y+h,z]);
+    glow.add(at(x+lean,y+h-.04,z),[.17,.06,.17],null,'#f5ac68');yield;
   }
+  // A second fault, exposed as scattered sulphide spires down the canyon wall.
+  const fissure=seededRandom(6802);
+  for(let i=0;i<13;i++){
+    const z=-91+i*2.7+fissure()*2,x=-162-9*Math.sin(z*.052)+fissure()*3;
+    const y=floor(x,z),h=1.1+fissure()**2*4.7,lean=fissure()-.5;
+    stacks.push([x,y,z,h,lean]);
+    if(h>2.1){
+      vents.push([x+lean,y+h,z]);
+      glow.add(at(x+lean,y+h,z),[.23,.09,.23],null,'#ffbf77');
+    }
+    if(i%4===0)yield;
+  }
+  chimneys(root,stacks,economy);
   mineralPlumes(root,vents,economy,random);yield;
   // Consecutive seeded beds cover the new shelves right up to the edge.
   // Low vegetation can cross the entry lanes, larger solids leave room.
@@ -412,6 +456,24 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     }else if(i%2)brains.add(at(x,y-.08,z),[size,size*.73,size],[0,i,0],'#bb9b64');
     else seaFan(at(x,y-.18,z),size,i%5?'#b4688e':'#dbac75',random()*Math.PI);
   }
+  // Fractured basalt at the feet of the canyon walls. Let relief choose the
+  // exposed faces; their fallen blocks trail downhill into finer rubble.
+  const scree=seededRandom(13651);
+  for(let i=0;i<(economy?90:170);i++){
+    if(i%12===0)yield;
+    const z=-125+scree()*136,x=-145-12*Math.sin(z*.052)+(scree()-.5)*51;
+    const dx=floor(x-1,z)-floor(x+1,z),dz=floor(x,z-1)-floor(x,z+1);
+    const grade=Math.hypot(dx,dz);
+    if(grade<1.3||Math.abs(z+51)<4)continue;
+    const angle=Math.atan2(dx,dz),size=.55+scree()*1.5;
+    for(let j=0;j<5;j++){
+      const run=j*(.48+scree()),spread=(scree()-.5)*(1+j);
+      const px=x+(run*dx-spread*dz)/grade,pz=z+(run*dz+spread*dx)/grade;
+      const r=size*(.65+scree()*.63)/(1+j*.73);
+      rocks.add(at(px,floor(px,pz),pz),[r*1.6,r,r*.85],[.15,angle,.22*scree()],j%2?'#736b62':'#74635d');
+      if(!j&&scree()<.4)seaFan(at(px,floor(px,pz)+r*.63,pz),r*.75,'#e18763',angle);
+    }
+  }
   // Broken colonies lead away from the old reef. Leave the middle of
   // each approach clear for divers and keep the shallows free of towers.
   const beds=seededRandom(83721);
@@ -421,7 +483,7 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
     const zone=i%4;
     let x,z;
     if(zone===0){x=-184+280*beds();z=23+54*beds();}
-    if(zone===1){z=-168+195*beds();x=-144+9*Math.sin(z*.071)+(i%8<4?-1:1)*(9+29*beds()**2);}
+    if(zone===1){z=-168+195*beds();x=-145-12*Math.sin(z*.052)+(i%8<4?-1:1)*(9+29*beds()**2);}
     if(zone===2){x=-172+273*beds();z=-109-58*beds();}
     if(zone===3){x=-114+216*beds();z=-166-61*beds();}
     const y=floor(x,z),s=.54+beds()**2*1.45;
@@ -434,8 +496,8 @@ export function* outerReefSteps({root,economy,floor,rocks,plates,carpets,rubble,
       if(py> -2.3)continue;
       const a=at(px,py-.08,pz),r=.3+s*beds()*.6;
       if(!zone){
-        for(let k=0;k<3;k++)grass.add(at(px+.19*k,py-.06,pz),[1,.6+.47*beds(),1],[0,i+k,.32*beds()],j%2?'#6ead63':'#a3be46');
-        if(!j)brains.add(a,[s*.82,s*.56,s*.78],[0,i,0],'#dea557');
+        for(let k=0;k<3;k++)grass.add(at(px+.19*k,floor(px+.19*k,pz)-.06,pz),[1,.6+.47*beds(),1],[0,i+k,.32*beds()],j%2?'#6ead63':'#a3be46');
+        if(!j&&!inRock(px,pz,s*.82))brains.add(a,[s*.82,s*.56,s*.78],[0,i,0],'#dea557');
       }else if(zone===1){
         whips.add(a,[1,1.2+1.5*beds(),1],[0,i,.4*beds()],j%2?'#ff6842':'#edab53');
         if(!j&&i%3===0)seaFan(a,s*1.34,'#ec5463',i);

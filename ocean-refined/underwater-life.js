@@ -41,11 +41,11 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
     {x:45,z:-60,lift:7.8},{x:63,z:-86,lift:8.6},
     {x:92,z:-95,lift:11},{x:-68,z:-92,lift:12}
   ];
-  // view: { frustum, eye, range }. far shortens the range for small animals.
-  const seen = (view, x, y, z, radius, far) => {
+  // view: { frustum, eye, range }.
+  const seen = (view, x, y, z, radius) => {
     if (!view) return true;
     bounds.center.set(x, y, z); bounds.radius = radius;
-    return view.eye.distanceTo(bounds.center) - radius < view.range * far && view.frustum.intersectsSphere(bounds);
+    return view.eye.distanceTo(bounds.center) - radius < view.range && view.frustum.intersectsSphere(bounds);
   };
   let initialized = false;
   function update(dt, elapsed = 0, playerPosition = null, view = null) {
@@ -74,7 +74,7 @@ export function* underwaterLifeSteps({ economy = false, terrainHeightAt = () => 
       const home = drift?.[1] ?? floor + habitat.lift + Math.floor(i / jellyHabitats.length)*.8;
       const y = Math.min(-1.6, Math.max(floor + size*2.2, home + Math.sin(time*.38+seed)*.36 + .085*Math.cos(beat)));
       const site=bells[i];
-      site.seen=seen(view,x,y-.6*size,z,2.1*size,.65);
+      site.seen=seen(view,x,y-.6*size,z,2.1*size);
       if(!site.seen) continue;
       part.position.set(x,y,z);
       const d=playerPosition?part.position.distanceTo(playerPosition):Infinity;
