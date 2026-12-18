@@ -1,10 +1,10 @@
+import {shoreIcon} from './shore-controls.js';
 import {islands,trail,recovered} from './island-journal.js';
 import {shoreZ,tipAt} from './reef-regions.js';
 
 // A separate, short roll for photographs taken before, between and after
 // dives. They do not belong to a dive's time/depth profile or its share flow.
 const rollLimit=12;
-const cameraIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.7"/></svg>';
 const palmIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20q10-4 20 0M9 17q3-4 3-10M4 10q2-6 8-3Q9 3 6 3m6 4q3-5 7-4m-7 4q6-2 9 3m-9-3q5 1 5 6M7 13q1-4 5-6"/></svg>';
 
 function outline(index){
@@ -19,8 +19,8 @@ function outline(index){
 export function createShoreCamera({visit,prepare,location,header}){
   const dock=document.createElement('nav');
   dock.id='coast-tools';dock.setAttribute('aria-label','Explore the surface');
-  dock.innerHTML='<button id="visit-shore" aria-haspopup="dialog">'+palmIcon+'Islands</button>';
-  const photoTools='<button class="coast-snap" title="Take a photo" aria-label="Take a photo" aria-haspopup="dialog">'+cameraIcon+'<span>Photo</span></button><button class="coast-roll" hidden aria-label="Open surface photos" aria-haspopup="dialog"><img alt=""><span></span></button>';
+  dock.innerHTML='<button id="visit-shore" aria-haspopup="dialog">'+palmIcon+'<span>Islands</span></button>';
+  const photoTools='<button class="coast-snap shore-key" type="button" title="Take a photo (C)" aria-label="Take a photo" aria-keyshortcuts="C" aria-haspopup="dialog">'+shoreIcon('photo')+'<span>Photo</span><kbd aria-hidden="true">C</kbd></button><button class="coast-roll shore-key" type="button" disabled aria-label="Open surface photos" aria-haspopup="dialog">'+shoreIcon('album')+'<span>Photos</span></button>';
   dock.insertAdjacentHTML('beforeend',photoTools);
   header.insertAdjacentHTML('beforeend',photoTools);
   const box=document.createElement('dialog');
@@ -89,8 +89,7 @@ export function createShoreCamera({visit,prepare,location,header}){
         if(roll.length>rollLimit)URL.revokeObjectURL(roll.shift().url);
         for(const root of [header,dock]){
           const button=root.querySelector('.coast-roll');
-          button.hidden=false;button.querySelector('img').src=url;
-          button.querySelector('span').textContent=roll.length;
+          button.disabled=false;button.dataset.count=roll.length;button.setAttribute('aria-label','Open surface photos ('+roll.length+')');
         }
         if(box.open&&visits.hidden){status.textContent='';display(roll.length-1);}
       },'image/jpeg',.92);
@@ -98,7 +97,7 @@ export function createShoreCamera({visit,prepare,location,header}){
   }
   for(const root of [header,dock]){
     root.querySelector('.coast-snap').onclick=capture;
-    root.querySelector('.coast-roll').onclick=()=>{show('Surface photos');display(roll.length-1);};
+    root.querySelector('.coast-roll').onclick=()=>{if(roll.length){show('Surface photos');display(roll.length-1);}};
   }
   return {capture,get open(){return box.open;},get count(){return roll.length;}};
 }
