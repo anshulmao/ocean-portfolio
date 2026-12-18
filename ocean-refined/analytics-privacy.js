@@ -1,3 +1,4 @@
+import {cleanJourney} from './journey-schema.js';
 export const EVENT_PROPERTIES = {
   '$pageview':['project_id','experience','campaign_source','campaign_medium','campaign_name'], '$pageleave':[],
   portfolio_section_opened:['section','project_id'], project_opened:['project_id','experience'],
@@ -7,7 +8,7 @@ export const EVENT_PROPERTIES = {
   reading_performance:['ready_ms'],
   intake_failed:['route','reason','status'],
   project_link_clicked:['destination','project_id','experience','link_position'], resume_clicked:['action'], contact_clicked:['channel'],
-  dive_started:[], dive_completed:[], feedback_started:[], feedback_saved:['rating'],
+  dive_started:[], dive_completed:[], feedback_started:['source'], feedback_saved:['rating','source'],
   reef_photo_taken:[], reef_photo_downloaded:[], reef_photo_zoomed:[], reef_photo_shared:[], dive_summary_opened:[], artifact_collected:['artifact_id'],
   // The profile card on the surface diver (diver-profile.js), and how it was reached.
   profile_opened:['input'],
@@ -23,6 +24,7 @@ export const EVENT_PROPERTIES = {
   script_error:['file','line','reason'],
 };
 export function eventProperties(event, properties = {}) {
+  if (event==='journey_step') return cleanJourney(properties);
   if (!Object.hasOwn(EVENT_PROPERTIES,event)) return null;
   return Object.fromEntries(EVENT_PROPERTIES[event].filter(key=>Object.hasOwn(properties,key))
     .map(key=>[key,properties[key]]).filter(([,value])=>typeof value==='number' ? Number.isFinite(value) : typeof value==='string' && /^[a-z0-9_-]{1,60}$/i.test(value)));

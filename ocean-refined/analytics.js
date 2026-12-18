@@ -3,6 +3,9 @@ import {eventProperties, sanitizeEvent, campaignProperties} from './analytics-pr
 
 import {captureReadingInteractions} from './reading-analytics.js';
 import {createEarlyAnalytics} from './early-analytics.js';
+import {mountJourney} from './journey-analytics.js';
+import {mountFeedbackEntry} from './feedback-entry.js';
+let journey = null, feedbackEntry = null;
 
 const CONSENT_KEY = 'ocean-analytics-consent-v1';
 // On by default; a visitor who turns it off in Settings stays off ('no' is remembered), and a browser that sends
@@ -15,7 +18,9 @@ const configured = /^phc_/.test(services.posthogToken) && /^https:\/\//.test(ser
 // opened straight away, a dive begun at once, is kept and sent after the page view instead of being lost.
 const early = createEarlyAnalytics();
 export function track(event, properties = {}) {
+  feedbackEntry?.observe(event);
   if (!enabled) return;
+  journey?.observe(event, properties);
   const clean = eventProperties(event,properties);
   if (!clean) return;
   if (!client) { if (configured) early.add(event,clean); return; }
@@ -24,6 +29,12 @@ export function track(event, properties = {}) {
 const isReading = document.body.classList.contains('reading-page');
 const pageProject = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
 if (isReading) captureReadingInteractions(track, () => enabled, pageProject);
+feedbackEntry=mountFeedbackEntry(track);
+journey=mountJourney({
+  allowed:()=>enabled && configured && (isReading || location.pathname==='/ocean.html') && location.hostname==='anshulramprasad-portfolio.vercel.app',
+  campaign:campaignProperties(location.search),
+  send:(event,properties)=>{if(!client || !enabled)return false;try{client.capture(event,eventProperties(event,properties));return true;}catch{return false;}},
+});
 
 function pageview() {
   const project = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
@@ -32,7 +43,7 @@ function pageview() {
 }
 async function start() {
   if (!configured || !enabled) return;
-  if (client) { client.opt_in_capturing({captureEventName:false}); pageview(); return; }
+  if (client) { client.opt_in_capturing({captureEventName:false}); pageview(); journey.flush(); return; }
   if (loading) return loading;
   loading = (async()=> {
     const {default:posthog} = await import(new URL('./vendor/posthog.js',import.meta.url).href);
@@ -43,7 +54,7 @@ async function start() {
       advanced_disable_flags:true, capture_performance:false, capture_exceptions:false, enable_heatmaps:false,
       person_profiles:'never', persistence:'localStorage', cross_subdomain_cookie:false, ip:false,
       before_send:event=>enabled?sanitizeEvent(event):null,
-      loaded:sdk=> { client=sdk; if (enabled) { sdk.opt_in_capturing({captureEventName:false}); pageview(); for (const [event,properties] of early.drain()) track(event,properties); } else { early.clear(); sdk.opt_out_capturing(); } },
+      loaded:sdk=> { client=sdk; if (enabled) { sdk.opt_in_capturing({captureEventName:false}); pageview(); for (const [event,properties] of early.drain()) track(event,properties); journey.flush(); } else { early.clear(); sdk.opt_out_capturing(); } },
     });
   })().catch(()=>{}).finally(()=>{loading=null;});
   return loading;
@@ -61,7 +72,7 @@ document.addEventListener('click',event=> {
   if (toggle) {
     if (toggle.disabled) return;
     enabled=!enabled;try { localStorage.setItem(CONSENT_KEY,enabled?'yes':'no'); } catch {}
-    if (enabled) void start(); else { early.clear(); client?.opt_out_capturing(); }
+    if (enabled) { journey.start(); void start(); } else { journey.reset(); early.clear(); client?.opt_out_capturing(); }
     paint();return;
   }
   const anchor=event.target.closest?.('a[href]');if (!anchor) return;
