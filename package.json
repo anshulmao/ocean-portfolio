@@ -37,7 +37,8 @@
     "test:ui": "node tools/test-ui-system.mjs",
     "test:tour": "node tools/test-tour-payoff.mjs",
     "audit:reef": "node tools/audit-reef.mjs",
-    "test:journey-analytics": "node tools/test-journey-browser.mjs"
+    "test:journey-analytics": "node tools/test-journey-browser.mjs",
+    "test:homepage": "node tools/test-homepage-hero.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

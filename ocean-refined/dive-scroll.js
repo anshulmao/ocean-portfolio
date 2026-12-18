@@ -52,3 +52,36 @@ setAmbient();
 document.addEventListener('visibilitychange', setAmbientVisibility);
 addEventListener('storage', ({key}) => { if (!key || key === 'ocean-motion') setAmbient(); });
 addEventListener('pageshow', setAmbient);
+
+
+// An opt-in miniature of the existing ocean stills, never a second WebGL world.
+// Full motion cycles only after Play; reduced motion offers an instant day/night switch.
+const miniature = document.querySelector('.dv-porthole');
+const miniatureButton = miniature?.querySelector('.dv-scene-toggle');
+if (miniatureButton) {
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  const isReduced = () => preference.matches || !readingRoot.classList.contains('dv-ambient-ready');
+  const resetPreview = () => {
+    miniature.removeAttribute('data-playing');
+    miniature.removeAttribute('data-night');
+    miniatureButton.setAttribute('aria-pressed', 'false');
+    miniatureButton.textContent = isReduced() ? 'Show night' : 'Play day / night';
+  };
+  miniatureButton.hidden = false;
+  miniatureButton.addEventListener('click', () => {
+    if (isReduced()) {
+      const night = miniature.toggleAttribute('data-night');
+      miniatureButton.textContent = night ? 'Show day' : 'Show night';
+      miniatureButton.setAttribute('aria-pressed', String(night));
+    } else {
+      const playing = miniature.toggleAttribute('data-playing');
+      miniatureButton.textContent = playing ? 'Stop preview' : 'Play day / night';
+      miniatureButton.setAttribute('aria-pressed', String(playing));
+    }
+  });
+  preference.addEventListener?.('change', resetPreview);
+  addEventListener('storage', ({key}) => { if (!key || key === 'ocean-motion') resetPreview(); });
+  addEventListener('pageshow', resetPreview);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => miniature.toggleAttribute('data-offscreen', !entry.isIntersecting)).observe(miniature);
+  resetPreview();
+}

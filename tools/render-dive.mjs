@@ -71,7 +71,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // --- The frame of every page: the water, the nav, the gauge and the footer ------------------------------------------
   // Fixed layers behind the page: the water column, the caustics near the surface, marine snow and a few bubbles.
   const ocean = `<div class="dv-ocean" aria-hidden="true"><i class="dv-ocean-light"></i><i class="dv-ocean-snow"></i><i class="dv-ocean-deep"></i>${Array.from({length: 9}, (_, i) => `<b class="dv-bubble" style="--i:${i}"></b>`).join('')}</div>`;
-  const nav = (prefix, home) => `<header class="dv-nav"><a class="dv-wordmark" href="${prefix}profile.html${home ? '#top' : ''}" aria-label="Anshul Ramprasad, portfolio home"><span class="dv-monogram" aria-hidden="true">a.</span><span>Anshul Ramprasad<small>Forward deployed AI</small></span></a><nav class="dv-tabs" aria-label="Portfolio"><ul>${DIVE_SECTIONS.map(section => `<li><a href="${home ? '' : prefix + 'profile.html'}#${section.id}" style="--tint:${section.tint}">${section.label}</a></li>`).join('')}</ul></nav><a class="dv-pill dv-pill--dive" aria-label="Dive in" href="${prefix}ocean.html">${icon('wave')}<span>Dive in</span></a></header>`;
+  const nav = (prefix, home) => `<header class="dv-nav"><a class="dv-wordmark" href="${prefix}profile.html${home ? '#top' : ''}" aria-label="Anshul Ramprasad, portfolio home"><span class="dv-identity">Anshul Ramprasad<small>Product &amp; AI</small></span></a><nav class="dv-tabs" aria-label="Portfolio"><ul>${DIVE_SECTIONS.map(section => `<li><a href="${home ? '' : prefix + 'profile.html'}#${section.id}" style="--tint:${section.tint}">${section.label}</a></li>`).join('')}</ul></nav><a class="dv-pill dv-pill--dive" aria-label="Dive in" href="${prefix}ocean.html">${icon('wave')}<span>Dive in</span></a></header>`;
   // The gauge: the dive computer's depth, read off the scroll. Ticks name the sections at their depths.
   const gauge = `<aside class="dv-gauge" aria-hidden="true"><p class="dv-gauge-read"><span class="dv-gauge-value"></span><small>m</small></p><div class="dv-gauge-rail"><i></i>${[{label: 'Surface', depth: 0, tint: '#e8f3f7'}, ...DIVE_SECTIONS].map(stop => `<span style="--at:${stop.depth / 40};--tint:${stop.tint}">${stop.label}</span>`).join('')}</div></aside>`;
 
@@ -81,18 +81,17 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const evidenceLinks = Object.entries(FEATURED_EVIDENCE).map(([id, evidence]) => {
     const entry = projects.find(project => project.id === id);
     if (!entry) return '';
-    return `<li><a class="dv-evidence-link" style="${accentStyle(id)}" href="./projects/${entry.id}/index.html"><span class="dv-evidence-name"><b>${escape(entry.title)}</b><small>${escape(evidence.label)}</small></span><span class="dv-evidence-result"><strong>${escape(evidence.metric)}</strong><small>${escape(evidence.hero)}</small></span><span class="dv-evidence-action">${icon('diagonal')}</span></a></li>`;
+    return `<li><a class="dv-evidence-link" style="${accentStyle(id)}" href="./projects/${entry.id}/index.html"><span class="dv-evidence-thumb" aria-hidden="true">${picture(entry.id, './', {sizes:'72px'})}</span><span class="dv-evidence-copy"><span class="dv-evidence-name"><b>${escape(entry.title)}</b><small>${escape(evidence.label)}</small></span><span class="dv-evidence-result"><strong>${escape(evidence.metric)}</strong><small>${escape(evidence.hero)}</small></span></span><span class="dv-evidence-action">${icon('diagonal')}</span></a></li>`;
   }).join('');
   const hero = `<section class="dv-hero" id="top" data-reading-section="top" aria-labelledby="hero-title">
     <div class="dv-hero-copy reading-hero-copy">
-      <p class="dv-depth-tag"><i></i>AI product manager · Kuala Lumpur</p>
-      <h1 id="hero-title">${escape(overview.title)}</h1>
-      <p class="dv-lead"><strong class="dv-greeting">Hi, I’m ${escape(overview.name || 'Anshul')}.</strong> ${escape(overview.summary)}</p>
+      <div class="dv-introduction"><div><p class="dv-depth-tag"><i></i>AI product manager · Kuala Lumpur</p><h1 id="hero-title" class="dv-greeting">Hi, I’m <span>${escape(overview.name || 'Anshul')}.</span></h1></div><figure class="dv-hero-portrait">${picture('overview', './', {eager:true, priority:true, sizes:'(max-width: 500px) 92px, (max-width: 900px) 144px, 160px'})}</figure></div>
+      <p class="dv-lead">${escape(overview.summary)}</p>
       <ul class="dv-evidence-links" aria-label="Two projects and their results">${evidenceLinks}</ul>
       <div class="dv-pills"><a class="dv-pill dv-pill--primary" href="#projects">Explore my work ${icon('arrow')}</a>${resumeLink ? `<a class="dv-pill" href="${escape(localURL(resumeLink.url, './'))}" download aria-label="Download résumé">${icon('download')}Résumé</a>` : ''}</div>
     </div>
     <figure class="dv-porthole">
-      <div class="dv-porthole-glass">${picture('surface-day', './', {eager:true, priority:true, sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px',dark:'surface-night'})}<span class="dv-horizon-line" aria-hidden="true"></span></div>
+      <div class="dv-porthole-glass">${picture('surface-day', './', {sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px'})}<div class="dv-scene-night" aria-hidden="true">${picture('surface-night', './', {sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px'})}<i class="dv-scene-stars"></i></div><span class="dv-horizon-line" aria-hidden="true"></span><div class="dv-scene-caption" aria-hidden="true"><span>MY OCEAN, IN MINIATURE</span><span>DAY / NIGHT</span></div><button class="dv-scene-toggle" type="button" aria-pressed="false" hidden>Play day / night</button></div>
       <figcaption><div class="dv-dive-notes"><small>INTERACTIVE PORTFOLIO · 00 M</small><strong>Explore beneath the surface</strong><p>Swim at your own pace or follow the guided dive.</p></div><a class="dv-pill dv-dive-entry" href="./ocean.html">${icon('wave')}<span>Enter the ocean</span>${icon('diagonal')}</a></figcaption>
     </figure>
   </section>`;

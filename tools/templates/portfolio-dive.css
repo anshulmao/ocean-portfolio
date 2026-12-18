@@ -724,3 +724,84 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-case-proof,.dv-evidence-link{background:#fff;break-inside:avoid}
   .dv-case-proof-lead h2,.dv-case-proof-context dt,.dv-evidence-result strong,.dv-evidence-name b{color:#000}
 }
+
+/* Personal homepage. The project sections below retain their existing layout and copy. */
+.dv-wordmark{gap:0;min-height:44px;padding-inline:6px}
+.dv-identity{font-weight:500;letter-spacing:-.025em}
+.dv-wordmark .dv-identity small{display:block;font:400 11px/1.25 var(--mono);letter-spacing:.03em;color:var(--muted);margin-top:5px}
+.dv-introduction{display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:24px}
+.dv-introduction .dv-depth-tag{font-size:12px;line-height:1.5;max-width:28ch}
+.dv-hero .dv-greeting{margin-top:14px;max-width:none;font-size:clamp(42px,10cqi,68px);line-height:1.03;text-wrap:initial}
+.dv-greeting>span{display:block;color:#a6e9df}
+.dv-hero-portrait{width:160px;aspect-ratio:4/5;overflow:hidden;border-radius:80px 80px 18px 18px;border:1px solid #b5e7ef40;box-shadow:0 12px 36px -22px #000}
+.dv-hero-portrait picture{display:block;height:100%}
+.dv-hero-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.dv-hero .dv-lead{max-width:44ch}
+.dv-evidence-links{gap:12px}
+.dv-evidence-link{grid-template-columns:72px minmax(0,1fr) 24px;gap:14px;padding:12px;min-height:94px;border-left-width:1px;background:#ffffff04}
+.dv-evidence-link>.dv-evidence-thumb{display:block;width:72px;height:66px;overflow:hidden;border-radius:6px;border:1px solid var(--ring);background:#09121e}
+.dv-evidence-thumb picture,.dv-evidence-thumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.dv-evidence-link>.dv-evidence-copy{display:grid;gap:7px}
+.dv-evidence-name{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dv-evidence-name b{font-size:17px}
+.dv-evidence-name small{font-size:12px;color:var(--muted)}
+.dv-evidence-result{display:flex;align-items:baseline;gap:8px}
+.dv-evidence-result strong{font-size:16px;white-space:nowrap}
+.dv-evidence-result small{font-size:12px;line-height:1.35}
+.dv-evidence-link>.dv-evidence-action{border:0;background:none;width:24px;height:32px}
+.dv-evidence-link:hover>.dv-evidence-action,.dv-evidence-link:focus-visible>.dv-evidence-action{background:none;color:var(--accent);translate:2px -2px}
+.dv-porthole-glass{width:100%;aspect-ratio:4/4.3;isolation:isolate}
+.dv-porthole-glass>picture{height:100%}
+.dv-scene-night{position:absolute;inset:0;opacity:0;pointer-events:none}
+.dv-scene-night picture,.dv-scene-night img{height:100%;width:100%;object-fit:cover;object-position:50% 57%}
+.dv-scene-stars{position:absolute;inset:0;background:radial-gradient(1px 1px at 20% 12%,#fff 75%,transparent),radial-gradient(1px 1px at 71% 19%,#fff 75%,transparent),radial-gradient(1.4px 1.4px at 56% 7%,#fff 75%,transparent);opacity:.6}
+.dv-scene-caption{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;font:400 9px/1.5 var(--mono);letter-spacing:.08em;color:#e6f6fb;text-shadow:0 1px 8px #000}
+.dv-scene-toggle{position:absolute;bottom:14px;right:14px;z-index:3;min-height:44px;padding:10px 13px;border:1px solid #d5f4ff55;border-radius:var(--r-el);background:#061421de;color:#edf9ff;font:400 12px/1.2 var(--font);cursor:pointer}
+.dv-scene-toggle[hidden]{display:none}
+.dv-porthole[data-night] .dv-scene-night{opacity:1}
+@keyframes dv-day-night{0%,100%{opacity:0}40%,62%{opacity:1}}
+@keyframes dv-miniature-tide{0%,100%{transform:scale(1.025) translateY(0)}50%{transform:scale(1.045) translateY(-.6%)}}
+@media(prefers-reduced-motion:no-preference){
+ .dv-ambient-ready .dv-porthole[data-playing] .dv-scene-night{animation:dv-day-night 20s ease-in-out infinite}
+ .dv-ambient-ready .dv-porthole[data-playing] .dv-porthole-glass img{animation:dv-miniature-tide 10s ease-in-out infinite}
+ .dv-ambient-hidden .dv-porthole[data-playing] .dv-scene-night,.dv-ambient-hidden .dv-porthole[data-playing] .dv-porthole-glass img,.dv-ambient-ready .dv-porthole[data-offscreen] .dv-scene-night,.dv-ambient-ready .dv-porthole[data-offscreen] .dv-porthole-glass img{animation-play-state:paused}
+}
+/* Reserve a real side lane. Never float the gauge over the reading column. */
+@media(min-width:1280px) and (max-width:1439px){.dv-gauge,.dv-scroll-fallback .dv-gauge{display:none}}
+@media(min-width:1440px){
+ body{padding-right:128px}
+ .dv-gauge,.dv-scroll-fallback .dv-gauge{right:22px;width:92px}
+}
+@media(max-width:1100px) and (min-width:901px){
+ .dv-introduction{grid-template-columns:minmax(0,1fr) 116px;gap:16px}
+ .dv-hero-portrait{width:116px}
+ .dv-evidence-name small{display:none}
+ .dv-evidence-result{display:grid;gap:2px}
+}
+@media(max-width:900px){
+ .dv-introduction{grid-template-columns:minmax(0,1fr) 144px}
+ .dv-hero-portrait{width:144px}
+ .dv-hero .dv-greeting{font-size:clamp(42px,8cqi,62px)}
+ .dv-porthole-glass{aspect-ratio:2.15}
+}
+@media(max-width:500px){
+ .dv-wordmark .dv-identity small{font-size:10px;margin-top:3px}
+ .dv-introduction{grid-template-columns:minmax(0,1fr) 92px;gap:12px}
+ .dv-hero-portrait{width:92px;border-radius:48px 48px 12px 12px}
+ .dv-introduction .dv-depth-tag{font-size:10px;gap:6px}
+ .dv-hero .dv-greeting{font-size:clamp(34px,11.5cqi,46px);margin-top:9px}
+ .dv-hero .dv-lead{font-size:16px;margin-top:14px}
+ .dv-evidence-links{gap:8px;margin-top:16px}
+ .dv-evidence-link{grid-template-columns:54px minmax(0,1fr) 18px;padding:9px;gap:10px;min-height:77px}
+ .dv-evidence-link>.dv-evidence-thumb{width:54px;height:54px}
+ .dv-evidence-name{gap:3px}
+ .dv-evidence-name b{font-size:15px}
+ .dv-evidence-name small{display:none}
+ .dv-evidence-result{display:grid;gap:2px}
+ .dv-evidence-result strong{font-size:14px}
+ .dv-evidence-result small{font-size:11px;line-height:1.24}
+ .dv-evidence-link>.dv-evidence-action{width:18px}
+ .dv-scene-caption{font-size:8px;left:12px;right:12px;top:12px}
+ .dv-porthole-glass{aspect-ratio:1.75}
+}
+@media print{body{padding-right:0}.dv-hero-portrait{display:block;box-shadow:none}.dv-greeting>span{color:#000}}
