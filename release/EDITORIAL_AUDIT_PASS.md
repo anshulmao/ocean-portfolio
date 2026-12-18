@@ -13,6 +13,15 @@ The ocean starts in reduced motion when the OS requests it and no explicit setti
 - `npm run test:highlights`: first serve `dist` on port 4188, e.g. `python -m http.server 4188 --bind 127.0.0.1 -d dist`. Explicit invitation, paced wreck/barracuda route and reduced-motion route, working outcome link.
 - To repeat the network test, use `BASELINE_DIST=/path/to/exact/baseline/dist EDITORIAL_BENCH_ONLY=1 npm run test:editorial` after building the new output. For each route/layout, take three fresh Chromium runs per build: 100 ms latency, 160 kB/s down, 80 kB/s up, no HTTP cache and no outside traffic. Compare median lead asset response-end and image response bodies observed at lead-image decode, not LCP, field speed or physical-device FPS.
 
+| Layout and route | Image bodies by lead-image decode | Lead image response end |
+| --- | ---: | ---: |
+| 390 px, DPR 2, profile | 793,912 → 110,556 B | 1.631 → 1.003 s |
+| 1440 px, DPR 1, profile | 793,912 → 109,058 B | 1.639 → 0.958 s |
+| 390 px, DPR 2, Rae | 469,375 → 14,808 B | 3.984 → 0.759 s |
+| 1440 px, DPR 1, Rae | 469,375 → 14,808 B | 4.075 → 0.780 s |
+
+These are local throttled medians against the pre-#71 deployment, so do not add them to #71’s earlier reading-page byte savings.
+
 ## Integrate separately
 
 This change is not a replacement for the #71 renderer/performance work or #72 shore control work. Review the final combined preview. On physical iPhone Safari, slower Android Chrome and integrated-GPU desktop, check ordinary reading, keyboard or touch input, cold ocean → controllable surface, immediate Dive → controllable reef, and stable frame delivery once settled. Include portrait and landscape, reduced motion, resume/cancel/return links, and unchanged distant landmarks. Use observed hardware baselines before setting numeric gates. The scene scheduler and larger command-registry extraction, field notes and a shareable work postcard remain separate work.

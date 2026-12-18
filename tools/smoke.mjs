@@ -65,6 +65,16 @@ try {
     await page.close();
   });
 
+  await check('the old dives link keeps its address and opens the dive log', async () => {
+    const {page, problems} = await open('./?utm_source=legacy#dives', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.locator('#landmark-dialog[open]').waitFor({timeout: 20000});
+    assert.equal(await page.evaluate(() => window.oceanArchive.current?.section), 'dives');
+    assert.equal(new URL(page.url()).search, '?utm_source=legacy');
+    assert.equal(new URL(page.url()).hash, '#dives');
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
   const expectedProjects = PORTFOLIO_CONTENT.projects.entries.map(entry => new URL(`projects/${entry.id}/index.html`, base).href).sort();
   await check('reading page renders at desktop and phone widths', async () => {
     for (const javaScriptEnabled of [true, false]) {

@@ -131,7 +131,9 @@ const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:rendere
 // Reading is the default at every screen size. Only pre-existing reef links take the ocean route.
 const readingHome = await fs.readFile(path.join(out, 'profile.html'), 'utf8');
 const chooseEntry = `<script>
-  if (/^#(?:(?:finds|log|profile|records|glance)(?:[/]|$)|(?:tour|highlights|plan|cave|kelp|meadow|terrace|vents|sponges|helmet|wreck|nautilus|anchor|treasure)$)/i.test(location.hash)) {
+  let reefHash = location.hash;
+  try { reefHash = decodeURIComponent(reefHash); } catch {}
+  if (/^#(?:(?:finds|log|profile|records|glance|dives|card|work)(?:[/]|$)|(?:about|experience|projects|resume)[/]|(?:tour|highlights|plan|cave|kelp|meadow|terrace|vents|sponges|helmet|wreck|nautilus|anchor|treasure)$)/i.test(reefHash)) {
     location.replace('./ocean.html' + location.search + location.hash);
   }
 </script>`;
