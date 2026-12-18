@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {fieldNoteFiles, readFieldNotes} from './field-notes.mjs';
 
 const decode=value=>value.replaceAll('&amp;','&').replaceAll('&quot;','"');
 export async function checkPortfolioPages({out,content,siteURL}){
   const previews=['directions.html',...Array.from({length:5},(_,i)=>`direction-0${i+1}.html`)];
-  const files=['profile.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`),...previews];
+  const files=['profile.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`),...previews,...fieldNoteFiles(await readFieldNotes())];
   const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');
   let linkCount=0,imageCount=0;
   for(const file of files){
@@ -17,7 +18,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length,1,'Expected one page heading: '+file);
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main">/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
-      if (script[1].includes('type="module"') && /src="(?:\.\/|\.\.\/\.\.\/)analytics\.js"/.test(script[1])) continue;
+      if (script[1].includes('type="module"') && /src="(?:\.\/|\.\.\/|\.\.\/\.\.\/)analytics\.js"/.test(script[1])) continue;
       if (file==='profile.html' && script[1].includes('type="module"') && script[1].includes('src="./dive-scroll.js"')) continue;
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
