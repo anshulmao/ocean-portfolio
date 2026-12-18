@@ -11,28 +11,38 @@ export function mountJourney({allowed, send, campaign}) {
   function start(){if(allowed()){journal.record('entry','entered');journal.record(pageStage,'entered',surface);}}
   if(!allowed())journal.clear();
   start();
+  addEventListener('pagehide',journal.release);
+  addEventListener('pageshow',({persisted})=>{
+    if(!persisted)return;
+    journal.release();start();journal.flush();
+  });
 
-  // Visibility, not scrolling past a section, is the denominator. Dwell is active-tab time, not proof of reading.
-  const visible=new Map();
-  if(reading && typeof IntersectionObserver!=='undefined'){
-    const observer=new IntersectionObserver(entries=>{for(const e of entries){
-      const id=e.target.dataset.readingSection;
-      if(!['about','experience','projects','resume','contact'].includes(id))continue;
-      const shown=e.isIntersecting && e.intersectionRect.height>=Math.min(160,e.boundingClientRect.height/2);
-      const old=visible.get(id)||{ms:0};visible.set(id,{...old,shown});
-    }},{threshold:[0,.05,.1,.25,.5,.75,1]});
-    document.querySelectorAll('[data-reading-section]').forEach(el=>observer.observe(el));
-  }
+  // Check the exact pixel threshold, not an IntersectionObserver ratio bucket.
+  // On long sections a ratio may not cross at the visible height we measure.
+  const readingStages=['about','experience','projects','resume','contact'];
+  const visible=reading ? [...document.querySelectorAll('[data-reading-section]')]
+    .map(el=>({el,stage:el.dataset.readingSection,ms:0,shown:false}))
+    .filter(({stage})=>readingStages.includes(stage)) : [];
   let pageMs=0,last=performance.now(),lastActive=Date.now();
-  addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){
-    if(Date.now()-lastActive>=30*60*1000){pageMs=0;for(const v of visible.values())v.ms=0;}
+  const resetVisibility=()=>{for(const v of visible)v.shown=false;};
+  addEventListener('visibilitychange',()=>{
+    resetVisibility();
+    if(document.visibilityState!=='visible')return;
+    if(Date.now()-lastActive>=30*60*1000){pageMs=0;for(const v of visible)v.ms=0;}
     lastActive=Date.now();start();
-  }});
+  });
   setInterval(()=>{
     const t=performance.now(),dt=Math.min(1100,t-last);last=t;
-    if(document.visibilityState!=='visible'||!allowed()||document.querySelector('dialog[open]'))return;
+    if(document.visibilityState!=='visible'||!allowed()||document.querySelector('dialog[open]')){resetVisibility();return;}
+    const viewport=window.innerHeight;
+    for(const v of visible){
+      const r=v.el.getBoundingClientRect();
+      const shown=r.height>0 && Math.min(r.bottom,viewport)-Math.max(r.top,0)>=Math.min(160,r.height/2);
+      if(shown&&v.shown)v.ms+=dt;
+      v.shown=shown;
+    }
     lastActive=Date.now();pageMs+=dt;if(pageMs>=10000)journal.record(pageStage,'engaged',surface);
-    for(const [stage,v] of visible)if(v.shown){v.ms+=dt;if(v.ms>=2000)journal.record(stage,'viewed','reading');if(v.ms>=10000)journal.record(stage,'engaged','reading');}
+    for(const {stage,ms,shown} of visible)if(shown){if(ms>=2000)journal.record(stage,'viewed','reading');if(ms>=10000)journal.record(stage,'engaged','reading');}
   },1000);
   addEventListener('oceancheckpoint',e=>{const id=e.detail?.stage;if(['about','experience','projects'].includes(id))journal.record(`site_${id}`,'viewed','ocean');});
   function observe(event,p={}) {
@@ -61,5 +71,5 @@ export function mountJourney({allowed, send, campaign}) {
     if(event==='reef_photo_taken')journal.record('photo','completed','ocean');
     if(event==='artifact_collected')journal.record('collection','completed','ocean');
   }
-  return {observe,flush:journal.flush,reset(){journal.clear();pageMs=0;for(const v of visible.values())v.ms=0;},start};
+  return {observe,flush:journal.flush,reset(){journal.clear();pageMs=0;for(const v of visible){v.ms=0;v.shown=false;}},start};
 }

@@ -10,3 +10,11 @@ test('idle after 30 minutes starts a new sequence and no arbitrary values pass',
 test('stored payload is sanitized again before sending, including added fields',()=>{const f=fixture(),j=f.make();j.record('entry','entered');const s=JSON.parse(f.storage.getItem(JOURNEY_KEY));s.pending[0].email='private';f.storage.setItem(JOURNEY_KEY,JSON.stringify(s));f.ready();f.make().flush();assert.equal(f.sent[0][1].email,undefined);});
 test('first allowlisted campaign survives internal navigation; new arbitrary campaigns never replace it',()=>{const f=fixture();f.make().record('entry','entered');f.ready();const j=createJourney({...f.args,campaign:{campaign_source:'email',campaign_name:'secret-person'}});j.record('projects','viewed','reading');assert.equal(f.sent.at(-1)[1].campaign_source,'linkedin');assert.equal(f.sent.at(-1)[1].campaign_name,'job-search');});
 test('invalid old storage is ignored and privacy-off creates no ID or storage',()=>{const f=fixture();f.data.set(JOURNEY_KEY,'{"id":"bad"}');f.enable(false);const j=f.make();assert.equal(j.record('entry','entered'),false);assert.equal(f.data.size,0);f.enable(true);f.ready();j.record('entry','entered');assert.equal(f.sent[0][1].sequence,1);});
+test('a restored journal picks up another page’s sequence without replaying or replacing storage',()=>{
+  const f=fixture(),profile=f.make();
+  profile.record('entry','entered');profile.record('reading','entered','reading');
+  profile.release();
+  const casePage=f.make();casePage.record('case_rae','entered','reading');
+  f.ready();profile.release();profile.record('resume','clicked','reading');
+  assert.deepEqual(f.sent.map(([,p])=>[p.sequence,p.stage]),[[1,'entry'],[2,'reading'],[3,'case_rae'],[4,'resume']]);
+});

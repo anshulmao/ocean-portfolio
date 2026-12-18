@@ -10,9 +10,12 @@ let journey = null, feedbackEntry = null;
 const CONSENT_KEY = 'ocean-analytics-consent-v1';
 // On by default; a visitor who turns it off in Settings stays off ('no' is remembered), and a browser that sends
 // Do Not Track or Global Privacy Control is never tracked.
-let enabled = true, client = null, loading = null;
-try { enabled = localStorage.getItem(CONSENT_KEY) !== 'no'; } catch {}
-if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') enabled = false;
+const signalOff = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+function savedConsent(fallback = true) {
+  if (signalOff()) return false;
+  try { return localStorage.getItem(CONSENT_KEY) !== 'no'; } catch { return fallback; }
+}
+let enabled = savedConsent(), client = null, loading = null;
 const configured = /^phc_/.test(services.posthogToken) && /^https:\/\//.test(services.posthogHost);
 // The SDK arrives a few seconds after the page (see the end of this file). What a visitor does before then, a résumé
 // opened straight away, a dive begun at once, is kept and sent after the page view instead of being lost.
@@ -64,23 +67,36 @@ function paint() {
     button.hidden = !configured;
     button.textContent = enabled ? 'Analytics on · turn off' : 'Analytics off · enable';
     button.setAttribute('aria-pressed',String(enabled && configured));
-    button.disabled = !configured || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+    button.disabled = !configured || signalOff();
   });
 }
+function setConsent(next) {
+  if (next === enabled) return;
+  enabled = next;
+  if (enabled) { journey.start(); void start(); }
+  else { journey.reset(); early.clear(); client?.opt_out_capturing(); }
+  paint();
+}
+const reconcileConsent = () => setConsent(savedConsent(enabled));
+addEventListener('storage',event=>{ if (event.key === CONSENT_KEY || event.key === null) reconcileConsent(); });
+// A suspended tab may never receive the storage event. Reconcile before the
+// journey's bubble listeners restore or write anything.
+addEventListener('pageshow',reconcileConsent,true);
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) reconcileConsent(); });
 document.addEventListener('click',event=> {
   const toggle=event.target.closest?.('[data-analytics-toggle]');
   if (toggle) {
     if (toggle.disabled) return;
-    enabled=!enabled;try { localStorage.setItem(CONSENT_KEY,enabled?'yes':'no'); } catch {}
-    if (enabled) { journey.start(); void start(); } else { journey.reset(); early.clear(); client?.opt_out_capturing(); }
-    paint();return;
+    const next = !enabled;
+    try { localStorage.setItem(CONSENT_KEY,next?'yes':'no'); } catch {}
+    setConsent(next);return;
   }
   const anchor=event.target.closest?.('a[href]');if (!anchor) return;
   const url=new URL(anchor.href,location.href);
   if (/\.pdf$/i.test(url.pathname)) track('resume_clicked',{action:anchor.hasAttribute('download')?'download':'open'});
   else if (url.protocol==='mailto:') track('contact_clicked',{channel:'email'});
   else if (isReading && anchor.hasAttribute('data-project-link')) track('project_link_clicked', {
-    project_id: pageProject, experience: 'reading', link_position: anchor.closest('.dv-case-head') ? 'header' : 'links',
+    project_id: pageProject, experience: 'reading', link_position: anchor.dataset.projectLink === 'header' ? 'header' : 'links',
     destination: url.hostname.replaceAll('.','_'),
   });
   else if (/^(www\.)?linkedin\.com$/.test(url.hostname)) track('contact_clicked',{channel:'linkedin'});

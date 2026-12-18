@@ -5,7 +5,10 @@ const IDLE = 30 * 60 * 1000;
 export function createJourney({storage, now=Date.now, uuid=()=>crypto.randomUUID(), allowed=()=>true, send=()=>false, campaign={}}) {
   let state=null,lastSaved=0;
   const save=()=>{lastSaved=now();try{storage?.setItem(JOURNEY_KEY,JSON.stringify(state));}catch{}};
-  function clear(){state=null;try{storage?.removeItem(JOURNEY_KEY);}catch{}}
+  // A page entering the back-forward cache keeps its module state, while the next
+  // page in this tab advances the shared journal. Reload on restore, never erase it.
+  function release(){state=null;lastSaved=0;}
+  function clear(){release();try{storage?.removeItem(JOURNEY_KEY);}catch{}}
   function load() {
     if(!allowed()){clear();return null;}
     if(!state)try{const s=JSON.parse(storage?.getItem(JOURNEY_KEY)||'null');
@@ -36,5 +39,5 @@ export function createJourney({storage, now=Date.now, uuid=()=>crypto.randomUUID
     if(!event)return false;
     s.sequence++;s.seen.push(key);s.pending.push(event);save();flush();return true;
   }
-  return {record,flush,clear};
+  return {record,flush,clear,release};
 }

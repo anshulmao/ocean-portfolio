@@ -4,7 +4,7 @@ import path from 'node:path';
 import {launchBrowser} from './browser.mjs';
 const origin='https://anshulramprasad-portfolio.vercel.app';
 const root=path.resolve('dist');
-const browser=await launchBrowser({headless:true,args:['--no-sandbox']});
+const browser=await launchBrowser({headless:true,args:['--no-sandbox'],ignoreDefaultArgs:['--disable-back-forward-cache']});
 const results=[];
 async function setup({privacy,viewport={width:390,height:844},delay=false,failures=0}={}) {
  const context=await browser.newContext({viewport});let release;const gate=new Promise(r=>release=r),posts=[];
@@ -32,7 +32,8 @@ try {
  assert.deepEqual(events.map(e=>e.sequence),[1,2,3,4]);assert.ok(events.some(e=>e.stage==='resume'));assert.ok(events.some(e=>e.stage==='contact'));
  const legacy=await x.page.evaluate(()=>window.__events.map(e=>e.event));assert.ok(legacy.includes('resume_clicked')&&legacy.includes('contact_clicked'),'#73 early queue retains both intents');
  assert.ok(events.every(e=>e.campaign_source==='linkedin'&&!JSON.stringify(e).includes('secret')));
- await x.page.locator('#projects').scrollIntoViewIfNeeded();await x.page.waitForTimeout(2600);
+ await x.page.locator('#projects').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+ await x.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='projects'&&e.properties.action==='viewed'),null,{timeout:8000});
  events=await x.page.evaluate(()=>window.__events.filter(e=>e.event==='journey_step').map(e=>e.properties));assert.ok(events.some(e=>e.stage==='projects'&&e.action==='viewed'));
  const jid=events[0].journey_id;
  await x.page.goto(origin+'/projects/rae/index.html#case-evidence');await x.page.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
@@ -49,6 +50,41 @@ try {
  await retry.page.locator('.portfolio-feedback textarea').fill('Synthetic edited retry');await retry.page.locator('.portfolio-feedback [type=submit]').click();await retry.page.waitForFunction(()=>document.querySelector('.portfolio-feedback [role=status]').textContent.startsWith('Sent'));assert.notEqual(retry.posts[1].id,retry.posts[2].id);
  assert.equal(await retry.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await retry.page.keyboard.press('Escape');assert.equal(await retry.page.locator('.portfolio-feedback').evaluate(e=>e.open),false);await retry.context.close();results.push('320px feedback: retry preserves ID/text, edited payload gets new ID, Escape closes, no horizontal overflow');
  const opt=await setup({delay:true});await opt.page.goto(origin+'/projects/rae/');await opt.page.locator('[data-analytics-toggle]').click();opt.release();await opt.page.waitForTimeout(2000);assert.equal(await opt.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);assert.equal(await opt.page.evaluate(()=>window.__events.length),0);await opt.context.close();results.push('Opt-out before delayed SDK: pending events erased, not replayed');
+ const restore=await setup();
+ await restore.page.goto(origin+'/profile.html');
+ await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='reading'));
+ const saved=await restore.page.evaluate(()=>JSON.parse(sessionStorage.getItem('ocean-journey-v1')));
+ await restore.page.locator('.dv-evidence-link[href$="rae/index.html"]').click();
+ await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='case_rae'));
+ const afterCase=await restore.page.evaluate(()=>JSON.parse(sessionStorage.getItem('ocean-journey-v1')));
+ assert.equal(afterCase.id,saved.id);
+ assert.ok(afterCase.sequence>saved.sequence);
+ await restore.page.goBack();
+ await restore.page.evaluate(async()=>{
+   const {track}=await import('/analytics.js');
+   track('resume_clicked',{action:'download'});
+ });
+ await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='resume' && e.properties.action==='clicked'));
+ const resumed=await restore.page.evaluate(()=>window.__events.find(e=>e.properties.stage==='resume' && e.properties.action==='clicked').properties);
+ assert.equal(resumed.journey_id,afterCase.id);
+ assert.ok(resumed.sequence>afterCase.sequence,'Back must not reuse the profile’s stale sequence');
+ await restore.context.close();results.push('Built profile → case → Back → résumé remains sequenced in the same tab');
+
+ const tabs=await setup();
+ await tabs.page.goto(origin+'/projects/reengage/');
+ await tabs.page.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
+ const second=await tabs.context.newPage();await second.goto(origin+'/projects/rae/');
+ await second.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
+ await second.locator('[data-analytics-toggle]').click();
+ await tabs.page.waitForFunction(()=>document.querySelector('[data-analytics-toggle]')?.getAttribute('aria-pressed')==='false');
+ assert.equal(await tabs.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);
+ assert.equal(await tabs.page.evaluate(async()=>{
+   const count=window.__events.length;
+   const {track}=await import('/analytics.js');track('resume_clicked',{action:'download'});
+   return window.__events.length-count;
+ }),0);
+ await tabs.context.close();results.push('Opting out in another tab clears this tab’s pending journey and stops capture');
+
  const home=await setup();await home.page.goto(origin+'/');await home.page.locator('[data-feedback-entry=reading]').waitFor();assert.equal(home.page.url(),origin+'/');await home.context.close();results.push('Editorial root remains reading with quiet optional feedback');
  for(const [width,height] of [[390,844],[1280,900]]) {
  const z=await setup({viewport:{width,height}});await z.page.goto(origin+'/ocean.html');await z.page.waitForFunction(()=>window.oceanDiveSummary?.open,{timeout:90000});

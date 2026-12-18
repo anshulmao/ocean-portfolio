@@ -160,15 +160,39 @@ export function terrainHeightAt(x,z){
 export const SEABED_SKIRT = { standard: { cells: 6, x: 290, zMin: -420, zMax: 250 }, economy: { cells: 4, x: 290, zMin: -420, zMax: 250 } };
 export const SEABED_LATTICE = { standard: { fullX: 128, fullZ: 172, startX: 0, startZ: 0, innerZ: 158 }, economy: { fullX: 96, fullZ: 128, startX: 0, startZ: 0, innerZ: 118 } };
 const seabedVertex = (x, z) => terrainHeightAt(x, z) + .05 * Math.sin(x * 1.3 + z * .22);
+// The drawn grid never moves. Sample each triangle's original Float64
+// corners once, not again for every fish's nose, tail and body at 30–60 Hz.
+// Store the four corners per cell so the addition/rounding order is identical
+// to the original formula even at boundaries of the economy lattice.
+function seabedSampler({ fullX, fullZ, startX, startZ, innerZ }, left, back) {
+  const cx = 250 / fullX, cz = 340 / fullZ;
+  const minX = startX - left, minZ = startZ - back, maxX = fullX - startX, maxZ = startZ + innerZ;
+  const width = maxX - minX, cells = (maxZ - minZ) * width;
+  let corners, ready;
+  return (x,z) => {
+    const fi = (x + 125) / cx, fj = (z + 215) / cz;
+    if (!(fi >= minX && fi < maxX && fj >= minZ && fj < maxZ)) return terrainHeightAt(x, z);
+    const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
+    const cell = (j - minZ) * width + i - minX, k = cell * 4;
+    if (!corners) { corners = new Float64Array(cells * 4); ready = new Uint8Array(cells); }
+    if (!ready[cell]) {
+      const x0 = -125 + i * cx, z0 = -215 + j * cz;
+      corners[k] = seabedVertex(x0, z0);
+      corners[k + 1] = seabedVertex(x0, z0 + cz);
+      corners[k + 2] = seabedVertex(x0 + cx, z0);
+      corners[k + 3] = seabedVertex(x0 + cx, z0 + cz);
+      ready[cell] = 1;
+    }
+    const a = corners[k], b = corners[k + 1], d = corners[k + 2];
+    if (u + v <= 1) return a + u * (d - a) + v * (b - a);
+    const c = corners[k + 3];
+    return c + (1 - u) * (b - c) + (1 - v) * (d - c);
+  };
+}
+const standardSeabed = seabedSampler(SEABED_LATTICE.standard, 46, 18);
+const economySeabed = seabedSampler(SEABED_LATTICE.economy, 34, 14);
 export function seabedHeightAt(x, z, economy = false) {
-  const { fullX, fullZ, startX, startZ, innerZ } = economy ? SEABED_LATTICE.economy : SEABED_LATTICE.standard;
-  const cx = 250 / fullX, cz = 340 / fullZ, fi = (x + 125) / cx, fj = (z + 215) / cz;
-  if (fi < startX-(economy?34:46) || fi >= fullX - startX || fj < startZ-(economy?14:18) || fj >= startZ + innerZ) return terrainHeightAt(x, z);
-  const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, x0 = -125 + i * cx, z0 = -215 + j * cz;
-  const a = seabedVertex(x0, z0), b = seabedVertex(x0, z0 + cz), d = seabedVertex(x0 + cx, z0);
-  if (u + v <= 1) return a + u * (d - a) + v * (b - a);
-  const c = seabedVertex(x0 + cx, z0 + cz);
-  return c + (1 - u) * (b - c) + (1 - v) * (d - c);
+  return (economy ? economySeabed : standardSeabed)(x,z);
 }
 
 // Fractions of the haze range at which a layer of the reef stops being drawn.
@@ -609,7 +633,7 @@ export function* reefSteps({ economy = false } = {}) {
   const surfaceLight={value:1};root.userData.surfaceLight=surfaceLight;
   const parts = { cells: [], collisionSources: [] };
   const coralPalette = ['#ff7752', '#f29358', '#e35a87', '#9a78cc', '#47cfbc', '#ffad62'];
-  // Four layers. Under the shared look these families shade alike (it lights
+  // Shared layers. Under the shared look these families shade alike (it lights
   // matte surfaces without a specular term, and the faceted rock carries its
   // face normals in its vertices), so one material per layer loses nothing.
   // Each layer has a twin material, `lit`, for the few cells within reach of the polyp glows (see ocean-look.js):
@@ -620,6 +644,9 @@ export function* reefSteps({ economy = false } = {}) {
   const twin = make => ({ material: make(), lit: stylize(make(), { glow: true, coral: true }) });
   const layers = {
     solid: { name: 'Reef rock and coral', ...twin(() => material('#ffffff', { vertexColors: true })), far: STOUT, cell: CELL },
+    // A table is an open sheet. A two-sided shader flips the normal on
+    // the underside; baking reversed vertices submitted both faces twice.
+    plates: { name: 'Reef table coral sheets', ...twin(() => material('#ffffff', { vertexColors: true, side: THREE.DoubleSide })), far: STOUT, cell: CELL },
     sway: { name: 'Reef grass, whips and tentacles', ...twin(() => swayMaterial('#ffffff', swayTime)), far: LIGHT, cell: CELL, sway: true },
     fans: { name: 'Lacy branching sea fans', ...twin(() => material('#ffffff', { vertexColors: true, side: THREE.DoubleSide, map: fanMap, alphaTest: .45 })), far: BULK, cell: CELL * 2, mapped: true },
     glow: { name: 'Bioluminescent reef polyps', material: glowMats[0], lit: glowMats[1], far: FINE, cell: CELL }
@@ -634,7 +661,7 @@ export function* reefSteps({ economy = false } = {}) {
   // with it. Whips and tentacles keep four sides up close and only lose rings
   // along their length.)
   const tips = batch(root, new THREE.SphereGeometry(1, 5, 3), layers.solid, parts, new THREE.SphereGeometry(1, 4, 2), 1, true);
-  const plates = batch(root, plateGeometry(economy), layers.solid, parts, plateGeometry(economy, false, true), 2);
+  const plates = batch(root, plateGeometry(economy), layers.plates, parts, plateGeometry(economy, false, true));
   const carpets = batch(root, plateGeometry(true,true), layers.solid, parts, null, 'up');
   // Rubble and shells strewn over the sand: a few centimetres to a hand across, no collision, dropped beyond the near cells.
   const rubble = batch(root, new THREE.OctahedronGeometry(1, 0), layers.solid, parts, false, 1, true);

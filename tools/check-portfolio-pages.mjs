@@ -60,6 +60,10 @@ export async function checkPortfolioPages({out,content,siteURL}){
     const entry=content.projects.entries.find(entry=>file===`projects/${entry.id}/index.html`);
     if(entry){
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
+      const intro=html.slice(html.indexOf('<div class="dv-case-intro-actions">'),html.indexOf('<figure class="dv-case-visual'));
+      const bottom=html.slice(html.indexOf('<section class="dv-block dv-project-links"'),html.indexOf('</section>',html.indexOf('<section class="dv-block dv-project-links"')));
+      assert.equal([...intro.matchAll(/data-project-link="header"/g)].length,entry.links.length,file+' lost introductory link attribution');
+      assert.equal([...bottom.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost bottom link attribution');
       assert.ok(html.includes(`#finds/${entry.id}`),file+' missing ocean deep link');
       for(const value of Object.values(entry.caseStudy??{}))for(const paragraph of Array.isArray(value)?value:[value])assert.ok(html.includes(escapeHTML(paragraph)),file+' missing shared narrative');
     }

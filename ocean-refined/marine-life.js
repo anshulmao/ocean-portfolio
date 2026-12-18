@@ -1,3 +1,4 @@
+import { uploadPrefix } from './assets.js';
 import * as THREE from './vendor/three.module.min.js';
 import { fishNavigator } from './fish-navigation.js';
 import { SCHOOL_SPECIES, schoolMesh, loadSchoolLooks } from './school-fish.js';
@@ -188,7 +189,7 @@ export function* marineLifeSteps({ economy = false, terrainHeightAt = () => -54,
       mesh.count = look.drawn;
       // Until its look has loaded a mesh stays in the scene drawing nothing, so the world can compile its program.
       mesh.visible = !look.ready || look.drawn > 0;
-      if (look.drawn) { mesh.instanceMatrix.needsUpdate = true; look.swim.needsUpdate = true; }
+      if (look.drawn) { uploadPrefix(mesh.instanceMatrix, look.drawn); uploadPrefix(look.swim, look.drawn); }
     }
   }
 

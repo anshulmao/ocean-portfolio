@@ -184,10 +184,27 @@ export function createClouds({ uniforms, economy = false } = {}) {
       data[at + 4] = puff.lx; data[at + 5] = puff.ly; data[at + 6] = puff.lz; data[at + 7] = puff.cloud.alpha;
       data[at + 8] = puff.seed; data[at + 9] = puff.span;
     }
-    fringe.geometry.instanceCount = drawn; fringe.buffer.needsUpdate = true; mesh.visible = drawn > 0;
-    core.geometry.instanceCount = cores; core.buffer.needsUpdate = true; solid.visible = cores > 0;
+    fringe.geometry.instanceCount = drawn; uploadPrefix(fringe.buffer, drawn); mesh.visible = drawn > 0;
+    core.geometry.instanceCount = cores; uploadPrefix(core.buffer, cores); solid.visible = cores > 0;
   }
   return { group, material, update, counts: { clouds: clouds.length, puffs: puffs.length, drawCalls: 2 } };
+}
+
+// A packed draw rewrites all items in [0,count). Do not transfer the
+// invisible reserve. Reuse its range object: Three consumes the array
+// only when drawing, and multiple CPU frames can precede one draw.
+const prefixRanges = new WeakMap();
+export function uploadPrefix(buffer, count) {
+  if (count === 0) return;
+  const length = count * (buffer.itemSize ?? buffer.stride);
+  if (length < buffer.array.length) {
+    let range = prefixRanges.get(buffer);
+    if (!range) { range = { start: 0, count: length }; prefixRanges.set(buffer, range); }
+    range.count = length;
+    buffer.updateRanges[0] = range;
+    buffer.updateRanges.length = 1;
+  } else buffer.clearUpdateRanges();
+  buffer.needsUpdate = true;
 }
 
 // The frame is bound by its vertices on an integrated GPU: over half a million
@@ -258,20 +275,42 @@ export function setPacer(gate) { pacer = gate; }
 export function turn() { return (pacer ? pacer() : nextTask().then(() => 5)).then(ms => { paceEnd = performance.now() + (ms > 0 ? ms : 5); }); }
 export function breathe() { return performance.now() < paceEnd ? null : turn(); }
 
-// GLB files are rigs, clips, float geometry and textures, and a static host compresses text but sends
-// model/gltf-binary as it is. The published build (tools/build.mjs) puts a gzipped copy beside each model the page
-// loads and sets GZIPPED; modelBytes(url) then fetches that copy and inflates it with the browser's native
-// DecompressionStream. null (the switch is off, as in the source; no DecompressionStream; any failure) means: load
-// the plain file. A host that labels .gz files Content-Encoding: gzip has the browser inflate them already, so only
-// data that starts with gzip's own magic number is inflated here.
+// Inflate from the network stream instead of first buffering and copying
+// the entire compressed body. Some hosts already decode .gz files: inspect
+// the first two bytes rather than assuming a Content-Encoding header.
+export async function responseBytes(response,gzipped=false) {
+  if(!gzipped)return response.arrayBuffer();
+  if(!response.body||typeof DecompressionStream!=='function'){
+    const buffer=await response.arrayBuffer();
+    const first=new Uint8Array(buffer,0,Math.min(2,buffer.byteLength));
+    if(first[0]===0x1f&&first[1]===0x8b)throw Error('Compressed assets are not supported');
+    return buffer;
+  }
+  const reader=response.body.getReader(),head=[];
+  let length=0;
+  try {
+    while(length<2){
+      const next=await reader.read();if(next.done)break;
+      if(next.value.length){head.push(next.value);length+=next.value.length;}
+    }
+  }catch(error){await reader.cancel().catch(()=>{});throw error;}
+  const first=head[0],zipped=length>=2&&first[0]===0x1f&&(first.length>1?first[1]:head[1][0])===0x8b;
+  const stream=new ReadableStream({
+    start(controller){for(const bytes of head)controller.enqueue(bytes);},
+    async pull(controller){const {value,done}=await reader.read();if(done){reader.releaseLock();controller.close();}else controller.enqueue(value);},
+    cancel(reason){return reader.cancel(reason).finally(()=>reader.releaseLock());}
+  });
+  return new Response(zipped?stream.pipeThrough(new DecompressionStream('gzip')):stream).arrayBuffer();
+}
+
+// Vercel serves GLBs as binary. The published build provides their gzip
+// transport alongside the source model; null leaves the GLTFLoader fallback.
 const GZIPPED = false;
 export async function modelBytes(url) {
   if (!GZIPPED || typeof DecompressionStream !== 'function') return null;
   try {
     const response = await fetch(url + '.gz');
-    if (!response.ok) return null;
-    const bytes = await response.arrayBuffer(), head = new Uint8Array(bytes, 0, 2);
-    return head[0] === 0x1f && head[1] === 0x8b ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : bytes;
+    return response.ok ? await responseBytes(response,true) : null;
   } catch { return null; }
 }
 
