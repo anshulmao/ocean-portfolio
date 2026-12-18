@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {groundAt,shoreZ} from './tropical-shore.js';
 import {createShoreKit} from './diver.js';
+import {campDistance} from './reef-regions.js';
 import {trail,recovered} from './island-journal.js';
 
 const gold='#ffbc46',wood='#945331',aqua='#49d5be';
@@ -66,6 +67,7 @@ export function createIslandProps(root,shores,materials){
       for(let k=0;k<3;k++)post(-68+k*.62,ground(-68+k*.62,.18)+.12,localZ(-68+k*.62,.18),.2,2.2,wood,1.51+k*.07,.11);
       for(let i=0;i<120;i++){
         const x=-52-i*.99,v=.23+.041*Math.cos(i*.8),z=localZ(x,v);
+        if(campDistance(x,z,index)<3.9)continue;
         const r=.043+.063*(1+Math.cos(i*3.71));
         part(new T.DodecahedronGeometry(r).scale(1,.5,1.36),i%3?'#c9ad82':'#f9d593',x,ground(x,v),z,i*3.1,i*.1);
       }

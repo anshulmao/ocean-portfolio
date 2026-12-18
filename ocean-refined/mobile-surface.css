@@ -126,10 +126,10 @@
 @media (pointer: coarse) and (max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px) {
   body[data-ready="true"]:not([data-fallback="true"], [data-submerged="true"], [data-exploring="true"], [data-prelude="on"], [data-menu="open"], [data-profile="open"], [data-movement-panel="open"], [data-clear-ui="true"]):not(:has(dialog[open], .hero[data-choices-open])) .mobile-surface-hints {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     position: fixed;
     inset-inline: calc(12px + var(--o-safe-l)) calc(12px + var(--o-safe-r));
-    bottom: calc(16px + var(--o-safe-b));
+    bottom: calc(70px + var(--o-safe-b));
     z-index: var(--o-z-hud);
     pointer-events: none;
     text-align: center;

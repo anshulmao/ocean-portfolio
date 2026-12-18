@@ -132,47 +132,90 @@ function tubeGeometry(radial, heights, radii) {
   return m.build();
 }
 
-/** Moray: the den mouth is the origin, the body runs back into it. rig: z lower jaw. */
+/** Tail to nose in a single unit, +Z forward. aRig.z is a rigid jaw, w masks the spotted skin. */
 export function morayGeometry() {
-  const m = new Mesher(), ink = tone('#192428'), ivory = tone('#fff5cd');
-  const olive = tone('#647647'), moss = tone('#b7b462'), throat = tone('#decf94');
-  const skin = (x,y,z,t,a) => {
-    const fleck = Math.sin(z*74 + 2*Math.cos(a*5)) * Math.cos(a*12 + 9*z);
-    const base = blend(olive, moss, .45+.3*Math.sin(a));
-    return Math.sin(a)<-.55 ? throat : fleck>.49 ? ink : fleck<-.67 ? moss : base;
-  };
-  // Keep the head rigid. Sweep the body through two bends into a high neck.
-  const spine=[], widths=[], ridge=[], rim=[];
-  for(let i=0;i<=32;i++){
-    const u=i/32, z=-.73+1.005*u, neck=smooth(z,-.14,.28);
-    const x=.143*Math.sin(8.6*z+.4)*(1-neck), y=.12*neck-.055*Math.sin(z*7.2)*(1-neck);
-    const r=.004+.082*Math.sin(u*2.24);
-    spine.push([x,y,z]); widths.push([r*.78,r]);
-    ridge.push([x,y+r*.72,z]); rim.push([x,y+r+.037*Math.sin(Math.PI*u),z]);
+  const m = new Mesher(), ink = tone('#1d181b'), tooth = tone('#fae7be'), lip = tone('#bd9765');
+  const belly = tone('#e0c28c'), back = tone('#72543a'), flank = tone('#ae8447'), palate = tone('#532a30');
+  const skin = [0, 0, 0, 1], jaw = [0, 0, 1, 0];
+  // Cross-sections: z, lateral offset, underside, crown, half breadth. Keep the cheek and
+  // forehead continuous with the back. Above the gape the last few sections flatten underneath.
+  const profile = [
+    [-.55,-.13,-.113,-.107,.002],[-.5,-.115,-.122,-.085,.009],[-.45,-.065,-.121,-.06,.014],
+    [-.38,.016,-.117,-.031,.021],[-.30,.083,-.104,-.004,.03],[-.22,.098,-.093,.029,.036],
+    [-.14,.065,-.085,.05,.042],[-.06,.018,-.08,.065,.048],[.02,-.01,-.072,.072,.051],
+    [.10,-.014,-.063,.081,.055],[.16,-.007,-.049,.094,.057],[.215,0,-.029,.118,.06],
+    [.254,0,-.009,.138,.061],[.285,0,.006,.144,.059],[.31,0,.039,.142,.057],
+    [.332,0,.065,.135,.055],[.365,0,.075,.119,.049],[.406,0,.081,.116,.039],
+    [.435,0,.084,.113,.029],[.45,0,.092,.104,.013]
+  ];
+  const section = [[1,.48],[.89,.76],[.55,.93],[0,1],[-.55,.93],[-.89,.76],[-1,.48],
+    [-.96,.25],[-.7,.078],[0,0],[.7,.078],[.96,.25]];
+  function loft(rows, lower) {
+    const n = section.length, start = m.count;
+    for (const [z, offset, low, high, width] of rows) {
+      for (const [x, h] of section) {
+        const inside = lower ? h >= .93 : z >= .332 && h <= .08;
+        const edge = lower ? h === .76 : z >= .332 && h === .25;
+        const color = inside ? palate : edge ? lip : lower || h < .25 ? belly : blend(flank, back, h * h);
+        m.v(offset + x * width, low + (high - low) * h, z, color, lower ? jaw : inside || edge ? null : skin);
+      }
+    }
+    const end = m.count - n;
+    for (let j = 0; j < n; j++) {
+      const next = (j + 1) % n;
+      for (let k = start; k < end; k += n) {
+        const a = k + j, b = k + next;
+        m.i.push(a, b, a + n, b, b + n, a + n);
+      }
+      if (j > 0 && j < n - 1) m.i.push(start, start + next, start + j, end, end + j, end + next);
+    }
   }
-  m.sweep(spine,widths,12,skin,null,{shoulder:.84});
-  m.ribbon(ridge,rim,(x,y,z,t,a)=>a ? moss : olive);
-  // Broad cheek blending into a blunt snout, dark palate and hinged lower jaw.
-  m.sweep([[0,.116,.21],[0,.12,.28],[0,.132,.329],[0,.141,.38],[0,.134,.445],[0,.129,.47],[0,.125,.48]],
-    [[.054,.073],[.067,.079],[.071,.07],[.065,.05],[.051,.033],[.037,.025],[.012,.013]],12,skin,null,{shoulder:.84});
-  const jaw = (x,y,z)=>[0,0,smooth(z,.29,.47),0];
-  m.sweep([[0,.086,.27],[0,.076,.34],[0,.082,.407],[0,.091,.454],[0,.096,.474]],
-    [[.056,.037],[.061,.029],[.052,.021],[.037,.014],[.017,.008]],8,throat,jaw);
-  m.blob(0,.094,.39,.042,.005,.061,8,4,ink,jaw);
-  for(const side of [-1,1]){
-    m.blob(side*.062,.158,.363,.011,.016,.016,8,4,ink);
-    m.blob(side*.07,.159,.364,.007,.012,.012,8,4,tone('#ffc760'));
-    m.blob(side*.075,.16,.366,.004,.008,.007,6,4,ink);
-    m.blob(side*.078,.164,.368,.002,.0025,.0025,5,3,ivory);
-    m.sweep([[side*.029,.157,.446],[side*.033,.17,.462]],[.005,.003],7,olive);
-    m.sweep([[side*.061,.098,.313],[side*.057,.09,.38],[side*.042,.105,.45]],[.002,.004,.002],6,ink);
-    for(let i=0;i<5;i++){
-      const z=.39+i*.016, x=side*(.047-.003*i);
-      m.sweep([[x,.103,z],[x,.089+.003*i,z-.005]],[.0035,.0002],6,ivory);
+  loft(profile, false);
+  loft([[.276,0,.018,.056,.043],[.31,0,.013,.063,.051],[.347,0,.026,.064,.049],
+    [.396,0,.044,.069,.041],[.431,0,.055,.078,.027],[.445,0,.064,.08,.012]], true);
+
+  // A low, continuous fin fold around the tail; no separate fins at the gills.
+  const crest = profile.slice(0, 12), fin = (x, y, z, t, a) => a ? lip : back;
+  m.ribbon(crest.map(([z,x,,top]) => [x,top-.004,z]),
+    crest.map(([z,x,,top], i) => [x,top + .035*Math.sin(i*Math.PI/(crest.length-1)),z]), fin, skin);
+  const hem = profile.slice(0, 7);
+  m.ribbon(hem.map(([z,x,low]) => [x,low+.004,z]),
+    hem.map(([z,x,low], i) => [x,low - .017*Math.sin(i*Math.PI/(hem.length-1)),z]), fin, skin);
+  for (const s of [-1, 1]) {
+    // Gill slit in a dark cheek patch, bronze iris under the brow and a pair of tubular nostrils.
+    m.blob(s*.058,.047,.22,.004,.021,.014,7,4,ink);
+    m.blob(s*.061,.047,.22,.003,.012,.004,6,3,lip);
+    m.blob(s*.049,.105,.356,.008,.013,.013,8,5,ink);
+    m.blob(s*.054,.105,.357,.005,.010,.010,8,4,tone('#faa537'));
+    m.blob(s*.058,.105,.358,.003,.006,.006,7,4,ink);
+    m.blob(s*.061,.108,.36,.001,.002,.002,5,3,tooth);
+    m.sweep([[s*.018,.108,.433],[s*.022,.115,.44],[s*.022,.121,.444]],
+      [.005,.004,.0035],6,back,null,{capEnd:false});
+    m.blob(s*.022,.121,.444,.0027,.001,.0027,5,3,ink);
+    for (const [x, y, z, length] of [[.035,.081,.369,.009],[.032,.084,.39,.012],[.026,.085,.412,.014],[.016,.086,.433,.019]]) {
+      m.sweep([[s*x,y,z],[s*x*.89,y-length,z-.005]],[.0038,.0003],5,tooth);
+      m.sweep([[s*x,.058,z-.011],[s*x*.91,.068+length,z-.014]],[.0035,.0003],5,tooth,jaw);
     }
   }
   return m.build();
 }
+
+// Rotate the whole mandible (including teeth) at the cheek instead of stretching the chin.
+export const morayStroke = time => /* glsl */ `
+  float breath = aRig.z * (.21 + .135 * sin(${time} * 1.65));
+  vec2 hinge = vec2(.055, .286);
+  float cb = cos(breath), sb = sin(breath);
+  transformed.yz = hinge + mat2(cb, sb, -sb, cb) * (transformed.yz - hinge);
+  transformed.x += .012 * sin(${time} * .91) * smoothstep(.02, .32, position.z);
+`;
+
+// Pigment in rest coordinates, so markings move with the skin but never paint the eyes or teeth.
+export const moraySpots = (pos, mask) => /* glsl */ `
+  vec3 skinCoord = ${pos} * 126.;
+  float freckles = sin(skinCoord.x + sin(skinCoord.z)) * sin(skinCoord.y + .4 * skinCoord.x)
+    + .8 * cos(skinCoord.z - .8 * skinCoord.y) + .3 * sin(skinCoord.z * 2.6 + skinCoord.x);
+  diffuseColor.rgb *= 1. - .84 * ${mask} * smoothstep(.61, .84, freckles);
+`;
 
 /** Octopus: arms splayed on the ground plane, mantle toward +Z (it leads when jetting). rig: x along arm, y mantle. */
 function octopusGeometry() {
@@ -363,12 +406,11 @@ vLifePos = position; vLifeTint = aTint; vLifeInfo = vec4(aLife.w, aLife.y, aLife
     transformed += normal * aRig.y * mix(sin(lt * 1.6 + ph), sin(lt * 9.0 + ph), st) * .012;
   } else if (kind < 59.5) {
     // The neck bends progressively toward where the head is looking; ph carries the pitch, pr the yaw.
-    float w = smoothstep(-.15, .5, position.z);
-    transformed.x += sin(lt * 1.1 + position.z * 4.0) * .026 * w;
-    transformed.y += sin(lt * .9 + position.z * 3.0 + 1.3) * .018 * w - aRig.z * (.012 + .034 * (.5 + .5 * sin(lt * 1.5)));
+    ${morayStroke('lt')}
+    float w = smoothstep(.0, .3, position.z) * (1. - st);
     float cy = cos(pr * w), sy = sin(pr * w); transformed.xz = vec2(transformed.x * cy + transformed.z * sy, -transformed.x * sy + transformed.z * cy);
     float cp = cos(ph * w), sp = sin(ph * w); transformed.yz = vec2(transformed.y * cp + transformed.z * sp, -transformed.y * sp + transformed.z * cp);
-    transformed.z -= st * .62;
+    transformed.z -= st * .56 * smoothstep(-.55, .3, position.z);
   } else if (kind < 69.5) {
     transformed.x += sin(lt * 1.2 + ph + position.y * 9.0) * .012 * aRig.x;
     transformed.z += sin(lt * .8 + ph * 1.3) * .01 * aRig.x;
@@ -417,7 +459,7 @@ const LIFE_FRAGMENT_COLOR = /* glsl */ `#include <color_fragment>
       diffuseColor.rgb = mix(mix(diffuseColor.rgb, vLifeTint.rgb, m), vec3(.56, .45, .27), clamp(sand, 0.0, .92)); m = 0.0;
     }
     else if (k > 39.5 && k < 49.5) m = (.5 + .5 * sin(q.x * 37.0 + sin(q.z * 29.0) * 2.0) * sin(q.z * 33.0 + q.y * 21.0)) * (.22 + .3 * vLifeInfo.z);
-    else if (k > 49.5 && k < 59.5) m = smoothstep(.3, .7, sin(q.z * 44.0 + q.y * 30.0) * sin(q.y * 52.0 - q.z * 17.0)) * .7 * step(-.04, q.y);
+    else if (k > 49.5 && k < 59.5) { ${moraySpots('vLifePos', 'vLifeInfo.w')} }
     else if (k > 59.5 && k < 69.5) m = step(.55, fract(q.y * 42.0)) * .35;
     diffuseColor.rgb = mix(diffuseColor.rgb, vLifeTint.rgb, clamp(m, 0.0, 1.0));
   }

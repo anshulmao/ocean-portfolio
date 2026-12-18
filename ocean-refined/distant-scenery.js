@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { tropicalShore } from './tropical-shore.js';
+import { createIslandLife } from './island-life.js';
+import { makeSailingState } from './lagoon-sailing.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { waveHeight, sea, valueTexture } from './shaders.js';
 
@@ -58,15 +60,22 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
           float grain=texture2D(uSandDetail,st*3.2).r;
           float nearby=1.-smoothstep(22.,75.,length(vCoastRay));
           vec3 base=diffuseColor.rgb;
+          float shoal=texture2D(uSandDetail,st*.082+vec2(mottle*.084,pores*.017)).r;
           if(vKind.x<.5){
             float wet=1.-smoothstep(.03,.94,vBank.y+.43*mottle-.22);
             float grit=texture2D(uSandDetail,st*6.93+vec2(.1,.3)).r;
             float gritBand=smoothstep(.36,.79,mottle*.55+broad*.45);
             float fleck=smoothstep(.76,.93,grain)*gritBand;
-            float wind=sin(15.*st.y+3.*st.x+5.*mottle+14.*broad+.35*pores);
+            // Low ripples at the tide line, pale shell deposits on dry sand.
+            float wind=sin(23.*st.y+3.*st.x+3.*mottle+11.*broad+.27*pores);
+            float tide=1.-smoothstep(.0,1.8,vBank.y);
+            float shells=smoothstep(.82,.94,grit)*smoothstep(.56,.68,pores);
+            base+=vec3(.54,.46,.37)*nearby*shells;
+            base*=1.+nearby*tide*(.12*wind-.16*pow(.5+.5*wind,6.));
             base*=.89+.13*broad+.1*mottle+.21*(pores-.5)+.09*wind*gritBand;
             base*=mix(vec3(1.),vec3(.51,.54,.6),wet);
             base*=1.+nearby*(.36*(grain-.5)+.41*(grit-.5)-.53*fleck);
+            base+=mix(vec3(.024,.034,.028),vec3(.095,.058,.023),wet)*smoothstep(.57,.81,shoal)*nearby;
             base+=vec3(.24,.2,.14)*smoothstep(.84,.97,grit)*nearby;
             float sunspots=smoothstep(.22,.72,mottle*.57+pores*.43);
             base*=mix(vec3(1.),vec3(.31,.43,.51),vKind.y*(.52+.48*sunspots));
@@ -81,12 +90,13 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
             base*=.56+.44*broad+.36*pores+.21*(grain-.5)-.21*(1.-smoothstep(.0,.037,crack));
             base*=mix(vec3(.34,.51,.44),vec3(1.),smoothstep(.03,.71,vBank.y+.21*mottle));
           }else if(vKind.x<3.5){
-            float ring=fract(vBank.y*3.4+.19*pores+.53*mottle);
+            float ring=fract(vBank.y*4.2+.09*pores+.28*mottle);
             float fibre=texture2D(uSandDetail,(vBank.xz+vBank.y*.061)*1.48).r;
-            base*=.71+.51*fibre+.17*mottle-.37*smoothstep(.77,.98,ring)+.29*(1.-smoothstep(.0,.14,ring));
+            base*=.65+.56*fibre+.22*mottle-.4*smoothstep(.71,.98,ring)+.33*(1.-smoothstep(.0,.16,ring))+.13*(grain-.5);
           }else{
             float vein=sin((st.x+st.y)*68.+mottle*4.);
-            base*=.83+.37*pores+.12*vein*nearby;
+            base*=.84+.4*pores+.14*vein*nearby;
+            base+=vec3(.04,.076,.008)*(.25+broad)*(.2+nearby*.8);
           }
           diffuseColor.rgb=base;
         `);
@@ -184,12 +194,14 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   combine(terrainParts, rock);
   combine(treeParts, green);
   const bank=preparedBank||tropicalShore(economy);
-  mesh(bank,shore).name='Coconut palms and coral sand';
+  const palm=mesh(bank,shore);palm.name='Coconut palms and coral sand';
   const cay=mesh(tropicalShore(economy,true),shore);
   cay.name='North cay';
   cay.scale.set(.64,.68,.64);
   cay.rotation.y=Math.PI+.23;
   cay.position.set(-18,0,-167);
+  root.updateMatrixWorld(true);
+  const shores=[palm,cay],life=createIslandLife(root,shores,economy);
 
   // An open-sided thatched landing, just outside the navigable reef.
   const timber=new THREE.MeshStandardMaterial({color:'#744632',roughness:1});
@@ -211,11 +223,18 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   }
   const lamps=new THREE.MeshBasicMaterial({color:'#ffeacc',fog:false});
   const posts=[box(-70,1.42,42,17,.32,2.4),box(-78,1.42,50,5.5,.32,18)];
+  const planks=[];
+  for(let i=0;i<35;i++)planks.push(box(-78.21+i*.48,1.55,42,.455,.08,2.35));
+  for(let i=3;i<34;i++)planks.push(box(-78,1.55,42+i*.49,5.46,.08,.465));
+  combine(planks,timber).name='Weathered canarywood decking';
   const lights=[];
   for(let i=0;i<=6;i++)for(const edge of [-1,1]){
     const x=-62-i*2.6,z=42+edge;
     posts.push(cylinder(x,.82,z,.13,3.9));
     if(edge===-1&&i%2===0)lights.push(box(x,2.86,z,.22,.29,.22));
+    if(i<6&&!(edge===-1&&i===0))posts.push(box(x-1.3,2.39,z,.35+2.6,.1,.11));
+    if(!i)for(let k=0;k<4;k++)posts.push(box(x+.3,.42+k*.25,42.94,.4,.069,.1));
+    posts.push(box(x,2.64,z,.23,.09,.23));
   }
   for(const x of [-80,-76])for(const z of [42,46]){
     posts.push(cylinder(x,2,z,.165,5.6));
@@ -248,9 +267,17 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
     geometry.translate(0, -.3, 0);
     return geometry;
   }
-  const yacht = new THREE.Group(); yacht.name = 'Distant sailing yacht'; root.add(yacht);
+  const yacht = new THREE.Group(); yacht.name = 'Palm lagoon sailboat'; root.add(yacht);
+  const boat=makeSailingState();
   mesh(shipHull(9, 2.3, .85), hull, yacht);
-  combine([box(-.3, .6, 0, 4.5, .25, 1.65), box(-.6, 1, 0, 2.3, .7, 1.3)], cream, yacht);
+  combine([box(-.3, .6, 0, 4.5, .25, 1.65),box(.97,.7,0,1.78,.27,1.43),
+    box(-2.93,.66,0,1.35,.12,1.25),box(2.64,.54,0,1.62,.19,.95),
+    ...[-1,1].flatMap(s=>[box(-1.9,.71,s*.83,2.1,.19,.24),box(-.1,.68,s*.87,3.75,.09,.09)])], cream, yacht);
+  const teak=[];
+  for(let i=-5;i<=5;i++)teak.push(box(-2.48,.747,i*.068,1.96,.055,.059));
+  teak.push(box(-2.39,.93,0,1.18,.08,.12).rotateY(.10),
+    box(-3.7,.48,0,.09,.9,.48));
+  combine(teak,timber,yacht).name='Teak cockpit and tiller';
   combine([cylinder(.4, 4.8, 0, .075, 9), box(-1.8, 1.4, 0, 4.4, .09, .09)], metal, yacht);
   // Curved panels bow into the wind. Keep the jib, boom and rigging
   // separated so a strip of sky stays visible between the two sails.
@@ -272,7 +299,9 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   stripe.push(.4,9.38,0,-.92,9.05,0,.4,8.8,0);
   mesh(triangles(stripe),trim,yacht);
   combine([box(-1.08,.98,-.66,.79,.34,.06),box(-.08,.98,-.66,.86,.34,.06),
-    box(.1,.16,0,7.88,.18,2.28)],hull,yacht);
+    box(.1,.22,0,7.88,.16,2.28)],hull,yacht);
+  combine([box(.04,.42,1.143,6.65,.08,.035),box(.04,.42,-1.143,6.65,.08,.035),
+    box(-2.82,.8,.34,.58,.13,.16),box(-2.82,.8,-.34,.58,.13,.16)],trim,yacht);
   const freighter = new THREE.Group(); freighter.name = 'Far coastal freighter'; root.add(freighter);
   mesh(shipHull(24, 4.6, 1.65), hull, freighter);
   combine([box(-7.1, 2.5, 0, 4.2, 2.6, 3.7), box(-7.4, 4.1, 0, 3.3, .7, 4),
@@ -280,15 +309,15 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
   combine([box(-5.1, 4.2, 0, .85, 1.8, .85), box(-7.3, 3.96, -2.02, 2.8, .35, .05)], metal, freighter);
   combine([box(0, 2, -.95, 4.8, 1.55, 1.6), box(0, 2, .95, 4.8, 1.55, 1.6),
     box(5.2, 2, -.95, 4.8, 1.55, 1.6), box(5.2, 2, .95, 4.8, 1.55, 1.6)], cargo, freighter);
-  yacht.rotation.y = -.18; freighter.rotation.y = .08;
+  freighter.rotation.y = .08;
 
-  const counts = { islands: islands.length+1, ships: 2, meshes: 0, triangles: 0 };
+  const counts = {islands:islands.length+2,ships:2,meshes:0,triangles:0,shoreWildlife:life.counts};
   root.traverse(object => {
     if (!object.isMesh) return;
     counts.meshes++;
     counts.triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3;
   });
-  function update(elapsed, night, underwater, eye) {
+  function update(elapsed, night, underwater, eye, calm = false) {
     root.visible = underwater < .4;
     if (!root.visible) return;
     // Very slow bounded crossings avoid jumps on long-running previews.
@@ -297,18 +326,20 @@ export function createDistantScenery({ economy = false, skyMap, preparedBank } =
     const near=eye&&(eye.z>1||eye.z< -149);
     for(const geo of [bank,cay.geometry])geo.setDrawRange(0,near?Infinity:geo.userData.baseCount);
     breeze.value=elapsed;
-    yacht.position.set(-28 + Math.sin(elapsed * .009) * 4.2, 0, 5);
+    life.update(elapsed,calm,Boolean(eye&&near));
+    yacht.position.set(boat.x,0,boat.z);
+    yacht.rotation.y=boat.yaw-Math.PI/2;
     freighter.position.set(132 - Math.sin(elapsed * .0009) * 36, 0, -355);
     for (const boat of [yacht, freighter]) {
       boat.position.y = waveHeight(boat.position.x, boat.position.z, elapsed) * .16;
       // A heavier sea rolls and pitches the hulls; rain haze (scene fog) hides them with the islands.
       const heave = 1 + (sea.gain - 1) * 9 + sea.swell * 14;
-      boat.rotation.z = Math.sin(elapsed * .31 + boat.position.x) * (boat===yacht ? .023 : .003) * heave;
-      boat.rotation.x = Math.sin(elapsed * .19 + boat.position.z) * .0016 * (heave - 1);
+      boat.rotation.z = calm ? 0 : Math.sin(elapsed * .31 + boat.position.x) * (boat===yacht ? .023 : .003) * heave;
+      boat.rotation.x = calm ? 0 : Math.sin(elapsed * .19 + boat.position.z) * .0016 * (heave - 1);
     }
   }
   update(0, 0, 0);
   root.updateMatrixWorld(true);
   root.traverse(node=>{if(node!==yacht&&node!==freighter)node.matrixAutoUpdate=false;});
-  return { root, update, counts, shores:[root.getObjectByName('Coconut palms and coral sand'),cay] };
+  return {root,update,counts,shores,boat};
 }

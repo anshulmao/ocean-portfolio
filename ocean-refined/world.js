@@ -20,6 +20,7 @@ import { createWristComputer } from './wrist-computer.js';
 import { reefSteps, LANDMARKS, RESUME_SITE, terrainHeightAt } from './reef.js';
 import { marineLifeSteps } from './marine-life.js';
 import { bloomUniforms, responseGLSL, releaseBloom, wave, period } from './bioluminescence.js';
+import { createSlipstream } from './slipstream.js';
 import { underwaterLifeSteps } from './underwater-life.js';
 import { createDistantScenery } from './distant-scenery.js';
 import { createSeabirds } from './seabirds.js';
@@ -67,6 +68,12 @@ let setPieces=null,heroFormations=null,livingWorld=null;
 let weather=null,timeLocked=false;try{timeLocked=localStorage.getItem('ocean-time-lock')==='1';}catch{}
 let userCreatures=null,userCorals=null;
 let islandWalk=null;
+let slipstream;
+function canCastRing(nav){
+  const tour = window.oceanTour?.status ?? 'off';
+  return nav.mode==='diver' && !nav.transition && !nav.travelling && !nav.guided &&
+    (tour==='off'||tour==='free') && !viewerOrbit && !reducedMotion && (motionPreference==='full'||!motionMedia.matches);
+}
 let largeMarine=null,extraLife=null,distantScenery=null,birds=null,modelScene=null,modelsLoading=false,modelsBusy=0,optionalModelsStarted=false,interactionTargets=[];
 // The surface is on screen first; the world under the water is built behind it, in steps (see buildUnderwater).
 // built: every part exists. underReady: its shaders have linked as well, so a dive can go under without waiting on one.
@@ -568,7 +575,12 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   bloom(){
     const nav=exploration.state;
     if(!diagnostic.submerged||nav.mode!=='diver'||nav.transition||nav.suspended||paused||!releaseBloom(playerPosition,elapsed))return false;
-    dispatchEvent(new Event('oceanbloom'));wake();return true;
+    let ring=false;
+    if(canCastRing(nav)){
+      if(!slipstream){slipstream=createSlipstream(scene,quality==='economy');diagnostic.slipstream=slipstream.state;}
+      ring=slipstream.cast(playerPosition,swimDirection,reef.userData,camera.aspect);
+    }
+    dispatchEvent(new CustomEvent('oceanbloom',{detail:{ring}}));wake();return true;
   },
   get nav(){return exploration.state;},get settings(){return settings;},get landmarks(){return modelScene?.landmarks||null;},get formations(){return heroFormations?.sites||[];},get life(){return livingWorld;},get creatures(){return userCreatures;},
   get flashlight(){return exploration.state.lamp;},set flashlight(value){exploration.setLamp(value);},get scooter(){return exploration.state.scooter;},
@@ -1223,7 +1235,7 @@ function updateWorld(dt,clockDt=dt){
   diagnostic.surfaceLight=surfaceLight;diagnostic.brightnessBoost=settings.brightnessBoost;diagnostic.exposure=renderer.toneMappingExposure;diagnostic.ambientIntensity=ambient.intensity;
   const golden=(1-THREE.MathUtils.smoothstep(Math.abs(uniforms.uSun.value.y),.025,.24))*(1-night*.65);
   clouds?.update(camera.position,underwater);birds?.update(elapsed,camera.position,night,underwater);
-  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater,camera.position);modelScene?.updateSurface?.(elapsed);
+  sunlight.color.lerp(goldenSun,golden*.7);distantScenery?.update(elapsed,night,underwater,camera.position,reducedMotion);modelScene?.updateSurface?.(elapsed);
   // The scooter widens the lens a little. Its boost is already eased, so the field of view follows it directly.
   const fovGoal=settings.cameraFov+(mobile?7:0)+(reducedMotion?0:nav.scooter*5);if(Math.abs(camera.fov-fovGoal)>.01){camera.fov=fovGoal;camera.updateProjectionMatrix();}
   const scale=settings.diverScale*(1+.17*(1-easedDive))*(mobile?1.03/1.35:camera.aspect<1?1.17/1.35:1);
@@ -1274,6 +1286,10 @@ function updateWorld(dt,clockDt=dt){
   if(userCreatures){userCreatures.root.visible=prepared.has(userCreatures.root)&&(Boolean(viewerOrbit)||underwater>.01);if(userCreatures.root.visible)userCreatures.update(paused?0:dt,playerPosition,viewerOrbit?null:view);}
   if(userCorals)userCorals.root.visible=prepared.has(userCorals.root)&&(Boolean(viewerOrbit)||underwater>.01);
   if(built){if(underwater>.01)cullWorld(paused?0:dt);updateBubbles(underwater);}
+  if(slipstream && slipstream.state.phase!=='idle'){
+    if(!canCastRing(nav))slipstream.end();
+    else if(!nav.suspended)slipstream.update(dt,playerPosition,camera.aspect,canvas.height);
+  }
   // Constellation labels cannot show underwater or by day: once hidden, their projection is skipped altogether.
   const skyAlpha=night*(1-underwater)*.7*(1-THREE.MathUtils.smoothstep(weather.intensity.cloud,.08,.55));
   if(skyAlpha>0||skyLabelsLit){skyLabelsLit=skyAlpha>0;for(const item of skyLabels){if(skyLabelsLit)item.anchor.getWorldPosition(relative);labelVisible(relative,item,skyLabelsLit&&relative.y-camera.position.y>20?skyAlpha:0);}}

@@ -8,7 +8,7 @@ import { creatureGeometry, speciesById } from './creature-species.js';
 import { ENCOUNTERS, RESIDENTS, SCHOOLS, SEABED, WRECK_HEIGHT } from './user-creature-routes.js';
 import { DESCENT_LINE } from './return-route.js';
 import { fishNavigator } from './fish-navigation.js';
-import { createMorayDenMotion, updateMorayDenMotion } from './moray-resident.js';
+import { createMorayDenMotion, updateMorayDenMotion, morayMouth, MORAY_LENGTH, MORAY_EYE } from './moray-resident.js';
 import { whaleCruise } from './whale-cruise.js';
 import { terrainHeightAt as reefTerrain, seabedHeightAt } from './reef.js';
 
@@ -502,23 +502,23 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     for (const d of RESIDENTS.dens) {
       if (economy && d.lean) continue;
       const f = all.find(item => item.name === d.formation); if (!f || (d.species !== 'giant-moray' && !gltfs.has(d.species))) continue;
+      if (d.species === 'giant-moray') {
+        const mouth = morayMouth(f.x, f.y, f.z);
+        const motion = createMorayDenMotion({ mouth, yaw: d.angle });
+        const pose = updateMorayDenMotion(motion, 0);
+        const wrapper = reefResidents.addMoray(), pos = new THREE.Vector3(pose.x, pose.y, pose.z);
+        wrapper.position.copy(pos); wrapper.rotation.y = pose.yaw;
+        // Aim at the exposed eye rather than the tail hidden behind the pillar.
+        resting.moray = wrapper.localToWorld(new THREE.Vector3(...MORAY_EYE).multiplyScalar(MORAY_LENGTH)).toArray();
+        dens.push({ actor: { wrapper, pos, yaw: pose.yaw }, rest: 0, motion, pose });
+        continue;
+      }
       const den = denMouth(f, d.angle); if (!den) continue;
-      const a = d.species === 'giant-moray'
-        ? { wrapper: reefResidents.addMoray(), pos: new THREE.Vector3(), L: 6.95, scale: 1 }
-        : actor(d.species, { clip: 'breathe' }); if (!a) continue;
+      const a = actor(d.species, { clip: 'breathe' }); if (!a) continue;
       const { angle, dx, dz, edge } = den;
       const x = f.x + dx * (edge - a.L * .08), z = f.z + dz * (edge - a.L * .08);
       a.pos.set(x, floor(f.x + dx * edge, f.z + dz * edge) + a.L * .06, z); a.yaw = angle; a.pitch = .12; a.started = true; a.wrapper.position.copy(a.pos); a.wrapper.rotation.set(-a.pitch, a.yaw, 0, 'YXZ');
-      const motion = d.species === 'giant-moray' ? createMorayDenMotion({ mouth: { x: f.x + dx * edge, y: a.pos.y, z: f.z + dz * edge }, yaw: angle, length: a.L, scale: a.scale }) : null;
-      const pose = {};
-      if (motion) {
-        updateMorayDenMotion(motion, 0, null, pose);
-        a.pos.set(pose.x, pose.y, pose.z); a.pitch = 0;
-        a.wrapper.position.copy(a.pos); a.wrapper.rotation.set(0, a.yaw, 0, 'YXZ');
-      }
-      // The guided dive frames the giant moray where its den mouth actually is (denMouth may turn from the authored heading).
-      if (d.species === 'giant-moray') resting.moray = [f.x + dx * edge, a.pos.y, f.z + dz * edge];
-      dens.push({ actor: a, rest: 0, motion, pose });
+      dens.push({ actor: a, rest: 0 });
     }
     // Turtles, each cruising its own loop; one asleep on the sand.
     const tu = RESIDENTS.turtles;

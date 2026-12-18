@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { seededRandom, shareLater } from './assets.js';
+import { morayMouth } from './moray-resident.js';
 import { stylize } from './ocean-look.js';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -365,6 +366,17 @@ export function* heroFormationSteps({ terrainHeightAt = () => -20, collisions = 
     for (const [dx, dz, r] of [[6.6, 9.2, 1.7], [-7.2, -9, 1.4], [2.4, -10.2, 1.1]]) {
       const x = cx + dx, z = cz + dz; brains.add(domeLo, xf(x, floor(x, z) - .1, z, [r, r * .8, r], [0, R() * TAU, 0]), brain);
     }
+    // A shadowed recess in the east-facing pillar, batched with the dome (no new draw calls).
+    // Keep the gap between the sill and roof open at the front, even in the low detail mesh.
+    const mouth = morayMouth(cx, g, cz);
+    const crag = (dx, dy, dz, size, tilt, paint) => rocks.add(rockLo,
+      xf(mouth.x + dx, mouth.y + dy, mouth.z + dz, size, tilt), paint);
+    crag(-1.5, .05, 0, [.86, 1.84, 1.61], [.1, 0, .1], flat('#172733'));
+    crag(-.55, -1.86, 0, [2.22, 1.32, 2.35], [.06, -.3, .08], deepStone);
+    crag(-.8, -.15, -1.71, [1.34, 1.96, .95], [-.13, .24, .11], deepStone);
+    crag(-.56, -.12, 1.6, [1.62, 1.75, .85], [.1, -.16, .18], stone);
+    crag(-.85, 1.85, -.08, [1.63, .81, 2.24], [.09, .27, .12], stone);
+    solid(mouth.x - 2.5, mouth.y - 2.8, mouth.z - 2.1, mouth.x + .68, mouth.y + 2.34, mouth.z + 2);
     // Lantern polyps under the overhang mark the passage from a distance.
     const lantern = flat('#7ff3e2');
     for (let i = 0, n = economy ? 7 : 12; i < n; i++) {

@@ -93,9 +93,12 @@ function updateStopClock(dt) {
   }
   renderStopClock();
 }
-function say(message) { notice.textContent = message; noticeLeft = 3; }
-addEventListener('oceanbloom',()=>{
-  if(!noticeLeft)say('Light pulse · Watch for a golden glow and wildlife reactions.');
+let ringNotice = false;
+function say(message, ring = false) { notice.textContent = message; noticeLeft = 3; ringNotice = ring; }
+addEventListener('oceanbloom',event=>{
+  if (noticeLeft > 0) return;
+  if (event.detail?.ring) say('Slipstream · Swim through the ring.', true);
+  else say('Light pulse · Watch for a golden glow and wildlife reactions.');
 });
 function begin(title, contents, mode) {
   if (ui.dialog || ui.panel || dialog.open) return false;
@@ -186,6 +189,9 @@ function collect() {
 }
 function takePhoto() {
   const controls = window.oceanControls, state = window.oceanDiagnostics;
+  if (state?.ready && controls?.getMode() === 'surface' && window.oceanShore && !ui.dialog && !ui.panel) {
+    window.oceanShore.takePhoto(); return;
+  }
   if (!state?.submerged || state.cameraMode !== 'first' || controls?.getTransition() || ui.dialog || ui.panel) { say('Photos are available in first-person underwater. Press V to change view.'); return; }
   try {
     controls.render();
@@ -237,7 +243,10 @@ function buildArtifacts(controls) {
 onTick(dt=> {
   updateStopClock(dt);
   const controls = window.oceanControls, state = window.oceanDiagnostics;
-  if (noticeLeft > 0) { noticeLeft -= dt; if (noticeLeft <= 0) notice.textContent = ''; }
+  if (noticeLeft > 0) {
+    noticeLeft = ringNotice && state?.slipstream?.phase !== 'ring' ? 0 : noticeLeft - dt;
+    if (noticeLeft <= 0) notice.textContent = '';
+  }
   if (!controls || !state?.ready) return;
   if (!mesh && controls.reef) buildArtifacts(controls);
   const underwater = Boolean(state.submerged);
@@ -298,7 +307,7 @@ dock.querySelector('[data-photo]').addEventListener('click',takePhoto);
 deckPhoto?.addEventListener('click',takePhoto);
 dock.querySelector('[data-inventory]').addEventListener('click',openInventory);
 addEventListener('keydown',event=> {
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+  if (window.oceanShore?.active || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if(event.code==='Escape'&&window.oceanControls?.nav.returnPhase==='offer'&&!dialog.open&&!ui.dialog){event.preventDefault();event.stopImmediatePropagation();window.oceanControls.skipSafetyStop();offerLeft=0;stopButton.hidden=true;return;}
   if (event.code === 'KeyF' && offerAvailable() && inSafetyStopRange(toDisplayDepth(-window.oceanControls.getPlayerPosition().y))) { event.preventDefault(); event.stopImmediatePropagation(); openStop(); }
   else if(event.code==='KeyF'&&!dialog.open&&!ui.dialog&&window.oceanLandmarks?.interactNearby()){event.preventDefault();event.stopImmediatePropagation();}

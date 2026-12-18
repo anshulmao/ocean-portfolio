@@ -21,7 +21,7 @@ export const schema = [
   number('turnSpeed','A / D turn speed','Swimming',1.4,.3,3,.05,'rad/s'),
   number('turnEase','Turn ease time','Swimming',.2,.05,.5,.01,'s','How long a turn takes to build and to settle, for A / D, the arrow keys and the sticks.'),
   number('carve','Carve through turns','Swimming',.6,0,1,.05,'','How much your momentum follows a turn. 0 drifts wide; 1 turns as if on rails.'),
-  number('scooterBoost','Scooter boost (hold E while swimming)','Swimming',2.2,1,3.5,.1,'×','Multiplies your pace while E is held with W, S or the autopilot. E by itself only spools the motor; on the touch pad it also swims forward.'),
+  number('scooterBoost','Scooter boost (hold E while swimming)','Swimming',2.85,1,3.5,.05,'×','Multiplies your pace while E is held with W, S or the autopilot. E by itself only spools the motor; on the touch pad it also swims forward.'),
   toggle('swimTowardLook','Swim toward your aim','Swimming',false,'Forward movement follows your vertical aim. Space and Shift still control depth.'),
   toggle('depthAssist','Level out when idle','Swimming',false,'After a few seconds of swimming without aiming, your view eases back to level.'),
   toggle('mouseSmoothing','Smooth aim','Mouse & aim',true,'Light smoothing on mouse and touch aim. Off passes the input straight through.'),
