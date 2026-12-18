@@ -566,6 +566,8 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   html body .reef-map[data-view="full"] .map-legend>button{border-radius:6px;font:500 14px/1.2 var(--o-display)}
   html body .reef-map[data-view="full"] .map-legend small{font:400 11px/1.3 var(--o-display)}
   html body .reef-map[data-view="full"] .map-player{width:12px;height:16px;background:#fff3ac}
+}
+@media(max-width:599px),(pointer:coarse){
   :root{--map-size:96px}
   .masthead{height:calc(var(--o-top) + var(--o-bar));box-sizing:border-box;padding:var(--o-top) calc(var(--o-pad) + var(--o-safe-r)) 0 calc(var(--o-pad) + var(--o-safe-l));z-index:var(--o-z-hud)}
   body[data-submerged="true"] .masthead{padding-right:calc(var(--o-pad) + var(--o-safe-r))}

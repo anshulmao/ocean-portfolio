@@ -96,7 +96,9 @@ const CALM_FADE = 3.5, QUIET = 6, CALM = 12, LOOK_OUT = .6, LOOK_FAR = 32, LOOK_
 const ASSETS_WAIT = 3;
 const motionMedia = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
 // The phone layout of the layout contract (tokens.css): there the card is a bottom sheet and the copy is the short one.
-const compact = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
+const compact = matchMedia('(max-width:599px),(pointer:coarse)');
+// Short copy on a tablet does not change its scenic swim.
+const phone = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
 // Kept here rather than imported from journey.js, which the unit tests replace with a stub.
 const touch = () => document.documentElement.dataset.input === 'touch' || (!document.documentElement.dataset.input && coarse.matches);
 // The in-app motion choice is the effective preference, including a full-motion
@@ -798,7 +800,7 @@ export function startTour() {
   if (!api || !window.oceanDiagnostics?.ready || status !== 'off' || document.body.dataset.roaming === 'true') return false;
   if (api.getMode() !== 'surface' && api.getMode() !== 'diver') return false;
   stopsOnly = false; routeIssue = false; detours = 0; legProgress = 0;
-  STEPS = compact.matches ? PHONE_STEPS : DESKTOP_STEPS;
+  STEPS = phone.matches ? PHONE_STEPS : DESKTOP_STEPS;
   // From the surface the opening plays first; under water the tour starts where the diver is.
   // The ocean starts on what the dive will wait for now, not when the prelude ends 1.6 s from here (world.js expectDive).
   if (api.getMode() === 'surface') { prelude = 0; document.body.dataset.prelude = 'on'; api.expectDive?.(); }
@@ -811,8 +813,9 @@ export const tourStatus = () => status;
 // visitor chooses Continue after reading as much as they want.
 export const DIVE_IN = 4.2;
 export function tourPlan() {
-  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = STEPS[0].at;
-  for (const item of status === 'off' && compact.matches ? PHONE_STEPS : STEPS) {
+  const planSteps = status === 'off' ? (phone.matches ? PHONE_STEPS : DESKTOP_STEPS) : STEPS;
+  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = planSteps[0].at;
+  for (const item of planSteps) {
     if (item.kind === 'intro') continue;
     resolve(item, point, subject);
     for (const next of [...(item.via || []).map(pointOf), point]) { const d = from.fromArray(last).distanceTo(to.fromArray(next)); distance += d; seconds += d / (item.speed ?? SPEED); last = [...next]; }

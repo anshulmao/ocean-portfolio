@@ -9,7 +9,7 @@
    chapter's title card or a note. On a desktop it sits under the heading tape; on a phone under the top bar and the
    compact map (two bars tall) beside it; on a phone held sideways straight under the top bar, above the middle. */
 :root{--announce-top:max(132px,15vh)}
-@media (max-width:599px),(pointer:coarse) and (max-height:499px){:root{--announce-top:calc(var(--o-under-bar) + 2*var(--o-bar) + 2*var(--o-gap))}}
+@media (max-width:599px),(pointer:coarse){:root{--announce-top:calc(var(--o-under-bar) + 2*var(--o-bar) + 2*var(--o-gap))}}
 /* Sideways the top bar's middle is empty (depth chip left, menu right), and anything lower lands in the middle of a
    390px-tall view, so announcements ride in the bar itself, set smaller. */
 @media (pointer:coarse) and (max-height:499px){
@@ -190,7 +190,7 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
 
 /* Phones: the Sheet zone. Full width at the bottom, above the touch controls, never taller than the contract allows.
    Every target is finger-sized. The caption is the short one, clamped to its lines; More reads on inside the sheet. */
-@media (max-width:599px),(pointer:coarse) and (max-height:499px){
+@media (max-width:599px),(pointer:coarse){
   .journey-toast{padding:9px 16px 10px 22px;font-size:13px}
   .journey-toast strong{font-size:15px}
   .zone-card{gap:5px;padding:12px 32px 14px}
@@ -372,4 +372,14 @@ body[data-site-card]:is([data-tour="dwell"],[data-tour="done"]) .heading-indicat
 }
 @media (pointer:coarse) and (max-height:499px){
   html body[data-tour-flyby="true"][data-sheet="collapsed"] .expedition-notice{max-width:52vw}
+}
+
+/* Dock below the centre on larger landscape tablets. The sheet sits above
+   the bottom computer row and between both active thumb zones. */
+@media (pointer:coarse) and (min-width:900px) and (min-height:500px) and (orientation:landscape){
+  html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{
+    left:0;right:0;width:min(480px,calc(100vw - 500px));margin-inline:auto;
+    bottom:calc(74px + var(--o-safe-b));
+    max-height:var(--o-sheet-max);overflow-y:auto;overscroll-behavior:contain;
+  }
 }

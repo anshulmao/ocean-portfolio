@@ -33,6 +33,9 @@ html body .archive-toggle{display:none}
 /* 2. The welcome of the guided dive is the water, the depth and the guide's card. The compass and the chart come in
       with the first swim, when there is somewhere to go, and with them the photo and Clear screen. */
 html body:is([data-tour="starting"],[data-tour="intro"]) :is(.heading-indicator,.reef-map,.quiet-ui-toggle,.dive-photo){opacity:0;visibility:hidden;pointer-events:none}
+@media (pointer:coarse) and (min-width:600px) and (min-height:500px) and (orientation:landscape){
+  html[data-input="touch"] body[data-tour="intro"] .dive-tools{visibility:hidden}
+}
 html body[data-submerged="true"] :is(.heading-indicator,.reef-map){transition:opacity 600ms var(--ui-ease,ease),visibility 0s}
 
 /* 3. While the guide leads it teaches each key where it is first of use, so the line of keys at the bottom is not shown
