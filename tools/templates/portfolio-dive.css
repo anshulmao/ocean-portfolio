@@ -156,7 +156,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
 .dv-career{view-timeline-name:--career;margin-top:12px}
 .dv-track{position:sticky;top:calc(var(--nav-h) + 12px);z-index:4;margin-top:24px;padding:16px 0 12px}
 .dv-track::before{content:"";position:absolute;inset:0 calc(-1 * var(--band) + 12px);z-index:-1;border-radius:var(--r-box);background:color-mix(in srgb,#0d1d3a,var(--tint) 6%);box-shadow:0 18px 40px -30px #000,inset 0 0 0 1px color-mix(in srgb,var(--tint),transparent 82%)}
-.dv-track-bar{position:relative;height:16px;border-radius:999px;background:color-mix(in srgb,var(--tint),transparent 90%)}
+.dv-track-bar{position:relative;height:26px;border-radius:999px;background:color-mix(in srgb,var(--tint),transparent 90%)}
 .dv-track-seg{position:absolute;inset-block:0;border-inline:1.5px solid #0000;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint),#fff 15%),var(--tint));background-clip:padding-box;transform-origin:left;transition:scale var(--standard) var(--ease),filter var(--standard) var(--ease)}
 .dv-track-seg:hover{filter:brightness(1.15);scale:1 1.25}
 .dv-track-axis{position:relative;height:20px;margin-top:10px;font:400 12.5px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
@@ -724,7 +724,8 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-tabs ul {box-shadow:none;background:none}
   .dv-tabs a {min-height:44px;font-weight:500}
   .dv-tabs a::before {display:none}
-  .dv-tabs a:hover,.dv-tabs a[aria-current] {background:#27467a;color:#f4f9ff}
+  .dv-tabs a:hover {background:#ffffff0e;color:white}
+  .dv-tabs a[aria-current] {background:#27467a;color:#f4f9ff}
   .dv-tabs a[aria-current] {box-shadow:inset 0 0 0 1px #2442ba14}
   .dv-hero {isolation:isolate;max-width:none}
   .dv-hero::before {
@@ -760,6 +761,12 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
     box-shadow:0 32px 50px -19px #000b,0 5px 12px #0005,inset 0 1px 1px #fff6;
   }
   .dv-porthole-glass {width:100%;border-radius:30px;aspect-ratio:4/5;max-height:540px}
+  .dv-porthole-glass::before {
+    content:"";position:absolute;top:19%;right:22%;z-index:1;
+    width:clamp(24px,8%,42px);aspect-ratio:1;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 38% 36%,white,#edf6ff 58%,#c6e2ff);
+    box-shadow:0 0 14px #e7f6ff88,0 0 48px 12px #bddcff55,0 0 100px 38px #d2eaff22;
+  }
   .dv-porthole figcaption {
     position:absolute;z-index:3;inset:auto 18px 18px;
     border-radius:22px;background:#091a34d9;backdrop-filter:blur(20px) saturate(150%);
@@ -773,7 +780,7 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-porthole:has(.dv-dive-entry:hover) {border-color:#a6c6ff}
   .dv-dive-entry:active {scale:1}
   #projects {background:var(--paper);padding-top:42px}
-  #projects::before,#projects .dv-site {display:none}
+  #projects::before,.dv-section .dv-site {display:none}
   #projects::after {background:var(--ring)}
   #projects .dv-head {margin-top:0}
   #projects h2 {color:var(--ink);font-weight:500}
@@ -789,6 +796,10 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .dv-grid {grid-auto-flow:dense}
   .dv-section:not(#projects),.reading-page--home .reading-footer {background-color:#081122}
   .dv-section--about {border-radius:36px 36px 0 0}
+  .reading-page:not(.folio) .dv-section .dv-pill--primary {
+    background:var(--enamel);color:white;box-shadow:inset 0 1px 1px #fff7,0 5px 18px #145cd239;
+  }
+  .reading-page:not(.folio) .dv-section .dv-pill--primary:hover {filter:brightness(1.12)}
   .dv-stat b,.dv-role-when {font-variant-numeric:tabular-nums}
   .dv-role-body {max-width:68ch}
   .dv-track-seg:focus-visible,.dv-track-seg:hover {outline:2px solid white;outline-offset:3px}
@@ -899,7 +910,19 @@ a.dv-chip:hover .reading-icon{translate:3px 0}
   .folio .dv-section::before,.folio .reading-progress,.folio .reading-aurora {display:none}
   .folio .dv-section h2 {font-size:clamp(40px,5vw,76px)}
   .folio .dv-contact h2 {background:none}
-  .folio .dv-pill {border-radius:8px}
+  .folio .dv-pill {border-radius:8px;box-shadow:none}
+  .folio .dv-pill--primary:hover {background:#ffda9e;color:#20170a}
+  .folio .dv-case-head h1 {font-family:Georgia,serif;letter-spacing:-.05em;color:var(--text)}
+  .folio .dv-case {--accent:var(--gold)!important}
+  .folio :is(.dv-case-proof,.dv-brief,.dv-worked-example) {
+    background:linear-gradient(130deg,#30291e,#1c1b18);
+    border:1px solid #e2c49538;border-radius:8px;box-shadow:none;
+  }
+  .folio .dv-case-visual {border-radius:8px;background:#302b22;box-shadow:none}
+  .folio .reading-footer {background:#11110f}
+  .folio .dv-case-contents a {border-radius:4px}
+  .folio-nav a[aria-current] {color:var(--gold);text-decoration:underline;text-underline-offset:6px}
+  .folio-nav a:focus-visible {outline-color:var(--gold)}
   @media(max-width:900px),(max-height:660px) {
     .folio-bio {position:static}
   }

@@ -146,7 +146,10 @@ try {
           await fit(page);
         }
         await page.locator('.folio-story').last().click();
-        await page.locator('.dv-case-head').waitFor();
+        await page.locator('.folio .dv-case-head').waitFor();
+        await fit(page);
+        await page.locator('.dv-crumb a').click();
+        await page.waitForURL('**/folio.html#projects');
       } finally { await page.close(); }
     }
   });

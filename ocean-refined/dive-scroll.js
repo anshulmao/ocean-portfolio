@@ -1,6 +1,6 @@
 // Keep navigation in step with reading, including back/forward and the short final section.
-const tabs = [...document.querySelectorAll('.dv-tabs a[href^="#"]')];
-const sections = tabs.map(link => document.getElementById(link.hash.slice(1)));
+const sections = [...document.querySelectorAll('main > .dv-section, .folio-index')];
+const tabs = sections.map(section => document.querySelector(`:is(.dv-tabs,.folio-nav nav) a[href="#${section.id}"]`));
 if (tabs.length) {
   let frame = 0;
   let current = -1;
