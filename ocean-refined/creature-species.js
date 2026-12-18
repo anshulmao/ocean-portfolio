@@ -322,7 +322,7 @@ const nurse = {
   paint: c => {
     if (!body(c)) return finNoise(blend(c.up < 0 && (c.name === 'pectoral' || c.name === 'pelvic') ? '#d9caae' : '#9c7c55', '#7d5f3e', ss(c.s, .82, 1) * .5), c, .08);
     if (c.cap === 'front') return blend('#b89a74', '#6b4c33', band(c.h, -.4, .05, .15));
-    return mottle(grade(c.h, [[-1, '#eae1ca'], [-.4, '#dccaa9'], [-.12, '#ae906a'], [.4, '#9a7a52'], [1, '#8c6c47']]), c, .09, 20);
+    return mottle(gillSlits(grade(c.h, [[-1, '#eae1ca'], [-.4, '#dccaa9'], [-.12, '#ae906a'], [.4, '#9a7a52'], [1, '#8c6c47']]), c, .15, .012), c, .09, 20);
   },
   rig: { root: .32, head: .14, spine: [.4, .52, .63, .73, .83, .92] },
   clips: k => swimmerClips(k,
@@ -390,8 +390,8 @@ const trevally = {
     [.62, .032, .105, .08], [.72, .02, .06, .05], [.8, .011, .026, .025], [.845, .008, .014, .014]] },
   fins: [
     { name: 'dorsal', plane: 'side', root: [.3], thick: .004, outline: [[0, 0], [.02, .05], [.05, .045], [.085, 0]] },
-    { name: 'dorsal2', plane: 'side', root: [.43], thick: .004, embed: .35, core: [.1, .03], outline: [[0, 0], [.02, .08], [.045, .112], [.062, .06], [.16, .024], [.3, .014], [.325, 0]] },
-    { name: 'anal', plane: 'side', down: true, root: [.5], thick: .004, embed: .35, core: [.08, .028], outline: [[0, 0], [.02, .07], [.04, .095], [.056, .05], [.14, .02], [.24, .012], [.26, 0]] },
+    { name: 'dorsal2', plane: 'side', ribbon: true, root: [.43], thick: .004, embed: .1, outline: [[0, 0], [.02, .065], [.045, .088], [.065, .05], [.16, .024], [.3, .014], [.325, 0]] },
+    { name: 'anal', plane: 'side', ribbon: true, down: true, root: [.5], thick: .004, embed: .1, outline: [[0, 0], [.02, .058], [.04, .075], [.058, .042], [.14, .02], [.24, .012], [.26, 0]] },
     { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.24, 104, .3], span: [.5, -.45, -.74], chord: [0, -.6, -.6], thick: .004, hinge: .05, stiff: .4,
       outline: [[0, 0], [.008, .06], [.026, .15], [.038, .162], [.046, .07], [.04, 0]] },
     { name: 'pelvic', mirror: true, root: [.3, 165, .3], span: [.25, -.85, -.45], thick: .003, outline: [[0, 0], [.01, .045], [.03, .055], [.036, 0]] },
@@ -425,8 +425,8 @@ const bumphead = {
     [.1, .086, .206, .11, 0], [.135, .091, .216, .135, .006], [.18, .094, .208, .16, .004], [.26, .096, .198, .176, 0], [.36, .092, .19, .178, 0], [.48, .082, .174, .162, 0],
     [.6, .062, .134, .126, 0], [.7, .042, .09, .086, 0], [.78, .027, .058, .054, 0], [.83, .02, .048, .045, 0]] },
   fins: [
-    { name: 'dorsal', plane: 'side', root: [.2], thick: .004, embed: .3, core: [.26, .02], outline: [[0, 0], [.02, .04], [.2, .052], [.42, .046], [.5, .03], [.52, 0]] },
-    { name: 'anal', plane: 'side', down: true, root: [.52], thick: .004, embed: .3, outline: [[0, 0], [.02, .04], [.14, .042], [.2, .022], [.21, 0]] },
+    { name: 'dorsal', plane: 'side', ribbon: true, root: [.2], thick: .004, embed: .1, outline: [[0, 0], [.03, .03], [.2, .042], [.42, .046], [.5, .04], [.52, 0]] },
+    { name: 'anal', plane: 'side', ribbon: true, down: true, root: [.52], thick: .004, embed: .1, outline: [[0, 0], [.02, .03], [.14, .04], [.2, .032], [.21, 0]] },
     { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.25, 100, .2], span: [.3, -.45, -.84], chord: [0, .85, -.5], thick: .004, hinge: .04, stiff: .3,
       outline: [[0, 0], [-.01, .06], [.01, .12], [.045, .142], [.078, .1], [.072, 0]] },
     { name: 'pelvic', mirror: true, root: [.3, 162, .3], span: [.3, -.85, -.42], thick: .003, outline: [[0, 0], [.012, .06], [.04, .075], [.05, 0]] },
@@ -573,8 +573,8 @@ const remora = {
     [0, 0, 0, 0, -.012], [.02, .02, .006, .014, -.01], [.08, .036, .012, .03, -.006], [.18, .042, .026, .038], [.3, .04, .04, .042], [.45, .034, .04, .04], [.6, .026, .032, .032],
     [.74, .016, .022, .022], [.84, .009, .013, .013], [.875, .006, .01, .01]] },
   fins: [
-    { name: 'dorsal', plane: 'side', root: [.52], thick: .003, embed: .3, core: [.1, .016], outline: [[0, 0], [.03, .042], [.12, .036], [.26, .018], [.3, 0]] },
-    { name: 'anal', plane: 'side', down: true, root: [.52], thick: .003, embed: .3, core: [.1, .016], outline: [[0, 0], [.03, .042], [.12, .036], [.26, .018], [.3, 0]] },
+    { name: 'dorsal', plane: 'side', ribbon: true, root: [.52], thick: .003, embed: .1, outline: [[0, 0], [.03, .034], [.12, .032], [.26, .018], [.3, 0]] },
+    { name: 'anal', plane: 'side', ribbon: true, down: true, root: [.52], thick: .003, embed: .1, outline: [[0, 0], [.03, .034], [.12, .032], [.26, .018], [.3, 0]] },
     { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.22, 86, .3], span: [.72, .22, -.66], chord: [0, -.8, -.5], thick: .003, hinge: .05, stiff: .4, outline: [[0, 0], [.008, .04], [.03, .076], [.046, .06], [.042, 0]] },
     { name: 'pelvic', mirror: true, root: [.26, 160, .3], span: [.3, -.8, -.5], thick: .003, outline: [[0, 0], [.01, .03], [.028, .04], [.03, 0]] },
     { name: 'caudal', plane: 'side', root: [.865, 0], thick: .004, core: [.06, 0], outline: [[0, -.012], [0, .012], [.05, .04], [.128, .058], [.11, .02], [.098, 0], [.11, -.02], [.128, -.058], [.05, -.04]] }
@@ -663,12 +663,13 @@ function eelClips(k, period, amp, extra = []) {
 const moray = {
   id: 'giant-moray', name: 'Giant moray', scientific: 'Gymnothorax javanicus', real: 2.5, group: 'eel',
   note: 'A heavy, leopard-spotted eel with a black patch at the gill and a mouth always working.',
-  body: { K: 10, ex: .9, maxGap: .07, stations: [
+  body: { K: 10, ex: .9, maxGap: .07, lodRings: 10, stations: [
     [0, 0, 0, 0, 0], [.012, .01, .008, .01, -.002], [.04, .02, .018, .022, -.001], [.08, .03, .031, .035], [.13, .034, .041, .042], [.2, .033, .042, .04], [.4, .032, .042, .04],
     [.6, .028, .038, .036], [.8, .018, .03, .028], [.92, .01, .02, .018], [1, 0, .004, .004]] },
   fins: [
-    { name: 'dorsal', plane: 'side', root: [.14], thick: .003, embed: .15, core: [.42, .012], outline: [[0, 0], [.04, .018], [.4, .024], [.68, .02], [.8, .011], [.86, 0]] },
-    { name: 'anal', plane: 'side', down: true, root: [.45], thick: .003, embed: .15, core: [.27, .01], outline: [[0, 0], [.03, .014], [.38, .017], [.5, .007], [.55, 0]] }
+    // Ribbons: the fins stand on the eel's own back and bend with it, and run on round the tip of the tail.
+    { name: 'dorsal', plane: 'side', ribbon: 'rings', root: [.14], thick: 0, embed: .12, outline: [[0, 0], [.05, .013], [.4, .02], [.68, .02], [.8, .016], [.86, .007]] },
+    { name: 'anal', plane: 'side', ribbon: 'rings', down: true, root: [.45], thick: 0, embed: .12, outline: [[0, 0], [.04, .011], [.38, .015], [.5, .012], [.55, .006]] }
   ],
   eyes: { at: [.055, 58], r: .0065, ring: '#d6c56a' },
   mouth: { t: .045, size: [.012, .007, .035], drop: -.003, color: '#4a2a2a' },
@@ -691,11 +692,11 @@ const moray = {
 const ribbonEel = {
   id: 'ribbon-eel', name: 'Ribbon eel', scientific: 'Rhinomuraena quaesita', real: 1.2, group: 'eel',
   note: 'A whip-thin electric-blue eel with a yellow fin and jaw, and leaf-shaped flaps flaring from its nostrils.',
-  body: { K: 8, ex: .9, maxGap: .06, stations: [
+  body: { K: 8, ex: .9, maxGap: .06, lodRings: 10, stations: [
     [0, 0, 0, 0, 0], [.01, .005, .004, .005], [.03, .009, .009, .011], [.06, .012, .014, .015], [.12, .012, .016, .016], [.4, .012, .016, .015], [.7, .01, .014, .013], [.9, .006, .009, .008], [1, 0, .002, .002]] },
   fins: [
-    { name: 'dorsal', plane: 'side', root: [.08], thick: .002, embed: .1, core: [.45, .012], outline: [[0, 0], [.03, .015], [.5, .02], [.78, .014], [.88, .006], [.92, 0]] },
-    { name: 'anal', plane: 'side', down: true, root: [.4], thick: .002, embed: .1, core: [.28, .01], outline: [[0, 0], [.03, .012], [.5, .014], [.58, .004], [.6, 0]] }
+    { name: 'dorsal', plane: 'side', ribbon: 'rings', root: [.08], thick: 0, embed: .12, outline: [[0, 0], [.03, .012], [.5, .017], [.78, .014], [.88, .009], [.92, .004]] },
+    { name: 'anal', plane: 'side', ribbon: 'rings', down: true, root: [.4], thick: 0, embed: .12, outline: [[0, 0], [.03, .009], [.5, .011], [.58, .006], [.6, .003]] }
   ],
   eyes: { at: [.03, 62], r: .0045, ring: '#f2d22e' },
   mouth: { t: .02, size: [.005, .003, .015], drop: -.002, color: '#3a2020' },
@@ -714,7 +715,7 @@ const gardenEel = {
   body: { K: 8, maxGap: .07, stations: [[0, 0, 0, 0, 0], [.012, .008, .008, .008], [.04, .014, .015, .015], [.1, .015, .016, .016], [.5, .014, .015, .015], [.85, .01, .011, .011], [1, 0, .002, .002]] },
   fins: [
     { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.09, 95, .3], span: [.8, 0, -.6], thick: .002, outline: [[0, 0], [.004, .012], [.012, .016], [.016, .006], [.014, 0]] },
-    { name: 'dorsal', plane: 'side', root: [.2], thick: .002, embed: .1, core: [.38, .006], outline: [[0, 0], [.03, .008], [.7, .009], [.78, 0]] }
+    { name: 'dorsal', plane: 'side', ribbon: 'rings', root: [.2], thick: 0, embed: .12, outline: [[0, 0], [.03, .006], [.7, .007], [.78, .003]] }
   ],
   eyes: { at: [.03, 70], r: .0075 },
   spots(random) {
@@ -763,8 +764,9 @@ function reefFish({ id, name, scientific, real, note, D, W, K = 10, snout = 0, t
     id, name, scientific, real, note, group: 'small', school: true,
     body: { K, lodK: 6, maxGap: .135, stations },
     fins: [
-      { name: 'dorsal', plane: 'side', root: [t0], thick: .004, embed: .3, core: [(.72 - t0) * .5, high * .35], outline: [[0, 0], [.028, high * .73], [(.72 - t0) * .25, high * .94], [(.72 - t0) * .56, high], [(.72 - t0) * .86, high * .77], [.72 - t0, high * .37], [.74 - t0, 0]] },
-      { name: 'anal', plane: 'side', down: true, root: [.5], thick: .004, embed: .3, outline: [[0, 0], [.03, low * .9], [.14, low], [.22, low * .5], [.24, 0]] },
+      // Ribbons: the dorsal and anal fins stand on the back and belly as they slope to the tail, instead of on a level line.
+      { name: 'dorsal', plane: 'side', ribbon: true, root: [t0], thick: .004, embed: .1, outline: [[0, 0], [.028, high * .42], [(.72 - t0) * .25, high * .62], [(.72 - t0) * .56, high * .85], [(.72 - t0) * .86, high], [.72 - t0, high * .72], [.745 - t0, 0]] },
+      { name: 'anal', plane: 'side', ribbon: true, down: true, root: [.5], thick: .004, embed: .1, outline: [[0, 0], [.03, low * .6], [.14, low], [.22, low * .72], [.245, 0]] },
       { name: 'pectoral', mirror: true, bone: 'pectoral', root: [.24, 100, .25], span: [.6, -.25, -.76], chord: [0, -.8, -.5], thick: .003, hinge: .05, stiff: .4, outline: [[0, 0], [0, .06], [.03, .12], [.06, .09], [.055, 0]] },
       { name: 'pelvic', mirror: true, root: [.3, 165, .3], span: [.25, -.85, -.45], thick: .003, outline: [[0, 0], [.01, .06], [.04, .07], [.045, 0]] },
       ...tails[tail]().map(part => ({ name: 'caudal', plane: 'side', root: [.79, 0], thick: .004, ...part })),
@@ -855,7 +857,7 @@ const smallFish = [
     note: 'A finger of blue with a black stripe that widens to the tail; it dances to advertise its trade.',
     extra: k => [k.swim({ name: 'dance', period: .5, amp: .9, mode: 'anguilliform', follow: 0, roll: .1, heave: .03, pose: { root: { axis: X, amp: .25, freq: 1 } } })],
     paint: c => {
-      if (!body(c)) return c.name === 'caudal' ? blend('#4aa6ea', '#14181d', 1 - ss(Math.abs(c.u - .5), .2, .3)) : '#5db2ee';
+      if (!body(c)) return c.name === 'caudal' ? blend('#4aa6ea', '#14181d', 1 - ss(c.s, .5, .74)) : '#5db2ee';   // the stripe runs on to the end of the tail, blue above and below
       const width = .14 + .5 * ss(c.t, .3, .85);
       return blend(blend('#eef0e2', '#4aa6ea', ss(c.t, .25, .55)), '#14181d', 1 - ss(Math.abs(c.h), width - .06, width + .06));
     } })
@@ -1256,7 +1258,7 @@ const hammerhead = {
     const bronze = '#7f7d70';
     if (!body(c)) return blend(c.up < 0 && c.name === 'pectoral' ? '#e2e0d6' : bronze, '#3f3e38', ss(c.s, .78, 1) * (c.name === 'pectoral' && c.up < 0 ? .7 : .25));
     if (c.cap) return '#6c6a5e';
-    return mottle(grade(c.h, [[-1, '#f2f0e8'], [-.3, '#e9e6dc'], [-.1, '#a3a092'], [.35, bronze], [1, '#6e6c60']]), c, .05, 26);
+    return mottle(gillSlits(grade(c.h, [[-1, '#f2f0e8'], [-.3, '#e9e6dc'], [-.1, '#a3a092'], [.35, bronze], [1, '#6e6c60']]), c, .185, .012), c, .05, 26);
   },
   rig: { root: .3, head: .1, spine: [.4, .52, .63, .72, .78, .88] },
   clips: k => swimmerClips(k,

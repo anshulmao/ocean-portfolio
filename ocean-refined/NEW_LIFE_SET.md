@@ -1,7 +1,7 @@
 # Creature and coral set — 14 October 2026
 
 The creature set is made in code (`creature-species.js`, built by `creature-kit.js`) and exported to
-`assets/models/user-sets/sets/creature-set/`: 27 animals, each a GLB with skeleton, painted skin and 5 to 9 clips. The
+`assets/models/user-sets/sets/creature-set/`: 44 animals, each a GLB with skeleton, painted skin and 1 to 9 clips (`npm run export:creatures` writes them). The
 coral set (`coral-varieties.js`) is exported beside it: 13 colonies. `creature-studio.html` shows both at site scale.
 This replaces the first version of the set and the older attributed creature pack (fin whale, hammerhead, orca,
 manta and magic rays, the fantasy whale shark and their source packs), which are no longer in the repository.
