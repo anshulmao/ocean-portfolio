@@ -64,7 +64,7 @@ function skin(kind){
 }
 
 export function* channelLife(root,floor,economy){
-  const rand=seededRandom(19043),pose=new T.Object3D(),shoals=[],counts={};
+  const rand=seededRandom(19043),pose=new T.Object3D(),shoals=[],counts={},bounds=new T.Box3();
   const clock={value:0},eye={value:new T.Vector3()};
   const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.58,side:T.DoubleSide});
   material.onBeforeCompile=shader=>{
@@ -105,26 +105,30 @@ export function* channelLife(root,floor,economy){
     ['Longfin bannerfish',17,[[31,-181],[57,-189],[-6,-181],[86,-168],[-71,-185],[-142,33]]]
   ]){
     const geo=skin(kind),eel=kind==='Garden eel',slow=kind==='Cuttlefish',deep=kind==='Lanternfish';
+    geo.computeBoundingSphere();
+    // Pad by the maximum vertex displacement of the fin/body shader.
+    const reach=geo.boundingSphere.center.length()+geo.boundingSphere.radius+.16;
     const n=Math.ceil(count*(economy ? .61 : 1));
     counts[kind]=sites.length*n;
     for(const [x,z] of sites){
       const mesh=new T.InstancedMesh(geo,material,n),school=[];
-      mesh.name=kind;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.name=kind;mesh.boundingSphere=new T.Sphere();mesh.visible=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       const y=floor(x,z);
       for(let i=0;i<n;i++){
         const a=rand()*tau,r=rand()**.6*(deep?9:5);
         const px=x+r*Math.cos(a),pz=z+r*Math.sin(a),py=floor(px,pz);
         school.push({x:px,z:pz,y:py,phase:a,scale:(.68+rand()*.48)*(slow?1.48:1),lift:rand()*2,retreat:0});
       }
-      root.add(mesh);shoals.push({mesh,school,x,y,z,eel,slow,deep});
+      root.add(mesh);shoals.push({mesh,school,x,y,z,eel,slow,deep,reach:reach*Math.max(...school.map(f=>f.scale))});
     }
     yield;
   }
   return {counts,update(time,viewer,range = Infinity){
     clock.value=time;eye.value.copy(viewer);
-    for(const {mesh,school,x,y,z,eel,slow,deep} of shoals){
+    for(const {mesh,school,x,y,z,eel,slow,deep,reach} of shoals){
       mesh.visible=eye.value.distanceToSquared(pose.position.set(x,y,z))<(range+12)**2;
       if(!mesh.visible)continue;
+      bounds.makeEmpty();
       school.forEach((f,i)=>{
         const a=time*(slow ? .24 : .47)+.36*f.phase,rx=slow?1.8:3.6,rz=slow?1.08:1.9;
         if(eel){
@@ -138,8 +142,13 @@ export function* channelLife(root,floor,economy){
           pose.position.set(px,h,pz);
           pose.rotation.set(.09*Math.cos(a),Math.atan2(-rz*Math.cos(a),-rx*Math.sin(a)),.1*Math.sin(2*a),'YXZ');
         }
+        bounds.expandByPoint(pose.position);
         pose.scale.setScalar(f.scale);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
       });
+      // Three can reject the batch only if its complete bounds are outside
+      // the viewport; movement and the far haze distance are unchanged.
+      bounds.getBoundingSphere(mesh.boundingSphere);
+      mesh.boundingSphere.radius+=reach;
       mesh.instanceMatrix.needsUpdate=true;
     }
   }};

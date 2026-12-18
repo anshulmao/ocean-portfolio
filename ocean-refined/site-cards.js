@@ -45,9 +45,10 @@ const LINGER = 8, REACH = 45, EDGE = 12, TAIL = 16, SMALLEST = .8, NEAR_SIZE = 1
 const WORK = PORTFOLIO_CONTENT.projects.entries.filter(entry => PORTFOLIO_MEDIA[entry.id]).slice(0, 4), TURN = 6;
 let work = 0, workAt = 0, picked = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const fingers = () => touch() || innerWidth < 600;
+const fingers = () => touch() || screen.viewportWidth < 600;
 const compact = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
-const touch = () => document.documentElement.dataset.input === 'touch' || (!document.documentElement.dataset.input && matchMedia('(pointer: coarse)').matches);
+const coarsePointer = matchMedia('(pointer: coarse)');
+const touch = () => document.documentElement.dataset.input === 'touch' || (!document.documentElement.dataset.input && coarsePointer.matches);
 
 const card = document.createElement('section');
 card.className = 'site-card'; card.dataset.anchored = 'true'; card.dataset.show = 'false'; card.setAttribute('aria-live', 'polite'); card.inert = true;
@@ -63,7 +64,7 @@ const part = selector => card.querySelector(selector), image = part('img');
 const pointer = { x: innerWidth / 2, y: innerHeight / 2, seen: false };
 addEventListener('pointermove', event => { if (event.pointerType === 'mouse') { pointer.x = event.clientX; pointer.y = event.clientY; pointer.seen = true; } }, { passive: true });
 
-const at = new THREE.Vector3(), top = new THREE.Vector3(), view = new THREE.Vector3(), lift = new THREE.Vector3();
+const at = new THREE.Vector3(), top = new THREE.Vector3(), middle = new THREE.Vector3(), view = new THREE.Vector3(), lift = new THREE.Vector3();
 // The card's site, why it is up (tour, near, hover), when it last was, and a site closed by hand until it cools.
 let shown = null, why = '', hotAt = -Infinity, clock = 0, closed = null, drawn = '', reading = false, litSite = null;
 const positionOf = (controls, id) => {
@@ -78,26 +79,28 @@ function tourSite() {
   const step = tour.STEPS?.[window.oceanDiagnostics?.tour?.stop ?? -1];
   return step?.landmark ?? step?.site ?? null;
 }
-// The scene's canvas on the page (px). The projection is mapped onto it, not onto the window: on a phone the two differ
-// as the browser's bars come and go (the canvas is sized by its style, the window's inner size follows the bars), and a
-// card placed by the window's size stood off its site (round 17, the owner's notes: on an iPhone the wreck's card was off
-// centre). Read again when the page is resized, and every half second besides.
-const screen = { left: 0, top: 0, width: innerWidth, height: innerHeight, at: -1 };
-function canvasRect() {
-  const now = performance.now(); if (now - screen.at < 500) return screen;
-  screen.at = now;
-  const r = window.oceanControls?.getRenderer?.()?.domElement?.getBoundingClientRect();
-  if (r && r.width > 0 && r.height > 0) { screen.left = r.left; screen.top = r.top; screen.width = r.width; screen.height = r.height; }
-  else { screen.left = screen.top = 0; screen.width = innerWidth; screen.height = innerHeight; }
-  return screen;
+// The canvas and the window can differ when mobile browser bars move.
+// Read their bounds only on size/viewport changes, not in the frame loop
+// after other HUD widgets have written their styles and invalidated layout.
+const canvas = document.querySelector('#world');
+const screen = { left: 0, top: 0, width: innerWidth, height: innerHeight, viewportWidth: innerWidth, viewportHeight: innerHeight };
+function measureScreen() {
+  screen.viewportWidth = innerWidth; screen.viewportHeight = innerHeight;
+  const r = canvas?.getBoundingClientRect();
+  if (r?.width > 0 && r.height > 0) { screen.left = r.left; screen.top = r.top; screen.width = r.width; screen.height = r.height; }
+  else { screen.left = screen.top = 0; screen.width = screen.viewportWidth; screen.height = screen.viewportHeight; }
 }
-for (const target of [window, window.visualViewport]) target?.addEventListener('resize', () => { screen.at = -1; });
+if (canvas) new ResizeObserver(measureScreen).observe(canvas);
+addEventListener('resize',measureScreen);
+window.visualViewport?.addEventListener('resize',measureScreen);
+window.visualViewport?.addEventListener('scroll',measureScreen,{passive:true});
+measureScreen();
 // Where a site's middle and the card's foot fall on the screen (px), or null when it is behind the camera or far off.
 function project(camera, id, point) {
   at.fromArray(point); const distance = camera.position.distanceTo(at);
   view.copy(at).applyMatrix4(camera.matrixWorldInverse); if (view.z > -.5 || distance > REACH) return null;
-  const { left, top: edge, width, height } = canvasRect();
-  const middle = at.clone().project(camera);
+  const { left, top: edge, width, height, viewportWidth, viewportHeight } = screen;
+  middle.copy(at).project(camera);
   const scale = height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   // The card's anchor, over the site: only while it is in view (in front, and within the screen). Over it means over it
   // on the screen. Seen from the side that is lift m up; looked down on, a point that far up is near the eye and falls well
@@ -107,7 +110,7 @@ function project(camera, id, point) {
   top.copy(at).add(lift.set(0, SITES[id].lift * Math.max(LOW, 1 - steep * steep), 0)); const anchorDistance = camera.position.distanceTo(top); view.copy(top).applyMatrix4(camera.matrixWorldInverse);
   top.project(camera); const ax = left + (top.x * .5 + .5) * width, ay = edge + (-top.y * .5 + .5) * height;
   // A little over the top of the screen still counts (close under a big site, the wreck): the card stays on screen there.
-  const anchor = view.z < -.5 && ax >= 0 && ax <= innerWidth && ay >= -innerHeight * ABOVE && ay <= innerHeight ? { x: ax, y: ay, distance: anchorDistance } : null;
+  const anchor = view.z < -.5 && ax >= 0 && ax <= viewportWidth && ay >= -viewportHeight * ABOVE && ay <= viewportHeight ? { x: ax, y: ay, distance: anchorDistance } : null;
   return { x: left + (middle.x * .5 + .5) * width, y: edge + (-middle.y * .5 + .5) * height, anchor, radius: Math.max(28, SITES[id].hover * scale / distance), distance };
 }
 function fill(id, controls) {
@@ -155,7 +158,7 @@ onFrame((dt, controls, state, diving) => {
   reading = false;
   if (!diving || !camera || controls.getMode?.() !== 'diver' || controls.getTransition?.() || controls.nav?.suspended || document.body.dataset.clearUi === 'true') { hide(); shown = null; if (litSite) { litSite = null; controls?.setPieces?.focus?.(null); } return; }
   // Which sites are hot now: the tour's, the one in reach, and the one pointed at (the nearest, if several).
-  const locked = Boolean(document.pointerLockElement) || !pointer.seen || touch(), px = locked ? innerWidth / 2 : pointer.x, py = locked ? innerHeight / 2 : pointer.y;
+  const locked = Boolean(document.pointerLockElement) || !pointer.seen || touch(), px = locked ? screen.viewportWidth / 2 : pointer.x, py = locked ? screen.viewportHeight / 2 : pointer.y;
   const placed = {}, waiting = tourSite(), near = state?.nearbyLandmark ?? null;
   let pointed = null, pointedAt = Infinity;
   for (const id of Object.keys(SITES)) {
@@ -202,16 +205,18 @@ onFrame((dt, controls, state, diving) => {
   // The wreck's card turns to its next project, unless one was picked, the card is pointed at or motion is reduced.
   if (card.dataset.work === 'true' && shown === 'projects' && WORK.length > 1 && !picked && !(window.oceanDiagnostics?.reducedMotion ?? still.matches) && clock - workAt > TURN && !card.matches(':hover,:focus-within')) { work = (work + 1) % WORK.length; workAt = clock; paintWork(); }
   if (document.body.dataset.siteCard !== shown) { document.body.dataset.siteCard = shown; dispatchEvent(new CustomEvent('oceansitecard', { detail: shown })); }
-  card.dataset.fading = String(clock - hotAt > LINGER - 1.2);
+  const fading = String(clock - hotAt > LINGER - 1.2);
+  if (card.dataset.fading !== fading) card.dataset.fading = fading;
 });
 
 // Where the card stands on screen this frame: placed after the scene is drawn, with the camera it was drawn with
 // (oceanControls.onDraw). Its anchor out of view, it is out of sight at once, not left at the edge.
-let pinned = null, cardHeight = 0, cardWidth = 0;
+let pinned = null, cardHeight = 0, cardWidth = 0, lastTransform = '';
 function place(camera) {
   if (!pinned?.point || card.dataset.show !== 'true') return;
   const spot = project(camera, pinned.id, pinned.point), anchor = spot?.anchor;
-  card.dataset.out = String(!anchor);
+  const out = String(!anchor);
+  if (card.dataset.out !== out) card.dataset.out = out;
   if (!anchor) return;
   // Further off it is drawn smaller, as a thing in the water would be, down to SMALLEST of its size.
   // Close under the site, with too little room over it, it is drawn smaller still to stand where it is (down to FIT), and
@@ -224,8 +229,9 @@ function place(camera) {
   const guidedPhone = compact.matches && why === 'tour';
   const y = Math.max(anchor.y, (guidedPhone ? 64 : EDGE) + (full + TAIL) * size);
   const side = cardWidth / 2 + EDGE;
-  const x = guidedPhone ? Math.min(innerWidth - side, Math.max(side, anchor.x)) : anchor.x;
-  card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${size.toFixed(3)}) translate(-50%, calc(-100% - ${TAIL}px))`;
+  const x = guidedPhone ? Math.min(screen.viewportWidth - side, Math.max(side, anchor.x)) : anchor.x;
+  const transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${size.toFixed(3)}) translate(-50%, calc(-100% - ${TAIL}px))`;
+  if (transform !== lastTransform) card.style.transform = lastTransform = transform;
 }
 const hookDraw = () => { const controls = window.oceanControls; if (controls?.onDraw) controls.onDraw(place); else setTimeout(hookDraw, 250); };
 hookDraw();
