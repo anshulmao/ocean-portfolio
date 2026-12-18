@@ -6,6 +6,7 @@ import {readingIcon as icon} from './reading-icons.mjs';
 import {renderPortfolioDirections} from './render-portfolio-directions.mjs';
 import {auroraFooter} from './aurora-footer.mjs';
 import {diveRenderer} from './render-dive.mjs';
+import {addFieldNotesEntry, fieldNotesNav, readFieldNotes, renderFieldNotes} from './field-notes.mjs';
 
 const templateRoot=path.join(path.dirname(fileURLToPath(import.meta.url)),'templates');
 const escape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -91,7 +92,10 @@ export async function renderPortfolio({out,content,media={},siteURL}){
 
   const resumeSection=resume?`<section id="resume" class="reading-section reading-section--deep reading-section--resume">${sectionHeading('05','Résumé','The work, at a glance.')}<div class="reading-resume"><div class="reading-resume-content"><span class="reading-document-icon">${icon('file')}</span><h3>AI Product Manager</h3><p class="reading-resume-date">Updated ${escape(resume.issued)}</p><p>Product strategy, applied AI, and hands-on delivery. Download the PDF for the full record.</p>${links(resume,'./','reading-resume-links')}${resume.alternatives?.length?`<details class="reading-resume-variants"><summary><span>Looking for a specific role?</span>${icon('arrow')}</summary><p>Choose a résumé for the role.</p><ul>${resume.alternatives.map((link,i)=>`<li><a href="${escape(localURL(link.url,'./'))}" download><span><small>0${i+1} / PDF</small>${escape(link.label)}</span>${icon('download')}</a></li>`).join('')}</ul></details>`:''}</div><a class="reading-resume-preview" href="${escape(localURL(resumeLink.url,'./'))}" aria-label="Open the featured résumé PDF">${image('portfolio-resume','./',{caption:false})}<span>Open the full résumé ${icon('diagonal')}</span></a></div></section>`:'';
   const contact=`<section id="contact" class="reading-section reading-section--deep reading-contact"><div><h2>Have a problem<br>worth solving<span>?</span></h2><div class="reading-contact-copy"><p>Get in touch about a product role, an AI project, or an idea you want to make real.</p>${links(overview,'./','reading-contact-links')}</div></div></section>`;
-  await write('profile.html',document({title:'Anshul Ramprasad · Forward deployed AI, product and engineering',description:overview.summary,route:'/profile.html',prefix:'./',main:dive.home,dive}));
+  const notes=await readFieldNotes();
+  const diveWithWriting={...dive,nav:fieldNotesNav(dive.nav)};
+  const writingRoutes=await renderFieldNotes({out,notes,write,document,dive:diveWithWriting,person,origin,projects});
+  await write('profile.html',document({title:'Anshul Ramprasad · Forward deployed AI, product and engineering',description:overview.summary,route:'/profile.html',prefix:'./',main:addFieldNotesEntry(dive.home),extraHead:'<link rel="stylesheet" href="./field-notes.css">',dive:diveWithWriting}));
   await renderPortfolioDirections({out,document,write,content,media,parts:{hero,introduction,work,about,experience,resume:resumeSection,contact,portrait,personalCopy,process:processMarkup},helpers:{escape,icon,links,cover,card,sectionHeading}});
 
   for(let index=0;index<projects.length;index++){
@@ -100,5 +104,5 @@ export async function renderPortfolio({out,content,media={},siteURL}){
     const creativeWork={'@context':'https://schema.org','@type':'CreativeWork',name:entry.title,description:entry.summary,url:origin+route,creator:{'@id':person['@id'],'@type':'Person',name:person.name}};
     await write(`projects/${entry.id}/index.html`,document({title:`${entry.title} · Anshul Ramprasad`,description:entry.summary,route,main:dive.project(index),socialImage:media[entry.id]?.src,structured:[person,creativeWork],page:'project',dive}));
   }
-  return {files:paths,routes:['/','/profile.html',...projects.map(entry=>`/projects/${entry.id}/`)]};
+  return {files:paths,routes:['/','/profile.html',...projects.map(entry=>`/projects/${entry.id}/`),...writingRoutes]};
 }
