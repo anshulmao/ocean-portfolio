@@ -17,6 +17,13 @@ try {
     return [node.id,node.querySelector('span')?.textContent,r.x,r.y,r.width,r.height];
   }));
   const deck=()=>rects('.shore-actions button');
+  // The dock keeps its corner; a mode swaps the explore keys for its own instead of stacking a panel above them.
+  const corner=()=>page.evaluate(()=>{
+    const r=document.querySelector('.shore-dock').getBoundingClientRect();
+    return [Math.round(innerWidth-r.right),Math.round(innerHeight-r.bottom)];
+  });
+  const dockKeys=()=>page.evaluate(()=>Array.from(document.querySelectorAll('.shore-dock button'))
+    .filter(button=>button.getBoundingClientRect().height).map(button=>button.id||button.getAttribute('aria-label')));
   const fit=async selector=>{
     const problems=await page.evaluate(selector=>{
       const controls=document.querySelectorAll(selector+' button,'+selector+' a');
@@ -45,14 +52,17 @@ try {
     await step(1);
     assert.equal((await state()).here,index);
     await fit('#island-walk');
-    const start=await deck();
+    const start=await deck(),anchor=await corner();
+    assert.deepEqual(await dockKeys(),['shore-action','surface-swim','shore-jump','shore-dive','gear','shore-camp','shore-boat']);
     const existed=(await state()).pitched;
     await tap('#shore-camp');await step(12);
     if(!existed){
       const initial=await state();
       assert.ok(initial.placing&&!initial.pitched,'walking to the clearing opens the preview, not a pitched camp');
       assert.ok(initial.campValid,await page.innerText('#camp-fit'));
-      assert.deepEqual(await deck(),start,'camp placement keeps navigation slots fixed');
+      assert.deepEqual(await dockKeys(),['Move camp left','Move camp forward','Move camp backward','Move camp right',
+        'Rotate camp left','Rotate camp right','camp-place','camp-cancel'],'placing shows only the placement keys');
+      assert.deepEqual(await corner(),anchor,'the dock stays in its corner while placing');
       await fit('#island-walk');
       await tap('[data-rotate="1"]');await step(.3);
       assert.notEqual((await state()).campHeading,initial.campHeading);
@@ -66,7 +76,8 @@ try {
       await tap('#camp-place');await step(.5);
     }
     assert.ok((await state()).camping);
-    assert.deepEqual(await deck(),start,'at camp keeps navigation slots fixed');
+    assert.deepEqual(await dockKeys(),['camp-fire','camp-seat','camp-pack','camp-walk'],'at camp shows only the camp keys');
+    assert.deepEqual(await corner(),anchor,'the dock stays in its corner at camp');
     assert.ok(!(await state()).lit);
     await tap('#camp-fire');await tap('#camp-seat');await step(2);
     const s=await state();
@@ -104,7 +115,7 @@ try {
   await tap('#shore-boat');await step(24);
   const docked=await state();
   assert.ok(docked.boat.riding, 'walk the pier and board '+JSON.stringify(docked));
-  assert.deepEqual(await deck(),shoreSlots,'sailing leaves the deck slots in place');
+  assert.deepEqual(await dockKeys(),['leave-boat'],'at the helm the dock holds the way off');
   await fit('#island-walk');
   assert.equal(await page.evaluate(()=>window.oceanControls.startDive()),false);
   const grip=await page.locator('#shore-stick').boundingBox();
@@ -120,6 +131,7 @@ try {
   assert.ok(Math.abs(sailing.boat.yaw-docked.boat.yaw)>.3,'rudder turns the hull');
   await fit('#island-walk');await tap('#leave-boat');await step(.4);
   assert.ok(!(await state()).boat.riding&&!(await state()).land,'disembark into surface swim '+JSON.stringify(await state()));
+  assert.deepEqual(await deck(),shoreSlots,'stepping off puts the explore keys back in their places');
   await tap('#shore-boat');await step(.4);
   assert.ok((await state()).boat.riding,'swimmer can board again');
   await tap('#leave-shore');

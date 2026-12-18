@@ -9,7 +9,7 @@ import {berth,boatRange,tickSailing} from './lagoon-sailing.js';
 import {createShoreCamera} from './shore-camera.js';
 import {createIslandProps} from './island-props.js';
 import {islands,trail,recover,recovered} from './island-journal.js';
-import {shoreButton,shoreKeys,shoreHelp,shoreStick} from './shore-controls.js';
+import {shoreButton,shoreIcon,shoreKeys,shoreHelp,shoreStick} from './shore-controls.js';
 
 const clamp=T.MathUtils.clamp;
 const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
@@ -17,72 +17,79 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const ui=document.createElement('section');
   const landings=shoreTargets(coast,i=>open(window.oceanControls.getCamera(),i));
   ui.id='island-walk';ui.hidden=true;ui.tabIndex=-1;ui.setAttribute('aria-label','Island exploration');
+  // One bar and one dock (island.css). The bar holds the way back, where you are and the tools; the dock holds the
+  // action for where you stand and the travel keys. A mode (placing a camp, at camp, at the helm) takes the dock over
+  // with the few keys that work there, in the same corner, instead of stacking a second panel above disabled keys.
   ui.innerHTML=`<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
-    <header class="shore-utility">
+    <header class="shore-bar">
       ${shoreButton('leave-shore','back','Back','','aria-label="Back to the surface"')}
+      <div id="trail" class="shore-place"><strong></strong><span></span></div>
       <div class="shore-utility-tools" role="group" aria-label="Shore tools">
-        ${shoreButton('shore-help','help','Controls','?','aria-haspopup="dialog"')}
-        ${shoreButton('check-gear','check','Check','Q','aria-label="Check gear" aria-haspopup="dialog"')}
         ${shoreButton('shore-log','journal','Journal','I','aria-expanded="false" aria-controls="island-list"')}
+        ${shoreButton('check-gear','check','Check','Q','aria-label="Check gear" aria-haspopup="dialog"')}
+        ${shoreButton('shore-help','help','Controls','?','aria-haspopup="dialog"')}
       </div>
+      <output id="shore-note" role="status"></output>
     </header>
     ${shoreHelp}
-    <dialog id="gear-check" aria-labelledby="gear-title">
+    <dialog id="gear-check" class="shore-sheet" aria-labelledby="gear-title">
       <form method="dialog">
-        <h2 id="gear-title">Equipment check</h2>
-        <p>Optional · <output>0 of 4</output> checked</p>
+        <header class="shore-sheet-head"><div><p class="shore-eyebrow">Optional</p><h2 id="gear-title">Equipment check</h2></div><output class="shore-count" aria-label="Items checked">0 of 4</output></header>
         <label><input type="checkbox"> Cylinder and pressure gauge</label>
         <label><input type="checkbox"> Regulator and backup</label>
         <label><input type="checkbox"> Buoyancy vest and straps</label>
         <label><input type="checkbox"> Mask and fins</label>
-        <button>Back to the beach</button>
+        <button class="shore-done">Back to the beach</button>
       </form>
     </dialog>
-    <div id="trail"><strong></strong><span></span></div>
-    <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
-    <output id="shore-note" role="status"></output>
+    <div id="island-list" class="shore-sheet" hidden><p class="shore-eyebrow">Seven finds across two islands</p><h2>Island journal</h2><p class="shore-sheet-lede">Choose one to walk or swim there. Steer at any time to take over.</p></div>
     ${shoreStick}
-    <div id="shore-rest" class="shore-mode-panel" role="group" aria-label="At camp" hidden>
-      <p class="shore-mode-label">At camp</p>
-      ${shoreButton('camp-fire','fire','Fire','','aria-pressed="false"')}
-      ${shoreButton('camp-seat','seat','Seat','','aria-pressed="false"')}
-      ${shoreButton('camp-pack','camp','Pack up')}
-      ${shoreButton('camp-walk','back','Leave','Esc','aria-label="Leave camp"')}
-    </div>
-    <div id="camp-placement" class="shore-mode-panel" role="group" aria-label="Position your camp" hidden>
-      <p class="shore-mode-label">Camp placement</p>
-      <output id="camp-fit" aria-live="polite"></output>
-      <div class="camp-nudge">
-        <button data-nudge="-1,0" aria-label="Move camp left">←</button><button data-nudge="0,1" aria-label="Move camp forward">↑</button>
-        <button data-nudge="0,-1" aria-label="Move camp backward">↓</button><button data-nudge="1,0" aria-label="Move camp right">→</button>
+    <footer class="shore-dock">
+      <div class="shore-explore">
+        <button type="button" id="shore-action" class="shore-primary" aria-keyshortcuts="F">${shoreIcon('interact')}<span id="shore-context"><strong></strong></span><kbd aria-hidden="true">F</kbd></button>
+        <div class="shore-actions" role="group" aria-label="Travel and equipment">
+          ${shoreButton('surface-swim','water','Cross','T','aria-label="Cross the shoreline"')}
+          ${shoreButton('shore-jump','jump','Jump','Space')}
+          ${shoreButton('shore-dive','dive','Dive','Shift')}
+          ${shoreButton('gear','gear','Gear','G')}
+          ${shoreButton('shore-camp','camp','Camp','B')}
+          ${shoreButton('shore-boat','boat','Boat','R')}
+        </div>
       </div>
-      <div class="camp-confirm">
-        <button data-rotate="-1" aria-label="Rotate camp left" aria-keyshortcuts="Z">↺</button><button data-rotate="1" aria-label="Rotate camp right" aria-keyshortcuts="X">↻</button>
-        <button id="camp-place" aria-keyshortcuts="F">Place</button><button id="camp-cancel" aria-keyshortcuts="Escape">Cancel</button>
+      <div id="camp-placement" class="shore-mode" role="group" aria-label="Position your camp" hidden>
+        <p class="shore-status"><span>Camp placement</span><output id="camp-fit" aria-live="polite"></output></p>
+        <div class="shore-mode-keys camp-move">
+          ${shoreButton('','left','Left','','data-nudge="-1,0" aria-label="Move camp left"')}
+          ${shoreButton('','up','Up','','data-nudge="0,1" aria-label="Move camp forward"')}
+          ${shoreButton('','down','Down','','data-nudge="0,-1" aria-label="Move camp backward"')}
+          ${shoreButton('','right','Right','','data-nudge="1,0" aria-label="Move camp right"')}
+          ${shoreButton('','turnLeft','Turn','Z','data-rotate="-1" aria-label="Rotate camp left"')}
+          ${shoreButton('','turnRight','Turn','X','data-rotate="1" aria-label="Rotate camp right"')}
+          ${shoreButton('camp-place','confirm','Place','F')}
+          ${shoreButton('camp-cancel','close','Cancel','Esc')}
+        </div>
       </div>
-    </div>
-    <div id="sailing-panel" class="shore-mode-panel" role="group" aria-label="Sailboat controls" hidden>
-      <p class="shore-mode-label">At the helm</p>
-      <output id="sailing-speed" aria-live="off"></output>
-      ${shoreButton('leave-boat','back','Step off','F')}
-    </div>
-    <footer>
-      <p id="shore-context"><span>Field action</span><strong></strong></p>
-      <div class="shore-actions" role="group" aria-label="Travel and equipment">
-        ${shoreButton('surface-swim','water','Cross','T','aria-label="Cross the shoreline"')}
-        ${shoreButton('shore-jump','jump','Jump','Space')}
-        ${shoreButton('shore-dive','dive','Dive','Shift')}
-        ${shoreButton('gear','gear','Gear','G')}
-        ${shoreButton('shore-camp','camp','Camp','B')}
-        ${shoreButton('shore-boat','boat','Boat','R')}
-        ${shoreButton('shore-action','interact','Interact','F','aria-describedby="shore-context"')}
+      <div id="shore-rest" class="shore-mode" role="group" aria-label="At camp" hidden>
+        <p class="shore-status"><span>At camp</span><output>Tend the fire or take a seat</output></p>
+        <div class="shore-mode-keys">
+          ${shoreButton('camp-fire','fire','Fire','','aria-pressed="false"')}
+          ${shoreButton('camp-seat','seat','Seat','','aria-pressed="false"')}
+          ${shoreButton('camp-pack','pack','Pack up')}
+          ${shoreButton('camp-walk','back','Leave','Esc','aria-label="Leave camp"')}
+        </div>
+      </div>
+      <div id="sailing-panel" class="shore-mode" role="group" aria-label="Sailboat controls" hidden>
+        <p class="shore-status"><span>At the helm</span><output id="sailing-speed" aria-live="off"></output><em id="sailing-hint"></em></p>
+        <div class="shore-mode-keys">
+          ${shoreButton('leave-boat','back','Step off','F')}
+        </div>
       </div>
     </footer>`;
   document.body.append(ui);
   const el=id=>ui.querySelector(id),list=el('#island-list'),action=el('#shore-action'),kit=el('#gear'),journal=el('#shore-log');
   const check=el('#check-gear'),dialog=el('#gear-check'),swim=el('#surface-swim'),leap=el('#shore-jump');
   const help=el('#shore-controls-help'),helpButton=el('#shore-help'),diveButton=el('#shore-dive');
-  const context=el('#shore-context strong'),ad=el('#shore-ad'),deck=el('footer');
+  const context=el('#shore-context strong'),ad=el('#shore-ad'),deck=el('footer'),explore=el('.shore-explore');
   const camp=el('#shore-camp'),rest=el('#shore-rest'),flame=el('#camp-fire'),seat=el('#camp-seat');
   const placement=el('#camp-placement'),place=el('#camp-place'),boatButton=el('#shore-boat'),sailing=el('#sailing-panel');
   const boat=coast.boat,dockPoint={point:new T.Vector3(-62.1,1.58,42.05),item:{name:'Sailboat mooring',isle:0}};
@@ -99,17 +106,28 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const reset=()=>{diveShift=null;keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';};
   let deckState='',diveShift=null;
   const activeDepth=()=>!land&&canDive();
+  const touching=()=>document.documentElement.dataset.input==='touch';
+  let actionKind='';
   function syncDeck(){
     const dock=canBoard(),go=Boolean(goal),equipped=Boolean(atGear());
     const busy=placing?'placing':boat.riding?'sailing':camping?'camp':'';
-    const caption=busy==='placing'?'Position the camp, then confirm':busy==='sailing'?'Steer with A/D or the stick':busy==='camp'?'Tend the fire or take a seat':
-      go?'Stop route':near?'Collect '+near.item.name:activeDepth()?wearing?'Dive here':'Dive locked · Gear ashore':point?'Follow trail':'Open journal';
-    const signature=[busy,go,dock,equipped,land,wearing,here,jumpY!==null,atBerth(),Boolean(camps?.[here]?.pitched),caption,goal===dockPoint,goal===camps?.[here],settings.keyboardMode].join('|');
+    // What F (or a tap on the dock's top button) does where the visitor stands.
+    const kind=go?'close':near?'interact':activeDepth()?wearing?'dive':'locked':point?'right':'journal';
+    const caption=kind==='close'?'Stop route':kind==='interact'?'Collect '+near.item.name:kind==='dive'?'Dive here':
+      kind==='locked'?'Dive locked · Gear ashore':kind==='right'?'Follow trail':'Open journal';
+    const signature=[busy,go,dock,equipped,land,wearing,here,jumpY!==null,atBerth(),Boolean(camps?.[here]?.pitched),caption,goal===dockPoint,goal===camps?.[here],settings.keyboardMode,touching()].join('|');
     if(deckState===signature)return;
     deckState=signature;
     write(context,caption);
+    if(actionKind!==kind){
+      actionKind=kind;action.dataset.kind=kind;
+      action.querySelector('svg').outerHTML=shoreIcon(kind==='locked'?'dive':kind);
+    }
     write(ad,settings.keyboardMode==='turn'?'Turn (also the left and right arrows)':'Strafe (left and right arrows turn)');
+    write(el('#sailing-hint'),touching()?'The stick sets speed and steers':'W/S speed · A/D steer');
     deck.dataset.mode=busy|| (land?'land':'water');
+    // In a mode the explore keys have nothing to do, so the dock shows that mode's keys in their place.
+    explore.hidden=Boolean(busy);
     action.disabled=Boolean(busy);
     diveButton.disabled=Boolean(busy)||land||jumpY!==null||!activeDepth();
     // A locked dive is still actionable so a visitor learns why it is blocked.
@@ -130,6 +148,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     visit:i=>open(window.oceanControls.getCamera(),i,true),prepare:reset,header:el('.shore-utility-tools'),
     location:()=>boat.riding?'Palm lagoon sailboat':!active||!land?'Open water':islands[here]
   });
+  // Journal, Check, Photo, Photos, then help last, where a help key is looked for.
+  el('.shore-utility-tools').append(helpButton);
   function close(){
     if(!active)return;
     if(document.pointerLockElement===ui)document.exitPointerLock();
@@ -315,14 +335,21 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     note('Walking to the beach clearing…');
   };
 
+  // Where the helm camera stands and looks (metres behind the hull's centre, to windward and up; radians).
+  const helmView=aspect=>{
+    const wide=T.MathUtils.smoothstep(aspect,.6,1.5);
+    return {back:T.MathUtils.lerp(13.5,12.5,wide),side:T.MathUtils.lerp(1.5,4,wide),height:T.MathUtils.lerp(5.2,4.2,wide),
+      turn:T.MathUtils.lerp(-.03,0,wide),pitch:T.MathUtils.lerp(-.2,-.11,wide)};
+  };
   const atBerth=()=>boatRange(boat,berth.x,berth.z)<1.1;
   const canBoard=()=>boatRange(boat,position.x,position.z)<(atBerth()?7.1:4.25);
   function board(){
     if(!active||boat.riding||!canBoard()||camping||placing||jumpY!==null)return;
     releaseMouse();goal=null;route.length=0;boat.riding=true;boat.blocked=false;boat.speed=0;
-    ui.dataset.sailing='true';sailing.hidden=false;land=false;pitch=-.14;yaw=boat.yaw-.255;
+    ui.dataset.sailing='true';sailing.hidden=false;land=false;
+    const view=helmView(window.oceanControls.getCamera().aspect);pitch=view.pitch;yaw=boat.yaw+view.turn;
     position.set(boat.x,0,boat.z);
-    syncDeck();note('Take the tiller · W/S speed, A/D turns');wake();
+    syncDeck();note(touching()?'Take the tiller · The stick sets speed and steers':'Take the tiller · W/S speed, A/D turns');wake();
   }
   function leaveBoat(announce=true){
     if(!boat.riding)return;
@@ -413,17 +440,26 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(journal.disabled)return;
     reset();list.hidden=!list.hidden;journal.setAttribute('aria-expanded',String(!list.hidden));
     if(list.hidden)return;
-    list.querySelectorAll('button').forEach(b=>b.remove());
+    list.querySelectorAll('button,h3').forEach(node=>node.remove());
+    let isle=-1;
     for(const entry of propsReady.items){
-      const button=document.createElement('button'),{item}=entry;
-      button.innerHTML='<b>'+(recovered.has(item.name)?'✓ ':'')+item.name+'</b><span>'+islands[item.isle]+' · '+item.hint+'</span>';
+      const {item}=entry,found=recovered.has(item.name);
+      if(item.isle!==isle){
+        isle=item.isle;
+        const finds=trail.filter(find=>find.isle===isle),heading=document.createElement('h3');
+        heading.textContent=islands[isle]+' · '+finds.filter(find=>recovered.has(find.name)).length+' of '+finds.length;
+        list.append(heading);
+      }
+      const button=document.createElement('button');
+      button.type='button';button.className='journal-row';button.toggleAttribute('data-found',found);
+      button.innerHTML='<b>'+item.name+'</b><span>'+item.hint+'</span><i>'+(found?'Found':Math.round(distance(entry.point))+' m')+'</i>';
       button.onclick=()=>headTo(entry);list.append(button);
     }
     list.append(swimBack);
   }
   journal.onclick=toggleJournal;
   const swimBack=document.createElement('button');
-  swimBack.id='swim-back';swimBack.textContent='Swim back to the dive point';
+  swimBack.type='button';swimBack.id='swim-back';swimBack.className='shore-done';swimBack.textContent='Swim back to the dive point';
   swimBack.onclick=()=>headTo(returnPoint);
   function gear(){
     const bag=propsReady.gear;
@@ -629,10 +665,11 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       tickSailing(boat,cameraTools.open||help.open?0:dt,throttle,rudder);
       yaw+=Math.atan2(Math.sin(boat.yaw-oldYaw),Math.cos(boat.yaw-oldYaw));
       position.set(boat.x-.76*Math.sin(boat.yaw),0,boat.z-.76*Math.cos(boat.yaw));
-      // Offset the chase view off the starboard quarter so the mast and
-      // mainsail never hide the boating lane or clip into the camera.
-      const sx=Math.sin(boat.yaw),cz=Math.cos(boat.yaw);
-      camera.position.set(boat.x-sx*7.7+cz*2.9,3.9+(calm?0:waveHeight(boat.x,boat.z,time)*.18),boat.z-cz*7.7-sx*2.9);
+      // Chase from astern and a little to windward. The sails lie along the hull and belly to leeward, so from here
+      // they are seen edge-on to one side of the view and the water ahead stays open. A narrow screen sits closer
+      // behind the stern, where the same sails take a thinner strip.
+      const sx=Math.sin(boat.yaw),cz=Math.cos(boat.yaw),chase=helmView(camera.aspect);
+      camera.position.set(boat.x-sx*chase.back-cz*chase.side,chase.height+(calm?0:waveHeight(boat.x,boat.z,time)*.18),boat.z-cz*chase.back+sx*chase.side);
       camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ');
       speed=Math.abs(boat.speed);
       write(el('#sailing-speed'),boat.blocked?'Shallows · Turn away':Math.round(speed*1.94)+' kn');
