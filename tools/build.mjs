@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {renderPortfolio} from './render-portfolio.mjs';
+import {renderFourDirections} from './render-four-directions.mjs';
 import {preparePortfolioImages,SURFACE_MEDIA} from './portfolio-images.mjs';
 import {SITE_URL} from './site-identity.mjs';
 import {copyAnalyticsSDK} from './sync-services.mjs';
@@ -126,6 +127,8 @@ const {PORTFOLIO_CONTENT,PORTFOLIO_MEDIA}=await import(pathToFileURL(path.join(s
 const renderedMedia=await preparePortfolioImages({source,out,media:{...PORTFOLIO_MEDIA,...SURFACE_MEDIA}});
 const siteURL=SITE_URL;
 const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:renderedMedia,siteURL});
+// Additive, noindex design study. Does not change the chosen homepage or sitemap.
+await renderFourDirections({out, content:PORTFOLIO_CONTENT, media:renderedMedia});
 // Reading is the default at every screen size. Only pre-existing reef links take the ocean route.
 const readingHome = await fs.readFile(path.join(out, 'profile.html'), 'utf8');
 const chooseEntry = `<script>

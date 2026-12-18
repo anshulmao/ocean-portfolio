@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const root=path.resolve('dist'), captures=path.resolve(process.env.FOUR_CAPTURES||'.ci-reports/four-directions');await fs.mkdir(captures,{recursive:true});
+const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.pdf':'application/pdf'};
+const server=http.createServer(async(req,res)=>{let f=path.resolve(root,'.'+new URL(req.url,'http://local').pathname);if(!f.startsWith(root+path.sep)&&f!==root)return res.writeHead(403).end();try{if((await fs.stat(f)).isDirectory())f=path.join(f,'index.html');res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'}).end(await fs.readFile(f));}catch{res.writeHead(404).end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({...(process.env.PLAYWRIGHT_CHROMIUM_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH}:{}),chromiumSandbox:true});
+const dirs=['folio','signal','pelagic','workbench'], projects=['rae','reengage','sage','wattmana','ocean-world','openclaw'];const results=[];
+try{
+ for(const width of [320,390,768,1024,1440,1920]){
+  const context=await browser.newContext({viewport:{width,height:width<700?844:1000},reducedMotion:'reduce'});
+  await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  for(const d of dirs){
+   assert.equal((await page.goto(base+'/design-lab/'+d+'/')).status(),200);await page.evaluate(()=>document.fonts.ready);
+   assert.equal((await page.locator('h1').innerText()).replace(/\s+/g,' '),'Hi, I’m Anshul.',`${d} greeting`);
+   assert.equal(await page.locator('.project').count(),6);
+   const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,items:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).position!=='absolute').slice(0,8).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,70),parent:e.parentElement.textContent.slice(0,100),w:e.getBoundingClientRect().width}))}));
+   if(overflow.scroll>width+1){await page.screenshot({path:path.join(captures,`debug-${d}-${width}.png`),fullPage:true});console.log(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.scrollWidth>e.clientWidth+4&&e.clientWidth>0).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,90),client:e.clientWidth,scroll:e.scrollWidth}))));}
+   assert.ok(overflow.scroll<=width+1,`${d} ${width} overflow ${JSON.stringify(overflow)}`);
+   assert.equal(await page.locator('.motion-on').count(),0);
+   assert.ok(await page.locator('[data-motion]').isDisabled());
+   const missing=await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>i.loading!=='lazy'&&(!i.complete||!i.naturalWidth)).map(i=>i.src));assert.deepEqual(missing,[],`${d} missing hero image`);
+   if(width===390||width===1440){await page.locator('img').evaluateAll(imgs=>imgs.forEach(i=>i.loading='eager'));await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth));await page.screenshot({path:path.join(captures,`${d}-${width}.png`)});await page.screenshot({path:path.join(captures,`${d}-${width}-full.png`),fullPage:true});}
+   // Start at comparison page, select the direction, then read Rae and return to that exact project.
+   await page.goto(base+'/design-lab/');await page.getByRole('link',{name:`Explore ${d==='folio'?'Folio':d==='signal'?'Signal':d==='pelagic'?'Pelagic':'Workbench'}`,exact:true}).last().click();
+   await page.locator('.project-rae .text-link').click();await page.waitForURL('**/'+d+'/rae/');
+   assert.equal(await page.locator('h1').innerText(),'Rae');assert.ok(await page.getByRole('heading',{name:'What changed'}).isVisible());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${d} ${width} case overflow`);
+   await page.getByRole('link',{name:'← Back to selected work',exact:true}).click();await page.waitForURL('**/'+d+'/#file-rae');
+   if(width===1440){
+    for(const p of projects){await page.goto(`${base}/design-lab/${d}/${p}/`);assert.equal(await page.locator('h1').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+   }
+   results.push({direction:d,width,home:true,case:true,comparison:true,reducedMotion:true});
+  }
+  assert.deepEqual(errors,[]);await context.close();
+ }
+ // Keyboard, normal motion, pause/resume, live reduced-motion, zero-JS reading.
+ for(const d of dirs){
+  const c=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'});const p=await c.newPage();await p.goto(`${base}/design-lab/${d}/`);
+  await p.keyboard.press('Tab');assert.equal(await p.locator(':focus').textContent(),'Skip to content');await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.id),'main');
+  await p.locator('[data-motion]').click();assert.ok(await p.locator('body').evaluate(e=>e.classList.contains('motion-off')));await p.locator('[data-motion]').click();assert.ok(await p.locator('body').evaluate(e=>e.classList.contains('motion-on')));
+  await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.body.classList.contains('motion-off'));assert.ok(await p.locator('[data-motion]').isDisabled());await c.close();
+  const nj=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false});const n=await nj.newPage();await n.goto(`${base}/design-lab/${d}/`);assert.equal(await n.locator('.project').count(),6);await n.locator('.project-sage .text-link').click();assert.equal(await n.locator('h1').innerText(),'Sage');await nj.close();
+ }
+ // Every internal link/asset on all 29 pages resolves, anchors included. No analytics/3D is requested.
+ const walk=async dir=>{const out=[];for(const ent of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,ent.name);if(ent.isDirectory())out.push(...await walk(f));else if(f.endsWith('.html'))out.push(f);}return out;};
+ const files=await walk(path.join(root,'design-lab'));assert.equal(files.length,29);
+ for(const file of files){const text=await fs.readFile(file,'utf8');assert.match(text,/noindex,nofollow/);assert.doesNotMatch(text,/src="[^"\n]*(?:analytics|three|reef)\.js/);for(const [,u] of text.matchAll(/(?:src|href)="([^"\n]+)"/g)){if(/^(https?:|mailto:|data:)/.test(u))continue;const url=new URL(u,base+'/'+path.relative(root,file));let f=path.join(root,decodeURIComponent(url.pathname));if(url.pathname.endsWith('/'))f=path.join(f,'index.html');await fs.access(f);if(url.hash){assert.match(await fs.readFile(f,'utf8'),new RegExp(`id=["']${url.hash.slice(1)}["']`));}}}
+ await fs.writeFile(path.join(captures,'results.json'),JSON.stringify({results,routeCount:files.length,keyboard:true,noJavaScript:true,liveReducedMotion:true},null,2));console.log(JSON.stringify({passed:results.length,routeCount:files.length,keyboard:true,noJavaScript:true}));
+}finally{await browser.close();await new Promise(r=>server.close(r));}
