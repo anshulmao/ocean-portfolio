@@ -34,7 +34,7 @@ const broken=[...seen].filter(rel=>rel.endsWith('.js')).map(rel=>[rel,spawnSync(
 if(broken.length)throw Error('Scripts failed to parse:\n'+broken.map(([rel,run])=>`${rel}\n${run.stderr.trim()}`).join('\n\n'));
 // Runtime-injected stylesheets.
 for(const name of ['ambient-audio.css','expedition-interactions.css','controls.css','waterline-splash.css','safety-rating.css'])await copy(name);
-await copy('favicon.svg');await tree('assets/fonts');await tree('assets/portfolio',f=>!f.endsWith('.md'));await tree('assets/prepared/charts',f=>!f.endsWith('.png'));await tree('assets/prepared/portraits');
+await copy('favicon.svg');await tree('assets/fonts');await tree('assets/portfolio',f=>!f.endsWith('.md'));await tree('assets/prepared/charts',f=>/\.(?:json|gz)$/.test(f));await tree('assets/prepared/portraits');
 // Only the prepared sound clips ship; their sources stay in the repository (tools/prepare-audio.mjs cuts them).
 await tree('assets/audio/clips');
 // The portfolio landmarks are built in code (landmark-builds.js); the anchor, wreck and chest models no longer ship, nor
@@ -62,8 +62,6 @@ for(const file of ['user-creatures.js','user-corals.js','school-fish.js']){const
 // falling back to the plain file. The creature copies are written after the pack is hashed, so its version is the models' own.
 {const gzip=async file=>fs.writeFile(file+'.gz',gzipSync(await fs.readFile(file),{level:9})),creatures=path.join(packParent,'sets/creature-set');
  for(const name of await fs.readdir(creatures))if(name.endsWith('.glb'))await gzip(path.join(creatures,name));
- const charts=path.join(out,'assets/prepared/charts');
- for(const name of await fs.readdir(charts))if(name.endsWith('.rgba'))await gzip(path.join(charts,name));
  const target=path.join(out,'assets.js'),code=await fs.readFile(target,'utf8');if(!code.includes('const GZIPPED = false;'))throw Error('assets.js: GZIPPED switch not found');await fs.writeFile(target,code.replace('const GZIPPED = false;','const GZIPPED = true;'));}
 // Keep approved baseline narratives; omit the copy-review draft alternatives.
 const contentPath=path.join(out,'portfolio-content.js');let content=await fs.readFile(contentPath,'utf8');content=content.slice(0,content.indexOf('export const COPY_VARIANTS ='))+'export const COPY_VARIANTS = {};\n';await fs.writeFile(contentPath,content);

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { backdropGLSL } from './ocean-look.js';
+import { backdropGLSL } from './water-column.js';
 
 // Sea state, written only by weather.js. The CPU wave function below and the
 // water shader (uSea, uSeaTime) read the same numbers, so the diver, bubbles

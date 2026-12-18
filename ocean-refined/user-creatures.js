@@ -3,7 +3,7 @@ import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
-import { floatSkinIndices, turn, modelBytes } from './assets.js';
+import { uploadPrefix, floatSkinIndices, turn, modelBytes } from './assets.js';
 import { creatureGeometry, speciesById } from './creature-species.js';
 import { ENCOUNTERS, RESIDENTS, SCHOOLS, SEABED, WRECK_HEIGHT } from './user-creature-routes.js';
 import { DESCENT_LINE } from './return-route.js';
@@ -1112,7 +1112,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
         }
       }
     }
-    for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { k.mesh.instanceMatrix.needsUpdate = true; k.beats.needsUpdate = true; } }
+    for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { uploadPrefix(k.mesh.instanceMatrix, k.drawn); uploadPrefix(k.beats, k.drawn); } }
   }
 
   // --- Loading -----------------------------------------------------------------------------------------------------

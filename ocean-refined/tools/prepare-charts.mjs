@@ -1,5 +1,5 @@
 // Prepared bathymetry charts (assets/prepared/charts): the HUD's chart and the dive planner's, exactly as the page draws
-// them live from the terrain, saved as raw RGBA so a visit can put them on screen instead of sampling the seabed 160,000
+// them live from the terrain, saved as losslessly compressed RGBA so a visit can put them on screen instead of sampling the seabed 160,000
 // times (prepared-charts.js). The manifest records the SHA-256 of every source the drawing depends on; the page draws
 // live whenever one of them has changed, and the build points those hashes at the published scripts (tools/build.mjs).
 // Run it again after a change to the terrain or to either chart's drawing:
@@ -11,6 +11,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {launchBrowser} from '../../tools/browser.mjs';
 
@@ -51,15 +52,16 @@ try {
     const manifest = JSON.parse(await fs.readFile(path.join(output, 'manifest.json'), 'utf8'));
     for (const file of SOURCES) if (manifest.sources[file] !== sources[file]) { console.log(`stale: ${file} changed since the charts were prepared`); failed = true; }
     for (const [kind, chart] of Object.entries(charts)) {
-      const saved = await fs.readFile(path.join(output, manifest.charts[kind].file));
+      const name = manifest.charts[kind].file, bytes = await fs.readFile(path.join(output, name));
+      const saved = name.endsWith('.gz') ? gunzipSync(bytes) : bytes;
       const differing = chart.pixels.reduce((n, value, i) => n + (value !== saved[i] ? 1 : 0), 0);
       console.log(`${kind}: ${differing ? `${differing} channel values differ` : 'identical to the live drawing'}`); if (differing || saved.length !== chart.pixels.length) failed = true;
     }
   } else {
     const manifest = {sources, charts: {}};
     for (const [kind, chart] of Object.entries(charts)) {
-      await fs.writeFile(path.join(output, `${kind}.rgba`), Buffer.from(chart.pixels));
-      manifest.charts[kind] = {file: `${kind}.rgba`, width: chart.width, height: chart.height};
+      await fs.writeFile(path.join(output, `${kind}.rgba.gz`), gzipSync(Buffer.from(chart.pixels), {level:9}));
+      manifest.charts[kind] = {file: `${kind}.rgba.gz`, width: chart.width, height: chart.height};
     }
     await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
     console.log('prepared', Object.entries(manifest.charts).map(([kind, c]) => `${kind} ${c.width}x${c.height}`).join(', '));

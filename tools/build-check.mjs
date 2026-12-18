@@ -41,6 +41,12 @@ const page=await fs.readFile(path.join(root,'dist/ocean.html'),'utf8'),source=aw
 const linked=[...page.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m=>m[1]);assert.equal(linked.length,1,'the page should link exactly one bundled stylesheet');
 const bundle=await fs.readFile(path.join(root,'dist',linked[0]),'utf8'),uncomment=css=>css.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\/\*[\s\S]*?\*\//g,(match,string)=>string||'').replace(/\s+/g,' ').trim();
 let cursor=0;const flat=uncomment(bundle);for(const [,media,href] of source.matchAll(/<link rel="stylesheet"(?: media="(\w+)")? href="\.\/([^"]+\.css)">/g)){if(media==='print'){assert.match(page,new RegExp(`media="print" href="\\./${href}"`));continue;}const at=flat.indexOf(uncomment(await fs.readFile(path.join(root,'ocean-refined',href),'utf8')),cursor);assert.ok(at>=cursor,`${href} missing from the bundle or out of order`);cursor=at;}
+const chartFolder=path.join(root,'dist/assets/prepared/charts');
+const prepared=JSON.parse(await fs.readFile(path.join(chartFolder,'manifest.json'),'utf8'));
+for(const {file,width,height} of Object.values(prepared.charts)){
+  const bytes=await fs.readFile(path.join(chartFolder,file));
+  assert.equal((file.endsWith('.gz')?gunzipSync(bytes):bytes).length,width*height*4,'prepared chart lost pixel data');
+}
 const preloaded=new Set([...page.matchAll(/rel="modulepreload" href="\.\/([^"]+)"/g)].map(m=>m[1]));for(const module of ['reef.js','frame-pacing.js','living-world.js','vendor/three.core.min.js'])assert.ok(preloaded.has(module),`${module} is not preloaded`);
 {const clips=await fs.readdir(path.join(root,'dist/assets/audio/clips'));for(const name of ['breath0.mp3','sea.mp3','whale0.mp3','clicks0.mp3','thunder0.mp3'])assert.ok(clips.includes(name),`sound clip ${name} missing`);await assert.rejects(fs.access(path.join(root,'dist/assets/audio/source')),'sound sources must not ship');}
 console.log(`Build checks passed: stale files removed, retired assets excluded, ${manifest.creatures.length} models (gzipped copies exact), imported corals retired, one bundled stylesheet, modules preloaded, sound clips without their sources`);
