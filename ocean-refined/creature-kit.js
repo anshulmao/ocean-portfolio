@@ -247,7 +247,57 @@ function finFrame(fin, body, side) {
   return frame;
 }
 
+// A long median fin on a back that slopes or bends cannot be one flat sheet: its straight foot leaves the body where
+// the body falls away, and the sheet bridges the bends of an eel. ribbon: true stands the fin on the body's own
+// ridge instead, in short panels that each bend with the spine under them. The outline is then read as a height
+// over the back: u along the body from root[0], v how far the fin stands clear at that point.
+function addRibbon(out, fin, body, lod, lay) {
+  const outline = [...fin.outline].sort((a, b) => a[0] - b[0]), t0 = fin.root[0], down = fin.down ? -1 : 1, embed = fin.embed ?? .1;
+  const uMin = outline[0][0], uMax = outline[outline.length - 1][0], reach = Math.max(...outline.map(q => Math.abs(q[1]))) || 1;
+  const height = u => {
+    let i = 0; while (i < outline.length - 2 && u > outline[i + 1][0]) i++;
+    const a = outline[i], b = outline[i + 1];
+    return Math.abs(lerp(a[1], b[1], b[0] > a[0] ? clamp((u - a[0]) / (b[0] - a[0]), 0, 1) : 0));
+  };
+  // The ridge of the body as it is built at this level of detail: straight between its rings.
+  const ts = body.ts, ridge = t => {
+    t = clamp(t, ts[0], ts[ts.length - 1]);
+    let i = 0; while (i < ts.length - 2 && t > ts[i + 1]) i++;
+    const k = ts[i + 1] > ts[i] ? (t - ts[i]) / (ts[i + 1] - ts[i]) : 0, a = down > 0 ? 0 : Math.PI;
+    return lerp(lerp(body.point(ts[i], a).y, body.center(ts[i]).y, embed), lerp(body.point(ts[i + 1], a).y, body.center(ts[i + 1]).y, embed), k);
+  };
+  // Panels break at every ring of the body, so the fin turns where the body under it turns. Up close they break at
+  // the outline's own corners too and nowhere run longer than a step; a lighter level keeps only the corners its
+  // silhouette would miss, since a break between two rings stands off the straight run of body beneath it.
+  const rings = ts.map(t => t - t0).filter(u => u > uMin + 1e-4 && u < uMax - 1e-4), corners = outline.slice(1, -1).map(q => q[0]);
+  let cuts = [uMin, ...rings, uMax];
+  if (lod) {
+    const across = u => { let i = 0; while (i < cuts.length - 2 && u > cuts[i + 1]) i++; return lerp(height(cuts[i]), height(cuts[i + 1]), (u - cuts[i]) / Math.max(cuts[i + 1] - cuts[i], 1e-6)); };
+    // ribbon: 'rings' keeps to the rings alone: on an eel, thinner than its own bends, even one such break shows.
+    if (fin.ribbon !== 'rings') for (const u of corners) if (!cuts.some(q => Math.abs(q - u) < .02) && Math.abs(height(u) - across(u)) > (lod > 1 ? .45 : .14) * reach) { cuts.push(u); cuts.sort((a, b) => a - b); }
+  } else {
+    const us = [...corners, uMin, uMax]; for (const u of rings) if (!us.some(q => Math.abs(q - u) < .012)) us.push(u);
+    us.sort((a, b) => a - b); cuts = [us[0]];
+    const step = fin.step ?? .07;
+    for (let i = 1; i < us.length; i++) { const n = Math.ceil((us[i] - us[i - 1]) / step - 1e-6); for (let k = 1; k <= n; k++) cuts.push(lerp(us[i - 1], us[i], k / n)); }
+  }
+  const slot = lay.slots.get(`${fin.name}|U`), skin = skinOf(fin.chain || 'spine'), thick = lod ? 0 : fin.thick ?? .004, MID = .45;
+  const uv = (u, k) => uvIn(slot, lay.W, lay.H, (u - uMin) / Math.max(uMax - uMin, 1e-6), k);
+  const rows = cuts.map(u => { const h = height(u), y = ridge(t0 + u), z = .5 - t0 - u; return { u, h, y, z }; });
+  for (const face of [1, -1]) {
+    const facing = V(face, 0, 0);
+    const at = (r, k) => ({ p: V(k === MID ? face * thick * Math.min(1, r.h / reach * 1.6) : 0, r.y + down * r.h * k, r.z), uv: uv(r.u, r.h / reach * k) });
+    const levels = thick > 0 ? [0, MID, 1] : [0, 1];
+    for (let i = 0; i < rows.length - 1; i++) for (let l = 0; l < levels.length - 1; l++) {
+      const a = at(rows[i], levels[l]), b = at(rows[i + 1], levels[l]), c = at(rows[i + 1], levels[l + 1]), d = at(rows[i], levels[l + 1]);
+      out.tri(a.p, b.p, c.p, a.uv, b.uv, c.uv, facing, skin, skin, skin);
+      out.tri(a.p, c.p, d.p, a.uv, c.uv, d.uv, facing, skin, skin, skin);
+    }
+  }
+}
+
 function addFin(out, fin, body, side, lod, lay) {
+  if (fin.ribbon && fin.plane === 'side' && !fin.bone) return addRibbon(out, fin, body, lod, lay);
   const frame = finFrame(fin, body, side), outline = fin.outline, n = outline.length;
   const reach = Math.max(...outline.map(q => Math.abs(q[1]))) || 1, uMin = Math.min(...outline.map(q => q[0])), uMax = Math.max(...outline.map(q => q[0]));
   const place = (u, v, w = 0) => V().copy(frame.origin).addScaledVector(frame.chord, u).addScaledVector(frame.span, v).addScaledVector(frame.normal, w);

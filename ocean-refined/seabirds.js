@@ -89,7 +89,8 @@ export function createSeabirds({ economy = false } = {}) {
         elbow.position.set(.57, 0, 0);
         elbow.rotation.set(.035*envelope,-.035-.18*skim,
           -.095+.21*envelope*Math.sin(time*(6.1+i%3*.42)+phase-.72));
-        bird.updateMatrixWorld(true);
+        // The body's own matrix is already current: only the wing below it has moved.
+        shoulder.updateMatrixWorld(true);
         innerWings.setMatrixAt(index, shoulder.matrixWorld);
         outerWings.setMatrixAt(index, elbow.matrixWorld);
         darkTips.setMatrixAt(index, elbow.matrixWorld);
