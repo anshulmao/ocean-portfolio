@@ -145,8 +145,8 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
   const inSight = (g, reach) => g.toEye < reach && (!view || view.frustum.intersectsSphere(g.sphere));
 
   // --- Particles: one draw call for bubbles, sand, ink, plankton, weed and eyeshine -------
-  const VENTS = [[-14, 12], [40, -66], [-42, -62], [-9, -99]];
-  const VENT_BUBBLES = economy ? 8 : 12, LEAVES = economy ? 28 : 50, PLANKTON = economy ? 210 : 420, SHRIMP = 12, CRABS = economy ? 18 : 30, RING = economy ? 64 : 96;
+  const VENTS = [[-14, 12], [40, -66], [-42, -62], [-9, -99], [-48, -53], [34, -73], [46, -61], [-31, -89]];
+  const VENT_BUBBLES = economy ? 8 : 12, LEAVES = economy ? 28 : 50, PLANKTON = economy ? 300 : 600, SHRIMP = 12, CRABS = economy ? 18 : 30, RING = economy ? 64 : 96;
   const fixed = VENTS.length * VENT_BUBBLES + LEAVES + PLANKTON + SHRIMP * 2 + CRABS * 2;
   const motes = createParticles({ count: fixed + RING, fixed, haze: .03, shared, name: 'Living world · bubbles, plankton and sand' });
   under.add(motes.points);
@@ -713,7 +713,7 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
 
   // --- The bait ball: every fish flies its own orbit on the GPU -----------------------------------------
   yield;
-  const bait = { spin: 0, kick: 0, kickTarget: 0, radius: 3.6, spinRate: .55, tunnel: .01, inside: false, raid: 0, group: null, jacks: [], count: economy ? 420 : 900 };
+  const bait = { spin: 0, kick: 0, kickTarget: 0, radius: 6.4, spinRate: .55, tunnel: .01, inside: false, raid: 0, group: null, jacks: [], count: economy ? 1150 : 2700 };
   {
     const N = bait.count, home = new THREE.Vector3(48, Math.min(-8, floor(48, -67) + 19), -67), geometry = new THREE.InstancedBufferGeometry();
     for (const key of ['position', 'normal', 'color']) geometry.setAttribute(key, geo.bait.getAttribute(key));
@@ -721,23 +721,23 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
     const orbit = new Float32Array(N * 4), seeds = new Float32Array(N * 2);
     for (let i = 0; i < N; i++) { orbit[i * 4] = 1 - .62 * Math.pow(random(), 1.8); orbit[i * 4 + 1] = rr(-1.05, 1.05); orbit[i * 4 + 2] = random() * TAU; orbit[i * 4 + 3] = random() * TAU; seeds[i * 2] = random(); seeds[i * 2 + 1] = random(); }
     geometry.setAttribute('aOrbit', new THREE.InstancedBufferAttribute(orbit, 4)); geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 2));
-    geometry.instanceCount = N; geometry.boundingSphere = new THREE.Sphere(home.clone(), 13);
-    const U = { uBall: { value: new THREE.Vector4(home.x, home.y, home.z, 3.6) }, uBallMove: { value: new THREE.Vector4(0, .82, 0, 0) }, uBallDiver: { value: new THREE.Vector4(0, 999, 0, .01) },
+    geometry.instanceCount = N; geometry.boundingSphere = new THREE.Sphere(home.clone(), 17);
+    const U = { uBall: { value: new THREE.Vector4(home.x, home.y, home.z, bait.radius) }, uBallMove: { value: new THREE.Vector4(0, .82, 0, 0) }, uBallDiver: { value: new THREE.Vector4(0, 999, 0, .01) },
       uBallDiverDir: { value: new THREE.Vector3(0, 0, 1) }, uBallPred: { value: [new THREE.Vector4(0, 999, 0, .01), new THREE.Vector4(0, 999, 0, .01), new THREE.Vector4(0, 999, 0, .01)] } };
     const ball = new THREE.Mesh(geometry, kit.baitMaterial(U)); ball.name = 'Living world · bait ball'; ball.matrixAutoUpdate = false; under.add(ball);
     ball.userData.triangles = geo.bait.index.count / 3 * N;
     for (let k = 0; k < 3; k++) bait.jacks.push({ slot: fishNew(0, '#a9bfcc', '#d8c452'), a: k * TAU / 3, r: 9 + k * 1.2, lift: rr(-1.5, 1.5), strike: -1, hit: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, wide: 0, cool: rr(6, 14), seen: false });
-    bait.group = group('Bait ball', home.x, home.y, home.z, 12, { interest: 26, draw: 80, far: .62, meshes: [ball], shared: fish, update(dt) {
+    bait.group = group('Bait ball', home.x, home.y, home.z, 17, { interest: 26, draw: 80, far: .62, meshes: [ball], shared: fish, update(dt) {
       const c = U.uBall.value, d = Math.hypot(me.x - c.x, me.y - c.y, me.z - c.z), fear = underwater > .5 ? 1 - smoothstep(d, 6, 14) : 0;
       bait.kickTarget *= Math.exp(-dt * .85);
       bait.kick += (bait.kickTarget - bait.kick) * ease(dt, 2.2);
       // The ball breathes, tightens and spins faster as the diver closes, and flares when a jack goes through.
-      bait.radius += (3.6 * (1 - .2 * fear) * (1 + .07 * Math.sin(time * .55)) * (1 + bait.kick) - bait.radius) * ease(dt, 2);
+      bait.radius += (6.4 * (1 - .2 * fear) * (1 + .07 * Math.sin(time * .55)) * (1 + bait.kick) - bait.radius) * ease(dt, 2);
       const R = bait.radius;
       bait.spinRate += (.45 + .35 * fear + bait.kick * 1.1 - bait.spinRate) * ease(dt, 1.6);
       bait.spin += dt * bait.spinRate;
       ballAt(c); c.w = R;
-      U.uBallMove.value.set(bait.spin, .82, time, 0);
+      U.uBallMove.value.set(bait.spin, .88 + .09 * Math.sin(time * .64), time, 0);
       const inside = underwater > .5 && d < R * 1.05;
       if (inside && !bait.inside) emit('bait-part', me.x, me.y, me.z, 1);
       if (inside) bait.inside = true; else if (d > R + 3) bait.inside = false;
@@ -872,14 +872,14 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
       const g = groups[i], c = g.sphere.center;
       g.toPlayer = Math.hypot(me.x - c.x, me.y - c.y, me.z - c.z); g.toEye = Math.hypot(eye.x - c.x, eye.y - c.y, eye.z - c.z);
       g.near = g.toPlayer < g.interest + g.sphere.radius;
-      g.shown = !view || (g.toEye - g.sphere.radius < Math.min(g.draw, range * g.far) && view.frustum.intersectsSphere(g.sphere));
+      g.shown = !view || (g.toEye - g.sphere.radius < range && view.frustum.intersectsSphere(g.sphere));
       if (g.near || g.shown || g.busy) { g.live = true; g.update(dt, g); }
       else if (g.live) { g.live = false; if (g.conceal) g.conceal(); }
       if (g.shown !== g.drawn) { g.drawn = g.shown; if (g.meshes) for (let k = 0; k < g.meshes.length; k++) g.meshes[k].visible = g.shown; }
       if (g.shown && g.shared) g.shared.userData.on = true;
     }
     fish.visible = fish.userData.on; crabs.visible = crabs.userData.on; morays.visible = morays.userData.on;
-    for (let i = 0; i < props.length; i++) { const s = props[i].boundingSphere; props[i].visible = !view || Math.hypot(eye.x - s.center.x, eye.y - s.center.y, eye.z - s.center.z) - s.radius < Math.min(60, range * .5); }
+    for (let i = 0; i < props.length; i++) { const s = props[i].boundingSphere; props[i].visible = !view || Math.hypot(eye.x - s.center.x, eye.y - s.center.y, eye.z - s.center.z) - s.radius < range; }
     for (let i = 0; i < lifeMeshes.length; i++) {
       const mesh = lifeMeshes[i], d = mesh.userData;
       if (d.dm) { d.dm = false; mesh.instanceMatrix.needsUpdate = true; }

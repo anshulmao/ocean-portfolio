@@ -5,7 +5,7 @@
 //   scroll    the page or a dialog scrolling sideways
 //   view      in a dive, how much of the screen is left for the ocean, and how much of its middle is covered
 // Screenshots and a JSON report go to $LAYOUT_OUT (default: a temp folder).
-//   node tools/test-mobile-layout.mjs [url] [--only=phone|landscape|desktop]
+//   node tools/test-mobile-layout.mjs [url] [--only=phone|landscape|tablet|tablet-landscape|desktop]
 // Run `npm run build` first when no url is given: it serves dist/ itself, like tools/smoke.mjs.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -34,6 +34,8 @@ const base = target ? new URL(target).href : `http://127.0.0.1:${server.address(
 const PROFILES = {
   phone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, phone: true},
   landscape: {viewport: {width: 844, height: 390}, isMobile: true, hasTouch: true, deviceScaleFactor: 2, phone: true},
+  tablet: {viewport: {width: 768, height: 1024}, isMobile: true, hasTouch: true, deviceScaleFactor: 1, phone: true},
+  'tablet-landscape': {viewport: {width: 1024, height: 768}, isMobile: true, hasTouch: true, deviceScaleFactor: 1, phone: true},
   desktop: {viewport: {width: 1440, height: 900}, isMobile: false, hasTouch: false, deviceScaleFactor: 1, phone: false},
 };
 if (only && !Object.hasOwn(PROFILES, only)) throw Error(`Unknown layout profile: ${only}`);
@@ -220,6 +222,27 @@ async function run(profileName) {
     // On to the ending, the tour's last sheet (keep exploring or surface): each Continue skips a swim.
     await page.evaluate(async () => { for (let i = 0; i < 60 && oceanTour.status !== 'done'; i++) { if (oceanTour.status !== 'free') oceanTour.next(); await new Promise(resolve => setTimeout(resolve, 500)); } });
     await page.waitForFunction(() => oceanTour.status === 'done', null, {timeout: 60000});
+    if (profileName === 'tablet' || profileName === 'tablet-landscape') {
+      // Natural reef finds and guided direction cues are timing-dependent.
+      // Verify both contenders cannot show together, then restore the real state.
+      const priority = await page.evaluate(() => {
+        const cue = document.querySelector('.look-there'), note = document.querySelector('.wildlife-note');
+        if (!cue || !note) return false;
+        const shown = cue.getAttribute('data-show'), hidden = note.hidden;
+        try {
+          note.hidden = false;
+          cue.dataset.show = 'false';
+          const normal = getComputedStyle(note).display !== 'none';
+          cue.dataset.show = 'true';
+          return normal && getComputedStyle(note).display === 'none';
+        } finally {
+          note.hidden = hidden;
+          if (shown === null) cue.removeAttribute('data-show');
+          else cue.dataset.show = shown;
+        }
+      });
+      if (!priority) throw Error('A tablet discovery toast must yield only to an active guided direction cue');
+    }
     await page.waitForTimeout(800); await state('guided-end', true);
     await page.evaluate(() => oceanTour.stop());
   });

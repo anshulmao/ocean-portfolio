@@ -24,8 +24,8 @@ const { clamp, smoothstep } = THREE.MathUtils, RAD = Math.PI / 180;
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 // T90: a critically damped follower covers 90% of a step in 3.89 / frequency seconds.
 const T90 = 3.89, VERTICAL = .8;
-const AUTO_RESPONSE = 10, AUTO_ACCEL = 3.5, AUTO_BRAKE = 3.5, COURSE_RATE = 4, FOCUS_RANGE = 5, GLANCE_FADE = 2;
-const LOOK_AUTO = 4, LOOK_GUIDED = 3.2, SWEEP_AUTO = 2.2, SWEEP_GUIDED = 1.4;
+const AUTO_RESPONSE = 10, AUTO_ACCEL = 3.5, AUTO_BRAKE = 3.5, COURSE_RATE = 4, FOCUS_RANGE = 5, GLANCE_FADE = 2.4;
+const LOOK_AUTO = 4, LOOK_GUIDED = 3.2, SWEEP_AUTO = 2.2, SWEEP_GUIDED = .74;
 // Free look under the guide: the visitor's own look holds this long (s) after their last aim before the guide's drifts back. BODY_TURN: the body's turn onto the course (1/s).
 const LOOK_HOLD = 1.4, BODY_TURN = 3, BACKING = 2;
 // The return's arrival at the safety stop: how hard it brakes into it (m/s²) and how near counts as there (m).
@@ -89,10 +89,11 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   // hasDest: swimming to `dest`. docking: inside the arrival distance, settling onto the point. coursed: `course` holds a bearing to turn from.
   // Fly-bys (the guided dive): glance turns the view to a subject beside the route while a leg swims on, pacing eases the cruise
   // to a fraction of itself, and guideScoot runs the scooter for the visitor to see. A leg's end or any takeover clears all three.
-  // The glance moves from one subject to the next as one eased pan: its point blends from where it was looking to the new
-  // subject (glanceT over glanceFor seconds, eased in and out), and it fades in and out the same way (glanceFade, GLANCE_FADE s).
+  // Pan from the current bearing, not between two world points. The line between subjects
+  // can pass right through a moving camera, whipping it round as the swimmer overtakes it.
   let glanceOn=false,glanceWeight=0,glanceFade=0,glanceFadeFor=GLANCE_FADE,glanceT=1,glanceFor=1,paceScale=1,paceGoal=1,guideScoot=false,wasLeading=false;
-  const glancePoint=new THREE.Vector3(),glanceFrom=new THREE.Vector3(),glanceTo=new THREE.Vector3(),glanceSeen=new THREE.Vector3();
+  const glanceTo = new THREE.Vector3();
+  let glanceYaw = 0, glancePitch = 0, glanceGoal = 0, glanceTurn = 0;
   // tetherTop: a ceiling (world y) the swim may not rise above, set by the guided dive while its welcome lets the visitor try
   // the controls, so rising cannot carry them out of it and up to the surface. Infinity is no tether.
   let tetherTop=Infinity,leashAt=null;
@@ -242,15 +243,18 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   function glance(point,follow=false,fade=GLANCE_FADE){
     if(!point){glanceOn=false;glanceFadeFor=fade;wake();return;}
     const at=coordinate(point);
-    if(follow&&glanceOn){glanceTo.set(at[0],at[1],at[2]);wake();return;}
-    glanceFadeFor=fade;
-    if(glanceWeight>.05){
-      // From the subject in view to the next: longer for a bigger turn, as a pan (PAN_BASE, PAN_PER_RADIAN) is.
-      glanceFrom.copy(glancePoint);glanceTo.set(at[0],at[1],at[2]);
-      scratchA.subVectors(glanceFrom,glanceSeen.set(base.x,base.y-8,base.z));scratchB.subVectors(glanceTo,glanceSeen);
-      const turn=scratchA.lengthSq()>1e-6&&scratchB.lengthSq()>1e-6?scratchA.angleTo(scratchB):0;
-      glanceFor=clamp(PAN_BASE+turn*PAN_PER_RADIAN,PAN_MIN,PAN_MAX)*Math.max(1,fade/GLANCE_FADE);glanceT=0;
-    }else{glanceFrom.set(at[0],at[1],at[2]);glanceTo.copy(glanceFrom);glancePoint.copy(glanceFrom);glanceT=1;}
+    if (glanceOn && glanceTo.x === at[0] && glanceTo.y === at[1] && glanceTo.z === at[2]) return;
+    glanceTo.set(...at);
+    if (follow && glanceOn) { wake(); return; }
+    glanceFadeFor = fade;
+    if (glanceWeight > .05) {
+      const dx = at[0] - base.x, dy = at[1] - base.y + 8, dz = at[2] - base.z;
+      glanceYaw = look.yaw; glancePitch = look.pitch;
+      glanceGoal = Math.atan2(-dx, -dz); glanceTurn = wrap(glanceGoal - glanceYaw);
+      const tilt = Math.atan2(dy, Math.hypot(dx, dz)) - glancePitch;
+      glanceFor = clamp(PAN_BASE + Math.hypot(glanceTurn, tilt) * PAN_PER_RADIAN, PAN_MIN, PAN_MAX);
+      glanceT = 0;
+    } else glanceT = 1;
     glanceOn=true;wake();
   }
   function pacing(scale=1){paceGoal=clamp(Number(scale)||1,.05,1.4);wake();}
@@ -451,9 +455,9 @@ export function createExploration(canvas, wake, settings=savedSettings) {
       if(!boosting&&forward===0&&!traveling&&submerged&&!surfaceLocked)forward=coast*boost;
       // --- autopilot: where to swim and where to look ---
       let steering=false,autoLook=false,goalYaw=look.yaw,goalPitch=0;
-      // A fly-by eases in and out: the glance over about a second and a half, the pace a little slower so the view leads the brake.
+      // A fly-by eases in and out: the glance over GLANCE_FADE, the pace a little slower so the view leads the brake.
       paceScale+=(paceGoal-paceScale)*(1-Math.exp(-dt*1.1));glanceFade=clamp(glanceFade+(glanceOn&&hasDest?1:-1)*dt/glanceFadeFor,0,1);glanceWeight=easeInOut(glanceFade);
-      if(glanceT<1){glanceT=Math.min(1,glanceT+dt/glanceFor);glancePoint.lerpVectors(glanceFrom,glanceTo,easeInOut(glanceT));}else glancePoint.copy(glanceTo);
+      if (glanceT < 1) glanceT = Math.min(1, glanceT + dt / glanceFor);
       if(traveling){delta.copy(dest).sub(base);if(delta.length()<settings.travelArrival){hasDest=false;docking=true;dockTime=0;}}
       if((hasDest||docking)&&submerged&&!suspended){
         steering=true;autoLook=true;const cruise=travelSpeed||settings.atlasCruiseSpeed,rate=cruise/Math.max(.1,settings.travelSlowdown);
@@ -505,8 +509,14 @@ export function createExploration(canvas, wake, settings=savedSettings) {
           goalPitch=clamp(Math.asin(clamp(course.y,-1,1))*.45,-.38,.38);
           // A fly-by's subject: the view turns to it and back while the swim, and the body under freeLook, hold the course.
           if(glanceWeight>0){
-            const gx=glancePoint.x-base.x,gy=glancePoint.y-(base.y-8),gz=glancePoint.z-base.z,flatGlance=Math.hypot(gx,gz);
-            if(flatGlance>.5){goalYaw+=wrap(Math.atan2(-gx,-gz)-goalYaw)*glanceWeight;goalPitch+=(clamp(Math.atan2(gy,flatGlance),-limit,limit)-goalPitch)*glanceWeight;}
+            const gx = glanceTo.x - base.x, gy = glanceTo.y - (base.y - 8), gz = glanceTo.z - base.z, range = Math.hypot(gx, gz);
+            if (range > .5) {
+              const angle = Math.atan2(-gx, -gz), tilt = clamp(Math.atan2(gy, range), -limit, limit);
+              const t = easeInOut(glanceT);
+              const bearing = glanceT < 1 ? glanceYaw + (glanceTurn + wrap(angle - glanceGoal)) * t : angle;
+              goalYaw += wrap(bearing - goalYaw) * glanceWeight;
+              goalPitch += (glancePitch + (tilt - glancePitch) * t - goalPitch) * glanceWeight;
+            }
           }
         }
         forward=vertical=strafe=0;

@@ -1,13 +1,14 @@
+import { createReefResidents } from './reef-residents.js';
 import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
-import { floatSkinIndices, turn, modelBytes } from './assets.js';
+import { uploadPrefix, floatSkinIndices, turn, modelBytes } from './assets.js';
 import { creatureGeometry, speciesById } from './creature-species.js';
 import { ENCOUNTERS, RESIDENTS, SCHOOLS, SEABED, WRECK_HEIGHT } from './user-creature-routes.js';
 import { DESCENT_LINE } from './return-route.js';
 import { fishNavigator } from './fish-navigation.js';
-import { createMorayDenMotion, updateMorayDenMotion } from './moray-resident.js';
+import { createMorayDenMotion, updateMorayDenMotion, morayMouth, MORAY_LENGTH, MORAY_EYE } from './moray-resident.js';
 import { whaleCruise } from './whale-cruise.js';
 import { terrainHeightAt as reefTerrain, seabedHeightAt } from './reef.js';
 
@@ -22,7 +23,7 @@ import { terrainHeightAt as reefTerrain, seabedHeightAt } from './reef.js';
 // (puppets: that file writes their pose, this one plays the matching clip on the model). Fish in numbers are instances of the set's own models, one draw call a
 // species, swimming in the vertex shader with the same wave their clips were made from.
 //
-// Every model is a GLB from assets/models/user-sets/sets/creature-set (rig, clips, painted skin). Lighter shapes for
+// Apart from reef-residents.js, each model is a GLB from assets/models/user-sets/sets/creature-set (rig, clips, painted skin). Lighter shapes for
 // the far and the many come from creature-species.js, whose texture layout matches the files.
 const BASE = './assets/models/user-sets/sets/creature-set/';
 // In the published build the 8.8 MB of models travel gzipped, as 3.2 (modelBytes, assets.js).
@@ -40,13 +41,13 @@ const fetchManifest = () => fetch(BASE + 'manifest.json').then(r => { if (!r.ok)
 export function prefetchCreatures() {
   if (manifestEarly) return;
   manifestEarly = fetchManifest();
-  manifestEarly.then(manifest => { for (const spec of manifest.creatures) early.set(spec.file, modelBytes(BASE + spec.file)); }, () => { manifestEarly = null; });
+  manifestEarly.then(manifest => { for (const spec of manifest.creatures) if (spec.id !== 'giant-moray') early.set(spec.file, modelBytes(BASE + spec.file)); }, () => { manifestEarly = null; });
 }
 const TAU = Math.PI * 2, { clamp, smoothstep } = THREE.MathUtils;
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const rr = (a, b) => a + Math.random() * (b - a);
-// A passing visitor rises no steeper than 30° over the diver (tan 30°), swimming up to DEEPEN m under its band to keep to it.
+// A passing visitor rises no steeper than 30Â° over the diver (tan 30Â°), swimming up to DEEPEN m under its band to keep to it.
 const RISE = Math.tan(Math.PI / 6), DEEPEN = 12;
 const swimTime = { value: 0 };
 
@@ -137,6 +138,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   const ground = (x, z) => hard[clamp(Math.round(z - GZ), 0, GH - 1) * GW + clamp(Math.round(x - GX), 0, GW - 1)];
   const navigation = fishNavigator(cover);
   const resting = {};
+  let reefResidents;
   const solid = (x, z) => ground(x, z) > bed(x, z) + .25;
   // An animal lying on the sand follows its slope: height, nose-up pitch and roll from the drawn seabed under its
   // nose, tail and flanks (it used to lie level, its nose or tail in the sand on a slope). Written to LIE.
@@ -192,15 +194,15 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     if (!bottoms.has(species)) { let box = null; gltfs.get(species)?.scene.traverse(n => { if (n.isSkinnedMesh && !box) { n.geometry.computeBoundingBox(); box = n.geometry.boundingBox; } }); bottoms.set(species, box ? -box.min.y : 0); }
     return bottoms.get(species);
   }
-  function actor(species, { clip = 'swim', scale = 1, name = species, reach = Infinity } = {}) {
+  function actor(species, { clip = 'swim', scale = 1, name = species } = {}) {
     const gltf = gltfs.get(species), fact = facts.get(species); if (!gltf) return null;
-    const model = clone(gltf.scene), wrapper = new THREE.Group(); wrapper.name = `Creature set · ${name}`; wrapper.userData.creatureId = species; wrapper.add(model); wrapper.scale.setScalar(scale);
+    const model = clone(gltf.scene), wrapper = new THREE.Group(); wrapper.name = `Creature set Â· ${name}`; wrapper.userData.creatureId = species; wrapper.add(model); wrapper.scale.setScalar(scale);
     let mesh = null; model.traverse(n => { if (n.isSkinnedMesh && !mesh) mesh = n; }); if (!mesh) return null;
     mesh.frustumCulled = false;   // culled here, against the haze as well as the view
     const mixer = new THREE.AnimationMixer(model), actions = {};
     for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
     const swim = gltf.animations.find(c => c.name === 'swim') || gltf.animations[0], L = fact.lengthMetres * scale;
-    const a = { species, name, wrapper, mesh, full: mesh.geometry, light: lighter.get(species), mixer, actions, clip: null, after: null, until: 0, L, scale, reach,
+    const a = { species, name, wrapper, mesh, full: mesh.geometry, light: lighter.get(species), mixer, actions, clip: null, after: null, until: 0, L, scale,
       pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, started: false, ease: 1.6, tick: 0, seen: false, active: true,
       // How far one stroke of the swim clip carries it: the clip runs faster or slower to match the animal's speed.
       stride: .72 * L / swim.duration };
@@ -225,7 +227,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   function present(a, dt, view) {
     if (!a.active) { a.wrapper.visible = a.seen = false; return; }
     let seen = true, d = 0;
-    if (view) { d = view.eye.distanceTo(a.pos); sphere.center.copy(a.pos); sphere.radius = a.L * .7; seen = d - sphere.radius < Math.min(view.range, a.reach) && view.frustum.intersectsSphere(sphere); }
+    if (view) { d = view.eye.distanceTo(a.pos); sphere.center.copy(a.pos); sphere.radius = a.L * .7; seen = d - sphere.radius < view.range && view.frustum.intersectsSphere(sphere); }
     a.wrapper.visible = a.seen = seen;
     if (a.after && clock >= a.until) play(a, a.after, .5);
     a.tick += dt; if (!seen) return;
@@ -474,7 +476,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // the timed encounters near the three portfolio landmarks.
     for(const [id,x,z,rx,rz,y,speed] of [
       ['manta-ray',-84,-83,14,10,-34,2.3],
-      ['whitetip-reef-shark',86,-91,12,6,-40,1.8],
+      // Stay above the north lip of the shelf at the shallow turn.
+      ['whitetip-reef-shark',86,-91,12,6,-29,1.8],
       ['spotted-eagle-ray',58,-91,9,8,-31,2.1]
     ]){
       if(!gltfs.has(id))continue;
@@ -498,22 +501,24 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const all = formations();
     for (const d of RESIDENTS.dens) {
       if (economy && d.lean) continue;
-      const f = all.find(item => item.name === d.formation); if (!f || !gltfs.has(d.species)) continue;
+      const f = all.find(item => item.name === d.formation); if (!f || (d.species !== 'giant-moray' && !gltfs.has(d.species))) continue;
+      if (d.species === 'giant-moray') {
+        const mouth = morayMouth(f.x, f.y, f.z);
+        const motion = createMorayDenMotion({ mouth, yaw: d.angle });
+        const pose = updateMorayDenMotion(motion, 0);
+        const wrapper = reefResidents.addMoray(), pos = new THREE.Vector3(pose.x, pose.y, pose.z);
+        wrapper.position.copy(pos); wrapper.rotation.y = pose.yaw;
+        // Aim at the exposed eye rather than the tail hidden behind the pillar.
+        resting.moray = wrapper.localToWorld(new THREE.Vector3(...MORAY_EYE).multiplyScalar(MORAY_LENGTH)).toArray();
+        dens.push({ actor: { wrapper, pos, yaw: pose.yaw }, rest: 0, motion, pose });
+        continue;
+      }
       const den = denMouth(f, d.angle); if (!den) continue;
       const a = actor(d.species, { clip: 'breathe' }); if (!a) continue;
       const { angle, dx, dz, edge } = den;
       const x = f.x + dx * (edge - a.L * .08), z = f.z + dz * (edge - a.L * .08);
       a.pos.set(x, floor(f.x + dx * edge, f.z + dz * edge) + a.L * .06, z); a.yaw = angle; a.pitch = .12; a.started = true; a.wrapper.position.copy(a.pos); a.wrapper.rotation.set(-a.pitch, a.yaw, 0, 'YXZ');
-      const motion = d.species === 'giant-moray' ? createMorayDenMotion({ mouth: { x: f.x + dx * edge, y: a.pos.y, z: f.z + dz * edge }, yaw: angle, length: a.L, scale: a.scale }) : null;
-      const pose = {};
-      if (motion) {
-        updateMorayDenMotion(motion, 0, null, pose);
-        a.pos.set(pose.x, pose.y, pose.z); a.pitch = 0;
-        a.wrapper.position.copy(a.pos); a.wrapper.rotation.set(0, a.yaw, 0, 'YXZ');
-      }
-      // The guided dive frames the giant moray where its den mouth actually is (denMouth may turn from the authored heading).
-      if (d.species === 'giant-moray') resting.moray = [f.x + dx * edge, a.pos.y, f.z + dz * edge];
-      dens.push({ actor: a, rest: 0, motion, pose });
+      dens.push({ actor: a, rest: 0 });
     }
     // Turtles, each cruising its own loop; one asleep on the sand.
     const tu = RESIDENTS.turtles;
@@ -538,7 +543,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     if (gltfs.has(cu.species)) for (const name of cu.formations.slice(0, pair(cu.count))) {
       const f = all.find(item => item.name === name); if (!f) continue;
       const dx = -f.x, dz = -40 - f.z, d = Math.hypot(dx, dz) || 1, x = f.x + dx / d * (f.radius * 1.2 + 2.5), z = f.z + dz / d * (f.radius * 1.2 + 2.5);
-      const a = actor(cu.species, { clip: 'hover', name: `cuttlefish ${hovering.length + 1}`, reach: 60 }); if (!a) continue;
+      const a = actor(cu.species, { clip: 'hover', name: `cuttlefish ${hovering.length + 1}` }); if (!a) continue;
       a.pos.set(x, cover(x, z) + cu.height, z); a.yaw = Math.atan2(f.x - x, f.z - z); a.started = true; a.ease = .7;
       // Dark bands roll down its back like passing clouds, faint at rest and strong as it stalks (the skin's own copy).
       a.clouds = clouds(a.mesh);
@@ -729,7 +734,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   function buildPuppets() {
     for (const p of sites.puppets || []) {
       if (!gltfs.has(p.species)) continue;
-      const crab = p.species.endsWith('crab'), a = actor(p.species, { clip: p.action, name: `${p.species} (living world)`, reach: crab || p.species === 'clownfish' ? 28 : 45 }); if (!a) continue;
+      const crab = p.species.endsWith('crab'), a = actor(p.species, { clip: p.action, name: `${p.species} (living world)` }); if (!a) continue;
       // living-world.js sizes its crabs for a 16 cm model: a hermit at 1.5 and a crab at 2.2 are these models at scale 1.
       const unit = p.species === 'hermit-crab' ? 1.5 : crab ? 2.2 : 1, spec = speciesById(p.species);
       if (spec?.eyeshine) { const L = facts.get(p.species).lengthMetres; p.eye = [spec.eyeshine[0] * L / unit, (spec.eyeshine[1] * L + bottomOf(p.species)) / unit, spec.eyeshine[2] * L / unit]; }
@@ -957,7 +962,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     // One mesh a species; the groups in sight are packed to its front each frame.
     for (const k of kinds.values()) {
       if (!k.capacity) continue;
-      const mesh = new THREE.InstancedMesh(k.geometry, k.material, k.capacity); mesh.name = `Creature set · ${k.species} (${k.capacity})`; mesh.userData.kind = k.key;   // one species can have several meshes (a pose, a level of detail)
+      const mesh = new THREE.InstancedMesh(k.geometry, k.material, k.capacity); mesh.name = `Creature set Â· ${k.species} (${k.capacity})`; mesh.userData.kind = k.key;   // one species can have several meshes (a pose, a level of detail)
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false;
       k.beats = new THREE.InstancedBufferAttribute(new Float32Array(k.capacity), 1); k.beats.setUsage(THREE.DynamicDrawUsage); mesh.geometry.setAttribute('aBeat', k.beats);
       k.mesh = mesh; root.add(mesh); diagnostics.schoolDrawCalls++;
@@ -1033,7 +1038,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       }
       if (g.kind === 'encounter') { const e = casts.get('tuna'); if (!e?.path) continue; onPath(e, e.u - g.spread[0] / 2 / e.path.len, A, T); g.centre.set(A.x, bandHeight(e, A.x, A.z, 0), A.z); g.radius = g.spread[0] + 6; }
       g.shown = true;
-      if (view) { sphere.center.copy(g.centre); sphere.radius = g.radius; g.shown = view.eye.distanceTo(g.centre) - g.radius < view.range * (g.kind === 'bed' ? .4 : g.kind === 'cloud' || g.kind === 'burrows' ? .55 : .8) && view.frustum.intersectsSphere(sphere); }
+      if (view) { sphere.center.copy(g.centre); sphere.radius = g.radius; g.shown = view.eye.distanceTo(g.centre) - g.radius < view.range && view.frustum.intersectsSphere(sphere); }
       // A hidden school continues navigating (without rendering) so re-entering view cannot teleport it up
       // a different terrain sample. Only the bounded height-grid probes run for these small moving groups.
       // Out of sight it steps every fourth frame with the time gathered since; nothing on screen can stutter.
@@ -1107,7 +1112,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
         }
       }
     }
-    for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { k.mesh.instanceMatrix.needsUpdate = true; k.beats.needsUpdate = true; } }
+    for (const k of kinds.values()) { if (!k.mesh) continue; k.mesh.count = k.drawn; k.mesh.visible = k.drawn > 0; if (k.drawn) { uploadPrefix(k.mesh.instanceMatrix, k.drawn); uploadPrefix(k.beats, k.drawn); } }
   }
 
   // --- Loading -----------------------------------------------------------------------------------------------------
@@ -1116,11 +1121,25 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     diagnostics.species = manifest.creatures.length;
     let cursor = 0;
     const worker = async () => { while (cursor < manifest.creatures.length) { const spec = manifest.creatures[cursor++]; try {
+      // The den uses the same sculpt as the two smaller morays. No legacy eel download.
+      if (spec.id === 'giant-moray') continue;
       const fetched = early.get(spec.file); early.delete(spec.file);
-      const gltf = await loadModel(BASE + spec.file, fetched); floatSkinIndices(gltf.scene); gltfs.set(spec.id, gltf); facts.set(spec.id, spec);
+      const gltf = await loadModel(BASE + spec.file, fetched);
+      // The dev server can serve older editor exports. Keep their rig and
+      // painted skin, but pair them with the current studio shape. Published
+      // packs are already faceted, so they need no geometry work at load.
+      if (manifest.faceted) floatSkinIndices(gltf.scene);
+      gltf.scene.traverse(node => {
+        if (!node.isSkinnedMesh) return;
+        if (!manifest.faceted) node.geometry = creatureGeometry(spec.id, { lod: 0 });
+        // glTF omits Three's flat-shading flag. Restore it on the moving
+        // rig so the planes stay crisp even as the tail bends.
+        node.material.flatShading = true;
+      });
+      gltfs.set(spec.id, gltf); facts.set(spec.id, spec);
       diagnostics.loaded++; diagnostics.loadedSpecies++; await turn();
     } catch (error) { diagnostics.failed++; diagnostics.errors.push(spec.id + ': ' + error.message); } } };
-    await Promise.all([worker(), worker()]);
+    await Promise.all([worker(), worker(), worker(), worker()]);
     // Each step is timed, and the longest stretch without a pause is kept: none of this should hold up a frame.
     const timed = (name, fn) => { const t = performance.now(), out = fn(), ms = performance.now() - t; diagnostics.loading[name] = (diagnostics.loading[name] || 0) + Math.round(ms * 10) / 10; diagnostics.loading.longest = Math.max(diagnostics.loading.longest || 0, Math.round(ms * 10) / 10); return out; };
     const started = performance.now();
@@ -1131,7 +1150,13 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     for (const s of [...Object.values(SCHOOLS), ...Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.map(kind => kind.school).filter(Boolean))]) {
       if (!gltfs.has(s.species)) continue; timed('school shapes', () => creatureGeometry(s.species, { lod: s.lod ?? 1, pose: s.pose ?? null })); await turn();
     }
+    reefResidents = createReefResidents(root, floor, cover);
     timed('residents', buildResidents); await turn();
+    const procedural = new Set(reefResidents.sites().map(site => site.species));
+    if (manifest.creatures.some(spec => spec.id === 'giant-moray')) diagnostics.species--;
+    diagnostics.species += procedural.size;
+    diagnostics.loaded += procedural.size;
+    diagnostics.loadedSpecies += procedural.size;
     timed('puppets', buildPuppets); await turn();
     timed('encounters', buildEncounters); await turn();
     const placing = performance.now(); await placeSeabed(); diagnostics.loading.seabed = Math.round(performance.now() - placing);
@@ -1146,6 +1171,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   function update(dt = 0, player = null, view = null) {
     const started = performance.now(), step = Math.min(.1, Math.max(0, dt)); clock += step; frame++; swimTime.value = clock;
     coverLate();
+    reefResidents?.update(clock);
     if (step > 0) { direct(step, player, view); driveResidents(step, player); }
     for (const a of actors) present(a, step, view);
     paintSchools(step, player, view);
@@ -1158,7 +1184,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     shown: { enumerable: true, get: () => ({ skinned: actors.filter(a => a.seen).length, instances: [...kinds.values()].reduce((sum, k) => sum + (k.drawn || 0), 0), encounters: [...diagnostics.encounters.active] }) },
     finite: { enumerable: true, get: () => actors.every(a => a.pos.toArray().every(Number.isFinite)) }
   });
-  const sitesNow = () => [...actors.filter(a => a.active).map(a => ({ id: a.name, species: a.species, kind: 'animal', position: a.pos.toArray(), length: a.L, seen: a.seen })),
+  const sitesNow = () => [...(reefResidents?.sites() || []), ...actors.filter(a => a.active).map(a => ({ id: a.name, species: a.species, kind: 'animal', position: a.pos.toArray(), length: a.L, seen: a.seen })),
     ...groups.filter(g => g.active).map(g => ({ id: g.name, species: g.k.species, kind: g.kind, position: g.centre.toArray(), length: g.radius, seen: g.shown }))];
   const debug = {
     /** The seabed map the swimmers steer by, and the solid tops in it (m). */

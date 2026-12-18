@@ -5,7 +5,7 @@
   --ui-ground:#f3f8f7;--ui-surface:#e4eeec;--ui-raised:#fff;
   --ui-ink:#143d46;--ui-secondary:#385c63;--ui-muted:#526e73;--ui-accent:#176c70;
   --ui-deep:#102b34;--ui-deep-raised:#193b45;--ui-foam:#eef6f5;--ui-foam-muted:#b9cecf;
-  --ui-radius:8px;--ui-sheet:16px;--ui-fast:140ms;--ui-normal:320ms;--ui-slow:520ms;
+  --ui-radius:10px;--ui-sheet:16px;--ui-fast:140ms;--ui-normal:320ms;--ui-slow:520ms;
   --ui-ease:cubic-bezier(.2,.7,.2,1);--ui-exit:cubic-bezier(.4,0,1,1);
   --o-display:Outfit,system-ui,sans-serif;--o-mono:var(--o-display);
   --o-weight-display:400;--o-r-s:var(--ui-radius);--o-r-m:var(--ui-radius);--o-r-l:var(--ui-sheet);
@@ -92,7 +92,7 @@ html body :is(.heading-readout,.scene-footer,.depth-title,.depth-unit,.map-headi
 html body footer.scene-footer.holo-deep{font-size:13px;background:none;border:0;border-radius:0;box-shadow:none}
 html body :is(.scene-footer,.heading-readout) :is(span,strong,p){font-family:var(--o-display);font-size:13px;letter-spacing:0}
 
-/* The portfolio sheet is styled whole in archive.css: the night palette, its own corners and pills. */
+/* The portfolio sheet is styled whole in archive.css: the night palette and shared control corners. */
 /* The dive log is read on the same night ground as the portfolio sheet (archive.css). */
 html body dialog.ds{--ui-deep-raised:#16274b;background:radial-gradient(70% 40% at 0% 0%,#7ff0cf1f,#0000 70%),linear-gradient(170deg,#101f40f6,#0b1630fa 60%,#070f22fc);border:1px solid #c8dcff26;border-radius:var(--ui-sheet);box-shadow:0 40px 100px -30px #000d1acc}
 html body dialog.ds::backdrop{background:#030916b8}
@@ -103,7 +103,7 @@ html body dialog.ds :is(.ds-card,.ds-stat,.ds-visit,.ds-metric,.ds-highlight,.ds
 html body dialog.ds :is(.ds-head,.ds-section,.ds-foot){border-color:transparent}
 html body dialog.ds :is(h2,h3,button,summary){text-transform:none;letter-spacing:0;text-shadow:none}
 html body dialog.ds .ds-head h2{font-size:32px;font-weight:400}
-html body dialog.ds :is(.ds-panel,.ds-tiles>div,.ds-map,.ds-more-list){background:var(--ui-deep-raised);border:0;border-radius:var(--ui-radius);box-shadow:none}
+html body dialog.ds :is(.ds-panel,.ds-map,.ds-more-list){background:var(--ui-deep-raised);border:0;border-radius:var(--ui-radius);box-shadow:none}
 html body dialog.ds :is(.ds-pin,.ds-dot){box-shadow:none}
 html body dialog.ds :is(.holo-label,.ds-sub,.ds-tiles dt,.ds-tiles span,.ds-panel h3){font-size:13px;line-height:1.5;text-transform:none;letter-spacing:0}
 
@@ -241,9 +241,17 @@ html body.reading-page{background:var(--surface);--deep:var(--ui-deep-raised);--
 }
 @media print{.reading-page .reading-nav{position:static}html body #landmark-dialog{background:white;color:black}}
 
-/* Pills are for actions: the buttons that say what they do. Everything else that happens to be a button (animal portraits,
-   tiles, a card's header row, pickers, map and touch controls) keeps the small shared corner, like the panels it sits in. */
-html body :is(.dive-button,.guided-button,.ds-open,.holo-chip,.ds-close,.ds-share-open,.ds-share-cancel,.ds-download,.expedition-primary,.plan-start,.plan-tour,.diver-profile-resume,.diver-profile-more,.dialog-return,.archive-toggle,.dive-computer-toggle,.interact-prompt,.movement-reset,.movement-export,.explore-back,.settings-quick>button){border-radius:100px!important}
+/* One radius for actions on the surface, at depth and back on shore.
+   Keep the geometry of physical controls (compasses, sticks and chart marks). */
+html body :is(.dive-button,.guided-button,.ds-open,.holo-chip,.expedition-primary,.plan-start,.plan-tour,
+  .diver-profile-resume,.diver-profile-more,.dialog-return,.archive-toggle,.dive-computer-toggle,
+  .interact-prompt,.movement-reset,.movement-export,.explore-back,.settings-quick>button,
+  .touch-key,.settings-toggle,.settings-close,.movement-preset-row>button,.photo-zoom button){
+  border-radius:var(--ui-radius)
+}
+html body :is(.settings-menu,.diver-profile,.expedition-dialog,.dive-plan,.site-card) :is(button,summary,a):focus-visible{
+  outline:2px solid currentColor;outline-offset:2px
+}
 
 /* The dive log button is light in every theme, so its New tag keeps dark ink (the page's ink turns white at night). */
 html body .portfolio-actions .ds-open small,html body .portfolio-actions .ds-open[data-seen] small{color:var(--ui-ink)}
@@ -264,7 +272,7 @@ html body .tour-card .tour-title{margin:2px 0 6px;font-size:19px;font-weight:500
 html body .tour-card .tour-lines{color:#e9f5f4}
 html body .tour-card .tour-progress{left:14px;right:14px;background:var(--tour-line)}
 html body .tour-card footer{gap:6px}
-html body .tour-card footer button{min-height:36px;padding:0 12px;border:1px solid var(--tour-line);border-radius:5px;background:var(--tour-key);font-size:13.5px;font-weight:500}
+html body .tour-card footer button{min-height:36px;padding:0 12px;border:1px solid var(--tour-line);border-radius:var(--ui-radius);background:var(--tour-key);font-size:13.5px;font-weight:500}
 html body .tour-card footer button:hover{border-color:#d6f2f066;background:var(--tour-key-hover)}
 /* The action the moment calls for carries the stop's colour; Exit is only a word. */
 html body .tour-card footer :is([data-tour="read"],[data-tour="next"],[data-tour="rejoin"],[data-tour="surface"]){border-color:color-mix(in srgb,var(--signal,#9adbd5) 65%,transparent);background:color-mix(in srgb,var(--signal,#9adbd5) 15%,transparent)}
@@ -325,17 +333,17 @@ html body .site-card[data-work="true"] .site-card-title{font-size:21px}
 html body .site-card[data-work="true"] .site-card-note{font-size:14.5px}
 html body .site-card-work{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;margin-top:10px}
 html body .site-card-work[hidden]{display:none}
-html body .site-card-work button{flex:0 1 auto;min-width:0;min-height:30px;padding:0 11px;border:1px solid var(--tour-line);border-radius:999px;background:none;color:#dcecea;font:500 13px/1 var(--o-display);white-space:nowrap;cursor:pointer}
+html body .site-card-work button{flex:0 1 auto;min-width:0;min-height:30px;padding:0 11px;border:1px solid var(--tour-line);border-radius:var(--ui-radius);background:none;color:#dcecea;font:500 13px/1 var(--o-display);white-space:nowrap;cursor:pointer}
 html body .site-card-work button:hover{background:#ffffff1a}
 html body .site-card-work button[aria-pressed="true"]{border-color:color-mix(in srgb,var(--signal,#9adbd5) 70%,transparent);background:color-mix(in srgb,var(--signal,#9adbd5) 18%,transparent);color:var(--ui-foam)}
 html body .site-card-work kbd{margin-left:auto}
 html body .site-card-actions{display:flex;gap:6px;margin-top:10px;padding:0 4px}
-html body .site-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--tour-line);border-radius:5px;background:#ffffff12;color:var(--ui-foam);font:500 13.5px/1 var(--o-display);cursor:pointer}
+html body .site-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--tour-line);border-radius:var(--ui-radius);background:#ffffff12;color:var(--ui-foam);font:500 13.5px/1 var(--o-display);cursor:pointer}
 html body .site-card-actions button:hover{background:#ffffff24;border-color:#d6f2f066}
 html body .site-card-actions [data-site="read"]{border-color:color-mix(in srgb,var(--signal,#9adbd5) 65%,transparent);background:color-mix(in srgb,var(--signal,#9adbd5) 15%,transparent)}
 html body .site-card-actions button[hidden],html body .site-card kbd[hidden]{display:none}
 html body .site-card kbd{padding:2px 5px;border:1px solid var(--tour-line);border-radius:3px;font:500 10px/1 var(--o-display)}
-html body .site-card-close{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#061c25a6;color:var(--ui-foam);cursor:pointer}
+html body .site-card-close{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:var(--ui-radius);background:#061c25a6;color:var(--ui-foam);cursor:pointer}
 html body .site-card-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 html body .site-card-tail{position:absolute;left:50%;bottom:-8px;width:14px;height:14px;margin-left:-7px;rotate:45deg;background:inherit;border:inherit;border-top-color:transparent;border-left-color:transparent;border-radius:0 0 3px 0;-webkit-backdrop-filter:none;backdrop-filter:none}
 html body .site-card :is(button):focus-visible{outline:2px solid var(--ui-foam);outline-offset:2px}
@@ -364,3 +372,9 @@ html body:is([data-clear-ui="true"],[data-safety-stop="true"]) .site-card{visibi
   html body .site-card-close{display:none}
 }
 @media (prefers-reduced-motion:reduce){html body .site-card,html body .site-card[data-show="true"]{scale:1;transition:opacity 120ms linear,visibility 0s}}
+
+@media (pointer:coarse) and (min-width:600px) and (min-height:500px){
+  html body :is(.dive-computer-toggle,.tour-card footer button,.site-card-actions button,.site-card-work button),
+  html body .tour-card .tour-more{min-height:var(--o-tap)}
+  html body .site-card-close{min-width:var(--o-tap);min-height:var(--o-tap)}
+}

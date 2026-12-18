@@ -17,9 +17,6 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-// Polygon budget against the first version of the set: about half as many faces again (girth and length each 1.22x).
-const DETAIL = 1.52;
-
 const tones = new Map();
 /** A shared colour for a hex string. */
 export const tone = hex => { let c = tones.get(hex); if (!c) tones.set(hex, c = new THREE.Color(hex)); return c; };
@@ -70,7 +67,7 @@ function ringTimes(body, lod) {
     for (let i = 0; i < keep; i++) out.push(ts[Math.round(i * (ts.length - 1) / (keep - 1))]);
     return [...new Set(out)];
   }
-  const gap = (body.maxGap ?? .1) / DETAIL, out = [ts[0]];
+  const gap = body.maxGap ?? .1, out = [ts[0]];
   for (let i = 1; i < ts.length; i++) {
     const n = Math.ceil((ts[i] - ts[i - 1]) / gap - 1e-6);
     for (let k = 1; k <= n; k++) out.push(lerp(ts[i - 1], ts[i], k / n));
@@ -80,8 +77,11 @@ function ringTimes(body, lod) {
 
 function loft(body, lod) {
   const profile = sampler(body.stations), ts = ringTimes(body, lod), base = body.K ?? 10;
-  const K = lod > 1 ? 4 : lod ? Math.max(6, body.lodK ?? Math.round(base * .6 / 2) * 2) : Math.max(base + 4, Math.round(base * DETAIL / 2) * 2);
-  const ex = body.ex ?? 1, ey = body.ey ?? 1, pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  // Broad side planes and chamfered shoulders, with stations on every
+  // cardinal axis. Keep custom ray sections and species proportions.
+  const sides = base <= 10 ? 8 : 12;
+  const K = lod > 1 ? 4 : lod ? Math.min(sides, Math.max(6, body.lodK ?? Math.round(base * .3) * 2)) : sides;
+  const ex = body.ex ?? .78, ey = body.ey ?? .84, pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   const at = (s, a, t) => {
     if (body.shape) { const [x, y] = body.shape(a, s, t); return V(x, s[4] + y, .5 - t); }
     const sx = Math.sin(a), cy = Math.cos(a);
@@ -358,7 +358,7 @@ function addLimb(out, limb, side, rig, lod, lay) {
   if (boned) names.forEach((name, k) => { if (!rig.index.has(name)) rig.add(name, k ? rig.index.get(names[k - 1]) : (rig.index.get(limb.parent || 'root') ?? 0), pts[k].clone()); });
   const curve = n > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : null;
   const at = (i, f) => curve ? curve.getPoint(Math.min(1, (i + f) / (n - 1))) : V().lerpVectors(pts[0], pts[1], f);
-  const sub = lod ? 1 : (limb.sub ?? 3), K = lod > 1 ? 3 : lod ? Math.max(3, (limb.K ?? 5) - 2) : (limb.K ?? 5)+2;
+  const sub = lod ? 1 : Math.min(2, limb.sub ?? 2), K = lod > 1 ? 3 : lod ? Math.max(3, (limb.K ?? 5) - 2) : (limb.K ?? 5);
   const samples = [];
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < sub; j++) samples.push([i, j / sub]);
   samples.push([n - 2, 1]);

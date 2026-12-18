@@ -11,7 +11,7 @@
 //   Visitors also cost nothing until seen; big-life.js makes sure every dive meets at least one of the great ones.
 export const ENCOUNTERS = {
   giant: {
-    first: [35, 70], cooldown: [80, 170],
+    first: [10, 24], cooldown: [24, 48],
     kinds: [
       // The whale keeps its distance: a shape crossing the blue at the edge of sight.
       { id: 'whale', pass: [56, 76], depth: [-16, -10], clearance: 5, speed: 2.4, bulge: .12, across: -55, cast: [{ species: 'right-whale' }] },
@@ -25,7 +25,7 @@ export const ENCOUNTERS = {
     ]
   },
   pelagic: {
-    first: [14, 26], cooldown: [35, 80],
+    first: [3, 9], cooldown: [9, 19],
     kinds: [
       // Dolphins ride a swell of their own near the light, and one sometimes spins.
       { id: 'dolphins', pass: [10, 20], depth: [-6, -2.6], clearance: 2.5, speed: 4.6, bulge: .3, porpoise: 2.2, across: -35, cast: [
@@ -65,8 +65,8 @@ export const RESIDENTS = {
   sentinel: { species: 'great-barracuda', landmark: 'projects', offset: [-12, 8, -14], patrol: [7, 4.5], speed: .8 },
   // Morays and a ribbon eel look out from the foot of the tall formations, mouths working; too close and they strike.
   dens: [
-    // The cathedral's columns are too thin to hold a den: a moray there ended up on open sand by the reef's edge.
-    { species: 'giant-moray', formation: 'Brain coral dome', angle: 1.5 },
+    // The giant faces out of the permanent opening in the east pillar (hero-formations.js).
+    { species: 'giant-moray', formation: 'Brain coral dome', angle: Math.PI / 2 },
     { species: 'ribbon-eel', formation: 'Table coral tower', angle: 3.6 }
   ],
   // Green turtles cruise slow loops a few metres over the reef, each its own; one sleeps on the sand.

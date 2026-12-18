@@ -3,7 +3,7 @@ html body #settings-menu .settings-body{--settings-gap:4px;--settings-section:8p
 #settings-menu .settings-group-body{padding-top:4px;padding-bottom:8px}
 #settings-menu .settings-folder>summary{padding-top:9px;padding-bottom:9px}
 #settings-menu .settings-primary-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0 8px}
-#settings-menu .settings-primary-quick>button{display:flex;align-items:center;justify-content:center;width:100%;height:44px;border:1px solid var(--holo-dim);border-radius:4px;background:var(--holo-fill);color:var(--holo-strong)}
+#settings-menu .settings-primary-quick>button{display:flex;align-items:center;justify-content:center;width:100%;height:44px;border:1px solid var(--holo-dim);border-radius:var(--ui-radius);background:var(--holo-fill);color:var(--holo-strong)}
 #settings-menu .settings-primary-quick svg{width:24px;height:24px}
 #settings-menu .settings-main-volume{padding:0 0 4px}
 #settings-menu .settings-surface-controls{display:grid;gap:8px;padding:8px 0;border-block:1px solid var(--holo-faint)}

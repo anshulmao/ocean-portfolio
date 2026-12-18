@@ -21,7 +21,8 @@ export const STOPS = STEPS.filter(step => step.kind === 'stop');
 // side of the brain coral, a pause at the coral nursery, the helmet face on, the bait ball and the arch on the way down, the
 // whale shark on the way up, and the end at the descent line, so the ending's key changes; 11: the whale shark out over the
 // deep water as the swim leaves the nautilus, and the descent line moved beside the wreck, reached over the top of it).
-const VERSION = 11;
+// 12: selectable chapters, stops-only playback and a real keepsake on the approach to the helmet.
+const VERSION = 12;
 const note = (event, extra = {}) => track(event, { step: STEPS[index].key, index, tour_version: VERSION, ...extra });
 const ARRIVE_RADIUS = 1.6, PAN_BEAT = 3, INTRO_BEAT = 4.5, HOLD_SIGNAL = '#8ff4ff';
 // The opening from the surface (SPEC step 0): a held beat while the surface copy fades, the camera eases in on the diver
@@ -39,6 +40,14 @@ const CONTROLS = {
   computer: { key: 'Q', name: 'Dive computer', touch: 'Computer', try: ['Press Q to open your dive computer.', 'Tap the computer button.'],
     tip: ['Press Q to check your depth on your dive computer.', 'Tap Dive computer to check your depth.'] },
   interact: { key: 'F', name: 'Open a site', touch: 'Open it' },
+  pulse: { key: 'B', name: 'Light pulse', touch: 'Light pulse',
+    tip: ['Press B to send a pulse across the sand.', 'Tap Light pulse to see what glows.'] },
+  collect: { key: 'F', name: 'Compass saved', touch: 'Compass saved',
+    tip: ['Press F when Collect appears.', 'Tap Collect as we pass.'] },
+  finds: { key: 'I', name: 'Reef finds', touch: 'Reef finds',
+    tip: ['Press I for your finds and clues to the rest.', 'Tap the diamond to see your finds and clues.'] },
+  chart: { key: 'M', name: 'Reef map', touch: 'Reef map',
+    tip: ['Hold M for a look at the whole reef.', 'Tap the map’s arrows to see the whole reef.'] },
   // Swimming and rising or sinking are noticed by the diver moving under the visitor's own control (notice()).
   swim: { key: 'W A S D', name: 'Swim', touch: 'Stick: swim', try: ['Swim with W A S D. The guide picks up again when you let go.', 'Swim with the stick. The guide picks up again when you let go.'] },
   updown: { key: 'Space · Shift', name: 'Up and down', touch: 'Rise and sink', try: ['Space to rise, Shift to sink.', 'Use the rise and sink buttons.'] },
@@ -49,7 +58,7 @@ const CONTROLS = {
   view: { key: 'V', name: 'Third person view', touch: 'View', try: ['Press V to see yourself in third person.', 'Tap the view button.'],
     tip: ['Press V to see yourself against the reef.', 'Tap the view button to see yourself against the reef.'] },
   photo: { key: 'C', name: 'Photo', touch: 'Camera',
-    tip: ['Press C to take a photo of it.', 'Tap the camera button to take a photo of it.'] },
+    tip: ['Press C to take a photo.', 'Tap the camera for a photo.'] },
 };
 // F is not among them: there is nothing to open where the welcome is read; it is taught at the helmet, where there is.
 // The rest are taught by the fly-bys that use them: the guide runs the scooter across the reef shelf, the lamp comes in under
@@ -58,8 +67,13 @@ const CONTROLS = {
 // no later beat teaches them there (DESK).
 const PRIMER = { keys: ['swim', 'updown', 'computer', 'view'], touch: ['swim', 'updown'] }, DESK = new Set(['computer', 'view']);
 const CHEER = 1.5, MOVED = 1.2;
+// An interrupted lesson still counts as attempted; replay stays explicit.
+const TUTORIAL_KEY = 'ocean-guided-controls-attempted-v1';
+let tutorial = true;
+function tutorialAttempted() { try { return localStorage.getItem(TUTORIAL_KEY) === '1'; } catch { return false; } }
+function rememberTutorial() { try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* The tour also works without storage. */ } }
 // CEILING: in the welcome the visitor may swim anywhere, up and down included, but no higher than this (world y), so rising
-// cannot carry them out of the tour and up to the surface. Only Skip (or Start) leaves the welcome.
+// cannot carry them out of the tour and up to the surface. Only choosing a route leaves the welcome.
 const CEILING = -3.5;
 // The welcome's drift toward the reef (m/s), and how long (s) after the visitor lets go of the swim it picks up again.
 const DRIFT = .9, RESUME = 2.5;
@@ -76,7 +90,7 @@ function roamAround() {
 const SPOT = { whale: 100, orcas: 80, 'whale-shark': 60, dolphins: 40 }, SPOT_HOLD = 9, SPOT_AGAIN = 45;
 // The guide's own looks between fly-bys are calm ones (round 8, the owner's notes: no quick pans in a row, the camera
 // independent of the swim):
-// - CALM_FADE: how long such a look takes to come round, and back (s; a fly-by's takes 2).
+// - CALM_FADE: how long such a look takes to come round, and back (s; a fly-by's takes 2.4).
 // - QUIET: none starts within this many seconds of the view last being turned.
 // - Looking round: after CALM s on the course, a look out at the reef, the open water or a fish passing, LOOK_FAR m off and
 //   LOOK_OUT rad to one side of the way ahead, fixed where it is (it does not swing with the swim), for LOOK_FOR s.
@@ -84,24 +98,57 @@ const SPOT = { whale: 100, orcas: 80, 'whale-shark': 60, dolphins: 40 }, SPOT_HO
 //   between two fly-bys is let go once it is this far round (just past the diver's side).
 const CALM_FADE = 3.5, QUIET = 6, CALM = 12, LOOK_OUT = .6, LOOK_FAR = 32, LOOK_FOR = 5.5, BEHIND = 1.8, ABEAM = 1.65;
 // The tour waits up to ASSETS_WAIT seconds at Start for the creature set (the nurse shark, the whale shark) to be in.
-const ASSETS_WAIT = 20;
+const ASSETS_WAIT = 3;
 const motionMedia = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
 // The phone layout of the layout contract (tokens.css): there the card is a bottom sheet and the copy is the short one.
-const compact = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
+const compact = matchMedia('(max-width:599px),(pointer:coarse)');
+// Short copy on a tablet does not change its scenic swim.
+const phone = matchMedia('(max-width:599px),(pointer:coarse) and (max-height:499px)');
 // Kept here rather than imported from journey.js, which the unit tests replace with a stub.
 const touch = () => document.documentElement.dataset.input === 'touch' || (!document.documentElement.dataset.input && coarse.matches);
 // The in-app motion choice is the effective preference, including a full-motion
 // override on a device whose operating system asks for reduced motion.
 const reduced = () => window.oceanDiagnostics?.reducedMotion ?? motionMedia.matches;
 const card = document.createElement('section'), fade = document.createElement('div');
-// The card is a sheet (release/MOBILE_OVERHAUL.md): collapsed it is one row, the stop, the count and one action, so
-// the water stays clear while the tour swims; expanded it carries the stop's headline, its caption and every action.
-// It opens itself at a stop and folds away for the swim; the row toggles it, and that choice holds until the next stop.
+// The route strip doubles as a chapter picker. Its outline traces the descent
+// and ascent, in the same order as the four reading sections.
+const chapters = DESKTOP_STEPS.slice(1);
+const stations = chapters.map((step, i) => {
+  const y = Math.abs((step.view ?? step.at)[1]) * .6 + 2;
+  return { x: (i + .5) * 100 / chapters.length, y, ...step };
+});
+const routeLine = stations.map(({ x, y }) => x + ',' + y).join(' ');
 card.className = 'tour-card holo holo--reading'; card.setAttribute('aria-label', 'Guided dive'); card.dataset.show = 'false'; card.dataset.sheet = 'collapsed'; card.inert = true;
-card.innerHTML = '<div class="tour-progress" aria-hidden="true"><i></i></div>'
-  + '<button type="button" class="tour-head" data-tour="toggle" aria-expanded="false"><span class="holo-label tour-kicker"></span><span class="holo-value tour-count"></span><i class="tour-chevron" aria-hidden="true"></i></button>'
-  + '<h2 class="tour-title"></h2><div class="tour-body"><p class="tour-lines" aria-live="polite"></p><button type="button" class="tour-more" data-tour="more" aria-expanded="false"><span>More</span></button><ul class="tour-keys" aria-label="Controls to try" hidden></ul><p class="tour-teach" hidden></p></div><p class="tour-pace"></p>'
-  + '<footer><button type="button" data-tour="pause">Pause <kbd>P</kbd></button><button type="button" data-tour="read">Open it <kbd>F</kbd></button><button type="button" data-tour="next">Next <kbd>N</kbd></button><button type="button" data-tour="rejoin">Rejoin <kbd>G</kbd></button><button type="button" data-tour="surface">Surface <kbd>N</kbd></button><button type="button" data-tour="explore">Keep exploring</button><button type="button" data-tour="exit">Exit tour</button></footer>';
+card.innerHTML = `
+  <div class="tour-progress" aria-hidden="true"><i></i></div>
+  <button type="button" class="tour-head" data-tour="toggle" aria-expanded="false">
+    <span class="holo-label tour-kicker"></span><span class="holo-value tour-count"></span><i class="tour-chevron" aria-hidden="true"></i>
+  </button>
+  <h2 class="tour-title"></h2>
+  <div class="tour-body">
+    <p class="tour-lines" aria-live="polite"></p>
+    <nav class="tour-stations" aria-label="Jump to a portfolio stop">
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${routeLine}"/></svg>
+      ${stations.map((step,i) => `<button type="button" data-tour="jump" data-chapter="${i+1}"
+        style="--pin:${step.signal};--level:${step.y}px" aria-label="Jump to ${step.chapter}">${step.chapter}</button>`).join('')}
+    </nav>
+    <ul class="tour-keys" aria-label="Controls to try" hidden></ul>
+    <p class="tour-teach" hidden></p>
+  </div>
+  <p class="tour-pace"></p>
+  <footer>
+    <button type="button" data-tour="back">Back <kbd>J</kbd></button>
+    <button type="button" data-tour="pause">Pause <kbd>P</kbd></button>
+    <button type="button" data-tour="read">Open it <kbd>F</kbd></button>
+    <button type="button" data-tour="next">Next <kbd>N</kbd></button>
+    <button type="button" data-tour="quick">Stops only</button>
+    <button type="button" data-tour="tutorial">Try the controls again</button>
+    <button type="button" data-tour="rejoin">Rejoin <kbd>G</kbd></button>
+    <button type="button" data-tour="contact">Contact</button>
+    <button type="button" data-tour="surface">Surface <kbd>N</kbd></button>
+    <button type="button" data-tour="explore">Keep exploring</button>
+    <button type="button" data-tour="exit">Exit tour</button>
+  </footer>`;
 fade.className = 'tour-fade'; fade.setAttribute('aria-hidden', 'true');
 // A fly-by's caption: a title and a line over the water, no card. On a phone it sits under the depth chip, clear of the
 // subject and the controls; the sheet itself stays folded while the tour swims.
@@ -110,8 +157,10 @@ caption.className = 'tour-caption'; caption.dataset.show = 'false'; caption.setA
 caption.innerHTML = '<b></b><span></span><small hidden></small>';
 document.body.append(fade, caption, card);
 const part = name => card.querySelector(name), bar = part('.tour-progress i');
-// open: the visitor's own choice for this step (null follows the tour); more: the full caption on a phone.
-let open = null, more = false, shownFor = '';
+// open: the visitor’s own choice for this step (null follows the tour).
+let open = null, shownFor = '', stopsOnly = false;
+const instant = () => reduced() || stopsOnly;
+const places = [...card.querySelectorAll('[data-chapter]')];
 const guideMenu = document.createElement('button');
 guideMenu.type = 'button';
 guideMenu.textContent = 'Dive guide';
@@ -127,6 +176,7 @@ guideMenu.addEventListener('click', () => {
 // status: off · starting (waiting for the dive) · intro (the welcome) · travel (a leg, fly-bys and all) · dwell (a portfolio
 // site; waits for Continue) · free (visitor has the controls) · done (the ending)
 let status = 'off', index = 0, arrived = -1, legTime = 0, paused = false, inputs = 0;
+let legLength = 0, legProgress = 0, legBase = 0;
 let best = Infinity, stall = 0, settle = 0, waited = 0, cut = null, cutTime = 0, barShown = -1;
 let detours = 0, routeIssue = false, panIndex = 0, panTime = 0, prelude = -1, reveal = 0;
 // Seconds since the tour's title card went up, or -1: it goes up as the camera goes under, not once the dive settles.
@@ -146,9 +196,9 @@ let held = null;
 // A fly-by that teaches a control waits up to WAIT s for the visitor to try it, the swim at HUSH of its cruise; holdFor: how
 // long the fly-by under way lasts. HOLD_GAP: back-to-back fly-bys nearer than this (m) keep the view on a subject between them.
 // NEAR_HOLD: a subject nearer than this (m) when its fly-by's time is up stays in view until the swim leaves it abeam.
-const WAIT = 7, HUSH = .12, HOLD_GAP = 30, NEAR_HOLD = 22; let waiting = false, holdFor = 0;
+const WAIT = 4.5, HUSH = .12, HOLD_GAP = 30, NEAR_HOLD = 22; let waiting = false, holdFor = 0;
 // ABSENT: the longest a fly-by for a passing animal waits for it to come into sight (s); absent: how long it has waited.
-const ABSENT = 8; let absent = 0;
+const ABSENT = 2; let absent = 0;
 // Where the current leg set off along its scenic waypoints, or null on a leg without them.
 let scenicFrom = null;
 // The leg's scenic route as swum: the step's own, with any orbit worked out where things are now, and the approach that
@@ -213,7 +263,7 @@ function own(step, target, subject) {
 // On a phone the sheet covers the lower part of the screen at a stop, so the view aims a little below the landmark and the
 // landmark sits above the middle, clear of it: about 12°, a fifth of the distance down.
 function lift(target, subject) {
-  if (compact.matches) subject[1] -= .2 * Math.hypot(subject[0] - target[0], subject[1] - target[1], subject[2] - target[2]);
+  if (compact.matches) subject[1] -= .1 * Math.hypot(subject[0] - target[0], subject[1] - target[1], subject[2] - target[2]);
 }
 function clear(a, b) {
   if (controls()?.settings?.collisionEnabled === false) return true;
@@ -242,72 +292,95 @@ function onward(step, at) {
   }
   return legVia.slice(next);
 }
+// A foldable instrument. The site owns Open / Continue when it is on screen;
+// the strip stays accessible on phones instead of disappearing into Settings.
 function paint() {
-  // At a stop the card on the site itself (site-cards.js) carries the site's name, what is inside, Read it and Continue,
-  // so the sheet folds to its row while that card is up; open, it still has the tour's own words.
-  const onSite = status === 'dwell' && window.oceanSiteCard?.shown === STEPS[index].landmark;
-  const step = STEPS[index], shown = status !== 'off' && status !== 'starting' && reveal <= 0, reading = status === 'intro' || (status === 'dwell' && !onSite) || status === 'done';
-  // A new step, or a change of state, starts from the tour's own choice again.
-  if (`${status}:${index}` !== shownFor) { shownFor = `${status}:${index}`; open = null; more = false; }
-  // Open where there is something to read or decide; folded while the tour swims or waits on hold.
-  const wide = open ?? (reading || routeIssue), small = compact.matches, fingers = touch();
-  const siteCard = window.oceanSiteCard?.shown;
-  const tuckedAway = small && !open && !routeIssue && (status === 'travel' || status === 'free' || Boolean(siteCard && siteCard === (step.landmark ?? step.site)));
-  const visible = shown && !tuckedAway;
+  const step = STEPS[index], small = compact.matches, fingers = touch(), gone = status === 'off' || status === 'starting';
+  const active = status === 'dwell' || status === 'done', intro = status === 'intro', moving = status === 'travel';
+  const visible = !gone && reveal <= 0;
+  const site = step.landmark ?? step.site, carded = Boolean(site && window.oceanSiteCard?.shown === site);
+  if (`${status}:${index}` !== shownFor) { shownFor = `${status}:${index}`; open = null; card.scrollTop = 0; }
+  const wide = open ?? (intro || routeIssue || (active && !carded));
   document.body.dataset.tour = status; card.dataset.state = status; card.dataset.show = String(visible);
-  if (guideMenu) guideMenu.hidden = !(small && shown);
+  guideMenu.hidden = !(small && visible);
   card.dataset.sheet = wide ? 'expanded' : 'collapsed';
-  // The rest of the interface reads the sheet from the body: world labels and announcements keep out of its way.
   if (visible) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
   card.inert = !visible; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
-  part('.tour-count').textContent = `${index + 1}/${STEPS.length}`;
-  part('.tour-kicker').textContent = status === 'free' ? 'Guided dive · on hold' : status === 'travel' ? `Next · ${step.place}` : step.place;
+  const count = index ? `${index} / ${chapters.length}` : `${chapters.length} stops`;
+  const label = status === 'free' ? 'Guide on hold' : moving ? (paused ? 'Paused' : 'To') + ' · ' + step.chapter
+    : intro ? (instant() ? 'Stops only' : 'Guided dive') : step.chapter ?? step.place;
+  part('.tour-count').textContent = count;
+  part('.tour-kicker').textContent = label;
   const head = part('.tour-head');
   head.setAttribute('aria-expanded', String(wide));
-  head.setAttribute('aria-label', `${part('.tour-kicker').textContent}. Step ${index + 1} of ${STEPS.length}. ${wide ? 'Fold the guide away' : 'Show the guide'}`);
-  part('.tour-title').textContent = status === 'free' ? 'You have the controls' : step.title;
-  // The caption. On a phone the short one, with More for the full text; the hint follows the input in hand.
-  const full = status === 'free' ? `Swim wherever you like. ${fingers ? 'Tap Rejoin' : 'Press G'} when you want me to lead again.`
-    : status === 'travel' ? (routeIssue ? 'The route is blocked. Resume to try again, skip this swim, or explore freely.' : fingers ? 'On the way there. Drag the water to look around, or touch the pad to take over.' : 'On the way there. Look around freely; any movement key hands the dive to you.')
-    : step.line;
-  const brief = reading ? step.short ?? full : full;
-  part('.tour-lines').textContent = small && !more ? brief : full;
-  const moreButton = part('.tour-more');
-  // On a phone the welcome's controls take the caption's place, so More is how it is read there.
-  moreButton.hidden = !(small && wide && (brief !== full || status === 'intro'));
-  moreButton.setAttribute('aria-expanded', String(more));
-  moreButton.firstChild.textContent = more ? 'Less' : 'More';
-  card.dataset.more = String(small && more);
+  head.setAttribute('aria-label', `${label}. ${count}. ${wide ? 'Fold the guide' : 'Show route and controls'}`);
+  for (const button of places) {
+    const current = index === Number(button.dataset.chapter);
+    button.setAttribute('aria-current', current ? 'step' : 'false');
+    button.disabled = current && active;
+  }
+  part('.tour-title').textContent = status === 'free' ? 'The reef is yours' : moving ? (routeIssue ? 'The way is blocked' : step.place.split(' · ')[1]) : intro && !tutorial && !instant() ? 'Welcome back to the reef' : step.title;
+  const text = status === 'free' ? `Swim anywhere. ${fingers ? 'Tap Rejoin' : 'Press G'} to pick up the route.`
+    : moving ? (routeIssue ? 'Resume to try a new route, or skip to this stop.'
+      : paused ? 'The swim is paused. Resume here, or choose another stop.'
+        : fingers ? 'Drag to look around. Move the stick to swim on your own.' : 'Look around with the mouse or arrows. Use W A S D to take over.')
+    : intro && instant() ? 'Jump between stops without the swim. Open any chapter at your own pace.'
+    : intro && !tutorial ? 'Your guide is ready. Continue to the reef, or try the controls again.'
+    : small ? step.short ?? step.line : step.line;
+  const lines = part('.tour-lines');
+  if (lines.textContent !== text) lines.textContent = text;
   const tip = paintControls(step, fingers);
-  // Folded, the row offers one action: the one the moment calls for.
-  const primary = status === 'dwell' ? (step.landmark ? 'read' : 'next') : status === 'free' ? 'rejoin' : status === 'done' ? 'surface' : 'next';
-  const show = { pause: status === 'travel', read: readable(), next: touring(), rejoin: status === 'free', surface: status === 'done', explore: status === 'done', exit: touring() || status === 'free' };
-  if (small && status === 'done') show.read = false;
-  const near = status === 'travel' && show.read;
-  // One place for a site's actions: while its card is up over it (site-cards.js: Open it, and Continue or Surface),
-  // the sheet does not offer them again. Folded, it is then the progress row alone; with the card closed or out of
-  // view the sheet offers them as before.
-  const carded = Boolean(window.oceanSiteCard?.shown) && window.oceanSiteCard.shown === (step.landmark ?? step.site);
-  if (carded) { show.read = false; if (!wide) show.next = show.surface = false; }
-  for (const button of card.querySelectorAll('footer [data-tour]')) { const action = button.dataset.tour; button.hidden = wide ? !show[action] : !show[action] || !(action === primary || near && action === 'read'); }
+  const show = {
+    back: index > 1 && (active || moving), pause: moving, read: readable() && !carded,
+    next: touring() && !(active && carded), quick: intro && !instant(), tutorial: intro && !tutorial && !instant(), rejoin: status === 'free',
+    contact: status === 'done', surface: status === 'done' && !carded,
+    explore: status === 'done', exit: touring() || status === 'free'
+  };
+  for (const button of card.querySelectorAll('footer [data-tour]')) {
+    const action = button.dataset.tour;
+    const folded = ['rejoin', 'contact', 'surface', 'pause'].includes(action)
+      || action === 'back' && carded && active
+      || action === 'next' && (intro || moving || !carded)
+      || action === 'read' && (!moving || !small);
+    button.hidden = !show[action] || (!wide && !folded);
+  }
   part('[data-tour="pause"]').firstChild.textContent = paused ? 'Resume ' : 'Pause ';
   part('[data-tour="pause"]').setAttribute('aria-pressed', String(paused));
-  part('[data-tour="next"]').firstChild.textContent = status === 'travel' ? (wide ? 'Skip travel ' : 'Skip ') : status === 'intro' ? (primerLeft().length ? 'Skip controls ' : 'Start ') : 'Continue ';
-  // The welcome's own button says Skip controls (N), so no line under the keys repeats it.
-  part('.tour-pace').textContent = status === 'intro' ? ''
-    : status === 'dwell' ? `${step.landmark ? (fingers ? 'Tap Open it to read it. ' : 'Press F to open it. ') : ''}Swim around it if you like; continue when you’re ready.`
-    : status === 'travel' ? (routeIssue ? '' : paused ? 'Travel paused. Resume when you’re ready.' : 'You can skip this swim or take the controls at any time.')
-    : status === 'done' && step.site && !small ? (fingers ? 'Tap Open it to read it.' : 'Press F to open it.') : '';
+  part('[data-tour="next"]').firstChild.textContent = moving ? 'Skip ' : intro ? (instant() ? 'Start ' : tutorial ? 'Swim the reef ' : 'Continue ') : 'Continue ';
+  part('[data-tour="read"]').firstChild.textContent = status === 'done' ? 'Résumé ' : 'Open ';
+  part('.tour-pace').textContent = status === 'dwell' && !carded ? 'Open this stop to read at your pace. Close it to return here.' : '';
   setQuiet(touring() || status === 'starting');
-  setBar(status === 'done' ? 1 : (index + (arrived === index ? 1 : 0)) / STEPS.length);
+  showProgress();
   const flyTip = paintCaption(fingers);
-  if (window.oceanDiagnostics) window.oceanDiagnostics.tour = { status, stop: index, key: step.key, kind: step.kind, arrived, paused, routeIssue, detours, tip, sight: sight?.key ?? null, flyTip, goal: [...goal] };
+  if (window.oceanDiagnostics) window.oceanDiagnostics.tour = { status, stop: index, key: step.key, kind: step.kind, arrived, paused, routeIssue, detours, tip, sight: sight?.key ?? null, flyTip, goal: [...goal], stopsOnly: instant() };
 }
+function showProgress() {
+  const portion = (status === 'dwell' || status === 'done') ? 1 : legProgress;
+  setBar(index === 0 ? 0 : (index - 1 + portion) / chapters.length);
+}
+// Treat real actions as learning, never infer a pickup from proximity.
+function markUsed(id) {
+  if (!touring() || used.has(id)) return;
+  used.add(id);
+  if (sight?.teach === id) { cheer = id; cheerFor = CHEER; }
+  paint();
+}
+addEventListener('oceanbloom', () => markUsed('pulse'));
+addEventListener('oceanfind', event => {
+  if (event.detail?.id !== 'compass' || sight?.key !== 'compass') return;
+  sight = { ...sight, title: 'Compass collected', line: 'Look for the next glint near the wreck.', look: null };
+  holdFor = Math.min(holdFor, sightTime + CHEER);
+  controls()?.glance(null);
+  markUsed('collect');
+});
 // Notices a control in use by what it changed. The first reading of a tour is only a baseline.
 function notice(api) {
   const now = { lamp: api.nav.lamp, view: api.nav.perspective, computer: document.body.dataset.computerOpen === 'true',
     photos: window.oceanExpedition?.photos ?? 0, reading: Boolean(window.oceanArchive?.isOpen) };
   if (!seen) { seen = now; return; }
+  if (sight?.teach === 'chart' && document.querySelector('.reef-map[data-view="full"]')) markUsed('chart');
+  if (sight?.teach === 'finds' && document.querySelector('.expedition-dialog[open]:not(.safety-feedback)')) markUsed('finds');
+  if (sight?.teach === 'photo' && now.view !== seen.view) paint();
   const before = used.size;
   if (now.lamp !== seen.lamp) { used.add('lamp'); lampByGuide = false; }
   if (now.view !== seen.view) used.add('view');
@@ -331,13 +404,13 @@ function notice(api) {
 }
 // The welcome's controls, as key buttons ticked once done with the one to try next lit, and one prompt at a time; a beat's
 // one tip. All worded for the input in hand.
-const primer = () => touch() ? PRIMER.touch : PRIMER.keys, primerLeft = () => primer().filter(id => !used.has(id));
+const primer = () => tutorial ? (touch() ? PRIMER.touch : PRIMER.keys) : [], primerLeft = () => primer().filter(id => !used.has(id));
 // The tick: its key pressed in, then the check drawn on (journey.css tour-press, tour-draw). Built from constants only.
 const TICK = '<svg class="tour-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.5 5 9l4.7-5.6" pathLength="1"/></svg>';
 const cheerHTML = (id, fingers) => `<span class="tour-cheer">${fingers ? '' : `<kbd>${CONTROLS[id].key}</kbd>`}${TICK}${fingers ? CONTROLS[id].touch : CONTROLS[id].name}</span>`;
 function paintKeys(fingers) {
   const list = part('.tour-keys'), next = primerLeft()[0];
-  list.hidden = status !== 'intro';
+  list.hidden = status !== 'intro' || !tutorial;
   const shown = list.hidden ? '' : primer().map(id => `${id}:${used.has(id)}`).join() + next + fingers;
   if (shown && shown !== keysShown) list.replaceChildren(...primer().map(id => {
     const control = CONTROLS[id], item = document.createElement('li');
@@ -352,18 +425,19 @@ function paintControls(step, fingers) {
   const tip = part('.tour-teach'), input = fingers ? 1 : 0;
   let text = '', html = '';
   paintKeys(fingers);
-  if (status === 'intro' && starting) text = 'Getting the reef ready…';
-  else if (status === 'intro') {
+  if (status === 'intro' && instant()) { part('.tour-keys').hidden = true; }
+  else if (status === 'intro' && starting) text = 'Getting the reef ready…';
+  else if (status === 'intro' && tutorial) {
     const left = primerLeft(), next = left[0];
     if (cheer) html = cheerHTML(cheer, fingers);
     text = cheer ? `✓ ${CONTROLS[cheer].name}`
       : next ? `Try it, ${primer().length - left.length + 1} of ${primer().length}: ${CONTROLS[next].try[input]}`
-      : fingers ? 'That’s the controls. Tap Start for the tour.' : 'That’s the controls. Press N to start the tour.';
+      : fingers ? 'Ready when you are. Tap Swim the reef.' : 'That’s the controls. Press N to start the tour.';
   } else {
     // A stop or the ending teaches once it is reached; a fly-by teaches in its own caption.
     const id = step.teach, here = status === 'dwell' || status === 'done';
     if (here && id && cheer === id) { html = cheerHTML(id, fingers); text = `✓ ${CONTROLS[id].name}`; }
-    else if (here && id && !used.has(id) && !(fingers && DESK.has(id))) text = CONTROLS[id]?.tip?.[input] ?? '';
+    else if (tutorial && here && id && !used.has(id) && !(fingers && DESK.has(id))) text = CONTROLS[id]?.tip?.[input] ?? '';
   }
   if ((html || text) !== tipShown) { tipShown = html || text; if (html) tip.innerHTML = html; else tip.textContent = text; }
   tip.hidden = !text; card.dataset.tip = String(Boolean(text));
@@ -373,14 +447,18 @@ function paintControls(step, fingers) {
 let captionShown = '';
 function paintCaption(fingers) {
   // A glimpse (a fly-by with no title: a look out at the water or the reef on the way) has no caption.
-  const id = sight?.teach, on = status === 'travel' && Boolean(sight?.title) && !paused, tip = on && id && !used.has(id) ? CONTROLS[id]?.tip?.[fingers ? 1 : 0] ?? '' : '';
+  const id = sight?.teach, on = status === 'travel' && Boolean(sight?.title);
+  const cameraOff = id === 'photo' && controls()?.nav.perspective === 'third';
+  const tip = tutorial && on && id && !used.has(id) && !(fingers && DESK.has(id))
+    ? cameraOff ? (fingers ? 'Photos use first-person view.' : 'Press V for first person, then C for a photo.') : CONTROLS[id]?.tip?.[fingers ? 1 : 0] ?? ''
+    : '';
   // Tried while it was asked for: the caption shows it pressed and ticked, and the deck key flashes.
   const cheering = on && id && cheer === id;
   if (cheering) document.body.dataset.tourCheer = id; else delete document.body.dataset.tourCheer;
   const key = on ? `${sight.key}:${tip}:${cheering}` : '';
   // The deck key it teaches calls the thumb to it, and the scooter key reads as held while the guide runs the scooter.
   if (tip) document.body.dataset.tourTeach = id; else delete document.body.dataset.tourTeach;
-  if (on && sight.scooter) document.body.dataset.guideScooter = 'true'; else delete document.body.dataset.guideScooter;
+  if (on && sight.scooter && !paused) document.body.dataset.guideScooter = 'true'; else delete document.body.dataset.guideScooter;
   if (key === captionShown) return tip;
   // While a fly-by's caption names its subject, the floating landmark labels step back (journey.css).
   captionShown = key; caption.dataset.show = String(on); document.body.dataset.tourFlyby = String(on);
@@ -398,7 +476,7 @@ function startPan() {
   const step = STEPS[index]; pans.length = 0; panIndex = 0; panTime = 0;
   if (step.pan) pans.push(...step.pan);
   if (step.landmark) { const subject = [0, 0, 0]; resolve(step, [0, 0, 0], subject); pans.push(subject); }
-  if (pans.length && !reduced()) aim(pans[0]);
+  if (pans.length && !instant()) aim(pans[0]);
 }
 // A pan subject is a point, or { visitor } for an animal passing (null while it is not there).
 const visitorAt = id => { const found = controls()?.visitors?.().find(item => item.id === id); return found ? [found.x, found.y, found.z] : null; };
@@ -410,8 +488,8 @@ function pan(dt) {
   panTime += dt;
   // The visitor swimming about in the welcome has the view; the look-around waits.
   if (roaming) return;
-  if (!reduced() && panIndex < pans.length - 1 && panTime >= beat) { panIndex++; panTime = 0; aim(pans[panIndex]); }
-  else if (!reduced() && pans[panIndex]?.visitor) aim(pans[panIndex], true);
+  if (!instant() && panIndex < pans.length - 1 && panTime >= beat) { panIndex++; panTime = 0; aim(pans[panIndex]); }
+  else if (!instant() && pans[panIndex]?.visitor) aim(pans[panIndex], true);
 }
 // A fly-by's subject now: a point, an animal passing (null while it is not there) or one where it settled.
 function subjectOf(look) {
@@ -482,8 +560,9 @@ function flyBy(dt, at) {
     // A subject the swim has left well behind (BEHIND: the cathedral once the swim is past its front) ends its fly-by early,
     // after BRIEF; one beside the diver never does.
     // A fly-by that stays (the circle round the wreck) keeps its subject whichever way the swim turns, to its end.
-    const passed = !sight.stay && sightTime >= BRIEF && behind(subjectOf(sight.look), at);
-    if (passed || sightTime >= holdFor || (due && sightTime >= BRIEF)) {
+    const protectedShot = Boolean(sight.encounter) && sightTime < holdFor;
+    const passed = !sight.stay && !protectedShot && sightTime >= BRIEF && behind(subjectOf(sight.look), at);
+    if (passed || sightTime >= holdFor || (!protectedShot && due && sightTime >= BRIEF)) {
       // Back to back, the view stays on this subject until the next one's pan, rather than swinging back to the way ahead
       // between them; not one the swim has already left behind.
       // If the next one's subject is already in sight ahead, the view eases straight across to it instead.
@@ -511,11 +590,29 @@ function flyBy(dt, at) {
   held = null;
   if (spotted) spotted = null;
   looking = 0; lookFish = null; calmFor = 0; turnedAt = tourTime;
-  sights.shift(); passed.add(next.key); sight = next; sightTime = 0; absent = 0; holdFor = next.hold ?? FLYBY; if (next.look?.visitor) spottedAt.set(next.look.visitor, tourTime);
-  waiting = Boolean(next.wait) && !used.has(next.wait);
-  api?.pacing(waiting ? HUSH : next.slow ?? SLOW); if (next.look) api?.glance(subjectOf(next.look)); api?.guideScooter(Boolean(next.scooter) && !waiting);
-  if (next.through) throughBall(at);
+  sights.shift(); passed.add(next.key); sight = next;
+  // A previously collected compass is no longer in the sand. A late or
+  // missing asset is not a reason to stall, or to invite a failed pickup.
+  if (next.key === 'compass') {
+    const expedition = window.oceanExpedition;
+    const kept = expedition?.inventory?.some(item => item.name === 'Gold compass');
+    if (kept || expedition?.findsReady === false) {
+      sight = { key: 'compass', title: kept ? 'Compass in your bag' : 'The compass grounds',
+        line: 'Look for gold along the edge of the shelf.', teach: 'finds', hold: 3, slow: .55 };
+    }
+  }
+  sightTime = 0; absent = 0; holdFor = sight.hold ?? FLYBY;
+  if (sight.look?.visitor) spottedAt.set(sight.look.visitor, tourTime);
+  waiting = tutorial && Boolean(sight.wait) && !used.has(sight.wait);
+  applySight(api);
+  if (sight.through) throughBall(at);
   paint();
+}
+function applySight(api) {
+  if (!sight) return;
+  api?.pacing(waiting ? HUSH : sight.slow ?? SLOW);
+  if (sight.look) api?.glance(subjectOf(sight.look));
+  api?.guideScooter(Boolean(sight.scooter) && !waiting);
 }
 // The bait ball wanders a few metres round its home, and a corner of the planned route clipped its edge rather than going
 // through it. From here the swim lines up on the ball as it is now: in short of it, through its middle and out the far side,
@@ -526,8 +623,17 @@ function throughBall(at) {
   const along = k => [x + dx / length * k, y + dy / length * k, z + dz / length * k];
   const step = STEPS[index], rest = onward(step, at), after = rest.findIndex(item => item.key === 'bait-ball');
   if (after < 0) return;
-  // A route that cannot be made through the ball keeps the one under way.
-  if (route(probe.fromArray(at).toArray(), step, [along(-6), { ...rest[after], at: centre }, along(8), ...rest.slice(after + 1)])) launch();
+  // Keep the cue on the measured centre, not a second, stale waypoint behind the school.
+  // Sight down the line to open water as we pass through: looking *at* the centre
+  // after passing it used to turn the camera all the way around. The adjusted
+  // route is also the one used by lineUp(), Pause and the stall recovery.
+  const forward = along(18);
+  const crossing = [along(-6), { ...rest[after], at: centre, look: forward, stay: true }, along(5), ...rest.slice(after + 1)];
+  sight = { ...sight, look: forward };
+  controls()?.glance(forward, true);
+  if (!route(at, step, crossing)) return;
+  scenicFrom = [...at]; legVia = crossing;
+  launch();
 }
 // Between fly-bys, a big animal passing near (a whale, the whale shark, orcas, dolphins) is worth turning for: the view
 // follows it for SPOT_HOLD s while the swim carries on, and the look-there marker names it.
@@ -604,7 +710,11 @@ function launch() {
   api.guide(true, true, true);
   inputs = api.nav.inputs; best = Infinity; stall = 0; legTime = 0; settle = 2; calmFor = 0; hasLast = false; turnedAt = tourTime;
   if (!api.travelPath(leg, look, STEPS[index].speed ?? SPEED, STEPS[index].lead ?? LEAD)) blockRoute();
-  else lineUp(window.oceanDiagnostics.playerPosition);
+  else {
+    lineUp(window.oceanDiagnostics.playerPosition);
+    // A resumed swim or detour covers only the untravelled part of this leg.
+    legLength = 0; legBase = legProgress;
+  }
 }
 function blockRoute() {
   endSight(); controls()?.cancelTravel(); paused = routeIssue = true; paint();
@@ -625,7 +735,9 @@ function arrive() {
 }
 // A cut: fade the water over, move the diver, fade back. Reduced motion always travels this way.
 function cutTo(then) { endSight(); controls()?.cancelTravel(); cut = then; cutTime = .24; fade.dataset.on = 'true'; }
-function go(next) {
+function go(next, direct = false) {
+  endSight(); guideLamp(false); starting = false; reveal = 0;
+  legProgress = legBase = legLength = 0;
   wandering = false; controls()?.leash?.(null);
   controls()?.tether?.(null); controls()?.glance?.(null); index = next; resolve(STEPS[index]); status = 'travel'; paused = routeIssue = roaming = false; detours = 0;
   inputs = controls().nav.inputs; paint();
@@ -634,17 +746,32 @@ function go(next) {
   scenicFrom = arrived === index - 1 && STEPS[index].via ? resolveAt(STEPS[index - 1]) : null;
   legVia = scenicFrom ? legOf(STEPS[index]) : [];
   sight = null; sights.length = 0; passed.clear(); cued.clear();
-  if (reduced()) { cutTo(land); return; }
+  if (instant() || direct) { cutTo(land); return; }
   if (!route(here.toArray(), STEPS[index])) { blockRoute(); return; }
   launch();
 }
 function resolveAt(step, subject = false) { const point = [0, 0, 0], seen = [0, 0, 0]; resolve(step, point, seen); return subject ? seen : point; }
 function land() { const api = controls(); api.guide(true, true, true); api.place(goal, look); arrive(); }
 function advance() { if (index < STEPS.length - 1) go(index + 1); }
+// Jump and Back are explicit cuts. They still use the resolved, terrain-safe
+// viewpoint. No mock arrival, auto-reading or collection on the way.
+function jump(destination) {
+  const api = controls();
+  if (cut || !Number.isInteger(destination) || destination < 1 || destination >= STEPS.length
+    || status === 'off' || status === 'starting' || api?.nav.suspended || api?.getMode() !== 'diver') return;
+  go(destination, true);
+}
+function back() { if (index > 1) jump(index - 1); }
+function quick() {
+  if (status !== 'intro' || cut) return;
+  stopsOnly = true;
+  advance();
+}
 // The welcome is read where the dive levels out: nothing to swim to, only a look around.
 function begin() {
   const api = controls(); index = 0; arrived = 0; status = 'intro'; paused = false; inputs = api.nav.inputs;
   roaming = starting = false; introFor = 0; start.fromArray(window.oceanDiagnostics.playerPosition);
+  if (!instant()) rememberTutorial();
   // The welcome sheet follows the title card by REVEAL, counted from when the card went up during the descent.
   if (titled < 0) { titled = 0; splash('Guided dive', 'Welcome to the reef'); }
   endPrelude(); reveal = Math.max(.4, REVEAL - titled); titled = -1; note('tour_step');
@@ -653,7 +780,7 @@ function begin() {
 // The welcome drifts in toward the reef at an easy pace while the controls are tried. A visitor swimming about takes over,
 // and the drift picks up again once they have let go for RESUME seconds.
 function drift() {
-  const api = controls(), step = STEPS[0]; if (!step.at || reduced()) return;
+  const api = controls(), step = STEPS[0]; if (!step.at || instant()) return;
   resolve(step); here.fromArray(window.oceanDiagnostics.playerPosition);
   leg.length = 0; leg.push(...planGuidedRoute(here.toArray(), goal, { floor: terrainHeightAt, clear, clearance: Math.max(1.5, api.settings?.floorClearance ?? 1.5) }));
   if (leg.length) { api.guide(true, true, true); api.travelPath(leg, null, DRIFT); inputs = api.nav.inputs; }
@@ -679,9 +806,11 @@ function stop(message, how = 'stopped') {
 }
 export function startTour() {
   const api = controls();
-  if (!api || !window.oceanDiagnostics?.ready || status !== 'off') return false;
+  if (!api || !window.oceanDiagnostics?.ready || status !== 'off' || document.body.dataset.roaming === 'true') return false;
   if (api.getMode() !== 'surface' && api.getMode() !== 'diver') return false;
-  STEPS = compact.matches ? PHONE_STEPS : DESKTOP_STEPS;
+  stopsOnly = false; routeIssue = false; detours = 0; legProgress = 0;
+  tutorial = !tutorialAttempted();
+  STEPS = phone.matches ? PHONE_STEPS : DESKTOP_STEPS;
   // From the surface the opening plays first; under water the tour starts where the diver is.
   // The ocean starts on what the dive will wait for now, not when the prelude ends 1.6 s from here (world.js expectDive).
   if (api.getMode() === 'surface') { prelude = 0; document.body.dataset.prelude = 'on'; api.expectDive?.(); }
@@ -694,13 +823,17 @@ export const tourStatus = () => status;
 // visitor chooses Continue after reading as much as they want.
 export const DIVE_IN = 4.2;
 export function tourPlan() {
-  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = [0, -6, -2];
-  for (const item of status === 'off' && compact.matches ? PHONE_STEPS : STEPS) {
+  const planSteps = status === 'off' ? (phone.matches ? PHONE_STEPS : DESKTOP_STEPS) : STEPS;
+  let distance = 0, seconds = DIVE_IN; const point = [0, 0, 0], subject = [0, 0, 0]; let last = planSteps[0].at;
+  for (const item of planSteps) {
     if (item.kind === 'intro') continue;
     resolve(item, point, subject);
     for (const next of [...(item.via || []).map(pointOf), point]) { const d = from.fromArray(last).distanceTo(to.fromArray(next)); distance += d; seconds += d / (item.speed ?? SPEED); last = [...next]; }
     // A fly-by slows the swim for its hold: the time it costs over swimming that stretch at the cruise.
-    for (const sight of flyBys(item)) seconds += (sight.hold ?? FLYBY) * (1 - (sight.slow ?? SLOW));
+    for (const sight of flyBys(item)) {
+      seconds += (sight.hold ?? FLYBY) * (1 - (sight.slow ?? SLOW));
+      if (sight.wait) seconds += WAIT * (1 - HUSH);
+    }
     seconds += 1.4;
   }
   return { stops: STOPS.length, distance, seconds };
@@ -734,7 +867,7 @@ function update(dt, api, state, diving) {
   // Reading the archive or changing settings holds the tour where it is.
   if (api.nav.suspended || status === 'free') return;
   const nav = api.nav;
-  // In the welcome the visitor may swim anywhere to try the controls and stays on the tour; only Skip or Start leaves it. Swimming
+  // In the welcome the visitor may swim anywhere to try the controls and stays on the tour; only choosing a route leaves it. Swimming
   // off from the overview simply ends the tour; anywhere else it puts the tour on hold.
   if (nav.inputs !== inputs) {
     if (status === 'intro') { roaming = true; idle = 0; inputs = nav.inputs; }
@@ -767,7 +900,12 @@ function update(dt, api, state, diving) {
   // A route launched this frame (a detour, or the line through the bait ball) still reads the old route's remaining length
   // until the swim has run a frame on the new one: those readings are not progress, and a longer new route never beat them.
   if (settle > 0) { settle--; best = Infinity; stall = 0; }
+  else if (remaining > 0 && !legLength) { legLength = remaining; }
   else if (remaining < best - .25) { best = remaining; stall = 0; } else stall += dt;
+  if (legLength && remaining > 0) {
+    legProgress = Math.max(legProgress, 1 - (1 - legBase) * remaining / legLength);
+    showProgress();
+  }
   if (legTime > 1 && (stall > 5 || !nav.travelling || nav.travelBlocked)) {
     if (detours++ < 2 && route(here.fromArray(state.playerPosition).toArray(), STEPS[index])) { launch(); paint(); }
     else blockRoute();
@@ -776,18 +914,25 @@ function update(dt, api, state, diving) {
 onFrame(update);
 
 card.addEventListener('click', event => {
-  const action = event.target.closest('[data-tour]')?.dataset.tour;
-  if (action === 'pause') togglePause();
+  const button = event.target.closest('[data-tour]'), action = button?.dataset.tour;
+  if (action === 'jump') jump(Number(button.dataset.chapter));
+  else if (action === 'back') back();
+  else if (action === 'quick') quick();
+  else if (action === 'contact') window.oceanArchive?.open('about', 'contact');
+  else if (action === 'pause') togglePause();
   else if (action === 'next') next();
   else if (action === 'read') read();
   else if (action === 'rejoin') rejoin();
   else if (action === 'surface') surface();
-  else if (action === 'explore') stop('The reef is yours. The lights still mark the three sites.', 'explore');
+  else if (action === 'explore') stop('The reef is yours. Follow the lights to revisit a stop.', 'explore');
   else if (action === 'exit') stop('Tour ended. The reef is yours.', 'exit');
-  else if (action === 'toggle') { open = card.dataset.sheet !== 'expanded'; more = false; paint(); }
-  else if (action === 'more') { more = !more; paint(); }
+  else if (action === 'toggle') { open = card.dataset.sheet !== 'expanded'; paint(); }
+  else if (action === 'tutorial' && status === 'intro') {
+    tutorial = true; for (const id of PRIMER.keys) used.delete(id);
+    cheer = null; cheerFor = 0; keysShown = ''; paint();
+  }
   // The sheet's own toggles keep the focus where it is, for a keyboard; the actions hand it back to the scene.
-  if (action && !['read', 'toggle', 'more'].includes(action)) document.querySelector('#world')?.focus({ preventScroll: true });
+  if (action && !['read', 'toggle', 'contact'].includes(action)) document.querySelector('#world')?.focus({ preventScroll: true });
 });
 // The card on a site coming up or going changes what the sheet needs to carry at a stop (cardUp: as last painted).
 let cardUp = false, nearShown = null;
@@ -820,7 +965,7 @@ const assetsIn = state => state.enriched === true || state.optionalModels === un
 function next() {
   if (cut) return;
   // Start waits (ASSETS_WAIT at most) for the animals the tour shows, so none of them comes in late.
-  if (status === 'intro' && !assetsIn(window.oceanDiagnostics ?? {}) && introFor < ASSETS_WAIT) { starting = true; paint(); return; }
+  if (status === 'intro' && !instant() && !assetsIn(window.oceanDiagnostics ?? {}) && introFor < ASSETS_WAIT) { starting = true; paint(); return; }
   if (status === 'intro' || status === 'dwell') { paused = false; advance(); }
   else if (status === 'travel') cutTo(land);
 }
@@ -833,19 +978,21 @@ function holdStop(api) {
   if (api.nav.returnPhase === 'offer') { stopOnWay = false; window.oceanExpedition?.openStop?.(); }
 }
 function togglePause() {
-  if (status !== 'travel') return;
+  if (status !== 'travel' || cut) return;
   paused = !paused;
-  if (paused && !cut) { endSight(); controls()?.cancelTravel(); }
-  if (!paused && !cut) {
+  if (paused) controls()?.cancelTravel();
+  else {
     routeIssue = false; detours = 0; here.fromArray(window.oceanDiagnostics.playerPosition);
     if (!route(here.toArray(), STEPS[index])) { blockRoute(); return; }
     launch();
+    if (!routeIssue) applySight(controls());
   }
   paint();
 }
 addEventListener('keydown', event => {
   if (status === 'off' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,[contenteditable="true"]') || document.querySelector('dialog[open]')) return;
-  if (event.code === 'KeyG' && status === 'free') { event.preventDefault(); rejoin(); }
+  if (event.code === 'KeyJ' && index > 1 && status !== 'free') { event.preventDefault(); back(); }
+  else if (event.code === 'KeyG' && status === 'free') { event.preventDefault(); rejoin(); }
   else if (event.code === 'KeyN' && touring()) { event.preventDefault(); next(); }
   else if (event.code === 'KeyN' && status === 'done') { event.preventDefault(); surface(); }
   else if (event.code === 'KeyP' && status === 'travel') { event.preventDefault(); togglePause(); }
@@ -856,7 +1003,7 @@ addEventListener('keydown', event => {
 // An animal a fly-by ahead is about to show (the whale shark, called in early so it is there): big-life.js leaves it to the
 // tour, so the look-there marker does not point it out before the caption says to look.
 const reserved = id => status === 'travel' && sights.some(item => item.look?.visitor === id) && sight?.look?.visitor !== id;
-window.oceanTour = { start: startTour, stop, rejoin, next, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, get STEPS() { return STEPS; }, STOPS, get tried() { return [...used]; },
+window.oceanTour = { start: startTour, stop, rejoin, next, back, jump, quick, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, get STEPS() { return STEPS; }, STOPS, get tried() { return [...used]; },
   // The archive asks: At a glance carries the welcome only on the tour (SPEC D6), and a site opens the page its step names.
   get welcome() { return status === 'off' ? null : WELCOME; },
   opens(id) { const step = STEPS[index]; return status !== 'off' && step.landmark === id ? step.opens ?? null : null; },
