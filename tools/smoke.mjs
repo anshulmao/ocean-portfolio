@@ -40,7 +40,7 @@ async function open(url, viewport = {width: 1440, height: 900}, options = {}) {
 
 try {
   await check('ocean page loads and every way into the portfolio opens it', async () => {
-    const {page, problems} = await open('./');
+    const {page, problems} = await open('./ocean.html');
     await page.waitForFunction(() => window.oceanArchive && window.oceanLandmarks, null, {timeout: 20000})
       .catch(() => { throw Error(`portfolio modules never loaded (oceanArchive/oceanLandmarks missing)${problems.length ? '; ' + problems.join('; ') : ''}`); });
     const dialog = page.locator('#landmark-dialog');
@@ -61,6 +61,36 @@ try {
     const {page, problems} = await open('./#log');
     await page.locator('#landmark-dialog[open]').waitFor({timeout: 20000});
     assert.equal(await page.evaluate(() => window.oceanArchive.current?.section), 'experience');
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
+  await check('the old dives link keeps its address and opens the dive log', async () => {
+    const {page, problems} = await open('./?utm_source=legacy#dives', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.locator('#landmark-dialog[open]').waitFor({timeout: 20000});
+    assert.equal(await page.evaluate(() => window.oceanArchive.current?.section), 'dives');
+    assert.equal(new URL(page.url()).search, '?utm_source=legacy');
+    assert.equal(new URL(page.url()).hash, '#dives');
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
+  await check('the reading entrance still leads to a free dive', async () => {
+    const {page, problems} = await open('./', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.getByRole('link',{name:'Enter the ocean'}).click();
+    await page.locator('#dive').click({timeout:35000});
+    await page.waitForFunction(() => ['transition','diver'].includes(window.oceanControls?.getMode()) && window.oceanTour?.status === 'off',
+      null, {timeout:25000});
+    assert.deepEqual(problems, []);
+    await page.close();
+  });
+
+  await check('a retired short-dive bookmark opens the regular guided dive', async () => {
+    const {page, problems} = await open('./?utm_source=legacy#highlights', {width:390,height:844}, {reducedMotion:'reduce'});
+    await page.waitForURL(/\/ocean\.html\?utm_source=legacy#tour$/);
+    await page.waitForFunction(() => window.oceanTour?.plan().stops > 1, null, {timeout:20000});
+    assert.deepEqual(await page.locator('.tour-stations button').allTextContents(), ['About','Experience','Projects','Résumé']);
+    assert.equal(await page.getByRole('dialog',{name:/short dive/i}).count(), 0);
     assert.deepEqual(problems, []);
     await page.close();
   });

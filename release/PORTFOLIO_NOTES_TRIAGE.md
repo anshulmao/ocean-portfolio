@@ -16,7 +16,7 @@ Suggested merge order: responsive touch layout, guided dive, ocean sound/wildlif
 
 ## Tablet evidence
 
-Base: `eec12ea`. The new 768×1024 touch profile failed 11 of 14 visitor states on the unmodified base: controls covered the guide and Ahead card; map and reading actions were too small. The same profile passes all 14 states after the fix. The 1024×768 profile initially exposed excessive central coverage from a full-width sheet; placing that sheet low between the thumb zones fixes it without relaxing the existing limits.
+Historical November captures and results below, prior to the current shore, guide, and analytics integration. Base: `eec12ea`. The new 768×1024 touch profile failed 11 of 14 visitor states on the unmodified base: controls covered the guide and Ahead card; map and reading actions were too small. The same profile passes all 14 states after the fix. The 1024×768 profile initially exposed excessive central coverage from a full-width sheet; placing that sheet low between the thumb zones fixes it without relaxing the existing limits.
 
 - [Before](tablet-layout/before.png)
 - [After, portrait](tablet-layout/after.png)

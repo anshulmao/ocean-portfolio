@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { look } from './ocean-look.js';
+import { look, waterColumnGLSL } from './ocean-look.js';
 import { bloomAt } from './bioluminescence.js';
 
 const tau = 2 * Math.PI;
@@ -28,13 +28,13 @@ function surface() {
 function squidShape(low) {
   const { patch, build } = surface();
   const radius = u => .134 * Math.pow(Math.max(0,Math.sin(Math.PI*(.09+.91*u))),.57) * (1.19-.36*u);
-  patch(0,low?12:22,low?12:20,(u,v) => [radius(u)*Math.cos(tau*v),radius(u)*.81*Math.sin(tau*v),u*.76-.12]);
+  patch(0,low?6:9,low?6:8,(u,v) => [radius(u)*Math.cos(tau*v),radius(u)*.81*Math.sin(tau*v),u*.76-.12]);
   function oval(id,x,y,z,w,h,d) {
-    patch(id,low?8:14,low?6:10,(u,v)=>[x+w*Math.cos(u*tau)*Math.sin(v*Math.PI),y+h*Math.cos(v*Math.PI),z+d*Math.sin(u*tau)*Math.sin(v*Math.PI)]);
+    patch(id,low?6:8,low?4:5,(u,v)=>[x+w*Math.cos(u*tau)*Math.sin(v*Math.PI),y+h*Math.cos(v*Math.PI),z+d*Math.sin(u*tau)*Math.sin(v*Math.PI)]);
   }
   oval(1,0,0,-.186,.123,.093,.119);
   for (const side of [-1,1]) {
-    patch(2,low?15:30,5,(u,v)=>{
+    patch(2,low?9:12,2,(u,v)=>{
       const width = .148 * Math.pow(Math.sin(u*Math.PI),.74);
       return [side*(radius(u)*.84+v*width),.024*v*v,u*.76-.12];
     });
@@ -45,7 +45,7 @@ function squidShape(low) {
   }
   for (let i=0;i<10;i++) {
     const a = tau*i/10, long = i===2 || i===8;
-    patch(7,low?7:13,5,(u,v)=>{
+    patch(7,low?5:8,4,(u,v)=>{
       const r = .021*(1-.86*u) + (long?.011*Math.exp(-(((u-.89)*16)**2)):0);
       const s = .061-.043*Math.sin(u*2.4)+.035*u*u;
       return [s*Math.cos(a)+r*Math.cos(v*tau),s*Math.sin(a)+r*Math.sin(v*tau)-.022*u,-.245-u*(long?.51:.29+.049*Math.cos(3*a))];
@@ -56,13 +56,13 @@ function squidShape(low) {
 
 function combShape(low) {
   const { patch, build } = surface();
-  patch(8,low?32:48,low?18:30,(u,v)=>{
+  patch(8,low?16:24,low?8:12,(u,v)=>{
     const a = u*tau, h = v*Math.PI;
     const r = Math.sin(h)*(.31+.048*Math.cos(h)+.014*Math.cos(8*a));
     return [r*Math.cos(a), .47*Math.cos(h), r*Math.sin(a)];
   });
   // Two broad oral lobes fold inwards at their tips.
-  for (const side of [-1,1]) patch(9,12,12,(u,v)=>{
+  for (const side of [-1,1]) patch(9,7,7,(u,v)=>{
     const angle = (u-.5)*2.64, r = (.16+.086*Math.sin(Math.PI*v))*(1-.39*v*v);
     return [side*(r*Math.cos(angle)+.04*v),-.19-v*(.46-.13*Math.cos(angle*2.4)),.27*Math.sin(angle)*(1-.6*v*v)];
   });
@@ -72,14 +72,18 @@ function combShape(low) {
 export function drifterMesh(id, capacity, low=false) {
   const comb = id === 'comb-jelly';
   const material = new T.ShaderMaterial({
+    defines:comb?{COMB_JELLY:1}:{},
     uniforms: look, transparent: comb, depthWrite: !comb, side:T.DoubleSide, forceSinglePass:true,
     blending:comb?T.AdditiveBlending:T.NormalBlending,
     vertexShader: /* glsl */ `
-      uniform float uLookTime, uLookClarity;
+      uniform float uLookTime, uLookClarity, uLookDepth, uLookLight;
+      uniform vec3 uLookSun;
+      ${waterColumnGLSL}
       attribute float part;
       varying float kind;
       varying vec2 tex;
       varying vec4 light;
+      varying vec3 transmitted, haze, view;
       void main() {
         vec3 p = position;
         kind=part; tex=uv;
@@ -93,14 +97,17 @@ export function drifterMesh(id, capacity, low=false) {
         vec3 n=normalize(mat3(instanceMatrix)*normal);
         vec3 eye=cameraPosition-world;
         float range=length(eye)/max(.25,uLookClarity);
-        light=vec4(1.-abs(dot(normalize(eye),n)),n.y,response,exp(-range*.049)*(1.-smoothstep(26.,42.,range)));
+        view=eye;
+        waterColumn(world,-eye,transmitted,haze);
+        light=vec4(1.-abs(dot(normalize(eye),n)),n.y,response,1.-smoothstep(26.,42.,range));
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uLookTime,uLookLight,uLookUnder,uLookDepth;
+      uniform float uLookTime,uLookLight,uLookUnder;
       varying float kind;
       varying vec2 tex;
       varying vec4 light;
+      varying vec3 transmitted, haze, view;
       void main(){
         float t=uLookTime, flash=light.z, edge=light.x*light.x;
         vec3 c; float alpha=1.;
@@ -113,6 +120,7 @@ export function drifterMesh(id, capacity, low=false) {
           c=mix(vec3(.15,.64,.91),spectrum,.95*row);
           alpha=.046+.34*edge+row*combs*(.72+.72*flash)*smoothstep(.04,.2,tex.y)*(1.-smoothstep(.8,1.,tex.y));
           if(kind>8.5){ c=vec3(.63,.38,1.); alpha=.06+.12*edge+.18*smoothstep(.87,.98,tex.y); }
+          c*=transmitted;
           alpha*=light.w*uLookUnder*(1.+flash*.6);
         } else {
           float band=.5+.5*sin(28.*tex.x-3.1*t+1.6*sin(6.283*tex.y));
@@ -125,11 +133,16 @@ export function drifterMesh(id, capacity, low=false) {
           if(kind==4.) c=vec3(.09,.87,.88);
           if(kind==5.) c=vec3(.012,.023,.052);
           if(kind==6.) c=vec3(1.);
-          c*=.53+.31*uLookLight+.17*light.y;
+          vec3 face=normalize(cross(dFdx(view),dFdy(view)));
+          c*=.18+.44*uLookLight+.18*face.y;
           c+=vec3(.2,.68,.76)*edge*(.21+.42*flash);
-          c=mix(vec3(.018,.15,.21)*(1.-.57*uLookDepth),c,light.w);
+          c=mix(c,c*transmitted+haze,uLookUnder);
         }
         gl_FragColor=vec4(c,alpha);
+        #ifndef COMB_JELLY
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #endif
       }`
   });
   const mesh = new T.InstancedMesh(comb?combShape(low):squidShape(low),material,capacity);

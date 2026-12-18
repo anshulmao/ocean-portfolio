@@ -1,3 +1,5 @@
+import {memorySite} from './memory-bed.js';
+import {siteFacts} from './site-facts.js';
 import { X0,Z0,LENGTH,WIDTH,across,down, REGIONS } from './reef-regions.js';
 import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 import { LANDMARKS, terrainHeightAt } from './reef.js';
@@ -14,20 +16,19 @@ const $ = selector => document.querySelector(selector);
 const controls = () => window.oceanControls, ready = () => Boolean(window.oceanDiagnostics?.ready && controls());
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const node = (tag, className, html = '') => { const item = document.createElement(tag); if (className) item.className = className; item.innerHTML = html; return item; };
-const list = entries => entries.map(entry => entry.title).join(', ');
 // Portfolio sites are the reason for the dive; the copy takes its section names from the archive itself.
 const PRIMARY = [
-  { id: 'about', name: 'The Helmet', signal: '#7ff0cf', depth: 9, entry: [5.8, 0], bullets: ['Who I am and how I work', PORTFOLIO_CONTENT.about.subtitle, `${PORTFOLIO_CONTENT.about.entries.length} short reads, in the shallows`] },
-  { id: 'experience', name: 'The Nautilus', signal: '#ffcf7a', depth: 47, entry: [0, 4], bullets: ['The roles I’ve held and what each one taught me', PORTFOLIO_CONTENT.experience.subtitle, `${PORTFOLIO_CONTENT.experience.entries.length} chambers in the shell`] },
-  { id: 'projects', name: 'The Wreck', signal: '#c9a2ff', depth: 21, entry: [0, 17.2], bullets: ['The things I’ve built', PORTFOLIO_CONTENT.projects.subtitle, `${PORTFOLIO_CONTENT.projects.entries.length} finds in the hull: ${list(PORTFOLIO_CONTENT.projects.entries)}`] }
+  { id: 'about', name: 'The Helmet', signal: '#7ff0cf', depth: 9, entry: [5.8, 0] },
+  { id: 'experience', name: 'The Nautilus', signal: '#ffcf7a', depth: 47, entry: [0, 4] },
+  { id: 'projects', name: 'The Wreck', signal: '#c9a2ff', depth: 21, entry: [0, 17.2] }
 ].map((site, index) => ({ ...site, kind: 'primary', number: index + 1, section: PORTFOLIO_CONTENT[site.id].title, position: LANDMARKS.find(item => item.id === site.id).position }));
 // Charted positions of the scenic formations; the scene's own list replaces them once it is available.
 const CHARTED = [['Table coral tower', 38, -8, 6, 10.5], ['Brain coral dome', -42, -2, 8, 9.2], ['Pillar coral cathedral', 48, -28, 8, 10.5], ['Kelp grove', -50, -52, 8.5, 15], ['Giant clam', -9, -54, 3.5, 2.6], ['Soft coral spire', 50, -72, 6, 15], ['Lantern garden', 8, -86, 6.5, 5.5]];
 function scenery() {
   const live = controls()?.formations, sites = live?.length ? live.map(item => [item.name, item.position[0], item.position[2], item.radius, item.height]) : CHARTED;
-  const original=[...sites, ['The arch', 20, -83, 6, 8]].filter(([name]) => SCENERY[name]).map(([name, x, z, radius, height]) => ({ id: name, name, kind: 'scenic', signal: '#8ff4ff', section: 'Reef feature', position: [x, terrainHeightAt(x, z), z], radius, height, bullets: [SCENERY[name], 'Nothing to read here, just somewhere good to be'] }));
+  const original=[...sites, ['The arch', 20, -83, 6, 8]].filter(([name]) => SCENERY[name]).map(([name, x, z, radius, height]) => ({ id: name, name, kind: 'scenic', signal: '#8ff4ff', section: 'Reef feature', position: [x, terrainHeightAt(x, z), z], radius, height }));
   return original.concat(REGIONS.map(r=>({...r,id:r.name,kind:'scenic',section:'Outer reef',
-    position:[r.x,terrainHeightAt(r.x,r.z),r.z],bullets:[r.description,r.clue]})));
+    position:[r.x,terrainHeightAt(r.x,r.z),r.z]})));
 }
 let sites = [...PRIMARY, ...scenery()], selected = sites[0];
 
@@ -99,7 +100,7 @@ const plan = node('dialog', 'dive-plan holo-deep', `<div class="plan-wrap">
       <p class="plan-key"><span class="key-ramp" aria-hidden="true"></span><span>0 m</span><span>20 m</span><span>40 m</span><span class="key-note">5 m contours</span><span class="key-note"><b class="key-x" aria-hidden="true"></b>Dive site</span><span class="key-note"><b class="key-dot" aria-hidden="true"></b>Reef feature</span></p>
       <nav class="outer-sites" aria-label="Outer reef habitats"></nav>
     </div><i class="plan-post" aria-hidden="true"></i><i class="plan-post" aria-hidden="true"></i></div>
-    <aside class="plan-info holo holo--reading" aria-live="polite" aria-atomic="true"><div class="plan-art"></div><p class="holo-label plan-kicker"></p><h3></h3><dl><div><dt>Depth</dt><dd class="plan-depth"></dd></div><div><dt class="plan-from">From the surface</dt><dd class="plan-swim"></dd></div></dl><ul></ul><button type="button" class="plan-start holo-chip holo-chip--go">Start dive here <span aria-hidden="true">→</span></button></aside>
+    <aside class="plan-info holo holo--reading" aria-live="polite" aria-atomic="true"><div class="plan-art"></div><p class="holo-label plan-kicker"></p><h3></h3><dl><div><dt>Depth</dt><dd class="plan-depth"></dd></div><div><dt class="plan-from">From the surface</dt><dd class="plan-swim"></dd></div></dl><div class="plan-facts"></div><button type="button" class="plan-start holo-chip holo-chip--go">Start dive here <span aria-hidden="true">→</span></button></aside>
   </div>
   <footer class="plan-overview holo"><p class="holo-label">Dive overview</p><ol></ol><p class="plan-total"></p><button type="button" class="plan-tour holo-chip">Take the guided dive <span aria-hidden="true">→</span></button></footer>
 </div>`);
@@ -133,15 +134,13 @@ function select(site, focus = false) {
   for(const button of plan.querySelectorAll('.outer-sites button'))button.setAttribute('aria-pressed',String(button.dataset.region===site.id));
   info.style.setProperty('--signal', site.signal); info.dataset.kind = site.kind;
   info.querySelector('.plan-art').innerHTML = ART[site.id] || ART['The arch'];
-  info.querySelector('.plan-kicker').textContent = site.kind === 'primary' ? `Dive site 0${site.number} · ${site.section}` : site.section;
+  info.querySelector('.plan-kicker').textContent = site.kind === 'primary' ? `Dive site 0${site.number}` : site.section;
   info.querySelector('h3').textContent = site.name;
   const trip = swim(site);
   info.querySelector('.plan-depth').textContent = `${depthOf(site)} m`;
   info.querySelector('.plan-from').textContent = trip.under ? 'From here' : 'From the surface';
   info.querySelector('.plan-swim').textContent = `${about(trip.seconds)} · ${metres(trip.distance)} m ${trip.under ? 'swim' : 'down'}`;
-  const recovered=window.oceanExpedition?.inventory.find(f=>f.area===site.name);
-  const notes=recovered&&site.section==='Outer reef'?[site.description, 'Collected · '+recovered.name]:site.bullets;
-  info.querySelector('ul').replaceChildren(...notes.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  info.querySelector('.plan-facts').innerHTML=siteFacts(site.id);
   if (focus) marks.querySelector('[aria-pressed="true"]')?.focus();
 }
 function build() {
@@ -161,6 +160,13 @@ function build() {
     button.addEventListener('click',()=>{ select(site); if(innerWidth<760)info.scrollIntoView({block:'nearest'}); });
     return button;
   }));
+  const garden=memorySite();
+  if(garden){
+    const visit=node('button','memory-route','Visit the Memory Reef <span aria-hidden="true">→</span>');
+    visit.type='button';
+    visit.addEventListener('click',()=>startAt(garden));
+    plan.querySelector('.outer-sites').append(visit);
+  }
   const plan3 = tourPlan();
   plan.querySelector('.plan-overview ol').replaceChildren(...PRIMARY.map(site => { const item = node('li', '', `<b>0${site.number}</b><span>${site.name}</span><em>${depthOf(site)} m</em>`); item.style.setProperty('--signal', site.signal); return item; }));
   plan.querySelector('.plan-total').textContent = `Guided dive · ${plan3.stops} stories · about ${Math.round(plan3.distance / 10) * 10} m · ${about(plan3.seconds)} swimming, plus reading at your pace`;

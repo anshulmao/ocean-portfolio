@@ -1,7 +1,7 @@
 // Default movement profile supplied by Anshul. Reset controls restores this profile.
 export const movementDefaults = Object.freeze({
-  "brightnessBoost": 80,
-  "waterClarity": 125,
+  "brightnessBoost": 90,
+  "waterClarity": 150,
   "auraBrightness": 100,
   "swimSpeed": 4,
   "reverseMultiplier": 0.75,
@@ -13,7 +13,7 @@ export const movementDefaults = Object.freeze({
   "turnSpeed": 1.8,
   "turnEase": 0.12,
   "carve": 0.8,
-  "scooterBoost": 2.5,
+  "scooterBoost": 2.85,
   "swimTowardLook": true,
   "depthAssist": false,
   "mouseSmoothing": false,

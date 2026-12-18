@@ -33,6 +33,8 @@ jobs:
       - run: npm run test:unit
       - name: Ocean rain textures and whale cruise
         run: node --test tools/test-ocean-textures.mjs
+      - name: Procedural reef residents
+        run: node --test ocean-refined/newqa/reef-residents.mjs
       # test:build owns the clean build, including stale-output regression checks.
       - run: npm run test:build
       # The build regenerates vercel.json; a difference means a build change was not committed.
@@ -59,6 +61,8 @@ jobs:
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
       - run: npm run test:tour
+      - name: Memory Reef return and print
+        run: node tools/test-memory-reef-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

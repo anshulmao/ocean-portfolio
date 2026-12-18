@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { look } from './ocean-look.js';
+import { look, waterColumnGLSL } from './ocean-look.js';
 import { bloomAt, bloomUniforms, responseGLSL } from './bioluminescence.js';
 
 // Open-water schools occupy the clear lanes above the reef. Each member
@@ -58,10 +58,13 @@ export function silversides(economy) {
     side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
     vertexShader: /* glsl */ `
       ${responseGLSL}
-      uniform float uLookTime, uLookClarity, uLookLight, uLookUnder;
+      uniform float uLookTime, uLookClarity, uLookLight, uLookUnder, uLookDepth;
+      uniform vec3 uLookSun;
+      ${waterColumnGLSL}
       uniform vec3 uSwimmer;
       attribute vec4 school, offsets;
       varying vec4 vFish;
+      varying vec3 transmitted,haze;
       varying vec2 flank;
       void main(){
         float t = uLookTime, seed = offsets.w * 6.283;
@@ -86,19 +89,23 @@ export function silversides(economy) {
         float light = flash*1.42 + (.64 + .36 * uLookLight) * (.86 + glint * 1.2);
         flank=position.xy;
         vec3 color=mix(vec3(.63,.85,.87),vec3(.04,.24,.32),smoothstep(-.07,.088,position.y));
-        vFish = vec4(color*light, uLookUnder * smoothstep(1.,3.,d)*exp(-.041*d/max(.25,uLookClarity)));
+        waterColumn(p,p-cameraPosition,transmitted,haze);
+        vFish = vec4(color*light, uLookUnder * smoothstep(1.,3.,d));
         gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
       }
     `,
     fragmentShader: /* glsl */ `
       varying vec4 vFish;
+      varying vec3 transmitted,haze;
       varying vec2 flank;
       void main(){
         float aa=max(.002,fwidth(flank.y));
         float stripe=1.-smoothstep(.008,.014+aa,abs(flank.y-.005));
         float eye=1.-smoothstep(.014,.022+aa,distance(flank,vec2(.389,.028)));
         vec3 c=vFish.rgb+vec3(.31,.55,.6)*stripe;
-        gl_FragColor=vec4(mix(c,vec3(.014,.045,.057),eye),vFish.a);
+        gl_FragColor=vec4(mix(c,vec3(.014,.045,.057),eye)*transmitted+haze,vFish.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `
   });

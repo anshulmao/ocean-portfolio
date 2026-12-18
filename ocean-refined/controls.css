@@ -78,3 +78,24 @@ html[data-input="touch"] #world{touch-action:none}
 .movement-preset-note{margin:9px 0 0;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
 @media(max-width:600px){.movement-preset-row>button{min-height:42px}}
 @media(max-width:599px),(pointer:coarse){.movement-preset-row>button{min-height:var(--o-tap)}}
+
+/* One grip for the water and the beach. A labelled shutter fills the empty
+   slot above the held controls. Keep prompt and safety-stop anchors intact. */
+html[data-input="touch"] .touch-actions .touch-key{
+  border-radius:var(--ui-radius);background:#082838de;border-color:#e0fff52e;
+  color:var(--ui-foam);box-shadow:none
+}
+html[data-input="touch"] .touch-actions .touch-key svg{filter:none}
+html[data-input="touch"] .touch-actions .touch-key:is(:active,[aria-pressed="true"]){color:#0a3041;background:#8af2db}
+html[data-input="touch"] .touch-actions [data-photo]{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:calc(2 * var(--key) + var(--key-gap));width:auto;
+  font:500 13px/1 var(--o-display)
+}
+html[data-input="touch"] .touch-actions [data-photo]::after{content:"Photo"}
+html[data-input="touch"] .touch-stick-base{box-shadow:none;background:radial-gradient(closest-side,#092c37b3 58%,#8af2db66 60%,#092c37aa 62%)}
+html[data-input="touch"] .touch-stick-knob{background:#9fe9d7b0;border-color:#ddfffa;box-shadow:none}
+@media(pointer:coarse) and (min-width:740px) and (min-height:650px){
+  :root{--key:52px;--key-gap:8px}
+  .touch-stick{left:calc(12px + var(--o-safe-l))}
+  .touch-actions{right:calc(22px + var(--o-safe-r))}
+}
