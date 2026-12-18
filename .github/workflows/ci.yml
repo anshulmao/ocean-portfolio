@@ -55,6 +55,8 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build
       - run: npm run smoke
+      - name: Personal homepage, gauge and reduced-motion preview
+        run: npm run test:homepage
       - name: Guided return and replay
         run: node tools/test-guided-return-browser.mjs
       - run: npm run test:services:browser

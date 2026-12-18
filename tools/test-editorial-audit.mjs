@@ -49,7 +49,8 @@ try {
       if (height >= 568) assert.ok(proofBottom <= height, `second evidence link exceeds ${width}×${height} fold (${proofBottom}px)`);
       assert.equal(await page.getByRole('link',{name:'Enter the ocean'}).getAttribute('href'),'./ocean.html');
       assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);
-      assert.equal(await page.locator('.dv-porthole-glass img').getAttribute('fetchpriority'),'high');
+      assert.equal(await page.locator('.dv-hero-portrait img').getAttribute('fetchpriority'),'high');
+      assert.equal(await page.locator('.dv-porthole-glass > picture img').getAttribute('loading'),'lazy');
       if (captures) await page.screenshot({path:path.join(captures,`reading-${width}x${height}.png`)});
       if (width === 320 || width === 390 || width === 1440) {
         await links(page).first().click();
@@ -160,7 +161,7 @@ try {
           await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:160000,uploadThroughput:80000});
           await page.goto(base + route,{waitUntil:'load'});
           const stats = await page.evaluate(async () => {
-            const image = document.querySelector('.dv-porthole-glass img,.dv-case-visual img');
+            const image = document.querySelector('.dv-hero-portrait img,.dv-case-visual img');
             await image.decode();
             const images = performance.getEntriesByType('resource').filter(entry => entry.initiatorType === 'img' && entry.decodedBodySize);
             const chosen = images.find(entry => entry.name === image.currentSrc);
