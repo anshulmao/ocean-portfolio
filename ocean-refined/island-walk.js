@@ -648,7 +648,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const pressed=code=>Number(keys.has(code));
   function update(camera,dt,time,calm){
     // Fire stays visible, but distant camps do not need flame/spark animation.
-    for(const site of camps||[])if(site.pitched&&camera.position.distanceToSquared(site.firePoint)<6400)site.tick(time,calm);
+    const viewer=active?position:camera.position;
+    for(const site of camps||[])if(site.pitched&&viewer.distanceToSquared(site.firePoint)<6400)site.tick(time,calm);
     if(!active)return;
     clock+=dt;
     if(volleyball?.active){volleyball.update(camera,dt,calm);return;}
@@ -773,5 +774,5 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     syncDeck();
     if(clock>noticeUntil)write(el('#shore-note'),'');
   }
-  return {landings,takePhoto:cameraTools.capture,get active(){return active;},get state(){return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,finds:recovered.size,camping:Boolean(camping),seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camps?.[here]?.lit),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),campHeading:placing?.candidate.yaw??camps?.[here].yaw,volleyball:volleyball?.state??null,boat:{...boat},photos:cameraTools.count};},update,close,dive};
+  return {landings,takePhoto:cameraTools.capture,get active(){return active;},get state(){return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,finds:recovered.size,camping:Boolean(camping),seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camps?.[here]?.lit),fireVisible:Boolean(camps?.[here]?.fireVisible),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),campHeading:placing?.candidate.yaw??camps?.[here].yaw,volleyball:volleyball?.state??null,boat:{...boat},photos:cameraTools.count};},update,close,dive};
 }

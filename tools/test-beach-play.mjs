@@ -50,12 +50,14 @@ try{
  await page.keyboard.press('f');await step(.1);assert.ok((await state()).camping);
  await page.click('#camp-fire');await page.click('#camp-walk');await step(1);
  assert.ok((await state()).lit,'leaving interaction preserves lit state');
+ assert.ok((await state()).fireVisible,'visible flame meshes survive leaving interaction');
  await page.keyboard.down('w');await step(1);await page.keyboard.up('w');
  await page.click('#shore-camp');await step(8);assert.ok((await state()).lit);
  if(process.env.ISLAND_CAPTURE)await page.screenshot({path:process.env.ISLAND_CAPTURE+'-camp.png'});
  await page.click('#leave-shore');await step(.1);
  await page.click('#visit-shore');await page.click('[data-visit="0"]');await step(.2);await page.click('#shore-camp');await step(16);
  assert.ok((await state()).lit,'returning from surface preserves lit fire');
+ assert.ok((await state()).fireVisible,'flames rendered after surface return');
  await page.click('#camp-fire');assert.ok(!(await state()).lit,'explicit extinguish works');await page.click('#camp-fire');
  await page.click('#camp-pack');assert.ok(!(await state()).lit&&!(await state()).pitched,'packing clears state');
  assert.deepEqual(errors,[]);console.log('PASS: keyboard/touch gameplay, scoring/restart/pause/exit; six layouts; whole-footprint auto-find; mouse rotation; fire walk-away/surface-return/extinguish/pack');

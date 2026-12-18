@@ -94,7 +94,7 @@ function buildCamp(group){
   motes.setAttribute('position',new T.BufferAttribute(sparks,3));
   const points=new T.Points(motes,new T.PointsMaterial({color:'#ffd881',size:.025,toneMapped:false}));
   points.frustumCulled=false;fire.add(points);
-  return {tent,tick(time,lit,calm){
+  return {tent,get fireVisible(){return fire.visible;},tick(time,lit,calm){
     fire.visible=lit;
     tent.material.emissive.setRGB(lit ? .18 : .03,lit ? .054 : .013,.004);
     if(!lit)return;
@@ -194,7 +194,7 @@ export function createBeachCamp(parent,shore,index){
     item:{name:islands[index]+' camp',isle:index},point,tent,firePoint,
     get yaw(){return site.rotation.y+Math.PI;},
     get home(){return {x:origin.x,z:origin.z,yaw:facing};},
-    get pitched(){return placed;},get lit(){return lit;},preview,
+    get pitched(){return placed;},get lit(){return lit;},get fireVisible(){return placed&&model?.fireVisible;},preview,
     place(candidate,height){
       if(!editing)return;
       site.position.set(candidate.x,height,candidate.z);site.rotation.y=candidate.yaw;
