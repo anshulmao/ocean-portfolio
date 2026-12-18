@@ -53,6 +53,9 @@ html[data-input="touch"] body .dive-tools>button:is(.bloom,.finds-tool,#dive-pho
   html[data-input="touch"] body .calm-ahead{bottom:calc(var(--keys-top) + 14px);right:max(12px,var(--o-safe-r))}
   html[data-input="touch"] body .calm-depth{bottom:calc(164px + var(--o-safe-b))}
   html[data-input="touch"] body .wildlife-note{bottom:calc(300px + var(--o-safe-b))}
+  /* Give the active directional cue priority over the passive discovery toast
+     while the guided camera is pointing at a subject. The find stays logged. */
+  html[data-input="touch"] body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]):has(.look-there[data-show="true"]) .wildlife-note{display:none}
   html[data-input="touch"] body .dive-tools{left:calc(184px + var(--o-safe-l));bottom:calc(22px + var(--o-safe-b))}
   html[data-input="touch"] body .dive-tools kbd{display:none}
 }
