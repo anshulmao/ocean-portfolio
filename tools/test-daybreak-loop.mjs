@@ -16,6 +16,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
 };
 const server = http.createServer(async (req, res) => {
   let file = path.resolve(root, '.' + new URL(req.url, 'http://local').pathname);
@@ -45,6 +46,69 @@ const entry = base + '/design-lab/daybreak/';
 let browser;
 try {
   browser = await launchBrowser();
+  function assertPageStructure(page) {
+    return page.evaluate(() => ({
+      sections: [...document.querySelectorAll('.daybreak-reading > section')].map((section) => section.id),
+      aboutPortrait: document.querySelector('#about .daybreak-portrait img')?.getAttribute('alt'),
+      aboutCta: document.querySelector('#about a'),
+      hasIntro: Boolean(document.querySelector('.daybreak-intro')),
+      wordmark: document.querySelector('header .brand').textContent.trim(),
+      wordmarkIcons: document.querySelectorAll('header .brand svg').length,
+      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundColor,
+    }));
+  }
+
+  async function verifyContact(page, testDownload = false) {
+    for (const [label, name, href] of [
+      ['LinkedIn', 'Anshul Ramprasad', 'https://www.linkedin.com/in/anshulramprasad/'],
+      ['GitHub', 'Anshul Mao', 'https://github.com/anshulmao'],
+      ['Email', 'anshulramprasad@gmail.com', 'mailto:anshulramprasad@gmail.com'],
+    ]) {
+      const link = page.getByRole('link', { name: label + ' ' + name, exact: true });
+      assert.equal(await link.getAttribute('href'), href);
+      assert.equal(await link.locator('svg[aria-hidden="true"]').count(), 1);
+      assert.ok(await link.evaluate((node) => node.clientWidth + 1 >= node.scrollWidth), label + ' wraps within its row');
+    }
+    const resume = page.getByRole('link', { name: /Download résumé/ });
+    assert.equal(await resume.getAttribute('href'), '/assets/portfolio/portfolio-resume.pdf');
+    assert.equal(await resume.getAttribute('download'), 'Anshul_Ramprasad_Resume.pdf');
+    if (testDownload) {
+      const waiting = page.waitForEvent('download');
+      await resume.click();
+      const download = await waiting;
+      assert.equal(download.suggestedFilename(), 'Anshul_Ramprasad_Resume.pdf');
+      const file = await fs.readFile(await download.path());
+      assert.ok(file.subarray(0, 5).equals(Buffer.from('%PDF-')));
+      assert.deepEqual(file, await fs.readFile(path.join(root, 'assets/portfolio/portfolio-resume.pdf')));
+      await page.evaluate(() => scrollTo(0, 0));
+    }
+  }
+
+  function colourContrast(a, b) {
+    const rgb = (color) => color.startsWith('#')
+      ? [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16))
+      : color.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const light = (color) => rgb(color)
+      .map((n) => n / 255)
+      .map((c, i) => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][i])
+      .reduce((x, y) => x + y, 0);
+    return (Math.max(light(a), light(b)) + .05) / (Math.min(light(a), light(b)) + .05);
+  }
+
+  function palette(page) {
+    return page.evaluate(() => {
+      const theme = getComputedStyle(document.body);
+      const css = (query) => getComputedStyle(document.querySelector(query));
+      return {
+        sea: theme.getPropertyValue('--bg').trim(),
+        panel: theme.getPropertyValue('--panel').trim(),
+        ink: css('#about p').color,
+        project: css('.dv-find-line').color,
+        footer: css('.daybreak-contact-link').backgroundColor,
+        label: css('.daybreak-contact-label > span').color,
+      };
+    });
+  }
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
     assert.equal((await page.goto(entry)).status(), 200);
@@ -55,13 +119,31 @@ try {
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
     assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
+    const structure = await assertPageStructure(page);
+    assert.deepEqual(structure.sections, ['about', 'work', 'experience']);
+    assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
+    assert.equal(structure.wordmark, 'Anshul Ramprasad');
+    assert.equal(structure.wordmarkIcons, 0);
+    assert.equal(structure.switchPaint, 'rgba(0, 0, 0, 0)');
+    assert.equal(await page.getByRole('link', { name: 'Current portfolio' }).count(), 0);
+    if (width === 320 || width === 390 || width === 1440) await verifyContact(page, width === 1440);
+    const dayPalette = await palette(page);
+    assert.ok(colourContrast(dayPalette.ink, dayPalette.sea) > 4.5);
+    assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
+    assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
     const links = await page.locator('#work .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
     assert.equal(links.length, 6);
     assert.ok(links.every((link) => link.startsWith(entry)));
     const nightSwitch = page.getByRole('switch', { name: 'Night sky' });
-    await nightSwitch.click();
+    await nightSwitch.focus();
+    await page.keyboard.press('Space');
     await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
     assert.equal(await nightSwitch.getAttribute('aria-checked'), 'true');
+    const nightPalette = await palette(page);
+    assert.notEqual(nightPalette.sea, dayPalette.sea);
+    assert.ok(colourContrast(nightPalette.ink, nightPalette.sea) > 4.5);
+    assert.equal(await nightSwitch.locator('.daybreak-switch-night').evaluate((node) =>
+      getComputedStyle(node).borderBottomColor === getComputedStyle(node).color), true);
     assert.equal(await page.locator('video source').count(), 0, 'reduced motion should never fetch a clip');
     assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
     if (width === 390) {
@@ -82,7 +164,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(entry);
   const mode = page.getByRole('switch', { name: 'Night sky' });
-  const pause = page.getByRole('button', { name: 'Pause ocean motion' });
+  assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
   const dawn = '[data-scene=dawn] video';
   const night = '[data-scene=night] video';
 
@@ -129,6 +211,14 @@ try {
     const deep = await read();
     assert.ok(deep.lift < crossing.lift && deep.curve !== crossing.curve, label + ': going deeper raises the waterline');
     await shot('submerged');
+    if (shotFolder) {
+      await page.evaluate(() => document.querySelector('#about').scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(700);
+      await shot('about');
+      await page.evaluate(() => document.querySelector('.daybreak-contact-inner').scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(700);
+      await shot('contact');
+    }
     await move(.53);
     assert.deepEqual(await read(), crossing, label + ': scrolling back restores the same perspective and refraction');
     await move(0);
@@ -165,11 +255,6 @@ try {
   await wrapsTwice(dawn);
   assert.equal(await page.locator('[data-sighting="passing"]').count(), 0, 'ordinary Day stays quiet through two video wraps');
   await cameraCheck(page, 'desktop');
-  await pause.click();
-  assert.equal(await pause.getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator(dawn).evaluate((video) => video.paused), true);
-  await pause.click();
-  await page.waitForFunction((s) => !document.querySelector(s).paused, dawn);
   await page.evaluate(() => document.querySelector('#experience').scrollIntoView());
   await page.waitForFunction((s) => document.querySelector(s).paused, dawn);
   const frozen = await page.locator(dawn).evaluate((video) => video.currentTime);
@@ -186,7 +271,6 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForFunction((s) => document.querySelector(s).paused, night);
   assert.equal(await page.locator(night).isVisible(), false);
-  assert.equal(await pause.count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 
@@ -210,6 +294,7 @@ try {
   const noJs = await browser.newPage({ javaScriptEnabled: false });
   await noJs.goto(entry);
   assert.equal(await noJs.locator('#work .project').count(), 6);
+  assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('video source').count(), 0);
   assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);
   assert.equal(await noJs.getByRole('heading', { name: 'Projects' }).isVisible(), true);
@@ -218,7 +303,7 @@ try {
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: quiet Day, rare sighting preview, two natural wraps per sky, reversible desktop/phone camera, six widths and cases, pause/offscreen, reduced motion and no JS passed');
+  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, two wraps per sky, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
 } finally {
   await browser?.close();
   server.close();

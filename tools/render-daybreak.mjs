@@ -2,8 +2,9 @@ import { auroraFooter } from './aurora-footer.mjs';
 import { accentStyle, portfolioCareerTrack, PROJECT_ICONS } from './render-dive.mjs';
 import { readingIcon } from './reading-icons.mjs';
 
-const sun = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-3-7-2 2M7 17l-2 2m0-14 2 2m10 10 2 2"/></svg>';
-const moon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.5 15A8.8 8.8 0 0 1 9 3.5 8.8 8.8 0 1 0 20.5 15Z"/></svg>';
+// LinkedIn and GitHub silhouettes from Bootstrap Icons (MIT); the words remain visible.
+const linkedInIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="false" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zM3.743 5.182c.837 0 1.358-.554 1.358-1.248-.015-.71-.52-1.248-1.342-1.248S2.4 3.225 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.4V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.164 1.192v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>';
+const githubIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="false" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>';
 const wave = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 9c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3M2 15c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3"/></svg>';
 const down = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v15m-5-5 5 5 5-5"/></svg>';
 
@@ -65,14 +66,14 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
       <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title">Between dives,<br>I build AI products.</h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html">${wave} Dive in</a><a class="daybreak-action work-link" href="#work">Explore projects ${down}</a></div>
       </div>
-      <button class="daybreak-action shore-motion" type="button" aria-label="Pause ocean motion" aria-pressed="false" data-daybreak-motion hidden>
-        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path class="shore-motion-pause" d="M7 5v14m10-14v14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><path class="shore-motion-play" d="M8 5l12 7-12 7Z" fill="currentColor"/></svg>
-      </button>
     </section>
   </div>
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="bound daybreak-reading">
-    <p class="daybreak-intro">I’m Anshul. I work with sales teams to find where they get stuck, then build and test AI tools with them.</p>
+    <section id="about" class="letter" aria-labelledby="daybreak-about">
+      <div data-drift="section"><h2 id="daybreak-about">About</h2><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
+      <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
+    </section>
     <section id="work" aria-labelledby="daybreak-projects"><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2><p>Enterprise AI, independent products, and the work behind them.</p></header>
       <ul class="dv-grid" aria-label="Projects">${cards}</ul>
     </section>
@@ -81,12 +82,23 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
       <div class="daybreak-track" data-drift="track">${experience.track}</div>
       <ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p></div></li>`).join('')}</ol>
     </section>
-    <section id="about" class="letter" aria-labelledby="daybreak-about">
-      <div data-drift="section"><h2 id="daybreak-about">About</h2><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p><a class="daybreak-action" href="${home}ocean-world/">How I built the ocean</a></div>
-      <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
-    </section>
+
   </div>`;
-  const contactLinks = (about.links ?? []).map(link => `<a class="daybreak-action${link.url.startsWith('mailto:')?' daybreak-action--solid':''}" href="${escape(link.url)}">${link.url.startsWith('mailto:')?'Email':escape(link.label)}</a>`);
-  const contact = `<footer id="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact"><div><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p></div><div class="daybreak-contact-links" aria-label="Contact links">${contactLinks.join('')}${resume ? `<a class="daybreak-action" href="${escape(resume.url.replace(/^\.\//,'/'))}">Résumé</a>` : ''}</div></div>${auroraFooter()}</footer>`;
-  return { main, contact, switcher: `<button class="daybreak-action daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">${sun}<span>Day</span></span><span class="daybreak-switch-night">${moon}<span>Night</span></span></button>` };
+  const contactDetails = [
+    ['LinkedIn', 'Anshul Ramprasad', linkedInIcon],
+    ['GitHub', 'Anshul Mao', githubIcon],
+    ['Email', 'anshulramprasad@gmail.com', readingIcon('mail')],
+  ];
+  const contactLinks = contactDetails.map(([label, name, icon]) => {
+    const link = about.links?.find((item) => item.label === label);
+    if (!link) return '';
+    return `<li><a class="daybreak-contact-link" href="${escape(link.url)}"><span class="daybreak-contact-icon" aria-hidden="true">${icon}</span><span class="daybreak-contact-label"><span>${label}</span><strong>${escape(name)}</strong></span></a></li>`;
+  }).join('');
+  const resumeHref = resume?.url.replace(/^\.\//, '/');
+  const resumeLink = resumeHref ? `<a class="daybreak-resume-download" href="${escape(resumeHref)}"${resumeHref.startsWith('/') && !resumeHref.startsWith('//') ? ' download="Anshul_Ramprasad_Resume.pdf"' : ''}>${readingIcon('download')}<span>Download résumé</span><span class="daybreak-resume-format">PDF</span></a>` : '';
+  const contact = `<footer id="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
+    <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
+    <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
+    </div>${auroraFooter()}</footer>`;
+  return { main, contact, switcher: `<button class="daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">Day</span><span class="daybreak-switch-night">Night</span></button>` };
 }

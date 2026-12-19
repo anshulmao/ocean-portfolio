@@ -16,8 +16,8 @@ keeps its existing footage and files.
 Slow cloud shade and warm glints have independent periods. A small group of
 gliding fish is a separate layered sighting after 32–74 seconds of visible
 daytime, then after 63–123 seconds. The up-to-four silhouettes vary course,
-direction, height, and timing. Those clocks stop when paused, out of view,
-on Night, or with a hidden tab. No animal pass is baked into the Day video.
+direction, height, and timing. Those clocks stop out of view, on Night,
+with a hidden tab, or when the camera has crossed below the surface. No animal pass is baked into the Day video.
 For reviewers, `?sighting=preview` asks for one early Day sighting; the normal
 route still uses the rare timing.
 
@@ -31,8 +31,16 @@ The transition is purely scrubbed by scroll and reverses along the same path.
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 
+After the dive, the page reads About, Projects, Experience, Contact. Day uses a
+lighter sea-glass version of the underwater palette below the waterline; Night
+retains its original palette. Contact keeps labeled links for LinkedIn, GitHub,
+and email, plus the site’s same-origin PDF as a separate download. The LinkedIn
+and GitHub marks are adapted from [Bootstrap Icons](https://icons.getbootstrap.com/)
+([MIT license](https://github.com/twbs/icons/blob/v1.13.1/LICENSE),
+copyright 2019–2024 The Bootstrap Authors).
+
 `npm run test:daybreak` runs against `dist` and covers two natural wraps for
 each sky, a deterministic sighting preview, desktop and phone forward/reverse
-motion, six widths and cases, pause and offscreen suspension, reduced motion,
-no JavaScript, and the same-origin Ocean link. Set `DAYBREAK_CAMERA_SHOTS`
+motion, six widths and cases, offscreen suspension, reduced motion, no JavaScript,
+the same-origin Ocean link, accessible contact labels, and actual PDF download. Set `DAYBREAK_CAMERA_SHOTS`
 to an output directory to save the desktop and phone scroll poses.

@@ -1,20 +1,19 @@
 // Only the Daybreak backdrop loops. The scroll reveals are still one-shot.
 const shore = document.querySelector('.shore');
 const skySwitch = document.querySelector('[data-daybreak-switch]');
-const motionSwitch = document.querySelector('[data-daybreak-motion]');
 const waterline = document.querySelector('[data-daybreak-waterline]');
 const air = waterline?.querySelector('[data-daybreak-air]');
 const ambient = air?.querySelector('[data-daybreak-ambient]');
-if (shore && skySwitch && motionSwitch && air && ambient) {
+if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
   const night = document.querySelector('[data-daybreak-night]');
   const scenes = new Map();
-  let active = 'dawn', desired = 'dawn', visible = false, userPaused = false, submergedCamera = false, action = 0, request = 0;
+  let active = 'dawn', desired = 'dawn', visible = false, submergedCamera = false, action = 0, request = 0;
 
   const systemAllowsMotion = () =>
     !reduced.matches && !connection?.saveData && 'IntersectionObserver' in window;
-  const mayAnimate = () => systemAllowsMotion() && !userPaused && !submergedCamera && !document.hidden && visible;
+  const mayAnimate = () => systemAllowsMotion() && !submergedCamera && !document.hidden && visible;
 
   function register(node, name) {
     const film = node.querySelector('.shore-film');
@@ -26,11 +25,6 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
     film.addEventListener('error', () => film.classList.remove('is-playing'));
     scenes.set(name, scene);
     return scene;
-  }
-
-  function renderMotionControl() {
-    motionSwitch.hidden = !systemAllowsMotion();
-    motionSwitch.setAttribute('aria-pressed', String(userPaused));
   }
 
   register(air.querySelector('[data-scene="dawn"]'), 'dawn');
@@ -102,9 +96,7 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
 
   function syncAmbient() {
     const running = daytimeMoving();
-    const held = active === 'dawn' && userPaused && !submergedCamera && systemAllowsMotion() && !document.hidden && visible;
     document.body.toggleAttribute('data-daybreak-ambient-on', running);
-    document.body.toggleAttribute('data-daybreak-ambient-held', held);
     if (running) {
       for (const animation of swimmers) if (animation.playState === 'paused') animation.play();
       if (!sightingTimer && !swimmers.length && fish[0]?.animate) {
@@ -176,7 +168,6 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
     const below = progress > .78;
     if (below !== submergedCamera) {
       submergedCamera = below;
-      waterline.toggleAttribute('data-camera-underwater', below);
       void playback();
     }
   }
@@ -196,7 +187,6 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
       paintQueued = 0;
       stage.removeAttribute('style');
       waterline.style.removeProperty('--camera-copy-lift');
-      waterline.removeAttribute('data-camera-underwater');
       submergedCamera = false;
       delete stage.dataset.cameraProgress;
     }
@@ -205,12 +195,6 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
   window.addEventListener('resize', queueCameraPaint, { passive: true });
   skySwitch.hidden = false;
   syncCameraMode();
-  renderMotionControl();
-  motionSwitch.addEventListener('click', () => {
-    userPaused = !userPaused;
-    renderMotionControl();
-    void playback();
-  });
   skySwitch.addEventListener('click', async () => {
     desired = desired === 'dawn' ? 'night' : 'dawn';
     const name = desired, ticket = ++action;
@@ -229,8 +213,7 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
     void playback();
   });
   if ('IntersectionObserver' in window) {
-    // The control sits at the bottom; keep it meaningful when keyboard focus scrolls it
-    // into view and only a small strip of the hero remains.
+    // Only track visible surface time; the underwater camera also stops the clip.
     const visibleRatio = .05;
     const surfaceObserver = new IntersectionObserver(([entry]) => {
       const next = entry.isIntersecting && entry.intersectionRatio >= visibleRatio;
@@ -250,7 +233,6 @@ if (shore && skySwitch && motionSwitch && air && ambient) {
   }
   function updateSystemMotion() {
     syncCameraMode();
-    renderMotionControl();
     void playback();
   }
   reduced.addEventListener('change', updateSystemMotion);

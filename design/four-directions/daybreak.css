@@ -50,8 +50,8 @@
 
 /* Daybreak's reading page, made from the dive portfolio's own component language. */
 .daybreak.home {
-  --ink: #152c30;
-  --bg: #edf4f0;
+  --ink: #142e3a;
+  --bg: #c9e4e9;
   --headline: Manrope, Arial, sans-serif;
   --weight: 790;
   --tracking: -.071em;
@@ -59,10 +59,10 @@
   --control: #fbf7ede9;
   --control-line: #1739382b;
   --curve: 10px;
-  --panel: #f9fcfa;
-  --soft: #4b6965;
-  --o-rae: #426ac2; --o-engage: #007e77; --o-sage: #8b4b93;
-  --o-watt: #976014; --o-world: #276874; --o-claw: #784b35;
+  --panel: #eaf5f6;
+  --soft: #355764;
+  --o-rae: #315995; --o-engage: #0b665e; --o-sage: #744280;
+  --o-watt: #7c4f1a; --o-world: #255d6e; --o-claw: #784b35;
   background: var(--bg);
 }
 .daybreak.home[data-daybreak-sky="night"] {
@@ -86,44 +86,38 @@
   letter-spacing: -.055em;
 }
 .daybreak.home .top .review { gap: 9px; }
-.daybreak.home .top .review > a {
-  border: 1px solid var(--control-line);
-  background: var(--control);
-  border-radius: var(--curve);
-  padding: 0 12px;
-}
 .daybreak.home .top nav { gap: clamp(1px,1.3vw,20px); }
 .daybreak.home .top nav a {
   min-height: 44px;
   border-radius: var(--curve);
   padding: 0 8px;
 }
-.daybreak.home .top nav a:hover,
-.daybreak.home .top .review > a:hover { text-decoration: none; background: var(--control); }
+.daybreak.home .top nav a:hover { text-decoration: none; background: var(--control); }
 .daybreak.home .review .daybreak-switch {
   width: auto;
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--control-line);
-  border-radius: var(--curve);
-  background: var(--control);
+  gap: clamp(7px, 1vw, 14px);
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
   min-height: 44px;
-  font-size: 12px;
+  font: inherit;
+  color: var(--nav-ink);
 }
 .daybreak.home .daybreak-switch > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 34px;
-  padding: 0 6px;
-  border-radius: calc(var(--curve) - 3px);
+  min-height: 30px;
+  border-bottom: 2px solid transparent;
+  font-weight: 560;
 }
-.daybreak-switch[aria-checked="false"] .daybreak-switch-day,
-.daybreak-switch[aria-checked="true"] .daybreak-switch-night {
-  background: #244648;
-  color: #fbf4e5;
+.daybreak.home .daybreak-switch[aria-checked="false"] .daybreak-switch-day,
+.daybreak.home .daybreak-switch[aria-checked="true"] .daybreak-switch-night {
+  border-color: currentColor;
+  font-weight: 780;
 }
+.daybreak.home .daybreak-switch:hover span { text-decoration: underline; text-underline-offset: .28em; }
 .daybreak.home .daybreak-switch[aria-busy="true"] { cursor: progress; }
 .shore {
   min-height: max(610px, 100svh);
@@ -208,18 +202,6 @@
   mix-blend-mode: screen;
 }
 .daybreak-reading { max-width: 1160px; margin-top: clamp(-105px,-10vw,-35px); position: relative; }
-.daybreak-intro {
-  color: var(--soft);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: clamp(18px,3vw,34px) clamp(20px,3.6vw,42px);
-  max-width: 645px;
-  font-weight: 580;
-  font-size: clamp(17px,1.8vw,24px);
-  margin-bottom: clamp(65px,9vw,118px);
-  box-shadow: 0 20px 65px -50px #063b4e75;
-}
 .daybreak-reading h2, .daybreak-contact h2 { font-size: clamp(43px,6.3vw,84px); }
 .daybreak-reading .daybreak-section-head {
   display: grid;
@@ -296,7 +278,8 @@
 .daybreak-reading .dv-find-foot { display:flex; flex-wrap: wrap; gap:10px; align-items:center; padding: 7px 11px 12px; }
 .daybreak-reading .dv-find-open { color: var(--accent); font-size: 13px; font-weight: 760; margin-left: auto; }
 .daybreak-reading .dv-chip { color:var(--soft); font-size: 12px; font-weight: 650; }
-.daybreak-career, .daybreak-reading .letter { margin-top: clamp(76px,10vw,150px); }
+.daybreak-career { margin-top: clamp(76px,10vw,150px); }
+.daybreak-reading > #work { margin-top: clamp(64px,8vw,120px); }
 .daybreak-track {
   --tint: #ae751e;
   position: relative;
@@ -351,10 +334,9 @@
   align-items:center;
   gap: 10%;
   border-top: 1px solid var(--line);
-  padding-block: clamp(42px,6vw,100px);
+  padding-block: clamp(30px,5vw,72px) 0;
 }
 .daybreak-reading .letter p { margin-top: 14px; }
-.daybreak-reading .letter .daybreak-action { margin-top: 24px; }
 .daybreak-portrait {
   width: 100%;
   max-width: 420px;
@@ -378,8 +360,8 @@
 .daybreak-contact .daybreak-contact-inner {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  align-items: end;
-  gap: 24px;
+  align-items: center;
+  gap: clamp(24px,5vw,70px);
   max-width: 1160px;
   border-radius: 16px;
   border: 1px solid #c4f6e542;
@@ -388,9 +370,87 @@
 }
 .daybreak-contact h2 { margin: 0 0 12px; }
 .daybreak-contact p { color: #c4dada; }
-.daybreak-contact .daybreak-contact-links { display:flex; flex-wrap:wrap; gap:8px; }
-.daybreak-contact .daybreak-action { --control: #204653; --control-line: #d7ffff30; }
-.daybreak-contact .daybreak-action--solid { color: #103338; background: #c9ecdf; border-color: transparent; }
+.daybreak-contact .daybreak-contact-summary {
+  display: block;
+  margin-top: 0;
+}
+.daybreak-contact .daybreak-contact-links {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  list-style: none;
+  padding: 0;
+}
+.daybreak-contact .daybreak-contact-link {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  min-height: 65px;
+  padding: 8px 13px;
+  border: 1px solid #b1dfe52b;
+  border-radius: 9px;
+  background: #133742;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.daybreak-contact .daybreak-contact-link:hover {
+  background: #1b4751;
+  border-color: #b1dfe584;
+  text-decoration: none;
+}
+.daybreak-contact .daybreak-contact-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #bde7e6;
+  border-radius: 7px;
+  background: #1e4a54;
+}
+.daybreak-contact .daybreak-contact-icon svg { width: 17px; height: 17px; }
+.daybreak-contact .daybreak-contact-label {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.daybreak-contact .daybreak-contact-label > span {
+  font-size: 12px;
+  font-weight: 720;
+  color: #bddbde;
+}
+.daybreak-contact .daybreak-contact-label strong {
+  font-size: clamp(14px, 1.3vw, 17px);
+  font-weight: 740;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.daybreak-contact .daybreak-resume-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 22px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: #c9ecdf;
+  color: #103338;
+  font-size: 14px;
+  font-weight: 780;
+}
+.daybreak-contact .daybreak-resume-download:hover {
+  background: #e0f4ea;
+  text-decoration: none;
+}
+.daybreak-contact .daybreak-resume-download:focus-visible { outline-color: #e0f4ea; }
+.daybreak-contact .daybreak-resume-download svg { width: 16px; height: 16px; }
+.daybreak-contact .daybreak-resume-format {
+  padding-inline-start: 7px;
+  border-inline-start: 1px solid #1033384a;
+  font-size: 11px;
+  line-height: 1;
+  color: #315d61;
+}
 .daybreak-contact .reading-aurora { --o-abyss:#04161c;--o-twilight:#06323b;--o-sunlit:#0a4f5a;--o-sunlit-2:#0f6e78;--o-world:#178f96;--o-engage:#25aeb0;--o-surface-2:#3fc9c4;--o-surface-0:#6fe0d6; height: clamp(175px,41vw,455px); overflow:hidden; pointer-events:none; view-timeline-name:--daybreak-aura; view-timeline-axis:block; }
 .daybreak-contact .reading-aurora svg { display:block;width:100%;height:100%;transform-origin:center bottom; }
 
@@ -414,7 +474,6 @@
   .daybreak-reading .dv-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .daybreak-reading .dv-find-item,.daybreak-reading .dv-find-item--featured { grid-column:span 1; }
   .daybreak.home .top .review span { display: inline-flex; }
-  .daybreak.home .top .review > a > span { display: none; }
   .daybreak.home .top nav a:last-child { display:inline-flex; }
 }
 @media (max-width: 710px) {
@@ -427,11 +486,9 @@
   }
   .daybreak.home .top .brand { grid-area:brand; font-size: clamp(14px,4.4vw,20px); gap:4px; }
   .daybreak.home .top .review { grid-area:review; gap:5px; }
-  .daybreak.home .top .review > a { width:35px;padding:0; }
   .daybreak.home .top nav { grid-area:nav;display:flex;gap:1px; }
   .daybreak.home .top nav a { font-size:13px; }
   .daybreak.home .review .daybreak-switch > span { padding-inline:4px; }
-  .daybreak.home .daybreak-switch svg { width:13px;height:13px; }
   .shore-copy { padding-top:clamp(146px,23svh,235px); }
   .shore-copy > p { margin-left:0; margin-bottom:13px; }
   .shore h1 { font-size: clamp(39px,10.45vw,66px); }
@@ -446,24 +503,6 @@
 @media (max-width: 470px) {
   .daybreak-reading .dv-grid { grid-template-columns:minmax(0,1fr); }
   .daybreak.home .shore-actions .daybreak-action { padding-inline:12px; }
-}
-@media (max-width: 365px) {
-  .daybreak.home .daybreak-switch > span svg { display:none; }
-  .daybreak.home .top .review > a { width:44px; }
-}
-
-/* The ambient loop is separate from the scroll reveals and its pause follows the visitor. */
-.shore-motion {
-  position: absolute;
-  right: max(var(--gap), calc((100% - 1280px) / 2));
-  bottom: 24px;
-  width: 46px;
-  padding: 0;
-  box-shadow: 0 2px 12px #102f3733;
-}
-.shore-motion[aria-pressed="false"] .shore-motion-play,
-.shore-motion[aria-pressed="true"] .shore-motion-pause {
-  display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .shore-film { transition: opacity .24s ease; }
@@ -504,10 +543,6 @@
 [data-camera-motion] .shore-copy {
   transform: translate3d(0, var(--camera-copy-lift, 0px), 0);
 }
-[data-camera-underwater] .shore-motion:not(:focus-visible) {
-  opacity: 0;
-  pointer-events: none;
-}
 .daybreak-camera-air,
 .daybreak-camera-air::after,
 .daybreak-camera-under,
@@ -538,8 +573,7 @@
   opacity: 0;
   transition: opacity .65s ease;
 }
-[data-daybreak-ambient-on] .daybreak-ambient,
-[data-daybreak-ambient-held] .daybreak-ambient { opacity: 1; }
+[data-daybreak-ambient-on] .daybreak-ambient { opacity: 1; }
 [data-daybreak-sky="night"] .daybreak-ambient { visibility: hidden; }
 .daybreak-ambient > i,
 .daybreak-sighting { position: absolute; inset: 0; width: 100%; height: 100%; }
