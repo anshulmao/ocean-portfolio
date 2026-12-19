@@ -16,6 +16,12 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
   const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
+  const previewEvidence = {
+    rae: ['Product lead · evaluation and adoption', '350+ registered users · monthly active users 15 → 175'],
+    reengage: ['Owned requirements, conversation design and testing', '219 leads during the 18 Aug–30 Oct 2026 pilot'],
+    sage: ['Solo product, design and build', 'Lovable Vibeathon finalist · prototype'],
+    wattmana: ['Solo product, design and build', 'Web and mobile prototypes · sample-data demo'],
+  };
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
     const [kind, status] = entry.tag.split(' · ');
@@ -27,7 +33,7 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <a class="dv-find text-link" href="${home}${entry.id}/">
         <span class="dv-find-art">${art}</span>
-        <span class="dv-find-text"><span class="dv-find-kind">${readingIcon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span></span>
+        <span class="dv-find-text"><span class="dv-find-kind">${readingIcon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span>${previewEvidence[entry.id] ? `<span class="daybreak-preview-evidence"><span><b>My contribution</b> ${escape(previewEvidence[entry.id][0])}</span><span><b>Result</b> ${escape(previewEvidence[entry.id][1])}</span></span>` : ''}</span>
         <span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">Read case study</span></span>
       </a></li>`;
   }).join('');
@@ -82,7 +88,7 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
     <section id="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
       <div class="daybreak-track" data-drift="track">${experience.track}</div>
-      <ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p></div></li>`).join('')}</ol>
+      <ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol>
       ${resume ? `<a class="daybreak-resume-download" href="${escape(resume.url.replace(/^\.\//, '/'))}">${readingIcon('download')}<span>View résumé</span><span class="daybreak-resume-format">PDF</span></a>` : ''}
     </section>
 
