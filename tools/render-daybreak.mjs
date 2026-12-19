@@ -14,7 +14,9 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape);
   const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
-  const cards = content.projects.entries.map((entry,i) => {
+  const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
+  const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
+  const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
     const [kind, status] = entry.tag.split(' · ');
     const art = entry.id === 'wattmana'
@@ -71,7 +73,7 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="bound daybreak-reading">
     <section id="about" class="letter" aria-labelledby="daybreak-about">
-      <div data-drift="section"><h2 id="daybreak-about">About</h2><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
+      <div data-drift="section"><h2 id="daybreak-about">About</h2><p>I’m an AI product manager who turns complex problems into useful products.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
       <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
     </section>
     <section id="work" aria-labelledby="daybreak-projects"><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2><p>Enterprise AI, independent products, and the work behind them.</p></header>
@@ -81,6 +83,7 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
       <div class="daybreak-track" data-drift="track">${experience.track}</div>
       <ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p></div></li>`).join('')}</ol>
+      ${resume ? `<a class="daybreak-resume-download" href="${escape(resume.url.replace(/^\.\//, '/'))}">${readingIcon('download')}<span>View résumé</span><span class="daybreak-resume-format">PDF</span></a>` : ''}
     </section>
 
   </div>`;
