@@ -204,7 +204,7 @@ try {
     assert.equal(await p.evaluate(() => document.activeElement.id), 'main');
     if (d === 'daybreak') {
       await p.evaluate(() => scrollTo(0, 0));
-      const film = p.locator('.shore-film');
+      const film = p.locator('[data-scene=dawn] .shore-film');
       assert.equal(await p.locator('[data-motion]').count(), 0);
       assert.equal(await film.evaluate((v) => v.controls || v.loop), false);
       await p.waitForFunction(() => document.querySelector('.shore-film').currentTime > 0.07);
@@ -226,9 +226,35 @@ try {
       assert.equal(await film.evaluate((v) => v.currentTime), pausedAt, 'offscreen video is paused');
       await p.evaluate(() => scrollTo(0, 0));
       await p.waitForFunction(() => !document.querySelector('.shore-film').paused);
+      const toggle = p.getByRole('switch', { name: 'Night sky' });
+      assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+      assert.equal(await p.locator('[data-scene=night]').count(), 0, 'night is not fetched on initial load');
+      await toggle.focus();
+      await p.keyboard.press('Space');
+      await p.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+      const night = p.locator('[data-scene=night] video');
+      await p.waitForFunction(() => document.querySelector('[data-scene=night] video').currentTime > .07);
+      assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+      assert.ok(await film.evaluate((v) => v.paused));
+      assert.ok(await night.evaluate((v) => v.duration > 2 && v.duration <= 5));
+      const nightStart = await night.evaluate((v) => v.currentTime);
+      await p.waitForTimeout(350);
+      assert.ok(await night.evaluate((v) => v.currentTime) > nightStart, 'night water moves too');
+      await p.screenshot({ path: path.join(captures, 'daybreak-night-1440.png') });
       await p.emulateMedia({ reducedMotion: 'reduce' });
-      await p.waitForFunction(() => document.querySelector('.shore-film').paused);
+      await p.waitForFunction(() => document.querySelector('[data-scene=night] video').paused);
+      assert.equal(await night.isVisible(), false);
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-checked'), 'false', 'reduced motion retains the active sky control');
       assert.equal(await film.isVisible(), false);
+      const chart = await p.locator('.dv-track').evaluate((node) => node.outerHTML.trim());
+      const live = await c.newPage();
+      await live.goto(base + '/profile.html');
+      assert.equal(chart, await live.locator('.dv-track').evaluate((node) => node.outerHTML.trim()),
+        'same live roles, links, dates, widths and axis labels');
+      assert.equal(await p.locator('.reading-aurora').count(), 1);
+      assert.equal(await p.locator('.reading-aurora').innerHTML(), await live.locator('.reading-aurora').innerHTML());
+      await live.close();
       await p.locator('.shore .dive-link').click();
       await p.waitForURL('**/ocean.html');
       assert.equal(await p.locator('canvas#world').count(), 1);
@@ -251,6 +277,7 @@ try {
     assert.equal(await n.locator('.project').count(), 6);
     if (d === 'daybreak') {
       assert.equal(await n.locator('.shore-film[src]').count(), 0);
+      assert.equal(await n.getByRole('switch').isVisible(), false);
       assert.equal(await n.locator('.shore-image').evaluate((img) => img.complete && img.naturalWidth > 0), true);
       await n.getByRole('link', { name: 'Experience', exact: true }).click();
       assert.equal(new URL(n.url()).hash, '#experience');
