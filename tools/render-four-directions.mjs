@@ -27,7 +27,7 @@ const DIRS = [
     'Browse by project',
     'Focus a project to see a preview, then open its case study.',
   ],
-  ['daybreak', 'Daybreak', 'Meet the person', 'A story that starts at the water’s edge.'],
+  ['daybreak', 'Daybreak', 'Start at the waterline', 'A wide ocean opening, followed by projects, experience, and the person behind them.'],
   ['pocket', 'Pocket', 'Try an experiment', 'A deck of independent projects and prototypes.'],
   ['pulse', 'Pulse', 'Look at the numbers', 'Three interactive views of product adoption.'],
 ];
@@ -56,7 +56,8 @@ const art = {
 const drawing = (id) =>
   `<svg aria-hidden="true" viewBox="0 0 190 180" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${art[id]}</svg>`;
 const documentPage = (title, body, dir, cls = '') =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Anshul Ramprasad</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${lab}common.css">${dir ? `<link rel="stylesheet" href="${lab}${dir}.css">` : ''}<script src="${lab}lab.js" defer></script></head><body class="${dir || 'chooser'} ${cls}">${body}</body></html>`;
+  // The short, first-party surf clip belongs to the original Daybreak homepage alone.
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Anshul Ramprasad</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${lab}common.css">${dir ? `<link rel="stylesheet" href="${lab}${dir}.css">` : ''}<script src="${lab}lab.js" defer></script>${dir === 'daybreak' && cls === 'home' ? `<script src="${lab}daybreak-surface.js" defer></script>` : ''}</head><body class="${dir || 'chooser'} ${cls}">${body}</body></html>`;
 
 function chooser() {
   return documentPage(
@@ -68,7 +69,10 @@ function chooser() {
 export async function renderFourDirections({ out, content, media }) {
   const target = path.join(out, 'design-lab');
   await fs.mkdir(target, { recursive: true });
-  for (const name of ['common.css', 'lab.js', 'fonts', 'previews', ...DIRS.map(([d]) => d + '.css')])
+  for (const name of [
+    'common.css', 'lab.js', 'fonts', 'previews', 'daybreak-media', 'daybreak-surface.js',
+    ...DIRS.map(([d]) => d + '.css'),
+  ])
     await fs.cp(path.join(root, name), path.join(target, name), { recursive: true });
   await fs.writeFile(path.join(target, 'index.html'), chooser());
   const projects = content.projects.entries;
@@ -84,9 +88,9 @@ export async function renderFourDirections({ out, content, media }) {
     const home = lab + d + '/';
     const link = (id, label, cls = 'text-link') =>
       `<a class="${cls}" href="${home}${id}/">${label} ${arrow}</a>`;
-    const header = `<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="${home}">${d === 'daybreak' ? sun : d === 'pulse' ? '<i></i>' : ''}Anshul Ramprasad</a><nav><a href="${home}#work">Work</a><a href="${home}#about">About</a><a href="${home}#contact">Contact</a></nav><div class="review"><a href="${lab}" aria-label="All designs">${menu} <span>All designs</span></a><button data-motion hidden>${pause}${play}</button></div></header>`;
+    const header = `<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="${home}">${d === 'daybreak' ? sun : d === 'pulse' ? '<i></i>' : ''}Anshul Ramprasad</a><nav${d === 'daybreak' ? ' aria-label="Portfolio"' : ''}>${d === 'daybreak' ? `<a href="${home}#work">Projects</a><a href="${home}#experience">Experience</a>` : `<a href="${home}#work">Work</a>`}<a href="${home}#about">About</a><a href="${home}#contact">Contact</a></nav><div class="review"><a href="${lab}" aria-label="All designs">${menu} <span>All designs</span></a>${d === 'daybreak' ? '' : `<button data-motion hidden>${pause}${play}</button>`}</div></header>`;
     const contact = `<footer id="contact" class="bound"><h2><a href="${mail}">Get in touch ${up}</a></h2><div><a href="${resume}">Résumé ${up}</a><a href="https://www.linkedin.com/in/anshulramprasad/">LinkedIn ${up}</a><a href="https://github.com/anshulmao">GitHub ${up}</a><a href="/ocean.html">Dive in ${up}</a></div></footer>`;
-    const experience = `<section class="experience bound"><h2>Experience</h2><div>${content.experience.entries.map((p) => `<article><h3>${esc(p.title)}</h3><small>${esc(p.tag)}</small><p>${esc(p.summary)}</p></article>`).join('')}</div></section>`;
+    const experience = `<section class="experience bound"${d === 'daybreak' ? ' id="experience"' : ''}><h2>Experience</h2><div>${content.experience.entries.map((p) => `<article><h3>${esc(p.title)}</h3><small>${esc(p.tag)}</small><p>${esc(p.summary)}</p></article>`).join('')}</div></section>`;
     const about = `<section class="about bound" id="about"><figure>${image('overview', false, '(max-width: 700px) 50vw, 300px')}</figure><div><h2>About me</h2><p>I’m a product manager at Twimbit in Kuala Lumpur. I sit with sales teams to see where they get stuck, then work with engineers on the prompts, retrieval and testing behind Rae.</p><p>Outside work, I climb, play basketball and dive. I built an <a href="/ocean.html">ocean you can swim through</a> to show you that part of my life.</p><a class="text-link" href="${resume}">Read my résumé ${up}</a></div></section>`;
     const project = (id, body) =>
       `<article class="project project-${id}" id="file-${id}">${body}</article>`;
@@ -104,19 +108,30 @@ export async function renderFourDirections({ out, content, media }) {
       return `<div class="bound index-intro"><h1>Anshul Ramprasad</h1><div><p>AI product manager &amp; builder</p><p>Kuala Lumpur, Malaysia</p><a href="${resume}">Résumé ${up}</a></div></div><section id="work" class="bound index-work"><div><h2>Selected work</h2><div class="rows">${order.map((id) => project(id, `<div class="listing">${link(id, `<strong>${byId[id].title}</strong><span>${labels[id]}</span>`)}<button class="peek" hidden aria-label="Preview ${byId[id].title}" aria-controls="preview-${id}">+</button></div>`)).join('')}</div></div><div class="proof">${order.map((id, i) => `<a href="${home}${id}/" id="preview-${id}" data-preview="${id}" ${i ? 'hidden' : ''}><div class="show show-${id}">${id === 'openclaw' ? drawing(id) : showcase[id].map((x) => image(x, !i)).join('')}</div><p>${esc(byId[id].summary)} ${up}</p></a>`).join('')}</div></section>${about}${experience}`;
     }
     function daybreak() {
+      const still = lab + 'daybreak-media/dawn';
       const essay = (id, text, asset) =>
         project(
           id,
-          `<div><h3>${stories[id]}</h3><p>${text}</p>${link(id, id === 'openclaw' ? 'Read the OpenClaw notes' : 'Read about ' + byId[id].title)}</div>${asset ? zoom(asset) : ''}`,
+          `<div><h3>${esc(byId[id].title)}</h3><p>${text}</p>${link(id, id === 'openclaw' ? 'Read the OpenClaw notes' : 'Read about ' + byId[id].title)}</div>${asset ? zoom(asset) : ''}`,
         );
-      return `<section class="shore">${image('surface-day', true, '100vw')}<div><h1>Between dives,<br>I build AI products.</h1><a href="#about">My story ${arrow}</a></div></section>
-   <section id="about" class="bound letter"><div><h2>I’ve been diving since I was ten.</h2><p>I’m Anshul, a product manager in Kuala Lumpur. When I wanted to build a portfolio, I started with the place I feel most at home.</p>${project('ocean-world', link('ocean-world', 'How I built the ocean'))}</div>${image('overview')}</section>
-   <section id="work" class="bound essays"><h2>Questions from work</h2>
-   ${essay('rae', 'At Twimbit, I sat with account managers and used their real questions to test Rae in English, Malay and Chinese.', 'rae-chat')}
-   ${essay('reengage', 'I followed the path from a visitor’s first message to a completed lead form on CelcomDigi’s website.', 'reengage-plan')}
-   <h2>Questions from home</h2>${essay('wattmana', 'I wanted to see the gap between a meter reading and what my appliances could explain.', 'wattmana-my-use')}
-   ${essay('sage', 'I built a voice journal to turn spoken notes into a timeline I could bring to an appointment.', 'sage')}
-   ${essay('openclaw', 'I gave a personal agent an inbox for the articles and videos I kept losing. Seven reinstalls later, I had a story to tell.')}</section>${experience}`;
+      return `<section class="shore" aria-labelledby="daybreak-title">
+        <img class="shore-image" src="${still}.webp" srcset="${still}-small.webp 900w, ${still}.webp 1440w" sizes="(max-width: 760px) 900px, 100vw" alt="" width="1440" height="900" fetchpriority="high">
+        <video class="shore-film" data-daybreak-film="${still}.mp4" muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>
+        <div class="shore-copy"><h1 id="daybreak-title">Between dives,<br>I build AI products.</h1><div class="shore-actions"><a class="dive-link" href="/ocean.html">Dive in ${up}</a><a class="work-link" href="#work">Explore projects ${arrow}</a></div></div>
+      </section>
+      <p class="bound daybreak-intro">I’m Anshul, a product manager in Kuala Lumpur. I work with sales teams to find where they get stuck, then build and test AI tools with them.</p>
+      <section id="work" class="bound essays" aria-labelledby="daybreak-projects"><h2 id="daybreak-projects">Projects</h2>
+        <p class="essay-label">Client work</p>
+        ${essay('rae', 'At Twimbit, I sat with account managers and used their real questions to test Rae in English, Malay and Chinese.', 'rae-chat')}
+        ${essay('reengage', 'I followed the path from a visitor’s first message to a completed lead form on CelcomDigi’s website.', 'reengage-plan')}
+        <p class="essay-label">Independent projects</p>
+        ${essay('wattmana', 'I wanted to see the gap between a meter reading and what my appliances could explain.', 'wattmana-my-use')}
+        ${essay('sage', 'I built a voice journal to turn spoken notes into a timeline I could bring to an appointment.', 'sage')}
+        ${essay('openclaw', 'I gave a personal agent an inbox for the articles and videos I kept losing. Seven reinstalls later, I had a story to tell.')}
+        ${essay('ocean-world', 'I built a portfolio you can swim through, from the surface to the reef.', 'ocean-world')}
+      </section>
+      ${experience}
+      <section id="about" class="bound letter" aria-labelledby="daybreak-about"><div><h2 id="daybreak-about">About</h2><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p>${link('ocean-world', 'How I built the ocean')}</div>${image('overview')}</section>`;
     }
     function pocket() {
       const deck = ['wattmana', 'sage', 'ocean-world', 'openclaw'];

@@ -30,62 +30,102 @@
   align-items: start;
   background: #f2d6c1;
 }
-.shore img,
-.shore:after {
+/* The actual sunrise scene is the only moving element in the reading opener. */
+.shore-image,
+.shore-film,
+.shore::after {
   position: absolute;
   inset: 0;
+  width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 53%;
-  z-index: -2;
+  object-position: 50% 54%;
+  z-index: -3;
+  pointer-events: none;
 }
-.shore:after {
+.shore-film {
+  z-index: -2;
+  opacity: 0;
+}
+.shore-film.is-playing {
+  opacity: 1;
+}
+.shore::after {
   content: '';
-  background: linear-gradient(#fff4e74a, transparent 65%);
+  background:
+    linear-gradient(180deg, #fff4e6bd, #fff4e629 18%, transparent 42%),
+    radial-gradient(ellipse at 13% 29%, #fff0d1b5, #fff0d15c 35%, transparent 71%);
   z-index: -1;
 }
-.shore > div {
+.shore-copy {
   padding: clamp(138px, 21svh, 325px) 0 100px;
   margin-left: 9vw;
+  width: min(calc(100% - 9vw), 1050px);
 }
 .shore h1 {
   font-size: min(8.8vw, 14svh, 180px);
   line-height: 0.96;
   letter-spacing: -0.042em;
 }
-.shore a {
+.shore-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 13px;
-  width: fit-content;
-  margin-top: 40px;
-  font-weight: 700;
+  column-gap: 23px;
+  row-gap: 10px;
+  margin-top: 32px;
+}
+.shore-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   min-height: 48px;
+  font-size: clamp(15px, 1.3vw, 18px);
+  font-weight: 730;
 }
-.shore .arrow {
+.shore-actions .dive-link {
+  padding-inline: 17px;
+  background: #19383a;
+  color: #fff7eb;
+  border: 1px solid #19383a;
+  border-radius: 999px;
+}
+.shore-actions .dive-link:hover {
+  background: #264c4e;
+  text-decoration: none;
+}
+.shore-actions .dive-link:focus-visible {
+  outline-color: #19383a;
+}
+.shore-actions .work-link {
+  padding-inline: 13px;
+  border-radius: 999px;
+  background: #fff5e8de;
+  color: #19383a;
+}
+.shore-actions .work-link .arrow {
   transform: rotate(90deg);
-  font-size: 24px;
 }
-.motion-on .shore img {
-  animation: tide 18s ease-in-out infinite alternate;
-}
-@keyframes tide {
-  to {
-    transform: scale(1.075) translateY(-1%);
-  }
-}
+.daybreak-intro,
 .letter,
 .essays,
 .daybreak .experience,
 .daybreak footer {
   max-width: 1160px;
 }
+.daybreak-intro {
+  padding-block: clamp(34px, 5.7vw, 82px);
+  font-size: clamp(18px, 1.55vw, 24px);
+  text-wrap: pretty;
+}
 .letter {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   align-items: center;
   gap: 10%;
-  padding-block: clamp(75px, 11vw, 210px);
+  border-top: 1px solid var(--line);
+  padding-block: clamp(60px, 9vw, 130px);
 }
 .letter img {
   border-radius: 50% 50% 0 0;
@@ -95,12 +135,23 @@
   font-size: clamp(56px, 6.8vw, 120px);
 }
 .essays h2 {
-  padding: 65px 0;
+  padding: clamp(30px, 5vw, 64px) 0;
   border-block: 1px solid var(--line);
   text-align: center;
 }
+.essay-label {
+  max-width: none;
+  padding-top: 23px;
+  font-weight: 720;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.essay-label:not(:first-of-type) {
+  border-top: 1px solid var(--line);
+}
 .essays article {
-  padding-block: clamp(55px, 8vw, 145px);
+  padding-block: clamp(42px, 6.5vw, 108px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -143,18 +194,28 @@
   .daybreak .top .brand {
     font-size: 24px;
   }
-  .shore > div {
+  .daybreak .review a {
+    width: 44px;
+    min-height: 44px;
+  }
+  .daybreak .top nav a:last-child {
+    display: inline-flex;
+  }
+  .shore-copy {
+    width: 100%;
     margin: 0;
     padding: 23svh var(--gap) 60px;
   }
   .shore h1 {
     font-size: 12.4vw;
   }
-  .shore img {
-    object-position: 70% center;
+  .shore-image,
+  .shore-film {
+    object-position: 61% center;
   }
-  .shore a {
-    margin-top: 24px;
+  .shore-actions {
+    column-gap: 10px;
+    margin-top: 25px;
   }
   .letter,
   .essays article {
@@ -172,7 +233,31 @@
   }
   .essays h2 {
     text-align: left;
-    padding: 38px 0;
+  }
+}
+@media (max-width: 600px) {
+  .daybreak .top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'brand review' 'nav nav';
+    row-gap: 0;
+    padding-top: 8px;
+  }
+  .daybreak .top .brand {
+    grid-area: brand;
+  }
+  .daybreak .top .review {
+    grid-area: review;
+  }
+  .daybreak .top nav {
+    grid-area: nav;
+    display: flex;
+    gap: clamp(12px, 3.3vw, 20px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shore-film {
+    display: none;
   }
 }
 .daybreak.case main {

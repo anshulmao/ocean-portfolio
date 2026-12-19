@@ -12,6 +12,8 @@ const types = {
   '.js': 'text/javascript',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
@@ -94,7 +96,16 @@ try {
       }
       assert.ok(overflow.scroll <= width + 1, `${d} ${width} overflow ${JSON.stringify(overflow)}`);
       assert.equal(await page.locator('.motion-on').count(), 0);
-      assert.ok(await page.locator('[data-motion]').isDisabled());
+      if (d === 'daybreak') {
+        assert.equal(await page.locator('[data-motion]').count(), 0);
+        assert.equal(await page.locator('.shore-film[src]').count(), 0);
+        assert.equal(await page.locator('.shore .dive-link').getAttribute('href'), '/ocean.html');
+        assert.deepEqual(await page.locator('main :is(#work, #experience, #about) h2').allTextContents(), [
+          'Projects', 'Experience', 'About',
+        ]);
+      } else {
+        assert.ok(await page.locator('[data-motion]').isDisabled());
+      }
       const missing = await page
         .locator('img')
         .evaluateAll((imgs) =>
@@ -182,19 +193,54 @@ try {
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'no-preference',
     });
+    await c.route('**/*', (route) =>
+      route.request().url().startsWith(base + '/') ? route.continue() : route.abort(),
+    );
     const p = await c.newPage();
     await p.goto(`${base}/design-lab/${d}/`);
     await p.keyboard.press('Tab');
     assert.equal(await p.locator(':focus').textContent(), 'Skip to content');
     await p.keyboard.press('Enter');
     assert.equal(await p.evaluate(() => document.activeElement.id), 'main');
-    await p.locator('[data-motion]').click();
-    assert.ok(await p.locator('body').evaluate((e) => e.classList.contains('motion-off')));
-    await p.locator('[data-motion]').click();
-    assert.ok(await p.locator('body').evaluate((e) => e.classList.contains('motion-on')));
-    await p.emulateMedia({ reducedMotion: 'reduce' });
-    await p.waitForFunction(() => document.body.classList.contains('motion-off'));
-    assert.ok(await p.locator('[data-motion]').isDisabled());
+    if (d === 'daybreak') {
+      await p.evaluate(() => scrollTo(0, 0));
+      const film = p.locator('.shore-film');
+      assert.equal(await p.locator('[data-motion]').count(), 0);
+      assert.equal(await film.evaluate((v) => v.controls || v.loop), false);
+      await p.waitForFunction(() => document.querySelector('.shore-film').currentTime > 0.07);
+      const sample = () => film.evaluate((v) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 48;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(v, 0, 0, 48, 48);
+        return ctx.getImageData(0, 27, 48, 21).data.join(',');
+      });
+      assert.ok(await film.evaluate((v) => v.duration > 2 && v.duration <= 5));
+      const firstWater = await sample();
+      await p.waitForTimeout(450);
+      assert.notEqual(await sample(), firstWater, 'the actual water pixels move');
+      await p.evaluate(() => document.querySelector('#experience').scrollIntoView());
+      await p.waitForFunction(() => document.querySelector('.shore-film').paused);
+      const pausedAt = await film.evaluate((v) => v.currentTime);
+      await p.waitForTimeout(240);
+      assert.equal(await film.evaluate((v) => v.currentTime), pausedAt, 'offscreen video is paused');
+      await p.evaluate(() => scrollTo(0, 0));
+      await p.waitForFunction(() => !document.querySelector('.shore-film').paused);
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      await p.waitForFunction(() => document.querySelector('.shore-film').paused);
+      assert.equal(await film.isVisible(), false);
+      await p.locator('.shore .dive-link').click();
+      await p.waitForURL('**/ocean.html');
+      assert.equal(await p.locator('canvas#world').count(), 1);
+    } else {
+      await p.locator('[data-motion]').click();
+      assert.ok(await p.locator('body').evaluate((e) => e.classList.contains('motion-off')));
+      await p.locator('[data-motion]').click();
+      assert.ok(await p.locator('body').evaluate((e) => e.classList.contains('motion-on')));
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      await p.waitForFunction(() => document.body.classList.contains('motion-off'));
+      assert.ok(await p.locator('[data-motion]').isDisabled());
+    }
     await c.close();
     const nj = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -203,6 +249,12 @@ try {
     const n = await nj.newPage();
     await n.goto(`${base}/design-lab/${d}/`);
     assert.equal(await n.locator('.project').count(), 6);
+    if (d === 'daybreak') {
+      assert.equal(await n.locator('.shore-film[src]').count(), 0);
+      assert.equal(await n.locator('.shore-image').evaluate((img) => img.complete && img.naturalWidth > 0), true);
+      await n.getByRole('link', { name: 'Experience', exact: true }).click();
+      assert.equal(new URL(n.url()).hash, '#experience');
+    }
     await n.locator('.project-sage .text-link').click();
     assert.equal(await n.locator('h1').textContent(), 'Sage');
     await nj.close();
