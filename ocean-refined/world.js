@@ -30,6 +30,7 @@ import { createExploration } from './exploration.js';
 import { createAscentComposition } from './ascent-composition.js';
 import { settings } from './movement-settings.js';
 import { createMovementPanel } from './movement-panel.js';
+import { surfaceDiverLighting } from './diver-lighting.js';
 import { look, stylize, stylizeTree, stylizeImported, lookGlowAt, prepareWaterLookIfNeeded } from './ocean-look.js';
 import { createSetPieces } from './set-pieces.js';
 import { heroFormationSteps } from './hero-formations.js';
@@ -119,6 +120,7 @@ const lightDay=new THREE.Color('#ffe6bf'),lightNight=new THREE.Color('#97bded'),
 const cloudDay=new THREE.Color('#ffffff'),cloudNight=new THREE.Color('#526a8b');
 // Per-frame temporaries: the update loop allocates nothing.
 const scratchA=new THREE.Vector3(),scratchB=new THREE.Vector3(),scratchC=new THREE.Vector3(),scratchQ=new THREE.Quaternion(),downLight=new THREE.Vector3(),beamAim=new THREE.Quaternion();
+const diverFacingLight=new THREE.Vector3(),diverFill=new THREE.Color(0,0,0);
 const diverGlow=new THREE.Color(0,0,0),halfTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI),ambientDay=new THREE.Color('#c8e7e6'),depthTint=new THREE.Color('#70bcdb'),goldenCloud=new THREE.Color('#ffab79'),goldenSun=new THREE.Color('#ffb57c');
 const wrapBeam=(v,c)=>c+((v-c+36)%72+72)%72-36;
 // What the camera can see this frame: its frustum and the distance at which the haze has absorbed a surface.
@@ -1250,6 +1252,10 @@ function updateWorld(dt,clockDt=dt){
   diver.root.position.set(THREE.MathUtils.lerp(surfaceWorldX,playerPosition.x,diverBlend),THREE.MathUtils.lerp(surfaceY,playerPosition.y,diverBlend),THREE.MathUtils.lerp(surfaceWorldZ,playerPosition.z,diverBlend));
   if(islandWalk?.active)uniforms.uSwimmer.value.set(camera.position.x,camera.position.z);
   else uniforms.uSwimmer.value.set(diver.root.position.x,diver.root.position.z);
+  diverFacingLight.copy(camera.position).sub(diver.root.position).normalize();
+  diagnostic.diverSurfaceFill=surfaceDiverLighting(
+    diverFacingLight.dot(look.uLookSun.value), night, Math.max(underwater,easedDive), diverFill,
+  );
   // Deliberate trim change followed by small alternating fin kicks.
   // The body, not the view: under the guide's free look they differ (exploration.js: bodyYaw, bodyPitch).
   const swimPitch=Math.PI/2-settings.diverTrim-nav.bodyPitch-(nav.pitchLead||0);
@@ -1490,7 +1496,7 @@ async function boot(){
   if(post)early(post.stage,post.camera,post.stage);
   await stage('renderer');
   // The diver first: its programs are the largest of the surface's, and they compile while the sky and the sea are built.
-  diver=createDiver();diverAnimator=createDiverAnimator(diver);diagnostic.diverAnimation=diverAnimator.diagnostics;stylizeTree(diver.root,{toon:.45,rim:.4,caustics:.6,glow:'flat',glowColor:diverGlow});for(const material of Object.values(diver.materials))stylize(material,{toon:.45,rim:.4,caustics:.6,glow:'flat',glowColor:diverGlow});scene.add(diver.root);
+  diver=createDiver();diverAnimator=createDiverAnimator(diver);diagnostic.diverAnimation=diverAnimator.diagnostics;stylizeTree(diver.root,{toon:.45,rim:.4,caustics:.6,glow:'flat',glowColor:diverGlow,characterFill:diverFill});for(const material of Object.values(diver.materials))stylize(material,{toon:.45,rim:.4,caustics:.6,glow:'flat',glowColor:diverGlow,characterFill:diverFill});scene.add(diver.root);
   // Pointing at the diver at the surface lights them up; a click opens Anshul's profile over their head (diver-profile.js).
   diverProfile=createDiverProfile({diver,camera,canvas,glow:diverGlow,reducedMotion:()=>reducedMotion,wake,setInterfaceOpen,
     isExploring:()=>exploring||lookHeld||exploration.state.exploring,

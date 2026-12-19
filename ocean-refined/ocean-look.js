@@ -156,13 +156,17 @@ for (int i = 0; i < ${GLOWS}; i++) {
 
 // The shading frame is the view's own: world up is read out of the view matrix, where the look used to turn the
 // normal and the view ray into world space for every pixel.
-const fragmentShade = (matte, glow, coral) => /* glsl */ `
+const fragmentShade = (matte, glow, coral, characterFill) => /* glsl */ `
 float lookUp = dot(normal, viewMatrix[1].xyz);
 float lookWet = vLookCausticUv.z;
 float lookEdge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
 ${matte ? `float lookEdge2 = lookEdge * lookEdge;
 outgoingLight += lookDirect * (${SHEEN} * (.04 + .96 * lookEdge2 * lookEdge2 * lookEdge));` : ''}
 ${glow ? `outgoingLight += diffuseColor.rgb * ${glow === 'vertex' ? 'vLookGlow' : 'uLookGlowFlat'};` : ''}
+${characterFill ? `// A wide, slightly elevated camera-side softbox. Lift remains shaped by normals and material color.
+float characterKey = clamp(dot(normal, normalize(vViewPosition + vec3(-.22, .34, 0.) * length(vViewPosition))), 0., 1.);
+outgoingLight += mix(diffuseColor.rgb, sqrt(max(diffuseColor.rgb, vec3(0.))), .43) *
+  uLookCharacterFill * (.20 + .80 * characterKey);` : ''}
 float lookLuma = dot(outgoingLight, vec3(.2126, .7152, .0722));
 float lookBand = lookLuma * 7.0;
 float lookStepped = (floor(lookBand) + smoothstep(.28, .72, fract(lookBand))) / 7.0;
@@ -269,7 +273,7 @@ diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
  * glow: how the local glows reach it. false: not at all (most of the reef is out of their reach); 'vertex' (or true):
  * per vertex; 'flat': one colour for the whole surface, kept current in glowColor by the caller (see lookGlowAt).
  */
-export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false } = {}) {
+export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false, characterFill = null } = {}) {
   if (!material?.isMeshStandardMaterial || material.userData.oceanLook) return material;
   material.userData.oceanLook = true;
   // Under water the look paints its own haze and the scene fog is switched off (density 0), yet every pixel still
@@ -281,6 +285,7 @@ export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '
   const own = { uLookToon: { value: toon }, uLookRim: { value: rim }, uLookCaustic: { value: caustics },
     uLookTint: { value: new THREE.Color(tint) }, uLookSaturation: { value: saturation } };
   if (glows === 'flat') own.uLookGlowFlat = { value: glowColor };
+  if (characterFill) own.uLookCharacterFill = { value: characterFill };
   material.userData.lookUniforms = own;
   material.onBeforeCompile = (shader, renderer) => {
     previous?.call(material, shader, renderer);
@@ -297,14 +302,15 @@ ${waterColumnGLSL}`)
       .replace('#include <common>', `#include <common>${lookShared(glows)}
 ${coral ? 'varying float vReefBloom;' : ''}
 uniform float uLookToon; uniform float uLookRim; uniform float uLookCaustic; uniform vec3 uLookTint; uniform float uLookSaturation;${glows === 'flat' ? ' uniform vec3 uLookGlowFlat;' : ''}
+${characterFill ? 'uniform vec3 uLookCharacterFill;' : ''}
 ${causticGLSL}`)
       .replace('#include <color_fragment>', fragmentTint)
-      .replace('#include <opaque_fragment>', fragmentShade(matte, glows, coral));
+      .replace('#include <opaque_fragment>', fragmentShade(matte, glows, coral, characterFill));
     if (matte) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}${characterFill ? 'f' : ''}`;
   material.needsUpdate = true;
   return material;
 }
