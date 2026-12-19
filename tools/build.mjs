@@ -27,6 +27,8 @@ while(pending.length){const rel=pending.pop();if(seen.has(rel))continue;seen.add
 // The reading profile is rendered after the 3D landing page's dependency graph. Its optional scroll fallback is an
 // entry module on that secondary static page, so include it explicitly in the published files.
 await copy('dive-scroll.js');
+await copy('vendor/gsap.min.js');
+await copy('vendor/ScrollTrigger.min.js');
 // A module that fails to parse silently takes every module importing it down in the
 // browser (a duplicate `track` in archive.js once disabled all portfolio access), so
 // the build refuses to ship any reachable script that does not parse.

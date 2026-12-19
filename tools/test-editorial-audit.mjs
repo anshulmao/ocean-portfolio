@@ -45,6 +45,8 @@ try {
         if (!(el.compareDocumentPosition(document.querySelector('.dv-evidence-links')) & Node.DOCUMENT_POSITION_FOLLOWING)) throw Error('The greeting must precede evidence');
       });
       assert.ok(await fit(page));
+      const panorama = await page.locator('.dv-porthole-glass').boundingBox();
+      assert.ok(panorama.width >= width - 1 && panorama.y <= 24, 'Water should span the hero behind the headline');
       const proofBottom = await links(page).last().evaluate(el => el.getBoundingClientRect().bottom);
       if (height >= 568) assert.ok(proofBottom <= height, `second evidence link exceeds ${width}×${height} fold (${proofBottom}px)`);
       assert.equal(await page.getByRole('link',{name:'Enter the ocean'}).getAttribute('href'),'./ocean.html');
@@ -86,8 +88,29 @@ try {
         });
         assert.equal((await motion())[1],'paused');
       }
+      if (expected === 'none') {
+        assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
+          .some(entry => /(?:gsap|ScrollTrigger)\.min\.js/.test(entry.name))), false);
+      }
       await page.close();
     }
+    const surface = await browser.newPage({viewport:{width:1280,height:720}, reducedMotion:'no-preference'});
+    await local(surface);
+    await surface.goto(current.base);
+    const moonPosition = () => surface.locator('.dv-moon').evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return {x:rect.left, y:rect.top + scrollY};
+    });
+    const origin = await moonPosition();
+    await surface.waitForFunction(() => window.ScrollTrigger?.getAll().length > 0);
+    await surface.evaluate(() => scrollTo({top:250, behavior:'instant'}));
+    await surface.waitForFunction(y => document.querySelector('.dv-moon').getBoundingClientRect().top + scrollY > y + 5, origin.y);
+    await surface.emulateMedia({reducedMotion:'reduce'});
+    await surface.waitForFunction(() => !window.ScrollTrigger.getAll().length);
+    const still = await moonPosition();
+    assert.ok(Math.abs(origin.x - still.x) < 1 && Math.abs(origin.y - still.y) < 1,
+      'Turning off motion should restore the moon to its static position');
+    await surface.close();
     console.log('PASS finite ambient motion, hidden-tab pause, OS and saved opt-outs');
 
     // Simulate the SDK arriving after scrolling. Stop all external requests and use a fake transport.

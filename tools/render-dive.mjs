@@ -86,14 +86,19 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const hero = `<section class="dv-hero" id="top" data-reading-section="top" aria-labelledby="hero-title">
     <div class="dv-hero-copy reading-hero-copy">
       <p class="dv-depth-tag"><i></i>AI product manager · Kuala Lumpur</p>
-      <h1 id="hero-title">${escape(overview.title)}</h1>
+      <h1 id="hero-title">${escape(overview.title).replace('working AI.', '<em>working AI.</em>')}</h1>
       <p class="dv-lead"><strong class="dv-greeting">Hi, I’m ${escape(overview.name || 'Anshul')}.</strong> ${escape(overview.summary)}</p>
       <ul class="dv-evidence-links" aria-label="Two projects and their results">${evidenceLinks}</ul>
       <div class="dv-pills"><a class="dv-pill dv-pill--primary" href="#projects">Explore my work ${icon('arrow')}</a>${resumeLink ? `<a class="dv-pill" href="${escape(localURL(resumeLink.url, './'))}" download aria-label="Download résumé">${icon('download')}Résumé</a>` : ''}</div>
     </div>
     <figure class="dv-porthole">
-      <div class="dv-porthole-glass">${picture('surface-day', './', {eager:true, priority:true, sizes:'(max-width: 500px) calc(100vw - 40px), (max-width: 900px) 600px, 440px',dark:'surface-night'})}<span class="dv-horizon-line" aria-hidden="true"></span></div>
-      <figcaption><div class="dv-dive-notes"><small>INTERACTIVE PORTFOLIO · 00 M</small><strong>Explore beneath the surface</strong><p>Swim at your own pace or follow the guided dive.</p></div><a class="dv-pill dv-dive-entry" href="./ocean.html">${icon('wave')}<span>Enter the ocean</span>${icon('diagonal')}</a></figcaption>
+      <div class="dv-porthole-glass">${picture('surface-day', './', {eager:true, priority:true, sizes:'100vw',dark:'surface-night'})}<span class="dv-horizon-line" aria-hidden="true"></span>
+        <span class="dv-moon" aria-hidden="true"></span>
+        <svg aria-hidden="true" class="dv-wake" viewBox="0 0 160 180" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path d="M70 1h23m-35 3h38M74 8h29M53 13h28m7 0h20M68 17h26M48 24h46m4 0h12M62 34h42M38 47h28m8 0h42M60 65h37M42 90h66M16 126h39m14 0h38M44 172h82"/>
+          <path stroke-width="2" opacity=".6" d="M74 5h17M67 11h23M60 20h44M74 28h30M52 39h39M80 53h33M56 72h18m9 0h29M34 105h44m9 0h34M66 144h68"/>
+        </svg></div>
+      <figcaption><div class="dv-dive-notes"><strong>Explore beneath the surface</strong><p>Swim at your own pace or follow the guided dive.</p></div><a class="dv-pill dv-dive-entry" href="./ocean.html">${icon('wave')}<span>Enter the ocean</span>${icon('diagonal')}</a></figcaption>
     </figure>
   </section>`;
 
@@ -102,7 +107,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const info = DIVE_SECTIONS.find(item => item.id === id);
     return `<section id="${id}" data-reading-section="${id}" class="dv-section dv-section--${id}" style="--tint:${info.tint}" aria-labelledby="${id}-title"${extra}><p class="dv-site" aria-hidden="true"><i></i>${pad(info.depth)} m · ${info.label}</p>${body}</section>`;
   };
-  const head = (id, title, strap, aside = '') => `<header class="dv-head${aside ? ' dv-head--stat' : ''}"><div><h2 id="${id}-title">${title}</h2>${strap ? `<p class="dv-strap">${strap}</p>` : ''}</div>${aside}</header>`;
+  const head = (id, title, strap, aside = '') => `<header class="dv-head${aside ? ' dv-head--stat' : ''}"><div><h2 id="${id}-title">${title}</h2>${strap ? `<p class="dv-strap">${strap.split(' ').map(word => `<span>${word}</span>`).join(' ')}</p>` : ''}</div>${aside}</header>`;
 
   // About: who this is and how to reach them, then the story in three parts with a rail that fills as each is read.
   const contacts = (overview.links ?? []).filter(link => localURL(link.url, './'));
