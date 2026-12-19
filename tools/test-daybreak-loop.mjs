@@ -53,6 +53,8 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
+    assert.equal(await page.locator('[data-camera-motion]').count(), 0);
+    assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
     const links = await page.locator('#work .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
     assert.equal(links.length, 6);
     assert.ok(links.every((link) => link.startsWith(entry)));
@@ -84,6 +86,54 @@ try {
   const dawn = '[data-scene=dawn] video';
   const night = '[data-scene=night] video';
 
+  const shotFolder = process.env.DAYBREAK_CAMERA_SHOTS;
+  if (shotFolder) await fs.mkdir(shotFolder, { recursive: true });
+  async function cameraCheck(page, label) {
+    const read = async () => page.locator('.daybreak-camera').evaluate((stage) => {
+      const value = (property) => parseFloat(stage.style.getPropertyValue(property));
+      return {
+        lift: value('--camera-lift'), shallowLift: value('--camera-shallow-lift'),
+        depthLift: value('--camera-deep-lift'), seam: value('--camera-seam'),
+        mask: stage.style.getPropertyValue('--camera-mask'),
+        curve: stage.querySelector('[data-daybreak-edge]').getAttribute('d'),
+        zenith: stage.querySelector('.daybreak-camera-air').getBoundingClientRect().top,
+        top: stage.getBoundingClientRect().top,
+      };
+    });
+    const move = async (progress) => {
+      await page.evaluate((fraction) => {
+        const section = document.querySelector('[data-daybreak-waterline]');
+        const stage = section.querySelector('.daybreak-camera');
+        const first = scrollY + section.getBoundingClientRect().top;
+        scrollTo({ top: first + fraction * (section.offsetHeight - stage.offsetHeight), behavior: 'instant' });
+      }, progress);
+      await page.waitForFunction((target) => {
+        const stage = document.querySelector('.daybreak-camera');
+        return Math.abs(Number(stage.dataset.cameraProgress) - target) < .01;
+      }, progress);
+    };
+    const shot = async (name) => {
+      if (shotFolder) await page.screenshot({ path: path.join(shotFolder, label + '-' + name + '.png') });
+    };
+    await move(0);
+    await shot('surface');
+    const surface = await read();
+    await move(.53);
+    const crossing = await read();
+    assert.ok(crossing.lift < -110 && crossing.zenith < surface.zenith - 100, label + ': horizon and camera move upward');
+    assert.ok(Math.abs(crossing.top) < 2, label + ': view stays pinned while the page scrolls');
+    assert.ok(crossing.shallowLift < crossing.depthLift * 2, label + ': near and far layers move at different rates');
+    assert.ok(crossing.seam > .5 && crossing.curve?.startsWith('M '), label + ': waterline visibly crosses the frame');
+    await shot('crossing');
+    await move(.84);
+    const deep = await read();
+    assert.ok(deep.lift < crossing.lift && deep.curve !== crossing.curve, label + ': going deeper raises the waterline');
+    await shot('submerged');
+    await move(.53);
+    assert.deepEqual(await read(), crossing, label + ': scrolling back restores the same perspective and refraction');
+    await move(0);
+    assert.equal((await read()).mask, surface.mask, label + ': scrolling up recovers the surface');
+  }
   async function wrapsTwice(selector) {
     await page.waitForFunction((s) => {
       const video = document.querySelector(s);
@@ -113,6 +163,8 @@ try {
   }
   assert.equal(await page.locator(night).count(), 0, 'night should lazy-load');
   await wrapsTwice(dawn);
+  assert.equal(await page.locator('[data-sighting="passing"]').count(), 0, 'ordinary Day stays quiet through two video wraps');
+  await cameraCheck(page, 'desktop');
   await pause.click();
   assert.equal(await pause.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator(dawn).evaluate((video) => video.paused), true);
@@ -138,17 +190,35 @@ try {
   assert.deepEqual(errors, []);
   await context.close();
 
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  await phone.goto(entry);
+  await phone.waitForFunction(() => document.querySelector('.daybreak-camera').dataset.cameraProgress === '0.000');
+  await cameraCheck(phone, 'phone');
+  await phone.close();
+
+  const sightingPreview = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  await sightingPreview.goto(entry + '?sighting=preview');
+  await sightingPreview.waitForSelector('[data-sighting="passing"]', { state: 'attached', timeout: 8000 });
+  assert.ok(await sightingPreview.locator('[data-daybreak-fish]').evaluateAll((marks) =>
+    marks.filter((mark) => mark.getAnimations().length).length >= 2));
+  await sightingPreview.emulateMedia({ reducedMotion: 'reduce' });
+  await sightingPreview.waitForFunction(() => !document.querySelector('[data-daybreak-waterline]').hasAttribute('data-camera-motion'));
+  assert.equal(await sightingPreview.locator('.daybreak-descent').isVisible(), true);
+  assert.equal(await sightingPreview.locator('body').getAttribute('data-daybreak-ambient-on'), null);
+  await sightingPreview.close();
+
   const noJs = await browser.newPage({ javaScriptEnabled: false });
   await noJs.goto(entry);
   assert.equal(await noJs.locator('#work .project').count(), 6);
   assert.equal(await noJs.locator('video source').count(), 0);
+  assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);
   assert.equal(await noJs.getByRole('heading', { name: 'Projects' }).isVisible(), true);
   const oceanLoad = noJs.waitForResponse((response) =>
     response.request().isNavigationRequest() && response.url() === base + '/ocean.html');
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: six widths and cases, two natural wraps per sky, visible-only playback, pause control, reduced motion and no JS passed');
+  console.log('Daybreak: quiet Day, rare sighting preview, two natural wraps per sky, reversible desktop/phone camera, six widths and cases, pause/offscreen, reduced motion and no JS passed');
 } finally {
   await browser?.close();
   server.close();

@@ -35,15 +35,41 @@ export function renderDaybreakHome({ content, image, escape, home, lab }) {
       <video class="shore-film" data-daybreak-film="${prefix}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>
     </div>`;
   };
-  const main = `<section class="shore" aria-labelledby="daybreak-title">
-    ${film('dawn')}<template data-daybreak-night>${film('night')}</template>
-    <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title">Between dives,<br>I build AI products.</h1>
-      <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html">${wave} Dive in</a><a class="daybreak-action work-link" href="#work">Explore projects ${down}</a></div>
+  const main = `<div class="daybreak-waterline" data-daybreak-waterline>
+    <div class="daybreak-camera" aria-hidden="true">
+      <div class="daybreak-camera-air" data-daybreak-air>
+        ${film('dawn')}<template data-daybreak-night>${film('night')}</template>
+        <div class="daybreak-ambient" data-daybreak-ambient>
+          <i class="daybreak-cloud-shade"></i><i class="daybreak-water-glints"></i>
+          <svg class="daybreak-sighting" viewBox="0 0 1000 625" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <defs><path id="daybreak-glider" d="M-15 1q6-2 11-2-4-3-5-7 6 2 11 6 5-1 11 0l4 1q-4 4-14 3-2 3-5 4l-1-4-6 1-5 3 1-4z"/></defs>
+            <g data-daybreak-fish><use href="#daybreak-glider"/></g><g data-daybreak-fish><use href="#daybreak-glider"/></g>
+            <g data-daybreak-fish><use href="#daybreak-glider"/></g><g data-daybreak-fish><use href="#daybreak-glider"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="daybreak-camera-under">
+        <div class="daybreak-camera-shallows"></div><div class="daybreak-camera-depth"></div>
+        <div class="daybreak-camera-light"></div>
+      </div>
+      <svg class="daybreak-camera-waterline" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <defs><linearGradient id="daybreak-lens-seam" x2="0" y2="1">
+          <stop stop-color="#e9f4d5" stop-opacity="0"/><stop offset=".45" stop-color="#ace0d7" stop-opacity=".7"/><stop offset="1" stop-color="#e0fffa" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path class="daybreak-lens-band" data-daybreak-band fill="url(#daybreak-lens-seam)"/>
+        <path class="daybreak-lens-edge" data-daybreak-edge fill="none"/>
+      </svg>
+      <div class="daybreak-camera-exit"></div>
     </div>
-    <button class="daybreak-action shore-motion" type="button" aria-label="Pause ocean motion" aria-pressed="false" data-daybreak-motion hidden>
-      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path class="shore-motion-pause" d="M7 5v14m10-14v14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><path class="shore-motion-play" d="M8 5l12 7-12 7Z" fill="currentColor"/></svg>
-    </button>
-  </section>
+    <section class="shore" aria-labelledby="daybreak-title">
+      <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title">Between dives,<br>I build AI products.</h1>
+        <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html">${wave} Dive in</a><a class="daybreak-action work-link" href="#work">Explore projects ${down}</a></div>
+      </div>
+      <button class="daybreak-action shore-motion" type="button" aria-label="Pause ocean motion" aria-pressed="false" data-daybreak-motion hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path class="shore-motion-pause" d="M7 5v14m10-14v14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><path class="shore-motion-play" d="M8 5l12 7-12 7Z" fill="currentColor"/></svg>
+      </button>
+    </section>
+  </div>
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="bound daybreak-reading">
     <p class="daybreak-intro">I’m Anshul. I work with sales teams to find where they get stuck, then build and test AI tools with them.</p>
