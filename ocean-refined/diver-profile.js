@@ -7,7 +7,7 @@ import { PORTFOLIO_CONTENT, PORTFOLIO_MEDIA } from './portfolio-content.js';
 import { track } from './analytics.js';
 
 // How much rim light and lift the highlight adds at full strength, and how fast it comes and goes (1/s).
-const RIM_LIFT = 1.15, GLOW_LIFT = new THREE.Color(.1, .2, .21), EASE = 9;
+const RIM_LIFT = 1.26, GLOW_LIFT = new THREE.Color(.13, .235, .25), EASE = 9;
 // The hit box is the rig's own bounds, a little larger (in the rig's units, about a metre to the head) so the head and
 // shoulders are easy to point at. Anything under the waterline (the diver's root sits at the wave height, world.js)
 // does not count: that is water on screen.
