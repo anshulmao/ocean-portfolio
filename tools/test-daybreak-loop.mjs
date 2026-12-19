@@ -114,6 +114,10 @@ try {
     assert.equal((await page.goto(entry)).status(), 200);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main h1').count(), 1);
+    const experienceResume = page.locator('#experience .daybreak-resume-download');
+    const iconBox = await experienceResume.locator('svg').boundingBox();
+    assert.ok(iconBox && Math.abs(iconBox.width - 16) < 1 && Math.abs(iconBox.height - 16) < 1, `experience résumé icon at ${width}px`);
+    assert.equal(await experienceResume.evaluate((node) => getComputedStyle(node).display), 'inline-flex');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
