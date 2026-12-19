@@ -659,3 +659,9 @@
   .daybreak-waterline { --daybreak-travel: clamp(310px, 51svh, 475px); }
   .daybreak-camera-depth { background-position: 52% 54%; }
 }
+
+/* Concise ownership and evidence stay visible without hover. */
+.daybreak-preview-evidence { display: grid; gap: 7px; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--soft); }
+.daybreak-preview-evidence b { display: block; color: var(--ink); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+.daybreak-role-evidence { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--soft); }
+.daybreak-roles h3 { font-size: clamp(22px, 2.5vw, 32px); line-height: 1.15; }
