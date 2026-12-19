@@ -31,14 +31,26 @@ export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wa
 const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw'};
 export const accentStyle = id => `--accent:var(--o-${ACCENTS[id] ?? 'accent'})`;
 
+// Both reading layouts use the same dates, proportions and accessible role labels.
+export function portfolioCareerTrack(roles, escape, now = new Date()) {
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+  const roleEnd = entry => entry.end ? monthIndex(entry.end) : thisMonth;
+  const dated = roles.filter(entry => entry.start).sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
+  const first = monthIndex(dated[0].start), last = Math.max(...dated.map(roleEnd)), span = Math.max(1, last - first);
+  const at = month => `${((month - first) / span * 100).toFixed(2)}%`;
+  const ongoing = dated.some(entry => !entry.end), org = dated.every(entry => entry.org === dated[0].org) && dated[0].org;
+  const ticks = []; for (let month = Math.ceil((first + 1) / 12) * 12; month < last - 2; month += 12) ticks.push(month);
+  const roleIndex = new Map(roles.map((entry, i) => [entry.id, i]));
+  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="left:${at(monthIndex(entry.start))};width:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="left:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
+  return {track, first, last, dated, ongoing, org, roleEnd};
+}
+
 export function diveRenderer({escape, localURL, media, content, now = new Date()}) {
   const projects = content.projects.entries;
   const overview = content.about.entries.find(entry => entry.id === 'overview') ?? content.about.entries[0];
   const approach = content.about.entries.find(entry => entry.id === 'approach');
   const resume = content.resume.entries[0];
   const roles = [...content.experience.entries].sort((a, b) => (b.start ? monthIndex(b.start) : -1) - (a.start ? monthIndex(a.start) : -1));
-  const thisMonth = now.getFullYear() * 12 + now.getMonth();
-  const roleEnd = entry => entry.end ? monthIndex(entry.end) : thisMonth;
   const split = entry => { const [kind, ...rest] = entry.tag.split(' · '); return {kind, status: rest.join(' · ') || null}; };
 
   const external = url => url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -115,14 +127,8 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const about = section('about', `<div class="dv-intro"><figure class="dv-portrait">${picture('overview', './', {sizes:'(max-width: 650px) 240px, (max-width: 900px) 200px, 300px'})}</figure><div class="dv-intro-text"><h2 id="about-title">${escape(content.about.title)}</h2><p class="dv-intro-role">${escape(overview.role || overview.title)}</p><ul class="dv-where" aria-label="Where and what"><li>${icon('pin')}<span>${escape(overview.base)}</span></li>${current ? `<li>${icon('briefcase')}<span>${escape(current.title)} at ${escape(current.org)}</span></li>` : ''}<li>${icon('wave')}<span>Certified diver at ten</span></li></ul><div class="dv-pills" role="group" aria-label="Résumé and contact">${resumeLink ? pill({...resumeLink, label: 'Download résumé'}, './', true) : ''}${contacts.map(link => pill(link, './')).join('')}</div></div></div><div class="dv-tale" style="timeline-scope:${chapters.map((_, i) => `--chapter-${i}`).join(',')}"><nav class="dv-rail" aria-label="About me, in three parts"><ol>${chapters.map((item, i) => `<li><a href="#${item.id}" style="--t:--chapter-${i}"><i aria-hidden="true"></i><span>${item.label}</span></a></li>`).join('')}</ol></nav><div class="dv-chapters">${chapters.map((item, i) => `<article class="dv-chapter" id="${item.id}" style="view-timeline-name:--chapter-${i}" aria-labelledby="${item.id}-label"><p class="dv-chapter-label" id="${item.id}-label">${item.label}</p>${item.body}</article>`).join('')}</div></div>`);
 
   // Experience: the time at the organisation, the career on one track, then each role, newest first.
-  const dated = roles.filter(entry => entry.start).sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
-  const first = monthIndex(dated[0].start), last = Math.max(...dated.map(roleEnd)), span = Math.max(1, last - first);
-  const at = month => `${((month - first) / span * 100).toFixed(2)}%`;
-  const ongoing = dated.some(entry => !entry.end), org = dated.every(entry => entry.org === dated[0].org) && dated[0].org;
-  const ticks = []; for (let month = Math.ceil((first + 1) / 12) * 12; month < last - 2; month += 12) ticks.push(month);
+  const {track, first, last, dated, ongoing, org, roleEnd} = portfolioCareerTrack(roles, escape, now);
   const stat = `<p class="dv-stat"><b>${duration(last - first)}</b><span>across ${dated.length} roles${org ? ` at ${escape(org)}` : ''}${ongoing ? ', and counting' : ''}</span></p>`;
-  const roleIndex = new Map(roles.map((entry, i) => [entry.id, i]));
-  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="left:${at(monthIndex(entry.start))};width:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="left:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
   const roleCard = (entry, i) => {
     const months = entry.start ? roleEnd(entry) - monthIndex(entry.start) : null, live = Boolean(entry.start && !entry.end);
     const stages = (entry.stages ?? []).filter(stage => stage.start && stage.end).sort((a, b) => monthIndex(b.start) - monthIndex(a.start));
