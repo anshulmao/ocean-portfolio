@@ -424,7 +424,7 @@
   line-height: 1.32;
   overflow-wrap: anywhere;
 }
-.daybreak-contact .daybreak-resume-download {
+:is(.daybreak-contact, .daybreak-career) .daybreak-resume-download {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -438,13 +438,13 @@
   font-size: 14px;
   font-weight: 780;
 }
-.daybreak-contact .daybreak-resume-download:hover {
+:is(.daybreak-contact, .daybreak-career) .daybreak-resume-download:hover {
   background: #e0f4ea;
   text-decoration: none;
 }
 .daybreak-contact .daybreak-resume-download:focus-visible { outline-color: #e0f4ea; }
-.daybreak-contact .daybreak-resume-download svg { width: 16px; height: 16px; }
-.daybreak-contact .daybreak-resume-format {
+:is(.daybreak-contact, .daybreak-career) .daybreak-resume-download svg { width: 16px; height: 16px; flex: 0 0 16px; }
+:is(.daybreak-contact, .daybreak-career) .daybreak-resume-format {
   padding-inline-start: 7px;
   border-inline-start: 1px solid #1033384a;
   font-size: 11px;
