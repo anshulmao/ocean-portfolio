@@ -42,7 +42,7 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
-const entry = base + '/design-lab/daybreak/';
+const entry = base + '/';
 let browser;
 try {
   browser = await launchBrowser();
@@ -119,12 +119,13 @@ try {
     assert.ok(iconBox && Math.abs(iconBox.width - 16) < 1 && Math.abs(iconBox.height - 16) < 1, `experience résumé icon at ${width}px`);
     assert.equal(await experienceResume.evaluate((node) => getComputedStyle(node).display), 'inline-flex');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
-    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex,nofollow');
+    assert.equal(await page.locator('meta[name=robots][content*="noindex"]').count(), 0);
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://anshulramprasad-portfolio.vercel.app/');
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
     assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
     const structure = await assertPageStructure(page);
-    assert.deepEqual(structure.sections, ['about', 'work', 'experience']);
+    assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
     assert.equal(structure.wordmark, 'Anshul Ramprasad');
     assert.equal(structure.wordmarkIcons, 0);
@@ -135,9 +136,9 @@ try {
     assert.ok(colourContrast(dayPalette.ink, dayPalette.sea) > 4.5);
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
     assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
-    const links = await page.locator('#work .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
+    const links = await page.locator('#projects .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
     assert.equal(links.length, 6);
-    assert.ok(links.every((link) => link.startsWith(entry)));
+    assert.ok(links.every((link) => link.startsWith(entry + 'projects/')));
     const nightSwitch = page.getByRole('switch', { name: 'Night sky' });
     await nightSwitch.focus();
     await page.keyboard.press('Space');
@@ -153,12 +154,45 @@ try {
     if (width === 390) {
       for (const link of links) {
         assert.equal((await page.goto(link)).status(), 200);
-        await page.locator('main .back').first().click();
-        assert.ok(page.url().startsWith(entry + '#file-'));
+        assert.ok(await page.locator('.dv-case-intro-actions [data-project-link]').count() >= 1);
+        await page.locator('.dv-crumb a').click();
+        await page.waitForURL(entry + '#projects');
       }
     }
     await page.close();
   }
+
+  const routes = await browser.newPage({ reducedMotion: 'reduce' });
+  for (const [from, to, anchor] of [
+    ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],
+    ['/profile.html#resume', '/#resume', 'resume'],
+    ['/profile.html#rae', '/#rae', 'rae'],
+    ['/design-lab/daybreak/#work', '/#projects', 'projects'],
+    ['/design-lab/daybreak/#file-sage', '/#file-sage', 'file-sage'],
+    ['/design-lab/daybreak/rae/?utm_source=linkedin#case-evidence', '/projects/rae/?utm_source=linkedin#case-evidence', 'case-evidence'],
+    ['/projects/rae/index.html#story-outcome', '/projects/rae/index.html#story-outcome', 'story-outcome'],
+  ]) {
+    await routes.goto(base + from);
+    await routes.waitForURL(base + to);
+    const target = routes.locator('#' + anchor);
+    assert.equal(await target.count(), 1);
+    await routes.waitForFunction((id) => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      return r && r.top < innerHeight && r.bottom > -6;
+    }, anchor);
+    await routes.reload();
+    await routes.waitForURL(base + to);
+    assert.equal(await target.count(), 1, 'bookmark must survive a reload');
+  }
+  // Then distinguish the old world bookmark at the canonical root from the legacy reading alias.
+  const reefNavigation = routes.waitForEvent('framenavigated', {
+    predicate: (frame) => frame === routes.mainFrame() && frame.url() === entry + 'ocean.html?utm_source=legacy#work',
+  });
+  await routes.goto(entry + '?utm_source=legacy#work');
+  await reefNavigation;
+  assert.equal(new URL(routes.url()).pathname, '/ocean.html');
+  assert.equal(new URL(routes.url()).searchParams.get('utm_source'), 'legacy');
+  await routes.close();
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await context.route('**/*', (route) =>
@@ -296,8 +330,16 @@ try {
   await sightingPreview.close();
 
   const noJs = await browser.newPage({ javaScriptEnabled: false });
+  await noJs.goto(base + '/profile.html#work');
+  assert.ok(await noJs.locator('meta[name=robots][content="noindex,follow"]').count());
+  assert.equal(await noJs.locator('#work').count(), 1);
+  await noJs.goto(base + '/design-lab/daybreak/rae/');
+  const fallback = noJs.getByRole('link', {name:'Continue to Rae'});
+  assert.equal(await fallback.getAttribute('href'), '/projects/rae/');
+  await fallback.click();
+  await noJs.waitForURL(base + '/projects/rae/');
   await noJs.goto(entry);
-  assert.equal(await noJs.locator('#work .project').count(), 6);
+  assert.equal(await noJs.locator('#projects .project').count(), 6);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('video source').count(), 0);
   assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);

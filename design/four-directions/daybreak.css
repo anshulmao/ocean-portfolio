@@ -279,7 +279,7 @@
 .daybreak-reading .dv-find-open { color: var(--accent); font-size: 13px; font-weight: 760; margin-left: auto; }
 .daybreak-reading .dv-chip { color:var(--soft); font-size: 12px; font-weight: 650; }
 .daybreak-career { margin-top: clamp(76px,10vw,150px); }
-.daybreak-reading > #work { margin-top: clamp(64px,8vw,120px); }
+.daybreak-reading > #projects { margin-top: clamp(64px,8vw,120px); }
 .daybreak-track {
   --tint: #ae751e;
   position: relative;
@@ -665,3 +665,28 @@
 .daybreak-preview-evidence b { display: block; color: var(--ink); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
 .daybreak-role-evidence { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--soft); }
 .daybreak-roles h3 { font-size: clamp(22px, 2.5vw, 32px); line-height: 1.15; }
+
+/* Utility links keep feedback and analytics controls separate from the contact links. */
+.daybreak-legacy-anchor { display: block; height: 0; overflow: hidden; }
+.daybreak-contact .daybreak-utilities {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0 clamp(12px, 3vw, 32px);
+  margin-top: 14px;
+  font-size: 13px;
+  color: #c5dfdf;
+}
+.daybreak-contact .daybreak-utilities :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  padding: 0 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.daybreak-contact .daybreak-utilities button:hover { text-decoration: underline; text-underline-offset: .23em; }
+.daybreak-contact .daybreak-utilities [data-daybreak-feedback-slot]:empty { display: none; }
+.daybreak-contact .daybreak-utilities .feedback-entry { padding: 0; margin: 0; }

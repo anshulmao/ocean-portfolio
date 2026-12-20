@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { launchBrowser } from './browser.mjs';
 
-const types = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+const types = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webm':'video/webm','.mp4':'video/mp4'};
 async function serve(directory) {
   const root = path.resolve(directory);
   const server = http.createServer(async (req, res) => {
@@ -29,7 +29,7 @@ async function local(page) {
   await page.route('**/*', route => /^https?:\/\/127\.0\.0\.1:\d+\//.test(route.request().url()) ? route.continue() : route.abort());
 }
 const fit = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const links = page => page.locator('.dv-evidence-link');
+const links = page => page.locator('#projects .dv-find');
 try {
   if (!process.env.EDITORIAL_BENCH_ONLY) {
     for (const [width, height] of [[320,568], [390,844], [768,1024], [844,390], [1440,900]]) {
@@ -37,23 +37,18 @@ try {
       await local(page); assert.equal((await page.goto(current.base)).status(), 200);
       await page.evaluate(() => document.fonts.ready);
       assert.equal(page.url(), current.base, 'normal home must not auto-navigate');
-      assert.deepEqual(await links(page).evaluateAll(items => items.map(el => el.getAttribute('href'))),
-        ['./projects/rae/index.html','./projects/reengage/index.html']);
-      assert.equal(await page.locator('.dv-greeting').textContent(),'Hi, I’m Anshul.');
-      assert.match(await page.locator('.dv-hero .dv-lead').textContent(), /I work with sales teams/);
-      await page.locator('.dv-greeting').evaluate(el => {
-        if (!(el.compareDocumentPosition(document.querySelector('.dv-evidence-links')) & Node.DOCUMENT_POSITION_FOLLOWING)) throw Error('The greeting must precede evidence');
-      });
+      assert.deepEqual(await links(page).evaluateAll(items => items.slice(0,4).map(el => el.getAttribute('href'))),
+        ['/projects/rae/','/projects/reengage/','/projects/sage/','/projects/wattmana/']);
+      assert.deepEqual(await page.locator('#main > .daybreak-reading section[id], footer#contact').evaluateAll(items => items.map(el => el.id)), ['about','projects','experience','contact']);
+      assert.equal(await page.locator('#projects').getByText('My contribution', {exact:true}).count(), 4);
       assert.ok(await fit(page));
-      const proofBottom = await links(page).last().evaluate(el => el.getBoundingClientRect().bottom);
-      if (height >= 568) assert.ok(proofBottom <= height, `second evidence link exceeds ${width}×${height} fold (${proofBottom}px)`);
-      assert.equal(await page.getByRole('link',{name:'Enter the ocean'}).getAttribute('href'),'./ocean.html');
+      assert.equal(await page.getByRole('link',{name:'Dive in',exact:true}).getAttribute('href'),'/ocean.html');
       assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);
-      assert.equal(await page.locator('.dv-porthole-glass img').getAttribute('fetchpriority'),'high');
+      assert.equal(await page.locator('.shore-image').getAttribute('fetchpriority'),'high');
       if (captures) await page.screenshot({path:path.join(captures,`reading-${width}x${height}.png`)});
       if (width === 320 || width === 390 || width === 1440) {
         await links(page).first().click();
-        await page.waitForURL('**/projects/rae/index.html');
+        await page.waitForURL('**/projects/rae/');
         await page.locator('#case-evidence').waitFor();
         await page.waitForLoadState('load');
         await page.evaluate(() => document.fonts.ready);
@@ -67,28 +62,26 @@ try {
       }
       await page.close();
     }
-    for (const [os, saved, expected] of [['no-preference', null, 'dv-water-glimmer'], ['reduce', null, 'none'], ['no-preference','reduced','none']]) {
+    for (const [os, playing] of [['no-preference', true], ['reduce', false]]) {
       const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:os});
       await local(page);
-      if (saved) await page.addInitScript(value => localStorage.setItem('ocean-motion',value), saved);
       await page.goto(current.base);
-      const motion = () => page.locator('.dv-porthole-glass').evaluate(el => {
-        const style = getComputedStyle(el,'::after');
-        return [style.animationName, style.animationPlayState, style.animationIterationCount];
-      });
-      const state = await motion();
-      assert.equal(state[0],expected);
-      if (expected !== 'none') {
-        assert.equal(state[2],'1');
+      if (playing) {
+        const video = page.locator('.shore-film');
+        await page.waitForFunction(() => !document.querySelector('.shore-film').paused);
+        assert.equal(await video.getAttribute('loop'), '');
         await page.evaluate(() => {
           Object.defineProperty(document,'hidden',{configurable:true,value:true});
           document.dispatchEvent(new Event('visibilitychange'));
         });
-        assert.equal((await motion())[1],'paused');
+        await page.waitForFunction(() => document.querySelector('.shore-film').paused);
+      } else {
+        assert.equal(await page.locator('.shore-film source').count(),0);
+        assert.equal(await page.locator('[data-camera-motion]').count(),0);
       }
       await page.close();
     }
-    console.log('PASS finite ambient motion, hidden-tab pause, OS and saved opt-outs');
+    console.log('PASS ambient loops, hidden-tab pause, and OS motion preference');
 
     // Simulate the SDK arriving after scrolling. Stop all external requests and use a fake transport.
     const reading = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
@@ -149,7 +142,7 @@ try {
 
   if (baseline) {
     const profiles = [{width:390,height:844,deviceScaleFactor:2},{width:1440,height:900,deviceScaleFactor:1}];
-    for (const {width,height,deviceScaleFactor} of profiles) for (const route of ['profile.html','projects/rae/']) {
+    for (const {width,height,deviceScaleFactor} of profiles) for (const route of ['','projects/rae/']) {
       for (const {name, base} of [{name:'prior',base:baseline.base},{name:'new',base:current.base}]) {
         const trials = [];
         for (let i=0;i<3;i++) {
@@ -160,7 +153,7 @@ try {
           await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:160000,uploadThroughput:80000});
           await page.goto(base + route,{waitUntil:'load'});
           const stats = await page.evaluate(async () => {
-            const image = document.querySelector('.dv-porthole-glass img,.dv-case-visual img');
+            const image = document.querySelector('.shore-image,.dv-porthole-glass img,.dv-case-visual img');
             await image.decode();
             const images = performance.getEntriesByType('resource').filter(entry => entry.initiatorType === 'img' && entry.decodedBodySize);
             const chosen = images.find(entry => entry.name === image.currentSrc);

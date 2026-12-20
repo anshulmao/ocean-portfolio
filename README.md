@@ -20,7 +20,7 @@ Requirements: Node.js 22+ and Python 3.10+.
 
 ## Build the public site
 
-Run `npm run build`. It creates `dist/` with the exact launch structure: ocean at `/`, lightweight portfolio at `/profile.html`, resume, privacy page and sitemap. It excludes editing studios, tests, captures, copy variants and unused model backups. `dist/` is generated and deliberately not committed.
+Run `npm run build`. It creates `dist/` with the exact launch structure: Daybreak, the static portfolio, at `/`; the playable Ocean at `/ocean.html`; and case studies under `/projects/<slug>/`. The résumé, privacy page and sitemap also ship. Old `/profile.html` and Daybreak design-lab links still reach the equivalent content. Review the Daybreak homepage at the root (`/`) of the pull request’s Vercel preview. It excludes editing studios, tests, captures, copy variants and unused model backups. `dist/` is generated and deliberately not committed.
 
 The build uses Node’s built-in modules and copies the pinned PostHog browser SDK from npm. Production deploys from `main` through Vercel's git integration, which builds with the included `vercel.json`: framework Other, build `npm run build`, output `dist`.
 

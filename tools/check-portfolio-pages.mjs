@@ -4,21 +4,32 @@ import path from 'node:path';
 
 const decode=value=>value.replaceAll('&amp;','&').replaceAll('&quot;','"');
 export async function checkPortfolioPages({out,content,siteURL}){
-  const previews=['directions.html',...Array.from({length:5},(_,i)=>`direction-0${i+1}.html`)];
-  const files=['profile.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`),...previews];
+  const files=['index.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`)];
   const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');
+  assert.ok(!/\/(?:profile\.html|design-lab|direction)/.test(sitemap),'Noncanonical aliases leaked into sitemap');
+  const aliases=[
+    ['profile.html','/'], ['design-lab/daybreak/index.html','/'], ['design-lab/index.html','/'],
+    ['directions.html','/'], ...Array.from({length:5},(_,i)=>[`direction-0${i+1}.html`,'/']),
+    ...content.projects.entries.map(entry=>[`design-lab/daybreak/${entry.id}/index.html`,`/projects/${entry.id}/`]),
+  ];
+  for(const [file,route] of aliases) {
+    const html=await fs.readFile(path.join(out,file),'utf8');
+    assert.ok(html.includes('name="robots" content="noindex,follow"'),'Alias is indexable: '+file);
+    assert.ok(html.includes(`<link rel="canonical" href="${siteURL}${route}">`),'Wrong alias destination: '+file);
+    assert.ok(!html.includes('landing-analytics.js'),'Alias would double-count the canonical visit: '+file);
+  }
   let linkCount=0,imageCount=0;
   for(const file of files){
     const html=await fs.readFile(path.join(out,file),'utf8');
-    const route=file==='profile.html'||previews.includes(file)?'/profile.html':'/'+file.replace(/index\.html$/,'');
-    if(previews.includes(file))assert.ok(html.includes('name="robots" content="noindex,follow"'),'Design option should not be indexed: '+file);
+    const route=file==='index.html'?'/':'/'+file.replace(/index\.html$/,'');
+    assert.ok(!/name="robots"[^>]*noindex/.test(html),'Public canonical page is not indexable: '+file);
     assert.ok(html.includes(`<link rel="canonical" href="${siteURL}${route}">`),'Missing or wrong canonical: '+file);
     assert.ok(sitemap.includes(`<loc>${siteURL}${route}</loc>`),'Page missing from sitemap: '+file);
     assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length,1,'Expected one page heading: '+file);
-    assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main">/.test(html),'Missing document landmarks: '+file);
+    assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main"[\s>]/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
-      if (script[1].includes('type="module"') && /src="(?:\.\/|\.\.\/\.\.\/)analytics\.js"/.test(script[1])) continue;
-      if (file==='profile.html' && script[1].includes('type="module"') && script[1].includes('src="./dive-scroll.js"')) continue;
+      if (script[1].includes('type="module"') && /src="\/analytics\.js"/.test(script[1])) continue;
+      if (file==='index.html' && /src="\/assets\/daybreak\/(?:daybreak-surface|portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);
@@ -28,7 +39,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.equal(ids.length,new Set(ids).size,'Duplicate HTML IDs: '+file);
     for(const image of html.matchAll(/<img\b([^>]+)>/g)){
       imageCount++;
-      assert.ok(/\balt="[^"]+"/.test(image[1]),'Image lacks meaningful alt: '+file);
+      assert.ok(/\balt="[^"]+"/.test(image[1]) || (file==='index.html' && image[1].includes('class="shore-image"') && image[1].includes('alt=""')),'Image lacks meaningful alt: '+file);
       assert.ok(/\bwidth="\d+"/.test(image[1])&&/\bheight="\d+"/.test(image[1]),'Image lacks layout dimensions: '+file);
     }
     for(const responsive of html.matchAll(/\bsrcset="([^"]+)"/g)){
@@ -68,6 +79,9 @@ export async function checkPortfolioPages({out,content,siteURL}){
       for(const value of Object.values(entry.caseStudy??{}))for(const paragraph of Array.isArray(value)?value:[value])assert.ok(html.includes(escapeHTML(paragraph)),file+' missing shared narrative');
     }
   }
+  const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');
+  assert.ok(homepage.includes('class="reading-page daybreak home"') && homepage.includes('data-reading-section="projects"'),'Daybreak or its analytics hook is missing');
+  assert.ok(homepage.includes('property="og:url" content="'+siteURL+'/"'),'Homepage social URL is not canonical');
   const css=await fs.readFile(path.join(out,'portfolio-reading.css'),'utf8');
   assert.ok(css.includes('prefers-reduced-motion'),'Reading stylesheet lacks reduced-motion support');
   for(const match of css.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g))await fs.access(path.join(out,match[1]));
