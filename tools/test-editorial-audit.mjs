@@ -96,6 +96,7 @@ try {
     await reading.route('**/services-config.js', route => route.fulfill({contentType:'text/javascript',body:
       'export const services={posthogToken:"phc_fake_audit_only",posthogHost:"https://invalid.example"};'}));
     await reading.goto(current.base);
+    await reading.waitForFunction(() => typeof window.auditLoad === 'function');
     await reading.evaluate(async () => {
       window.scrollTo(0, document.documentElement.scrollHeight);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -113,6 +114,7 @@ try {
     assert.ok(names.includes('reading_section_reached'));
     console.log('PASS exact built fast-scroll résumé/contact regression');
     await reading.goto(current.base + 'projects/rae/');
+    await reading.waitForFunction(() => typeof window.auditLoad === 'function');
     await reading.evaluate(async () => {
       for (const selector of ['.dv-case-intro-actions a[data-project-link]', '.dv-project-links a[data-project-link]']) {
         const link = document.querySelector(selector);

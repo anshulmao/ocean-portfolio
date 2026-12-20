@@ -81,18 +81,35 @@ try {
           await page.evaluate(() => document.fonts.ready);
           await page.locator('img').evaluateAll(images => Promise.all(images.map(image => { image.loading='eager'; return image.decode().catch(() => {}); })));
           await fit(page);
-          for (const selector of ['#about','#projects','#experience','#contact']) {
-            const contrast = await page.locator(selector).evaluate(el => {
-              const luminance = color => {
-                const value = color.trim();
-                const channels = value.startsWith('#') ? [1,3,5].map(i => parseInt(value.slice(i,i + 2),16)) : value.match(/[\d.]+/g).slice(0,3).map(Number);
-                const rgb = channels.map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+          for (const [selector, backdrop] of [
+            ['#about p', 'body'],
+            ['#projects .dv-find-line', '#projects .dv-find'],
+            ['#experience h2', 'body'],
+            ['#contact .daybreak-contact-label > span', '.daybreak-contact-link'],
+            ['#contact .daybreak-contact-summary > p', '.daybreak-contact-inner'],
+          ]) {
+            const contrast = await page.locator(selector).first().evaluate((el, backdrop) => {
+              const channels = color => color.match(/[\d.]+/g).map(Number);
+              const luminance = values => {
+                const rgb = values.slice(0, 3).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
                 return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
               };
-              const s = getComputedStyle(el), a = luminance(s.color), b = luminance(getComputedStyle(document.body).getPropertyValue('--bg'));
-              return (Math.max(a,b) + .05) / (Math.min(a,b) + .05);
-            });
-            assert.ok(contrast >= 4.5, `${selector} text contrast ${contrast.toFixed(2)}:1`);
+              const body = channels(getComputedStyle(document.body).backgroundColor);
+              const front = channels(getComputedStyle(el).color);
+              const surface = channels(getComputedStyle(el.closest(backdrop)).backgroundColor);
+              const alpha = surface[3] ?? 1;
+              // The translucent contact panel overlays a gradient beginning at the body color.
+              // Test both painted endpoints; the lower ratio bounds all positions on the gradient.
+              const beds = backdrop === '.daybreak-contact-inner'
+                ? [...getComputedStyle(el.closest('footer')).backgroundImage.matchAll(/rgba?\(.*?\)/g)].map(([color]) => channels(color))
+                : [body];
+              const a = luminance(front);
+              return Math.min(...beds.map(bed => {
+                const b = luminance(surface.slice(0, 3).map((component, i) => component * alpha + bed[i] * (1 - alpha)));
+                return (Math.max(a,b) + .05) / (Math.min(a,b) + .05);
+              }));
+            }, backdrop);
+            assert.ok(Number.isFinite(contrast) && contrast >= 4.5, `${selector} text contrast ${contrast.toFixed(2)}:1`);
           }
           assert.match(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily), /Manrope/);
           const lines = await page.locator('h1').evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
