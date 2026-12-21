@@ -1,5 +1,6 @@
+import {projectCopy} from './daybreak-copy.mjs';
 import { auroraFooter } from './aurora-footer.mjs';
-import { accentStyle, portfolioCareerTrack, PROJECT_ICONS } from './render-dive.mjs';
+import { accentStyle, portfolioCareerTrack } from './render-dive.mjs';
 import { readingIcon } from './reading-icons.mjs';
 
 // LinkedIn and GitHub silhouettes from Bootstrap Icons (MIT); the words remain visible.
@@ -33,15 +34,9 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
-  const previewEvidence = {
-    rae: ['Product lead · evaluation and adoption', '350+ registered users · monthly active users 15 → 175'],
-    reengage: ['Owned requirements, conversation design and testing', '219 leads during the 18 Aug–30 Oct 2026 pilot'],
-    sage: ['Solo product, design and build', 'Lovable Vibeathon finalist · prototype'],
-    wattmana: ['Solo product, design and build', 'Web and mobile prototypes · sample-data demo'],
-  };
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
-    const [kind, status] = entry.tag.split(' · ');
+
     const art = entry.id === 'wattmana'
       ? image('wattmana-home') + image('wattmana-my-use')
       : known[entry.id]
@@ -50,8 +45,8 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
         <span class="dv-find-art">${art}</span>
-        <span class="dv-find-text"><span class="dv-find-kind">${readingIcon(PROJECT_ICONS[entry.id])}${escape(kind)}</span><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(entry.summary)}</span>${previewEvidence[entry.id] ? `<span class="daybreak-preview-evidence"><span><b>My contribution</b> ${escape(previewEvidence[entry.id][0])}</span><span><b>Result</b> ${escape(previewEvidence[entry.id][1])}</span></span>` : ''}</span>
-        <span class="dv-find-foot">${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}<span class="dv-find-open">Read case study</span></span>
+        <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id].title)}</span></span>
+        <span class="dv-find-foot"><span class="dv-find-open">View project &rarr;</span></span>
       </a></li>`;
   }).join('');
   const film = (preset) => {
@@ -95,15 +90,15 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="bound daybreak-reading">
     <section id="about" data-reading-section="about" class="letter" aria-labelledby="daybreak-about">
-      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I’m an AI product manager who turns complex problems into useful products.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
+      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I lead product for Rae at Twimbit. I work with sales teams to understand how they research accounts, compare products and write proposals.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
       <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
     </section>
-    <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2><p>Enterprise AI, independent products, and the work behind them.</p></header>
+    <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2></header>
       <ul class="dv-grid" aria-label="Projects">${cards}</ul>
     </section>
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
-      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
+      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div><small>${escape(entry.tag.split(' · ').at(-1))}</small></li>`).join('')}</ol></div>
     </section>
 
   </div>`;

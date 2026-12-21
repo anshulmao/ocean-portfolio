@@ -1,3 +1,4 @@
+import {PORTFOLIO_MEDIA} from '../ocean-refined/portfolio-content.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -72,12 +73,10 @@ export async function checkPortfolioPages({out,content,siteURL}){
     if(entry){
       assert.ok(html.includes('daybreak-project') && html.includes('/assets/daybreak/daybreak-project.css'),file+' missing Daybreak project theme');
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
-      const intro=html.slice(html.indexOf('<div class="dv-case-intro-actions">'),html.indexOf('<figure class="dv-case-visual'));
-      const bottom=html.slice(html.indexOf('<section class="dv-block dv-project-links"'),html.indexOf('</section>',html.indexOf('<section class="dv-block dv-project-links"')));
-      assert.equal([...intro.matchAll(/data-project-link="header"/g)].length,entry.links.length,file+' lost introductory link attribution');
-      assert.equal([...bottom.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost bottom link attribution');
-      assert.ok(html.includes(`#finds/${entry.id}`),file+' missing ocean deep link');
-      for(const value of Object.values(entry.caseStudy??{}))for(const paragraph of Array.isArray(value)?value:[value])assert.ok(html.includes(escapeHTML(paragraph)),file+' missing shared narrative');
+      assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
+      assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
+      const screens=new Set([entry.id,...(entry.gallery??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
+      assert.equal([...html.matchAll(/<figure>/g)].length,screens.size,file+' gallery mismatch');
     }
   }
   const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');

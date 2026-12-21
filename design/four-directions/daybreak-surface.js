@@ -19,6 +19,19 @@ function paintSky(name, remember = false) {
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
+  const marker = document.querySelector('.dv-track-dot');
+  if (marker && !CSS.supports('animation-timeline: view()')) {
+    const followScroll = () => {
+      const {top, height} = marker.parentElement.getBoundingClientRect();
+      const fraction = reduced.matches ? 0 : Math.max(0, Math.min(1, (innerHeight - top) / (innerHeight + height)));
+      marker.style.top = (5 + fraction * 90) + '%';
+      marker.style.left = (50 + 16 * Math.sin(fraction * Math.PI * 4)) + '%';
+    };
+    window.addEventListener('scroll', followScroll, {passive:true});
+    window.addEventListener('resize', followScroll);
+    reduced.addEventListener('change', followScroll);
+    followScroll();
+  }
   const night = document.querySelector('[data-daybreak-night]');
   const scenes = new Map();
   let active = 'dawn', desired = 'dawn', visible = false, submergedCamera = false, action = 0, request = 0;
@@ -302,8 +315,8 @@ if (shore && skySwitch && air && ambient) {
     stage.dataset.cameraProgress = progress.toFixed(3);
     if (progress < .9) updateChromatic();
     waterline.style.setProperty('--camera-copy-lift', `${(-height * .146 * ramp(progress, .27, .87)).toFixed(2)}px`);
-    // Freeze the surface while the camera is moving through the waterline.
-    const below = progress > .06;
+    // Keep rendering until even the crest has left the stage.
+    const below = points.every(([, depth]) => depth < 0);
     if (below !== submergedCamera) {
       submergedCamera = below;
       void playback();
@@ -356,11 +369,11 @@ if (shore && skySwitch && air && ambient) {
   skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
   if (savedSky() === 'night') void selectSky('night');
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted && savedSky() !== desired) void selectSky(savedSky());
+    if (event.persisted) void selectSky(savedSky());
   });
   if ('IntersectionObserver' in window) {
     // Only track visible surface time; the underwater camera also stops the clip.
-    const visibleRatio = .05;
+    const visibleRatio = 0;
     const surfaceObserver = new IntersectionObserver(([entry]) => {
       const next = entry.isIntersecting && entry.intersectionRatio >= visibleRatio;
       if (next === visible) return;
@@ -451,5 +464,30 @@ if (shelf) {
       : (index + (event.key === 'ArrowRight' ? 1 : -1) + books.length) % books.length;
     books[next].focus();
     selectBook(books[next]);
+  });
+}
+
+const strip = document.querySelector('.screen-strip');
+const controls = document.querySelector('.screen-controls');
+if (strip && controls) {
+  controls.hidden = false;
+  const count = strip.children.length;
+  const counter = controls.querySelector('output');
+  const current = () => Math.round(strip.scrollLeft / strip.clientWidth);
+  const move = delta => {
+    const index = (current() + delta + count) % count;
+    strip.scrollTo({left: index * strip.clientWidth});
+  };
+  const [previous, next] = controls.querySelectorAll('button');
+  previous.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  strip.addEventListener('scroll', () => {
+    const value = (current() + 1) + ' / ' + count;
+    if (counter.value !== value) counter.value = value;
+  });
+  strip.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    move(event.key === 'ArrowLeft' ? -1 : 1);
   });
 }

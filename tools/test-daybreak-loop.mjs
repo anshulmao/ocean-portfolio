@@ -152,8 +152,7 @@ try {
     const nightPalette = await palette(page);
     assert.notEqual(nightPalette.sea, dayPalette.sea);
     assert.ok(colourContrast(nightPalette.ink, nightPalette.sea) > 4.5);
-    assert.equal(await nightSwitch.locator('.daybreak-switch-night').evaluate((node) =>
-      getComputedStyle(node).borderBottomColor === getComputedStyle(node).color), true);
+    assert.notEqual(await nightSwitch.evaluate(node => getComputedStyle(node, '::before').transform), 'none');
     assert.equal(await page.locator('video source').count(), 0, 'reduced motion should never fetch a clip');
     assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
     const cases = [390, 1440].includes(width) ? links : [links[1]];
@@ -175,10 +174,16 @@ try {
       });
       assert.ok(colourContrast(palette[0], palette[1]) > 4.5);
       assert.ok(colourContrast(palette[2], palette[1]) > 4.5);
-      assert.equal(await page.locator('.dv-case-intro-actions [data-project-link]').count() >= 1, true);
+      assert.equal(await page.locator('.dv-project-links [data-project-link]').count() >= 1, true);
       if (process.env.DAYBREAK_CAMERA_SHOTS && width === 1440) {
         await fs.mkdir(process.env.DAYBREAK_CAMERA_SHOTS, {recursive: true});
         await page.screenshot({path: path.join(process.env.DAYBREAK_CAMERA_SHOTS, `case-${new URL(link).pathname.split('/')[2]}-day.png`)});
+      }
+      if (await page.locator('.screen-controls').count()) {
+        await page.getByRole('button', {name:'Next image'}).click();
+        await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('2 /'));
+        await page.locator('.screen-strip').press('ArrowLeft');
+        await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
       }
       await caseMode.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
@@ -281,6 +286,8 @@ try {
     const surface = await read();
     await move(.53);
     const crossing = await read();
+    const clock = await page.locator(dawn).getAttribute('data-motion-time');
+    await page.waitForFunction(time => Number(document.querySelector('[data-scene=dawn] canvas').dataset.motionTime) > Number(time), clock, {timeout: 5000});
     assert.ok(crossing.lift < -110 && crossing.zenith < surface.zenith - 100, label + ': horizon and camera move upward');
     assert.ok(Math.abs(crossing.top) < 2, label + ': view stays pinned while the page scrolls');
     assert.ok(crossing.shallowLift < crossing.depthLift * 2, label + ': near and far layers move at different rates');

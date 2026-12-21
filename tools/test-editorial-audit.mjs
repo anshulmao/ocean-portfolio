@@ -40,7 +40,7 @@ try {
       assert.deepEqual(await links(page).evaluateAll(items => items.slice(0,4).map(el => el.getAttribute('href'))),
         ['/projects/rae/','/projects/reengage/','/projects/sage/','/projects/wattmana/']);
       assert.deepEqual(await page.locator('#main > .daybreak-reading section[id], footer#contact').evaluateAll(items => items.map(el => el.id)), ['about','projects','experience','contact']);
-      assert.equal(await page.locator('#projects').getByText('My contribution', {exact:true}).count(), 4);
+      assert.equal(await page.locator('#projects .dv-find-line').count(), 6);
       assert.ok(await fit(page));
       assert.equal(await page.getByRole('link',{name:'Dive in',exact:true}).getAttribute('href'),'/ocean.html');
       assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);
@@ -53,10 +53,10 @@ try {
         await page.waitForLoadState('load');
         await page.evaluate(() => document.fonts.ready);
         assert.ok(await fit(page), `case overflows at ${width}×${height}`);
-        const positions = await page.evaluate(() => [...document.querySelectorAll('#case-evidence,.dv-case-visual,#story-outcome')].map(el => Math.round(el.getBoundingClientRect().top)));
+        const positions = await page.evaluate(() => [...document.querySelectorAll('#case-evidence,.case-gallery,.dv-project-links')].map(el => Math.round(el.getBoundingClientRect().top)));
         assert.equal(positions.length,3);
-        assert.ok(positions[0] < positions[1] && positions[1] < positions[2], `proof must precede cover and details: ${positions}`);
-        assert.ok((await page.locator('.dv-case-visual a').getAttribute('href')).endsWith('rae-platform.png'), 'Original image remains available');
+        assert.ok(positions[0] < positions[1] && positions[1] < positions[2], `notes must precede gallery and links: ${positions}`);
+        assert.ok((await page.locator('.case-gallery figure:first-child a').getAttribute('href')).endsWith('rae-platform.png'), 'Original image remains available');
         if (captures) await page.screenshot({path:path.join(captures,`case-${width}x${height}.png`)});
         console.log('CASE e.g. Rae ' + width, positions);
       }
@@ -117,16 +117,15 @@ try {
     await reading.goto(current.base + 'projects/rae/');
     await reading.waitForFunction(() => typeof window.auditLoad === 'function');
     await reading.evaluate(async () => {
-      for (const selector of ['.dv-case-intro-actions a[data-project-link]', '.dv-project-links a[data-project-link]']) {
-        const link = document.querySelector(selector);
+      for (const link of document.querySelectorAll('.dv-project-links a[data-project-link]')) {
         link.addEventListener('click', event => event.preventDefault(), {once:true});
         link.click();
       }
       window.auditLoad();
     });
     await reading.waitForFunction(() => window.auditEvents.filter(([name]) => name === 'project_link_clicked').length === 2);
-    assert.deepEqual(await reading.evaluate(() => window.auditEvents.filter(([name]) => name === 'project_link_clicked').map(([, p]) => p.link_position)), ['header','links']);
-    console.log('PASS built case introductory and bottom links retain separate attribution');
+    assert.deepEqual(await reading.evaluate(() => window.auditEvents.filter(([name]) => name === 'project_link_clicked').map(([, p]) => p.link_position)), ['links','links']);
+    console.log('PASS built case links retain attribution');
     await reading.close();
 
     // Check matching OS, explicit overrides, and runtime changes when there is no override.
@@ -156,7 +155,7 @@ try {
           await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:160000,uploadThroughput:80000});
           await page.goto(base + route,{waitUntil:'load'});
           const stats = await page.evaluate(async () => {
-            const image = document.querySelector('.shore-image,.dv-porthole-glass img,.dv-case-visual img');
+            const image = document.querySelector('.shore-image,.dv-porthole-glass img,.case-gallery img');
             await image.decode();
             const images = performance.getEntriesByType('resource').filter(entry => entry.initiatorType === 'img' && entry.decodedBodySize);
             const chosen = images.find(entry => entry.name === image.currentSrc);

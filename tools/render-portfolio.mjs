@@ -8,7 +8,7 @@ const templateRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), 'te
 const escape = (value) => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const json = (value) => JSON.stringify(value).replaceAll('<','\\u003c');
 
-// Keep the established public cases, their evidence anchors and the original analytics annotations.
+// Keep the established public cases, their routes and link analytics.
 export async function renderPortfolio({out, content, media = {}, siteURL}) {
   const origin = new URL(siteURL).origin, projects = content.projects.entries;
   const ids = new Set();
@@ -25,6 +25,7 @@ export async function renderPortfolio({out, content, media = {}, siteURL}) {
   await fs.writeFile(path.join(out, 'portfolio-reading.css'), readingSheet);
   await fs.writeFile(path.join(out, 'portfolio-dive.css'), diveSheet);
   const localURL = (value, prefix) => {
+    if (value === '/ocean.html#finds/ocean-world') return value;
     if (/^https:\/\//.test(value) || /^mailto:/.test(value)) return value;
     if (/^\.\/assets\/[a-zA-Z0-9_./-]+$/.test(value) && !value.includes('..')) return prefix + value.slice(2);
     return null;
