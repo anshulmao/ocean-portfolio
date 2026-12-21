@@ -7,7 +7,7 @@ Dive in opens the playable Ocean at `/ocean.html` on the same origin.
 
 Both skies use their original Ocean stills and a continuously advancing,
 textured surface. Overlapping directional samples blend as the wave and cloud
-offsets wrap, while the ripple phases advance forward independently. Day also
+offsets wrap, preserving the original water texture without a secondary ripple pattern. Day also
 has a subtle variation in the sunlight. The effect draws at up to 30 fps and
 is suspended as the visitor starts descending, offscreen, in hidden tabs, or
 when reduced motion or Save-Data is enabled. Browsers without WebGL use the still.
@@ -29,7 +29,7 @@ The transition is scrubbed by scroll and reverses along the same path. Cached ca
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 
-After the dive, the page reads About, Projects, Experience, Contact, Bookshelf. Experience has a vertical, proportional career timeline with scroll-driven reveals. The bookshelf uses the supplied sample titles, selectable spines, keyboard browsing, and optional sound. Day uses a
+After the dive, the page reads About, Projects, Experience, Contact, and FAQ. Experience has a dark blue, vertical, proportional timeline with a moving progress dot. Bookshelf has its own canonical route at `/bookshelf/`, linked from navigation and the hobbies FAQ. It uses the supplied sample titles, selectable spines, keyboard browsing, and optional sound. The FAQ uses the shadcn New York accordion layout with native expandable details. Day uses a
 lighter sea-glass version of the underwater palette below the waterline; Night
 retains its original palette. Contact keeps labeled links for LinkedIn, GitHub,
 and email, plus the site’s same-origin PDF as a separate download. The LinkedIn
@@ -43,4 +43,4 @@ motion, six widths and cases, offscreen suspension, reduced motion, no JavaScrip
 the same-origin Ocean link, accessible contact labels, and actual PDF download. Set `DAYBREAK_CAMERA_SHOTS`
 to an output directory to save the desktop and phone scroll poses.
 
-The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using Day and Night colors.
+The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using black during Day and turquoise hues at Night.

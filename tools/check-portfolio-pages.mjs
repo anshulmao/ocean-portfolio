@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const decode=value=>value.replaceAll('&amp;','&').replaceAll('&quot;','"');
 export async function checkPortfolioPages({out,content,siteURL}){
-  const files=['index.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`)];
+  const files=['index.html','bookshelf/index.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`)];
   const sitemap=await fs.readFile(path.join(out,'sitemap.xml'),'utf8');
   assert.ok(!/\/(?:profile\.html|design-lab|direction)/.test(sitemap),'Noncanonical aliases leaked into sitemap');
   const aliases=[
@@ -29,7 +29,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main"[\s>]/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
       if (script[1].includes('type="module"') && /src="\/analytics\.js"/.test(script[1])) continue;
-      if (file==='index.html' && /src="\/assets\/daybreak\/(?:daybreak-surface|portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
+      if ((file==='index.html'||file==='bookshelf/index.html') && /src="\/assets\/daybreak\/(?:daybreak-surface|portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);

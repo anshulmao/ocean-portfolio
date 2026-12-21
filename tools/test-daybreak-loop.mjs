@@ -114,18 +114,19 @@ try {
     assert.equal((await page.goto(entry)).status(), 200);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main h1').count(), 1);
-    const experienceResume = page.locator('#experience .daybreak-resume-download');
-    const iconBox = await experienceResume.locator('svg').boundingBox();
-    assert.ok(iconBox && Math.abs(iconBox.width - 16) < 1 && Math.abs(iconBox.height - 16) < 1, `experience résumé icon at ${width}px`);
-    assert.equal(await experienceResume.evaluate((node) => getComputedStyle(node).display), 'inline-flex');
+    assert.equal(await page.locator('#experience .daybreak-resume-download').count(), 0);
+    assert.equal(await page.locator('#contact .daybreak-resume-download').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
     assert.equal(await page.locator('meta[name=robots][content*="noindex"]').count(), 0);
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://anshulramprasad-portfolio.vercel.app/');
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
-    assert.equal(await page.locator('[data-book]').count(), 10);
-    assert.equal(await page.locator('[data-book=the-prince]').getAttribute('data-author'), 'Niccol\u00f2 Machiavelli');
+    assert.equal(await page.locator('[data-book]').count(), 0);
+    assert.equal(await page.locator('#faq details').count(), 3);
+    assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
+    assert.equal(await page.locator('.daybreak-chromatic-face').evaluate((node) => getComputedStyle(node).color), 'rgb(8, 8, 8)');
     assert.equal(await page.locator('.daybreak-track .dv-track-seg').count(), 3);
+    assert.equal(await page.locator('.dv-track-dot').count(), 1);
     assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
@@ -169,6 +170,7 @@ try {
   for (const [from, to, anchor] of [
     ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],
     ['/profile.html#resume', '/#resume', 'resume'],
+    ['/#bookshelf', '/bookshelf/', 'bookshelf'],
     ['/profile.html#rae', '/#rae', 'rae'],
     ['/design-lab/daybreak/#work', '/#projects', 'projects'],
     ['/design-lab/daybreak/#file-sage', '/#file-sage', 'file-sage'],
@@ -262,9 +264,9 @@ try {
       await page.evaluate(() => document.querySelector('.daybreak-contact-inner').scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(700);
       await shot('contact');
-      await page.evaluate(() => document.querySelector('#bookshelf').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.querySelector('#faq').scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(700);
-      await shot('bookshelf');
+      await shot('faq');
     }
     await move(.53);
     assert.deepEqual(await read(), crossing, label + ': scrolling back restores the same perspective and refraction');
@@ -285,16 +287,35 @@ try {
   await cameraCheck(page, 'desktop');
   await page.evaluate(() => document.querySelector('#experience').scrollIntoView());
   await page.waitForTimeout(100);
+  const track = page.locator('.dv-track-bar');
+  const firstDot = await track.locator('.dv-track-dot').evaluate((node) => node.offsetTop);
+  await page.evaluate(() => scrollBy(0, 300));
+  await page.waitForTimeout(100);
+  assert.ok(await track.locator('.dv-track-dot').evaluate((node) => node.offsetTop) > firstDot, 'career dot moves down as the reader scrolls');
   const frozen = await page.locator(dawn).getAttribute('data-motion-time');
   await page.waitForTimeout(240);
   assert.equal(await page.locator(dawn).getAttribute('data-motion-time'), frozen);
+  const accordion = page.locator('#faq');
+  await accordion.getByText('Where are you based, and are you open to relocation?', {exact: true}).click();
+  assert.equal(await accordion.locator('details[open]').count(), 1);
+  await accordion.getByText('What are your hobbies?', {exact: true}).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await accordion.locator('details[open]').count(), 1);
+  assert.match(await accordion.locator('details[open]').textContent(), /basketball/);
+  await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
+  await page.waitForURL(entry + 'bookshelf/');
+  assert.equal(await page.getByRole('heading', {name: 'Bookshelf', exact: true}).count(), 1);
+  assert.equal(await page.locator('[data-book]').count(), 10);
+  assert.equal(await page.locator('[data-book=the-prince]').getAttribute('data-author'), 'Niccol\u00f2 Machiavelli');
   const shelf = page.locator('[data-bookshelf]');
   await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).click();
   assert.equal(await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('ArrowRight');
   assert.equal(await shelf.getByRole('button', {name: 'Meditations, Marcus Aurelius'}).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('[data-book-caption]').textContent(), 'Meditations \u00b7 Marcus Aurelius');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  if (shotFolder) await page.screenshot({path: path.join(shotFolder, 'desktop-bookshelf-page.png')});
+  await page.getByRole('link', {name: 'Back to portfolio'}).click();
+  await page.waitForURL(entry);
   await continuousMotion(dawn);
 
   await mode.click();
@@ -315,6 +336,10 @@ try {
   await phone.goto(entry);
   await phone.waitForFunction(() => document.querySelector('.daybreak-camera').dataset.cameraProgress === '0.000');
   await cameraCheck(phone, 'phone');
+  await phone.locator('#bookshelf-link').click();
+  await phone.waitForURL(entry + 'bookshelf/');
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (shotFolder) await phone.screenshot({path: path.join(shotFolder, 'phone-bookshelf-page.png')});
   await phone.close();
 
   const sightingPreview = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
@@ -348,7 +373,7 @@ try {
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, bookshelf interaction, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
+  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, FAQ accordion, standalone bookshelf interaction, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
 } finally {
   await browser?.close();
   server.close();

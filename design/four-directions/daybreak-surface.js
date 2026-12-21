@@ -16,8 +16,8 @@ if (shore && skySwitch && air && ambient) {
   const mayAnimate = () => systemAllowsMotion() && !submergedCamera && !document.hidden && visible;
 
   // A single textured quad, sampled from the original Ocean surface render.
-  // Two flowing samples fade into one another as their offsets wrap. The wave
-  // phases advance continuously, so neither the water nor the sky rewinds.
+  // Two flowing samples fade into one another as their offsets wrap.
+  // The existing surface texture moves continuously, with no added ripple pattern.
   function createSurface(scene, name) {
     const canvas = scene.canvas;
     if (innerWidth > 1000) { canvas.width = 1440; canvas.height = 900; }
@@ -49,15 +49,11 @@ if (shore && skySwitch && air && ambient) {
         float t = seconds;
         float ocean = smoothstep(.482, .57, p.y);
         float depth = max(.0, p.y - .465);
-        float perspective = 1. / (.12 + depth);
-        float wave = sin(p.x * 34. + perspective * 6. + t * 2.4)
-                   + .43 * sin(p.x * 67. - perspective * 11. - t * 3.1);
         float phase = fract(t / 4.5);
         float second = fract(phase + .5);
         vec2 flow = vec2(.011, .038) * ocean * depth;
-        vec2 bend = vec2(wave * .0014, wave * .0032) * ocean;
-        vec3 a = texture2D(plate, clamp(p - flow * (phase - .5) + bend, 0., 1.)).rgb;
-        vec3 b = texture2D(plate, clamp(p - flow * (second - .5) + bend, 0., 1.)).rgb;
+        vec3 a = texture2D(plate, clamp(p - flow * (phase - .5), 0., 1.)).rgb;
+        vec3 b = texture2D(plate, clamp(p - flow * (second - .5), 0., 1.)).rgb;
         float firstWeight = envelope(phase);
         float secondWeight = envelope(second);
         vec3 color = mix(a, b, secondWeight / (firstWeight + secondWeight));
@@ -71,8 +67,6 @@ if (shore && skySwitch && air && ambient) {
         vec3 skyB = texture2D(plate, p - vec2(.066 * (cloud2 - .5), 0.)).rgb;
         vec3 drifting = mix(skyA, skyB, envelope(cloud2) / (envelope(cloud) + envelope(cloud2)));
         color = mix(color, drifting, sky * .85);
-        float shimmer = sin(p.x * 87. + perspective * 8. + t * 3.3);
-        color += (daylight * vec3(.029, .020, .009) + (1. - daylight) * vec3(.003,.012,.019)) * ocean * shimmer;
         float glow = exp(-18. * dot(p - vec2(.66, .40), p - vec2(.66, .40)));
         color += daylight * glow * (.014 + .012 * sin(t * .27)) * vec3(1., .7, .28);
         gl_FragColor = vec4(color, 1.);

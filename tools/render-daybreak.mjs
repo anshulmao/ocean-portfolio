@@ -20,14 +20,32 @@ const books = [
   ['the-odyssey', 'The Odyssey', 'Homer', '#7a3b2e', 46],
 ];
 
-function renderBookshelf(escape) {
+export function renderBookshelf(escape) {
   return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title" data-drift="section">
-    <header class="daybreak-bookshelf-heading"><h2 id="bookshelf-title">Bookshelf</h2><p>Sample titles</p></header>
+    <header class="daybreak-bookshelf-heading"><h1 id="bookshelf-title">Bookshelf</h1><p>Sample titles</p></header>
     <div class="daybreak-shelf" data-bookshelf role="group" aria-label="Books">
       ${books.map(([id, title, author, color, thickness], index) => `<button type="button" class="daybreak-book" data-book="${escape(id)}" data-title="${escape(title)}" data-author="${escape(author)}" aria-label="${escape(title)}, ${escape(author)}" aria-pressed="${id === 'middlemarch'}" style="--book-color:${color};--book-width:${thickness}px;--book-height:${145 + (index % 4) * 12}px;--book-ink:${['middlemarch','the-prince'].includes(id) ? '#26332e' : '#fff7e4'}"><span>${escape(title)}</span><i aria-hidden="true"></i></button>`).join('')}
     </div>
     <div class="daybreak-bookshelf-caption"><p data-book-caption aria-live="polite"><strong>Middlemarch</strong> · George Eliot</p><label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label></div>
     <p class="daybreak-bookshelf-hint">Click a book to pull it out. Arrow keys browse the shelf.</p>
+  </section>`;
+}
+
+const faq = [
+  ["Where are you based, and are you open to relocation?", "I'm based in Malaysia and open to relocating anywhere. I love exploring new places and getting to know different cultures."],
+  ["What are your hobbies?", "I play basketball, draw, vibe code for fun, and love reading and learning. You can see what I've been reading lately on my ", {href: "/bookshelf/", label: "bookshelf"}],
+  ["What inspired the ocean-themed portfolio?", "I've been diving since I was ten. The ocean is where I feel most at home, and I wanted to bring that part of my life into my portfolio."],
+];
+
+function renderFaq(escape) {
+  return `<section class="daybreak-faq bound" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">FAQ</h2>
+    <div class="daybreak-accordion" data-slot="accordion">
+      ${faq.map(([question, answer, link]) => `<details name="daybreak-faq" data-slot="accordion-item">
+        <summary data-slot="accordion-trigger">${escape(question)}<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div data-slot="accordion-content"><p>${escape(answer)}${link ? `<a href="${escape(link.href)}">${escape(link.label)}</a>.` : ''}</p></div>
+      </details>`).join('')}
+    </div>
   </section>`;
 }
 
@@ -110,7 +128,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
       <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
-      ${resume ? `<a id="resume" data-reading-section="resume" class="daybreak-resume-download" href="${escape(resume.url.replace(/^\.\//, '/'))}">${readingIcon('download')}<span>View résumé</span><span class="daybreak-resume-format">PDF</span></a>` : ''}
     </section>
 
   </div>`;
@@ -125,10 +142,10 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     return `<li><a class="daybreak-contact-link" href="${escape(link.url)}"><span class="daybreak-contact-icon" aria-hidden="true">${icon}</span><span class="daybreak-contact-label"><span>${label}</span><strong>${escape(name)}</strong></span></a></li>`;
   }).join('');
   const resumeHref = resume?.url.replace(/^\.\//, '/');
-  const resumeLink = resumeHref ? `<a class="daybreak-resume-download" href="${escape(resumeHref)}"${resumeHref.startsWith('/') && !resumeHref.startsWith('//') ? ' download="Anshul_Ramprasad_Resume.pdf"' : ''}>${readingIcon('download')}<span>Download résumé</span><span class="daybreak-resume-format">PDF</span></a>` : '';
+  const resumeLink = resumeHref ? `<a id="resume" data-reading-section="resume" class="daybreak-resume-download" href="${escape(resumeHref)}"${resumeHref.startsWith('/') && !resumeHref.startsWith('//') ? ' download="Anshul_Ramprasad_Resume.pdf"' : ''}>${readingIcon('download')}<span>Download résumé</span><span class="daybreak-resume-format">PDF</span></a>` : '';
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderBookshelf(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
   return { main, contact, switcher: `<button class="daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">Day</span><span class="daybreak-switch-night">Night</span></button>` };
 }
