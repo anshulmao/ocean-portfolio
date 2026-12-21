@@ -15,41 +15,150 @@ if (shore && skySwitch && air && ambient) {
     !reduced.matches && !connection?.saveData && 'IntersectionObserver' in window;
   const mayAnimate = () => systemAllowsMotion() && !submergedCamera && !document.hidden && visible;
 
+  // A single textured quad, sampled from the original Ocean surface render.
+  // Two flowing samples fade into one another as their offsets wrap. The wave
+  // phases advance continuously, so neither the water nor the sky rewinds.
+  function createSurface(scene, name) {
+    const canvas = scene.canvas;
+    if (innerWidth > 1000) { canvas.width = 1440; canvas.height = 900; }
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    if (!gl) return null;
+    const compile = (type, code) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    };
+    const vertex = compile(gl.VERTEX_SHADER, `
+      attribute vec2 position;
+      varying vec2 uv;
+      void main() {
+        uv = vec2(position.x * .5 + .5, .5 - position.y * .5);
+        gl_Position = vec4(position, 0., 1.);
+      }`);
+    const fragment = compile(gl.FRAGMENT_SHADER, `
+      precision mediump float;
+      uniform sampler2D plate;
+      uniform float seconds;
+      uniform float daylight;
+      varying vec2 uv;
+      float envelope(float phase) { return sin(phase * 3.14159265); }
+      void main() {
+        vec2 p = uv;
+        float t = seconds;
+        float ocean = smoothstep(.482, .57, p.y);
+        float depth = max(.0, p.y - .465);
+        float perspective = 1. / (.12 + depth);
+        float wave = sin(p.x * 34. + perspective * 6. + t * 2.4)
+                   + .43 * sin(p.x * 67. - perspective * 11. - t * 3.1);
+        float phase = fract(t / 4.5);
+        float second = fract(phase + .5);
+        vec2 flow = vec2(.011, .038) * ocean * depth;
+        vec2 bend = vec2(wave * .0014, wave * .0032) * ocean;
+        vec3 a = texture2D(plate, clamp(p - flow * (phase - .5) + bend, 0., 1.)).rgb;
+        vec3 b = texture2D(plate, clamp(p - flow * (second - .5) + bend, 0., 1.)).rgb;
+        float firstWeight = envelope(phase);
+        float secondWeight = envelope(second);
+        vec3 color = mix(a, b, secondWeight / (firstWeight + secondWeight));
+        // Softly advect the cloud bank independently of the waves. The mask
+        // fades before reaching the island and stars at the top of the scene.
+        float sky = smoothstep(.12, .24, p.y) * (1. - smoothstep(.34, .37, p.y));
+        sky *= smoothstep(.0, .10, p.x) * (1. - smoothstep(.90, 1., p.x));
+        float cloud = fract(t / 37.);
+        float cloud2 = fract(cloud + .5);
+        vec3 skyA = texture2D(plate, p - vec2(.066 * (cloud - .5), 0.)).rgb;
+        vec3 skyB = texture2D(plate, p - vec2(.066 * (cloud2 - .5), 0.)).rgb;
+        vec3 drifting = mix(skyA, skyB, envelope(cloud2) / (envelope(cloud) + envelope(cloud2)));
+        color = mix(color, drifting, sky * .85);
+        float shimmer = sin(p.x * 87. + perspective * 8. + t * 3.3);
+        color += (daylight * vec3(.029, .020, .009) + (1. - daylight) * vec3(.003,.012,.019)) * ocean * shimmer;
+        float glow = exp(-18. * dot(p - vec2(.66, .40), p - vec2(.66, .40)));
+        color += daylight * glow * (.014 + .012 * sin(t * .27)) * vec3(1., .7, .28);
+        gl_FragColor = vec4(color, 1.);
+      }`);
+    const program = gl.createProgram();
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, 'position');
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene.poster);
+    gl.uniform1i(gl.getUniformLocation(program, 'plate'), 0);
+    gl.uniform1f(gl.getUniformLocation(program, 'daylight'), name === 'dawn' ? 1 : 0);
+    const time = gl.getUniformLocation(program, 'seconds');
+    return (seconds) => {
+      gl.uniform1f(time, seconds);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      canvas.classList.add('is-playing');
+      canvas.dataset.motionTime = seconds.toFixed(3);
+    };
+  }
+
   function register(node, name) {
-    const film = node.querySelector('.shore-film');
     const poster = node.querySelector('.shore-image');
-    const scene = { film, ready: poster.decode().catch(() => {}) };
-    film.addEventListener('playing', () => {
-      if (mayAnimate() && active === name) film.classList.add('is-playing');
+    const canvas = node.querySelector('.shore-motion');
+    const scene = { poster, canvas, ready: poster.decode().catch(() => {}), seconds: 0 };
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      canvas.classList.remove('is-playing');
+      scene.draw = null;
     });
-    film.addEventListener('error', () => film.classList.remove('is-playing'));
+    canvas.addEventListener('webglcontextrestored', () => {
+      scene.draw = undefined;
+      void playback();
+    });
     scenes.set(name, scene);
     return scene;
   }
 
   register(air.querySelector('[data-scene="dawn"]'), 'dawn');
+  let motionFrame = 0, lastFrame = 0;
+  function tick(timestamp) {
+    motionFrame = 0;
+    if (!mayAnimate()) {
+      if (!systemAllowsMotion()) updateSystemMotion();
+      return;
+    }
+    const scene = scenes.get(active);
+    if (!scene.draw) return;
+    if (!lastFrame || timestamp - lastFrame >= 32) {
+      scene.seconds += lastFrame ? Math.min(.1, (timestamp - lastFrame) / 1000) : 0;
+      lastFrame = timestamp;
+      scene.draw(scene.seconds);
+    }
+    motionFrame = requestAnimationFrame(tick);
+  }
   async function playback() {
     const allow = mayAnimate(), currentRequest = ++request;
     syncAmbient();
-    for (const [name, { film }] of scenes) {
-      if (name !== active || !allow) film.pause();
-      if (!systemAllowsMotion()) film.classList.remove('is-playing');
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    lastFrame = 0;
+    for (const { canvas } of scenes.values()) {
+      if (!systemAllowsMotion()) canvas.classList.remove('is-playing');
     }
     if (!allow) return;
-    const { film, ready } = scenes.get(active);
-    await ready;
+    const scene = scenes.get(active);
+    await scene.ready;
     if (currentRequest !== request || !mayAnimate()) return;
-    if (!film.querySelector('source')) {
-      // Insert both formats only when the scene becomes playable. Let the browser pick the
-      // codec (or fall back), instead of loading either clip for reduced motion or Save-Data.
-      for (const [suffix, type] of [['.mp4', 'video/mp4'], ['.webm', 'video/webm']]) {
-        const source = document.createElement('source');
-        source.src = film.dataset.daybreakFilm.replace(/\.mp4$/, suffix);
-        source.type = type;
-        film.append(source);
-      }
+    if (scene.draw === undefined) {
+      try { scene.draw = createSurface(scene, active); }
+      catch { scene.draw = null; }
     }
-    film.play().catch(() => {});
+    if (scene.draw) motionFrame = requestAnimationFrame(tick);
   }
 
   // The rare sighting has its own clock, independent of the looping surface file.
@@ -122,20 +231,41 @@ if (shore && skySwitch && air && ambient) {
   const ease = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const ramp = (value, start, end) => ease((value - start) / (end - start));
   let paintQueued = 0, lastProgress = -1, lastStageHeight = 0;
+  let cameraTop = 0, cameraHeight = 0, cameraTravel = 1;
+  let chromaticTimer = 0, previousScroll = scrollY, previousPaintTime = performance.now();
+  function updateChromatic() {
+    const now = performance.now(), delta = scrollY - previousScroll;
+    const velocity = Math.min(16, Math.abs(delta) / Math.max(8, now - previousPaintTime) * 10);
+    previousPaintTime = now;
+    previousScroll = scrollY;
+    if (!delta) return;
+    const direction = delta > 0 ? -1 : 1;
+    const mobile = innerWidth <= 1024;
+    waterline.style.setProperty('--chromatic-face', `${direction * velocity * (mobile ? .45 : .7)}px`);
+    waterline.style.setProperty('--chromatic-warm-shift', `${direction * velocity * (mobile ? 1.3 : 1.9)}px`);
+    waterline.style.setProperty('--chromatic-cool-shift', `${direction * velocity * (mobile ? 2.2 : 3.6)}px`);
+    waterline.classList.add('chromatic-scrolling');
+    clearTimeout(chromaticTimer);
+    chromaticTimer = setTimeout(() => waterline.classList.remove('chromatic-scrolling'), 180);
+  }
+  function measureCamera() {
+    cameraTop = scrollY + waterline.getBoundingClientRect().top;
+    cameraHeight = stage.offsetHeight;
+    cameraTravel = Math.max(1, waterline.offsetHeight - cameraHeight);
+  }
   function paintCamera() {
     paintQueued = 0;
     if (!waterline.hasAttribute('data-camera-motion')) return;
-    const bounds = waterline.getBoundingClientRect();
-    const height = stage.offsetHeight;
-    const progress = clamp(-bounds.top / Math.max(1, bounds.height - height));
+    const height = cameraHeight;
+    const progress = clamp((scrollY - cameraTop) / cameraTravel);
     if (Math.abs(progress - lastProgress) < .0005 && height === lastStageHeight) return;
     lastProgress = progress;
     lastStageHeight = height;
     const p = ease(progress);
     const y = 110 - 128 * p;
     const swell = 1.4 + 1.8 * Math.sin(Math.PI * p);
-    const points = Array.from({ length: 43 }, (_, i) => {
-      const x = i * 100 / 42;
+    const points = Array.from({ length: 31 }, (_, i) => {
+      const x = i * 100 / 30;
       const wave = Math.sin(x * .073 + p * 3.2) + .40 * Math.sin(x * .173 + .6 - p * 3) + .11 * Math.sin(x * .37 + p * 4.3);
       return [x, y + wave * swell + (x - 50) * .048];
     });
@@ -164,8 +294,10 @@ if (shore && skySwitch && air && ambient) {
     edge.setAttribute('d', `M ${path(points)}`);
     band.setAttribute('d', `M ${path(points, -1.2)} L ${path([...points].reverse(), 2.4)} Z`);
     stage.dataset.cameraProgress = progress.toFixed(3);
+    if (progress < .9) updateChromatic();
     waterline.style.setProperty('--camera-copy-lift', `${(-height * .146 * ramp(progress, .27, .87)).toFixed(2)}px`);
-    const below = progress > .78;
+    // Freeze the surface while the camera is moving through the waterline.
+    const below = progress > .06;
     if (below !== submergedCamera) {
       submergedCamera = below;
       void playback();
@@ -181,18 +313,22 @@ if (shore && skySwitch && air && ambient) {
     waterline.toggleAttribute('data-camera-motion', enabled);
     if (enabled) {
       lastProgress = -1;
+      measureCamera();
       queueCameraPaint();
     } else {
       if (paintQueued) cancelAnimationFrame(paintQueued);
       paintQueued = 0;
       stage.removeAttribute('style');
       waterline.style.removeProperty('--camera-copy-lift');
+      clearTimeout(chromaticTimer);
+      waterline.classList.remove('chromatic-scrolling');
       submergedCamera = false;
       delete stage.dataset.cameraProgress;
     }
   }
   window.addEventListener('scroll', queueCameraPaint, { passive: true });
-  window.addEventListener('resize', queueCameraPaint, { passive: true });
+  window.addEventListener('resize', () => { measureCamera(); queueCameraPaint(); }, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(() => { measureCamera(); queueCameraPaint(); }).observe(waterline);
   skySwitch.hidden = false;
   syncCameraMode();
   skySwitch.addEventListener('click', async () => {
@@ -238,4 +374,44 @@ if (shore && skySwitch && air && ambient) {
   reduced.addEventListener('change', updateSystemMotion);
   connection?.addEventListener('change', updateSystemMotion);
   document.addEventListener('visibilitychange', playback);
+}
+
+// Selection stays local to the shelf. A sound plays only in response to a visitor's input.
+const shelf = document.querySelector('[data-bookshelf]');
+if (shelf) {
+  const books = [...shelf.querySelectorAll('[data-book]')];
+  const caption = document.querySelector('[data-book-caption]');
+  const sound = document.querySelector('[data-book-sound]');
+  let audio;
+  function selectBook(book) {
+    for (const item of books) item.setAttribute('aria-pressed', String(item === book));
+    const title = document.createElement('strong');
+    title.textContent = book.dataset.title;
+    caption.replaceChildren(title, ' · ' + book.dataset.author);
+    if (sound.checked && 'AudioContext' in window) {
+      try {
+        audio ??= new AudioContext();
+        void audio.resume();
+        const oscillator = audio.createOscillator(), gain = audio.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(270, audio.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(125, audio.currentTime + .09);
+        gain.gain.setValueAtTime(.035, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .11);
+        oscillator.connect(gain).connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + .12);
+      } catch { /* The visual interaction works without audio. */ }
+    }
+  }
+  for (const book of books) book.addEventListener('click', () => selectBook(book));
+  shelf.addEventListener('keydown', (event) => {
+    const index = books.indexOf(document.activeElement);
+    if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? books.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + books.length) % books.length;
+    books[next].focus();
+    selectBook(books[next]);
+  });
 }

@@ -5,14 +5,37 @@ import { readingIcon } from './reading-icons.mjs';
 // LinkedIn and GitHub silhouettes from Bootstrap Icons (MIT); the words remain visible.
 const linkedInIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="false" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zM3.743 5.182c.837 0 1.358-.554 1.358-1.248-.015-.71-.52-1.248-1.342-1.248S2.4 3.225 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.4V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.164 1.192v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>';
 const githubIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="false" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>';
-const wave = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 9c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3M2 15c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3"/></svg>';
 const down = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v15m-5-5 5 5 5-5"/></svg>';
+
+const books = [
+  ['walden', 'Walden', 'Henry David Thoreau', '#5b6248', 38],
+  ['meditations', 'Meditations', 'Marcus Aurelius', '#2f3a4a', 34],
+  ['art-of-war', 'The Art of War', 'Sun Tzu', '#b5452f', 28],
+  ['middlemarch', 'Middlemarch', 'George Eliot', '#e3d7b8', 52],
+  ['moby-dick', 'Moby-Dick', 'Herman Melville', '#1f4e79', 48],
+  ['frankenstein', 'Frankenstein', 'Mary Shelley', '#3b3b3b', 36],
+  ['the-prince', 'The Prince', 'Niccolò Machiavelli', '#d9a93f', 30],
+  ['leaves-of-grass', 'Leaves of Grass', 'Walt Whitman', '#3f6b4f', 42],
+  ['on-liberty', 'On Liberty', 'John Stuart Mill', '#8a8174', 32],
+  ['the-odyssey', 'The Odyssey', 'Homer', '#7a3b2e', 46],
+];
+
+function renderBookshelf(escape) {
+  return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title" data-drift="section">
+    <header class="daybreak-bookshelf-heading"><h2 id="bookshelf-title">Bookshelf</h2><p>Sample titles</p></header>
+    <div class="daybreak-shelf" data-bookshelf role="group" aria-label="Books">
+      ${books.map(([id, title, author, color, thickness], index) => `<button type="button" class="daybreak-book" data-book="${escape(id)}" data-title="${escape(title)}" data-author="${escape(author)}" aria-label="${escape(title)}, ${escape(author)}" aria-pressed="${id === 'middlemarch'}" style="--book-color:${color};--book-width:${thickness}px;--book-height:${145 + (index % 4) * 12}px;--book-ink:${['middlemarch','the-prince'].includes(id) ? '#26332e' : '#fff7e4'}"><span>${escape(title)}</span><i aria-hidden="true"></i></button>`).join('')}
+    </div>
+    <div class="daybreak-bookshelf-caption"><p data-book-caption aria-live="polite"><strong>Middlemarch</strong> · George Eliot</p><label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label></div>
+    <p class="daybreak-bookshelf-hint">Click a book to pull it out. Arrow keys browse the shelf.</p>
+  </section>`;
+}
 
 export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const about = content.about.entries.find((e) => e.id === 'overview');
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
   const resume = content.resume.entries[0].links.find((link) => link.download);
-  const experience = portfolioCareerTrack(roles, escape);
+  const experience = portfolioCareerTrack(roles, escape, new Date(), true);
   const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
@@ -41,7 +64,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     const prefix = assetRoute + 'daybreak-media/' + preset;
     return `<div class="shore-scene" data-scene="${preset}" aria-hidden="true">
       <img class="shore-image" src="${prefix}.webp" srcset="${prefix}-small.webp 900w, ${prefix}.webp 1440w" sizes="(max-width: 760px) 900px, 100vw" alt="" width="1440" height="900"${preset==='dawn'?' fetchpriority="high"':''}>
-      <video class="shore-film" data-daybreak-film="${prefix}.mp4" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>
+      <canvas class="shore-motion" data-daybreak-motion width="960" height="600" aria-hidden="true"></canvas>
     </div>`;
   };
   const main = `<div class="daybreak-waterline" data-daybreak-waterline>
@@ -49,7 +72,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-air" data-daybreak-air>
         ${film('dawn')}<template data-daybreak-night>${film('night')}</template>
         <div class="daybreak-ambient" data-daybreak-ambient>
-          <i class="daybreak-cloud-shade"></i><i class="daybreak-water-glints"></i>
           <svg class="daybreak-sighting" viewBox="0 0 1000 625" preserveAspectRatio="xMidYMid slice" focusable="false">
             <defs><path id="daybreak-glider" d="M-15 1q6-2 11-2-4-3-5-7 6 2 11 6 5-1 11 0l4 1q-4 4-14 3-2 3-5 4l-1-4-6 1-5 3 1-4z"/></defs>
             <g data-daybreak-fish><use href="#daybreak-glider"/></g><g data-daybreak-fish><use href="#daybreak-glider"/></g>
@@ -71,8 +93,8 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
-      <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title">Between dives,<br>I build AI products.</h1>
-        <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html">${wave} Dive in</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
+      <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
+        <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
       </div>
     </section>
   </div>
@@ -87,8 +109,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     </section>
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
-      <div class="daybreak-track" data-drift="track">${experience.track}</div>
-      <ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol>
+      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><small>${escape(entry.tag)}</small><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
       ${resume ? `<a id="resume" data-reading-section="resume" class="daybreak-resume-download" href="${escape(resume.url.replace(/^\.\//, '/'))}">${readingIcon('download')}<span>View résumé</span><span class="daybreak-resume-format">PDF</span></a>` : ''}
     </section>
 
@@ -108,6 +129,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div><div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
+    </div>${renderBookshelf(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
   return { main, contact, switcher: `<button class="daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">Day</span><span class="daybreak-switch-night">Night</span></button>` };
 }

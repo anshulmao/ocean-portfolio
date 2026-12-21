@@ -32,7 +32,7 @@ const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt',
 export const accentStyle = id => `--accent:var(--o-${ACCENTS[id] ?? 'accent'})`;
 
 // Both reading layouts use the same dates, proportions and accessible role labels.
-export function portfolioCareerTrack(roles, escape, now = new Date()) {
+export function portfolioCareerTrack(roles, escape, now = new Date(), vertical = false) {
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
   const roleEnd = entry => entry.end ? monthIndex(entry.end) : thisMonth;
   const dated = roles.filter(entry => entry.start).sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
@@ -41,7 +41,8 @@ export function portfolioCareerTrack(roles, escape, now = new Date()) {
   const ongoing = dated.some(entry => !entry.end), org = dated.every(entry => entry.org === dated[0].org) && dated[0].org;
   const ticks = []; for (let month = Math.ceil((first + 1) / 12) * 12; month < last - 2; month += 12) ticks.push(month);
   const roleIndex = new Map(roles.map((entry, i) => [entry.id, i]));
-  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="left:${at(monthIndex(entry.start))};width:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="left:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
+  const position = vertical ? "bottom" : "left", length = vertical ? "height" : "width";
+  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="${position}:${at(monthIndex(entry.start))};${length}:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="${position}:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
   return {track, first, last, dated, ongoing, org, roleEnd};
 }
 

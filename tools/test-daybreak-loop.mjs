@@ -123,6 +123,9 @@ try {
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://anshulramprasad-portfolio.vercel.app/');
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
+    assert.equal(await page.locator('[data-book]').count(), 10);
+    assert.equal(await page.locator('[data-book=the-prince]').getAttribute('data-author'), 'Niccol\u00f2 Machiavelli');
+    assert.equal(await page.locator('.daybreak-track .dv-track-seg').count(), 3);
     assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
@@ -203,8 +206,8 @@ try {
   await page.goto(entry);
   const mode = page.getByRole('switch', { name: 'Night sky' });
   assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
-  const dawn = '[data-scene=dawn] video';
-  const night = '[data-scene=night] video';
+  const dawn = '[data-scene=dawn] canvas';
+  const night = '[data-scene=night] canvas';
 
   const shotFolder = process.env.DAYBREAK_CAMERA_SHOTS;
   if (shotFolder) await fs.mkdir(shotFolder, { recursive: true });
@@ -253,61 +256,57 @@ try {
       await page.evaluate(() => document.querySelector('#about').scrollIntoView({ block: 'start' }));
       await page.waitForTimeout(700);
       await shot('about');
+      await page.evaluate(() => document.querySelector('#experience').scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(700);
+      await shot('experience');
       await page.evaluate(() => document.querySelector('.daybreak-contact-inner').scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(700);
       await shot('contact');
+      await page.evaluate(() => document.querySelector('#bookshelf').scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(700);
+      await shot('bookshelf');
     }
     await move(.53);
     assert.deepEqual(await read(), crossing, label + ': scrolling back restores the same perspective and refraction');
     await move(0);
     assert.equal((await read()).mask, surface.mask, label + ': scrolling up recovers the surface');
   }
-  async function wrapsTwice(selector) {
-    await page.waitForFunction((s) => {
-      const video = document.querySelector(s);
-      return video && video.currentTime > .15 && !video.paused;
-    }, selector);
-    const wraps = await page.locator(selector).evaluate((video) => new Promise((resolve, reject) => {
-      let previous = -1, count = 0;
-      let handle;
-      const timer = setTimeout(() => {
-        video.cancelVideoFrameCallback(handle);
-        reject(new Error(`Only ${count} natural wraps (dur=${video.duration})`));
-      }, 3 * video.duration * 1000 + 4000);
-      const sample = (_, frame) => {
-        if (frame.mediaTime < previous - .5) count++;
-        previous = frame.mediaTime;
-        if (count === 2) {
-          clearTimeout(timer);
-          resolve(count);
-        } else {
-          handle = video.requestVideoFrameCallback(sample);
-        }
-      };
-      handle = video.requestVideoFrameCallback(sample);
-    }));
-    assert.equal(wraps, 2);
-    assert.equal(await page.locator(selector).evaluate((v) => v.loop && !v.ended), true);
+  async function continuousMotion(selector) {
+    await page.waitForFunction((s) => Number(document.querySelector(s)?.dataset.motionTime) > .2, selector);
+    const before = await page.locator(selector).getAttribute('data-motion-time');
+    await page.waitForTimeout(350);
+    const after = await page.locator(selector).getAttribute('data-motion-time');
+    assert.ok(Number(after) > Number(before), 'surface clock advances continuously');
+    assert.equal(await page.locator(selector).evaluate((c) => c.classList.contains('is-playing')), true);
   }
   assert.equal(await page.locator(night).count(), 0, 'night should lazy-load');
-  await wrapsTwice(dawn);
-  assert.equal(await page.locator('[data-sighting="passing"]').count(), 0, 'ordinary Day stays quiet through two video wraps');
+  await continuousMotion(dawn);
+  assert.equal(await page.locator('[data-sighting="passing"]').count(), 0);
   await cameraCheck(page, 'desktop');
   await page.evaluate(() => document.querySelector('#experience').scrollIntoView());
-  await page.waitForFunction((s) => document.querySelector(s).paused, dawn);
-  const frozen = await page.locator(dawn).evaluate((video) => video.currentTime);
+  await page.waitForTimeout(100);
+  const frozen = await page.locator(dawn).getAttribute('data-motion-time');
   await page.waitForTimeout(240);
-  assert.equal(await page.locator(dawn).evaluate((video) => video.currentTime), frozen);
+  assert.equal(await page.locator(dawn).getAttribute('data-motion-time'), frozen);
+  const shelf = page.locator('[data-bookshelf]');
+  await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).click();
+  assert.equal(await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await shelf.getByRole('button', {name: 'Meditations, Marcus Aurelius'}).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-book-caption]').textContent(), 'Meditations \u00b7 Marcus Aurelius');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForFunction((s) => !document.querySelector(s).paused, dawn);
+  await continuousMotion(dawn);
 
   await mode.click();
   await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
   assert.equal(await mode.getAttribute('aria-checked'), 'true');
-  await wrapsTwice(night);
-  assert.equal(await page.locator(dawn).evaluate((v) => v.paused), true);
+  await continuousMotion(night);
+  if (shotFolder) await page.screenshot({ path: path.join(shotFolder, 'desktop-night.png') });
+  const dayTime = await page.locator(dawn).getAttribute('data-motion-time');
+  await page.waitForTimeout(180);
+  assert.equal(await page.locator(dawn).getAttribute('data-motion-time'), dayTime);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForFunction((s) => document.querySelector(s).paused, night);
+  await page.waitForFunction((s) => !document.querySelector(s).classList.contains('is-playing'), night);
   assert.equal(await page.locator(night).isVisible(), false);
   assert.deepEqual(errors, []);
   await context.close();
@@ -341,7 +340,7 @@ try {
   await noJs.goto(entry);
   assert.equal(await noJs.locator('#projects .project').count(), 6);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
-  assert.equal(await noJs.locator('video source').count(), 0);
+  assert.equal(await noJs.locator('.shore-motion.is-playing').count(), 0);
   assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);
   assert.equal(await noJs.getByRole('heading', { name: 'Projects' }).isVisible(), true);
   const oceanLoad = noJs.waitForResponse((response) =>
@@ -349,7 +348,7 @@ try {
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, two wraps per sky, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
+  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, bookshelf interaction, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
 } finally {
   await browser?.close();
   server.close();

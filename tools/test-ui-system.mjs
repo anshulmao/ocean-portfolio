@@ -232,7 +232,7 @@ try {
       }
       await page.goto(base);
       assert.equal(await page.locator('.shore-copy').evaluate(el => getComputedStyle(el).animationName),'none');
-      assert.equal(await page.locator('.shore-film source').count(),0);
+      assert.equal(await page.locator('.shore-motion.is-playing').count(),0);
     } finally { await page.close(); }
   });
 } finally {

@@ -130,13 +130,13 @@
   background: #bdb5a5;
   color: var(--nav-ink);
 }
-.shore-scene, .shore-image, .shore-film { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events:none; }
+.shore-scene, .shore-image, .shore-motion { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events:none; }
 .shore-scene { z-index: -3; }
 .shore-scene[data-scene="night"] { z-index: -2; opacity: 0; }
 [data-daybreak-sky="night"] .shore-scene[data-scene="night"] { opacity: 1; }
-.shore-image, .shore-film { object-fit: cover; object-position: 54% 50%; }
-.shore-film { opacity: 0; }
-.shore-film.is-playing { opacity: 1; }
+.shore-image, .shore-motion { object-fit: cover; object-position: 54% 50%; }
+.shore-motion { opacity: 0; }
+.shore-motion.is-playing { opacity: 1; }
 .shore-copy {
   width: min(calc(100% - 2 * var(--gap)), 1280px);
   margin-inline: auto;
@@ -280,54 +280,82 @@
 .daybreak-reading .dv-chip { color:var(--soft); font-size: 12px; font-weight: 650; }
 .daybreak-career { margin-top: clamp(76px,10vw,150px); }
 .daybreak-reading > #projects { margin-top: clamp(64px,8vw,120px); }
-.daybreak-track {
-  --tint: #ae751e;
-  position: relative;
-  padding: clamp(18px,3.2vw,34px);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+/* The same dated career segments run up the left side of the role notes. */
+.daybreak-career-layout {
+  display: grid;
+  grid-template-columns: clamp(90px, 13vw, 150px) minmax(0, 1fr);
+  gap: clamp(16px, 4vw, 55px);
+  align-items: stretch;
 }
-[data-daybreak-sky="night"] .daybreak-track { --tint: #ffcf7a; }
-.daybreak-track .dv-track-bar { position: relative; height: 22px; border-radius: var(--curve); background: color-mix(in srgb,var(--tint),transparent 86%); }
+.daybreak-track {
+  --track-color: #986319;
+  position: relative;
+  padding: 28px 0;
+}
+[data-daybreak-sky="night"] .daybreak-track { --track-color: #ffcf7a; }
+.daybreak-track .dv-track {
+  position: relative;
+  height: 100%;
+}
+.daybreak-track .dv-track-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 37px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--track-color), transparent 92%);
+}
 .daybreak-track .dv-track-seg {
   position: absolute;
-  inset-block: -11px;
-  min-width: 2px;
-  border-radius: var(--curve);
+  min-height: 3px;
+  left: 0;
+  right: 0;
   isolation: isolate;
-  transform-origin: left;
+  border-radius: 5px;
 }
 .daybreak-track .dv-track-seg::before {
   content: "";
-  position:absolute;
-  inset: 11px 1px;
-  border-radius: calc(var(--curve) - 3px);
-  background: linear-gradient(180deg,color-mix(in srgb,var(--tint),white 15%),var(--tint));
-  transform-origin: left;
+  position: absolute;
+  inset: 2px 6px;
+  border-radius: 5px;
+  background: var(--track-color);
+  transform-origin: top;
 }
-.daybreak-track .dv-track-seg:hover::before { filter: brightness(1.19); }
+.daybreak-track .dv-track-seg:hover::before { filter: brightness(1.18); }
 .daybreak-track .dv-track-axis {
-  position: relative;
-  height: 22px;
-  margin-top: 12px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 44px;
   color: var(--soft);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.daybreak-track .dv-track-axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
-.daybreak-track [data-edge="start"] { left: 0; transform: none !important; }
-.daybreak-track [data-edge="end"] { right: 0; transform: none !important; }
-.daybreak-roles { list-style:none; padding:0; margin:22px 0 0; }
+.daybreak-track .dv-track-axis span { position: absolute; white-space: nowrap; transform: translateY(50%); }
+.daybreak-track [data-edge="start"] { bottom: 0; transform: none !important; }
+.daybreak-track [data-edge="end"] { top: 0; transform: none !important; }
+.daybreak-roles { list-style: none; padding: 0; margin: 0; }
 .daybreak-roles li {
-  display:grid;
-  grid-template-columns:minmax(160px,.68fr) minmax(0,2fr);
-  gap: 12px 32px;
+  display: grid;
+  grid-template-columns: minmax(130px,.63fr) minmax(0,2fr);
+  gap: 12px 24px;
   border-bottom: 1px solid var(--line);
-  padding: clamp(19px,3vw,34px) 0;
+  padding: clamp(20px,3vw,34px) 0;
 }
 .daybreak-roles h3 { font-size: clamp(24px,3.9vw,45px); margin-bottom: 8px; }
 .daybreak-roles small { font-size: 14px; font-weight: 700; color: var(--soft); }
+@keyframes daybreak-track-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .daybreak-track .dv-track-seg::before {
+      animation: daybreak-track-draw auto linear both;
+      animation-timeline: view();
+      animation-range: entry 2% cover 45%;
+    }
+  }
+}
 .daybreak-reading .letter {
   display:grid;
   grid-template-columns:1.2fr 1fr;
@@ -455,20 +483,17 @@
 .daybreak-contact .reading-aurora svg { display:block;width:100%;height:100%;transform-origin:center bottom; }
 
 @keyframes daybreak-lift { from {opacity:.55;transform:translateY(18px);} to{opacity:1;transform:none;} }
-@keyframes daybreak-track { from {transform:scaleX(.12);} to{transform:scaleX(1);} }
 @keyframes daybreak-portrait { from {opacity:.65;clip-path:inset(8% 0 0 round 50% 50% 0 0);} to{opacity:1;clip-path:inset(0 round 50% 50% 0 0);} }
 @keyframes daybreak-aura { from {opacity:.5;transform:scaleY(.2);} to{opacity:1;transform:scaleY(1);} }
 @media (prefers-reduced-motion:no-preference) {
   .shore-scene,.daybreak-camera-air::after { transition:opacity .48s ease,background-color .48s ease; }
   .daybreak.home [data-arrived] { animation:daybreak-lift .58s cubic-bezier(.2,.72,.3,1) calc(var(--order,0) * 45ms) both; }
-  .daybreak.home [data-drift="track"][data-arrived] { animation:none; }
-  [data-drift="track"][data-arrived] .dv-track-seg::before { animation:daybreak-track .73s ease-out calc(var(--n) * 87ms) both; }
   .daybreak.home [data-drift="portrait"][data-arrived] { animation:daybreak-portrait .75s ease-out both; }
   @supports(animation-timeline:view()) {
     .daybreak-contact .reading-aurora svg { animation:daybreak-aura auto linear both;animation-timeline:--daybreak-aura;animation-range:entry 4% entry 96%; }
   }
 }
-@media (prefers-reduced-motion:reduce) { .shore-film{display:none;} }
+@media (prefers-reduced-motion:reduce) { .shore-motion{display:none;} }
 
 @media (max-width: 1100px) {
   .daybreak-reading .dv-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -493,25 +518,30 @@
   .shore-copy > p { margin-left:0; margin-bottom:13px; }
   .shore h1 { font-size: clamp(39px,10.45vw,66px); }
   .shore-actions { margin-top:25px; }
-  .shore-image,.shore-film { object-position:63% 50%; }
+  .shore-image,.shore-motion { object-position:63% 50%; }
   .daybreak-reading .daybreak-section-head,.daybreak-reading .letter,.daybreak-contact .daybreak-contact-inner { grid-template-columns:minmax(0,1fr); }
   .daybreak-reading .letter { gap:28px; }
   .daybreak-portrait { width:min(76%,340px);justify-self:center; }
   .daybreak-roles li { grid-template-columns:minmax(0,1fr);gap:5px; }
-  .daybreak-track .dv-track-axis [data-tight]:not([data-edge]) { display:none; }
+  .daybreak-career-layout { grid-template-columns: 76px minmax(0,1fr); gap: 12px; }
+  .daybreak-track .dv-track-bar { width: 25px; }
+  .daybreak-track .dv-track-seg::before { inset-inline: 4px; }
+  .daybreak-track .dv-track-axis { left: 31px; font-size: 10px; }
+  .daybreak-track .dv-track-axis span[data-tight] { display: none; }
+  .daybreak-track .dv-track-axis [data-edge] { white-space: normal; }
 }
 @media (max-width: 470px) {
   .daybreak-reading .dv-grid { grid-template-columns:minmax(0,1fr); }
   .daybreak.home .shore-actions .daybreak-action { padding-inline:12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shore-film { transition: opacity .24s ease; }
+  .shore-motion { transition: opacity .24s ease; }
 }
 
 /* One pinned view through the surface. The page itself always scrolls normally. */
 .daybreak-waterline {
   --daybreak-view: max(610px, 100svh);
-  --daybreak-travel: clamp(340px, 57svh, 570px);
+  --daybreak-travel: clamp(260px, 44svh, 440px);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -577,27 +607,6 @@
 [data-daybreak-sky="night"] .daybreak-ambient { visibility: hidden; }
 .daybreak-ambient > i,
 .daybreak-sighting { position: absolute; inset: 0; width: 100%; height: 100%; }
-.daybreak-cloud-shade {
-  background: radial-gradient(ellipse at 47% 36%, #656f845b, transparent 53%);
-  mask-image: linear-gradient(transparent 2%, #000 27%, #0009 51%, transparent 69%);
-  mix-blend-mode: multiply;
-  animation: daybreak-cloud-drift 26s ease-in-out infinite both paused;
-}
-.daybreak-water-glints {
-  background: radial-gradient(ellipse at 65% 60%, #facc7a80 0%, #f4bc6f28 30%, transparent 56%);
-  mask-image: linear-gradient(transparent 46%, #000 55%, #0009 70%, transparent 93%);
-  mix-blend-mode: screen;
-  animation: daybreak-golden-swell 19s -6s ease-in-out infinite both paused;
-}
-[data-daybreak-ambient-on] .daybreak-ambient > i { animation-play-state: running; }
-@keyframes daybreak-cloud-drift {
-  0%, 100% { opacity: .2; transform: translateX(-21%); }
-  48% { opacity: .62; transform: translateX(16%); }
-}
-@keyframes daybreak-golden-swell {
-  0%, 100% { opacity: .08; transform: translate(-13%, 1%) scale(.82); }
-  52% { opacity: .52; transform: translate(8%, -2%) scale(1.12); }
-}
 .daybreak-sighting { fill: #203e42; filter: drop-shadow(0 .3px 1.2px #f7e9ad7d); }
 .daybreak-sighting [data-daybreak-fish] { opacity: 0; }
 .daybreak-camera-under,
@@ -635,17 +644,24 @@
   mask-image: linear-gradient(#000, #000b 25%, transparent 74%);
   transform: translate3d(var(--camera-light-shear, 0px), var(--camera-light-lift, 0px), 0) rotate(var(--camera-roll, 0deg));
   transform-origin: 63% 0;
-  mix-blend-mode: screen;
   opacity: var(--camera-rays, 0);
 }
-[data-daybreak-sky="night"] .daybreak-camera-under { filter: brightness(.61) saturate(.84) hue-rotate(9deg); }
+[data-daybreak-sky="night"] .daybreak-camera-under {
+  background: linear-gradient(165deg, #164653, #093541 39%, #041d2b 79%);
+}
+[data-daybreak-sky="night"] .daybreak-camera-shallows {
+  background-image: linear-gradient(#071f2d6b, #041d2bb3 69%, #082a3a), url(daybreak-media/below.webp);
+}
+[data-daybreak-sky="night"] .daybreak-camera-depth {
+  background-image: linear-gradient(#071f2d75, #041d2b88 55%, #041c2c9e), url(daybreak-media/deep.webp);
+}
 .daybreak-camera-waterline {
   width: 100%;
   height: 100%;
   opacity: var(--camera-seam, 0);
   overflow: visible;
 }
-.daybreak-lens-band { filter: blur(2px); }
+.daybreak-lens-band { opacity: .58; filter: blur(1px); }
 .daybreak-lens-edge {
   stroke: #e7fff0;
   stroke-width: .12;
@@ -656,7 +672,7 @@
   opacity: var(--camera-paper, 0);
 }
 @media (max-width: 710px) {
-  .daybreak-waterline { --daybreak-travel: clamp(310px, 51svh, 475px); }
+  .daybreak-waterline { --daybreak-travel: clamp(235px, 40svh, 360px); }
   .daybreak-camera-depth { background-position: 52% 54%; }
 }
 
@@ -690,3 +706,137 @@
 .daybreak-contact .daybreak-utilities button:hover { text-decoration: underline; text-underline-offset: .23em; }
 .daybreak-contact .daybreak-utilities [data-daybreak-feedback-slot]:empty { display: none; }
 .daybreak-contact .daybreak-utilities .feedback-entry { padding: 0; margin: 0; }
+
+/* Original Ocean dive flag, scaled to Daybreak's action. */
+.daybreak-action .dive-flag {
+  display: inline-block;
+  flex: none;
+  width: 19px;
+  height: 13px;
+  border-radius: 1.5px;
+  background: linear-gradient(to top right, #d8382b 0 39%, #fff 39% 61%, #d8382b 61%);
+  box-shadow: 0 0 0 1px #ffffff3d;
+}
+.daybreak-action.dive-link svg { width: 15px; height: 15px; }
+.shore-motion {
+  aspect-ratio: 8/5;
+  object-fit: cover;
+}
+[data-camera-motion] :is(.daybreak-camera-air, .daybreak-camera-shallows, .daybreak-camera-depth, .daybreak-camera-light, .daybreak-camera-exit) {
+  will-change: transform, opacity;
+}
+
+/* Static port of the free Hyperiux Vault chromatic-text effect: three layers respond to scroll velocity.
+   https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text */
+.daybreak-chromatic {
+  --chromatic-warm: #b16b49;
+  --chromatic-cool: #e0af7a;
+  position: relative;
+  display: inline-block;
+  color: #713e31;
+}
+[data-daybreak-sky="night"] .daybreak-chromatic {
+  --chromatic-warm: #468cbd;
+  --chromatic-cool: #13aeac;
+  color: #b6f5ef;
+}
+.daybreak-chromatic-layer { position: absolute; inset: 0; pointer-events: none; }
+.daybreak-chromatic .layer-warm {
+  color: var(--chromatic-warm);
+  transform: translate3d(0, 0, 0);
+  transition: transform .5s ease-out;
+}
+.daybreak-chromatic .layer-cool {
+  color: var(--chromatic-cool);
+  transform: translate3d(0, 0, 0);
+  transition: transform .5s ease-out;
+}
+.daybreak-chromatic-face { position: relative; display: block; transition: transform .5s ease-out; }
+.chromatic-scrolling .daybreak-chromatic-face { transform: translate3d(0,var(--chromatic-face,0px),0); transition-duration: .08s; }
+.chromatic-scrolling .daybreak-chromatic .layer-warm { transform: translate3d(2px,var(--chromatic-warm-shift,0px),0); transition-duration: .1s; }
+.chromatic-scrolling .daybreak-chromatic .layer-cool { transform: translate3d(-2px,var(--chromatic-cool-shift,0px),0); transition-duration: .16s; }
+@media (prefers-reduced-motion: reduce) {
+  .daybreak-chromatic-layer { display: none; }
+}
+/* Books have physical spines and lift from the shelf on selection. */
+.daybreak-bookshelf {
+  max-width: 1160px;
+  margin: clamp(56px, 9vw, 110px) auto 35px;
+  color: #eaf6f5;
+}
+.daybreak-bookshelf-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+  border-top: 1px solid #c4f6e542;
+  padding-top: 32px;
+  margin-bottom: 26px;
+}
+.daybreak-bookshelf-heading p, .daybreak-bookshelf-hint { color: #b8d2d2; font-size: 14px; }
+.daybreak-shelf {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: safe center;
+  overflow-x: auto;
+  gap: 7px;
+  padding: 28px 18px 12px;
+  background: #0c2832;
+  border: 1px solid #c4f6e542;
+  border-bottom: 9px solid #24515a;
+  border-radius: 12px;
+}
+.daybreak-book {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: max(32px, var(--book-width));
+  height: var(--book-height);
+  color: var(--book-ink);
+  background: linear-gradient(90deg, #0003, transparent 18% 84%, #0004), var(--book-color);
+  border: 1px solid #ffffff2b;
+  border-radius: 5px 3px 3px 5px;
+  box-shadow: 3px 2px 0 #0003;
+  transition: transform .3s cubic-bezier(.2,.7,.3,1), box-shadow .3s;
+}
+.daybreak-book span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: 650 13px/1.1 Georgia, serif;
+  letter-spacing: .035em;
+  padding: 18px 5px;
+}
+.daybreak-book i {
+  position: absolute;
+  inset: 9px 5px auto;
+  height: 4px;
+  border-block: 1px solid currentColor;
+  opacity: .35;
+}
+.daybreak-book[aria-pressed="true"] { transform: translateY(-18px) rotate(-2deg); box-shadow: 4px 11px 9px #0006; }
+.daybreak-book:not([aria-pressed="true"]):hover { transform: translateY(-7px); }
+.daybreak-bookshelf-caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.daybreak-bookshelf-caption p { font-size: 16px; }
+.daybreak-book-sound { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: #c5dfdf; cursor: pointer; }
+.daybreak-book-sound input { width: 18px; height: 18px; accent-color: #8fded3; }
+.daybreak-bookshelf-hint { margin-top: 9px; }
+@media (max-width: 470px) {
+  .daybreak-bookshelf-heading { align-items: start; flex-direction: column; gap: 6px; }
+  .daybreak-shelf { padding-inline: 8px; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daybreak-book { transition: none; }
+}
+
+/* The CSS fallback also works while a browser is changing its media preference. */
+@media (prefers-reduced-motion: reduce) {
+  .daybreak-waterline[data-camera-motion] { min-height: var(--daybreak-view); }
+  [data-camera-motion] .shore-copy, [data-camera-motion] .daybreak-camera-air { transform: none; }
+  [data-camera-motion] :is(.daybreak-camera-under, .daybreak-camera-waterline, .daybreak-camera-exit) { display: none; }
+  [data-camera-motion] + .daybreak-descent { display: block; }
+  .daybreak-ambient { display: none; }
+  .daybreak-chromatic-face { transform: none !important; transition: none; }
+}

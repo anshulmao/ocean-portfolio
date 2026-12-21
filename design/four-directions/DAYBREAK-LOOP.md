@@ -1,23 +1,21 @@
 # Daybreak's changing waterline
 
-Run `npm run build` and open `/design-lab/daybreak/` on the built site.
-This draft includes Daybreak and its six cases only. Dive in opens `/ocean.html`
-on the same origin. The other design concepts, default page, and sitemap are not changed.
+Run `npm run build` and open `/` on the built site.
+Dive in opens the playable Ocean at `/ocean.html` on the same origin.
 
 ## Surface
 
-Day uses a fresh render of the actual surface view at dawn, with the diver and
-surface wildlife hidden for the static site's footage. The moving plate keeps the
-procedural waves and reflection. With the same camera angle held, we sampled 70
-frames at 13 fps, retained frames 11–58, and blended the last 11 into the first
-11 before wrapping back to frame 11. H.264 and VP9 share the same edit. Night
-keeps its existing footage and files.
+Both skies use their original Ocean stills and a continuously advancing,
+textured surface. Overlapping directional samples blend as the wave and cloud
+offsets wrap, while the ripple phases advance forward independently. Day also
+has a subtle variation in the sunlight. The effect draws at up to 30 fps and
+is suspended as the visitor starts descending, offscreen, in hidden tabs, or
+when reduced motion or Save-Data is enabled. Browsers without WebGL use the still.
 
-Slow cloud shade and warm glints have independent periods. A small group of
-gliding fish is a separate layered sighting after 32–74 seconds of visible
-daytime, then after 63–123 seconds. The up-to-four silhouettes vary course,
-direction, height, and timing. Those clocks stop out of view, on Night,
-with a hidden tab, or when the camera has crossed below the surface. No animal pass is baked into the Day video.
+A small group of gliding fish is a separate sighting after 32–74 seconds of
+visible daytime, then after 63–123 seconds. The up-to-four silhouettes vary
+course, direction, height, and timing. Their clock stops when the surface
+animation suspends, or on Night.
 For reviewers, `?sighting=preview` asks for one early Day sighting; the normal
 route still uses the rare timing.
 
@@ -27,11 +25,11 @@ Native scroll moves the same horizon up and out of a pinned view. A matching
 wavy mask and highlight form the lens crossing; the shallow water, reef, and
 shaft light translate at different rates into the opening section. The reef
 still is from the actual playable world, adjusted for a static background.
-The transition is purely scrubbed by scroll and reverses along the same path.
+The transition is scrubbed by scroll and reverses along the same path. Cached camera dimensions, fewer mask points, lighter refraction, and suspended surface drawing reduce the work during the descent.
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 
-After the dive, the page reads About, Projects, Experience, Contact. Day uses a
+After the dive, the page reads About, Projects, Experience, Contact, Bookshelf. Experience has a vertical, proportional career timeline with scroll-driven reveals. The bookshelf uses the supplied sample titles, selectable spines, keyboard browsing, and optional sound. Day uses a
 lighter sea-glass version of the underwater palette below the waterline; Night
 retains its original palette. Contact keeps labeled links for LinkedIn, GitHub,
 and email, plus the site’s same-origin PDF as a separate download. The LinkedIn
@@ -39,8 +37,10 @@ and GitHub marks are adapted from [Bootstrap Icons](https://icons.getbootstrap.c
 ([MIT license](https://github.com/twbs/icons/blob/v1.13.1/LICENSE),
 copyright 2019–2024 The Bootstrap Authors).
 
-`npm run test:daybreak` runs against `dist` and covers two natural wraps for
+`npm run test:daybreak` runs against `dist` and covers continuously advancing motion for
 each sky, a deterministic sighting preview, desktop and phone forward/reverse
 motion, six widths and cases, offscreen suspension, reduced motion, no JavaScript,
 the same-origin Ocean link, accessible contact labels, and actual PDF download. Set `DAYBREAK_CAMERA_SHOTS`
 to an output directory to save the desktop and phone scroll poses.
+
+The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using Day and Night colors.

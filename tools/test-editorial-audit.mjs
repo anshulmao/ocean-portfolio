@@ -67,21 +67,22 @@ try {
       await local(page);
       await page.goto(current.base);
       if (playing) {
-        const video = page.locator('.shore-film');
-        await page.waitForFunction(() => !document.querySelector('.shore-film').paused);
-        assert.equal(await video.getAttribute('loop'), '');
+        const motion = page.locator('.shore-motion');
+        await page.waitForFunction(() => Number(document.querySelector('.shore-motion').dataset.motionTime) > .1);
         await page.evaluate(() => {
           Object.defineProperty(document,'hidden',{configurable:true,value:true});
           document.dispatchEvent(new Event('visibilitychange'));
         });
-        await page.waitForFunction(() => document.querySelector('.shore-film').paused);
+        const time = await motion.getAttribute('data-motion-time');
+        await page.waitForTimeout(200);
+        assert.equal(await motion.getAttribute('data-motion-time'), time);
       } else {
-        assert.equal(await page.locator('.shore-film source').count(),0);
+        assert.equal(await page.locator('.shore-motion.is-playing').count(),0);
         assert.equal(await page.locator('[data-camera-motion]').count(),0);
       }
       await page.close();
     }
-    console.log('PASS ambient loops, hidden-tab pause, and OS motion preference');
+    console.log('PASS ambient motion, hidden-tab pause, and OS motion preference');
 
     // Simulate the SDK arriving after scrolling. Stop all external requests and use a fake transport.
     const reading = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
