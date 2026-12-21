@@ -7,30 +7,6 @@ const linkedInIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="fa
 const githubIcon = '<svg viewBox="0 0 16 16" fill="currentColor" focusable="false" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>';
 const down = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v15m-5-5 5 5 5-5"/></svg>';
 
-const books = [
-  ['walden', 'Walden', 'Henry David Thoreau', '#5b6248', 38],
-  ['meditations', 'Meditations', 'Marcus Aurelius', '#2f3a4a', 34],
-  ['art-of-war', 'The Art of War', 'Sun Tzu', '#b5452f', 28],
-  ['middlemarch', 'Middlemarch', 'George Eliot', '#e3d7b8', 52],
-  ['moby-dick', 'Moby-Dick', 'Herman Melville', '#1f4e79', 48],
-  ['frankenstein', 'Frankenstein', 'Mary Shelley', '#3b3b3b', 36],
-  ['the-prince', 'The Prince', 'Niccolò Machiavelli', '#d9a93f', 30],
-  ['leaves-of-grass', 'Leaves of Grass', 'Walt Whitman', '#3f6b4f', 42],
-  ['on-liberty', 'On Liberty', 'John Stuart Mill', '#8a8174', 32],
-  ['the-odyssey', 'The Odyssey', 'Homer', '#7a3b2e', 46],
-];
-
-export function renderBookshelf(escape) {
-  return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title" data-drift="section">
-    <header class="daybreak-bookshelf-heading"><h1 id="bookshelf-title">Bookshelf</h1><p>Sample titles</p></header>
-    <div class="daybreak-shelf" data-bookshelf role="group" aria-label="Books">
-      ${books.map(([id, title, author, color, thickness], index) => `<button type="button" class="daybreak-book" data-book="${escape(id)}" data-title="${escape(title)}" data-author="${escape(author)}" aria-label="${escape(title)}, ${escape(author)}" aria-pressed="${id === 'middlemarch'}" style="--book-color:${color};--book-width:${thickness}px;--book-height:${145 + (index % 4) * 12}px;--book-ink:${['middlemarch','the-prince'].includes(id) ? '#26332e' : '#fff7e4'}"><span>${escape(title)}</span><i aria-hidden="true"></i></button>`).join('')}
-    </div>
-    <div class="daybreak-bookshelf-caption"><p data-book-caption aria-live="polite"><strong>Middlemarch</strong> · George Eliot</p><label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label></div>
-    <p class="daybreak-bookshelf-hint">Click a book to pull it out. Arrow keys browse the shelf.</p>
-  </section>`;
-}
-
 const faq = [
   ["Where are you based, and are you open to relocation?", "I'm based in Malaysia and open to relocating anywhere. I love exploring new places and getting to know different cultures."],
   ["What are your hobbies?", "I play basketball, draw, vibe code for fun, and love reading and learning. You can see what I've been reading lately on my ", {href: "/bookshelf/", label: "bookshelf"}],
@@ -132,8 +108,8 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
 
   </div>`;
   const contactDetails = [
-    ['LinkedIn', 'Anshul Ramprasad', linkedInIcon],
-    ['GitHub', 'Anshul Mao', githubIcon],
+    ['LinkedIn', 'anshulramprasad', linkedInIcon],
+    ['GitHub', 'anshulmao', githubIcon],
     ['Email', 'anshulramprasad@gmail.com', readingIcon('mail')],
   ];
   const contactLinks = contactDetails.map(([label, name, icon]) => {

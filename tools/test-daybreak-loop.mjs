@@ -60,8 +60,8 @@ try {
 
   async function verifyContact(page, testDownload = false) {
     for (const [label, name, href] of [
-      ['LinkedIn', 'Anshul Ramprasad', 'https://www.linkedin.com/in/anshulramprasad/'],
-      ['GitHub', 'Anshul Mao', 'https://github.com/anshulmao'],
+      ['LinkedIn', 'anshulramprasad', 'https://www.linkedin.com/in/anshulramprasad/'],
+      ['GitHub', 'anshulmao', 'https://github.com/anshulmao'],
       ['Email', 'anshulramprasad@gmail.com', 'mailto:anshulramprasad@gmail.com'],
     ]) {
       const link = page.getByRole('link', { name: label + ' ' + name, exact: true });
@@ -125,6 +125,7 @@ try {
     assert.equal(await page.locator('#faq details').count(), 3);
     assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
     assert.equal(await page.locator('.daybreak-chromatic-face').evaluate((node) => getComputedStyle(node).color), 'rgb(8, 8, 8)');
+    assert.equal(await page.locator('.daybreak-chromatic .layer-warm').evaluate((node) => getComputedStyle(node).color), 'rgb(191, 112, 74)');
     assert.equal(await page.locator('.daybreak-track .dv-track-seg').count(), 3);
     assert.equal(await page.locator('.dv-track-dot').count(), 1);
     assert.equal(await page.locator('.daybreak-descent').isVisible(), true);
@@ -163,6 +164,11 @@ try {
         await page.waitForURL(entry + '#projects');
       }
     }
+    assert.equal((await page.goto(entry + 'bookshelf/')).status(), 200);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Bookshelf overflows at ${width}px`);
+    assert.equal(await page.locator('[data-book]').count(), 8);
+    assert.equal(await page.locator('[data-book][aria-pressed="true"]').count(), 1);
+    assert.equal(await page.locator('[data-caption-status]').textContent(), 'Currently reading');
     await page.close();
   }
 
@@ -302,17 +308,32 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await accordion.locator('details[open]').count(), 1);
   assert.match(await accordion.locator('details[open]').textContent(), /basketball/);
+  assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).paddingBottom), '4px');
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
   await page.waitForURL(entry + 'bookshelf/');
   assert.equal(await page.getByRole('heading', {name: 'Bookshelf', exact: true}).count(), 1);
-  assert.equal(await page.locator('[data-book]').count(), 10);
-  assert.equal(await page.locator('[data-book=the-prince]').getAttribute('data-author'), 'Niccol\u00f2 Machiavelli');
+  assert.equal(await page.locator('[data-book]').count(), 8);
+  assert.equal(await page.getByRole('group', {name: 'Currently reading books'}).locator('[data-book]').count(), 3);
+  assert.equal(await page.getByRole('group', {name: 'Completed books'}).locator('[data-book]').count(), 5);
+  assert.equal(await page.locator('[data-book=mom-test]').getAttribute('data-status'), 'Completed');
+  assert.equal(await page.locator('[data-book=game-frame]').getAttribute('data-author'), 'Aaron Dignan');
+  if (shotFolder) await page.screenshot({path: path.join(shotFolder, 'desktop-bookshelf-default.png')});
   const shelf = page.locator('[data-bookshelf]');
-  await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).click();
-  assert.equal(await shelf.getByRole('button', {name: 'Walden, Henry David Thoreau'}).getAttribute('aria-pressed'), 'true');
+  const selfishGene = shelf.locator('[data-book=selfish-gene]');
+  const topInShelf = (book) => book.evaluate((node) => node.getBoundingClientRect().top - node.parentElement.getBoundingClientRect().top);
+  const beforeSelection = await topInShelf(selfishGene);
+  await selfishGene.click();
+  assert.equal(await selfishGene.getAttribute('aria-pressed'), 'true');
+  await page.waitForTimeout(400);
+  assert.ok(await topInShelf(selfishGene) < beforeSelection - 20, 'selected spine lifts out from its shelf');
+  assert.equal(await page.locator('[data-cover-id]').getAttribute('data-cover-id'), 'selfish-gene');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await shelf.getByRole('button', {name: 'Meditations, Marcus Aurelius'}).getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('[data-book-caption]').textContent(), 'Meditations \u00b7 Marcus Aurelius');
+  assert.equal(await shelf.locator('[data-book=blind-watchmaker]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-caption-title]').textContent(), 'The Blind Watchmaker');
+  assert.equal(await page.locator('[data-caption-author]').textContent(), 'Richard Dawkins');
+  assert.equal(await page.locator('[data-caption-status]').textContent(), 'Completed');
+  assert.equal(await page.locator('[data-cover-id]').getAttribute('data-cover-id'), 'blind-watchmaker');
+  await page.waitForTimeout(400);
   if (shotFolder) await page.screenshot({path: path.join(shotFolder, 'desktop-bookshelf-page.png')});
   await page.getByRole('link', {name: 'Back to portfolio'}).click();
   await page.waitForURL(entry);

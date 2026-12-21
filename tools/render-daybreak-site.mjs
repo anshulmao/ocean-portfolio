@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {renderDaybreakHome, renderBookshelf} from './render-daybreak.mjs';
+import {renderDaybreakHome} from './render-daybreak.mjs';
+import {renderBookshelf} from './render-bookshelf.mjs';
 
 const assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../design/four-directions');
 const assetRoute = '/assets/daybreak/';

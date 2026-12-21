@@ -374,14 +374,31 @@ if (shore && skySwitch && air && ambient) {
 const shelf = document.querySelector('[data-bookshelf]');
 if (shelf) {
   const books = [...shelf.querySelectorAll('[data-book]')];
-  const caption = document.querySelector('[data-book-caption]');
+  const caption = shelf.querySelector('[data-book-caption]');
+  const cover = shelf.querySelector('[data-book-cover]');
+  const captionTitle = caption.querySelector('[data-caption-title]');
+  const captionAuthor = caption.querySelector('[data-caption-author]');
+  const captionStatus = caption.querySelector('[data-caption-status]');
+  const coverTitle = cover.querySelector('[data-cover-title]');
+  const coverAuthor = cover.querySelector('[data-cover-author]');
   const sound = document.querySelector('[data-book-sound]');
-  let audio;
+  let audio, coverAnimation;
   function selectBook(book) {
     for (const item of books) item.setAttribute('aria-pressed', String(item === book));
-    const title = document.createElement('strong');
-    title.textContent = book.dataset.title;
-    caption.replaceChildren(title, ' · ' + book.dataset.author);
+    captionTitle.textContent = coverTitle.textContent = book.dataset.title;
+    captionAuthor.textContent = coverAuthor.textContent = book.dataset.author;
+    captionStatus.textContent = book.dataset.status;
+    cover.dataset.coverId = book.dataset.book;
+    cover.style.setProperty('--book-color', book.dataset.color);
+    cover.style.setProperty('--book-ink', book.dataset.ink);
+    cover.style.setProperty('--book-accent', book.dataset.accent);
+    if (cover.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      coverAnimation?.cancel();
+      coverAnimation = cover.animate([
+        { transform: 'translateY(14px) rotateY(-38deg) scale(.94)', opacity: .75 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 360, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    }
     if (sound.checked && 'AudioContext' in window) {
       try {
         audio ??= new AudioContext();

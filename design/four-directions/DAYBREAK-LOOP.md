@@ -29,7 +29,7 @@ The transition is scrubbed by scroll and reverses along the same path. Cached ca
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 
-After the dive, the page reads About, Projects, Experience, Contact, and FAQ. Experience has a dark blue, vertical, proportional timeline with a moving progress dot. Bookshelf has its own canonical route at `/bookshelf/`, linked from navigation and the hobbies FAQ. It uses the supplied sample titles, selectable spines, keyboard browsing, and optional sound. The FAQ uses the shadcn New York accordion layout with native expandable details. Day uses a
+After the dive, the page reads About, Projects, Experience, Contact, and FAQ. Experience has a dark blue, vertical, proportional timeline with a moving progress dot. Bookshelf has its own canonical route at `/bookshelf/`, linked from navigation and the hobbies FAQ. It presents five completed books and three currently reading, with edition-inspired palettes, selectable spines, a larger book preview, keyboard browsing, and optional sound. The FAQ uses the shadcn New York accordion layout with native expandable details. Day uses a
 lighter sea-glass version of the underwater palette below the waterline; Night
 retains its original palette. Contact keeps labeled links for LinkedIn, GitHub,
 and email, plus the site’s same-origin PDF as a separate download. The LinkedIn
@@ -43,4 +43,4 @@ motion, six widths and cases, offscreen suspension, reduced motion, no JavaScrip
 the same-origin Ocean link, accessible contact labels, and actual PDF download. Set `DAYBREAK_CAMERA_SHOTS`
 to an output directory to save the desktop and phone scroll poses.
 
-The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using black during Day and turquoise hues at Night.
+The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using black foreground text with sunset-colored layers during Day and turquoise hues at Night.
