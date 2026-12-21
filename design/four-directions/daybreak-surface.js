@@ -4,6 +4,18 @@ const skySwitch = document.querySelector('[data-daybreak-switch]');
 const waterline = document.querySelector('[data-daybreak-waterline]');
 const air = waterline?.querySelector('[data-daybreak-air]');
 const ambient = air?.querySelector('[data-daybreak-ambient]');
+const themeKey = 'daybreak:sky';
+function savedSky() {
+  try { return sessionStorage.getItem(themeKey) === 'night' ? 'night' : 'dawn'; }
+  catch { return 'dawn'; }
+}
+function paintSky(name, remember = false) {
+  document.body.dataset.daybreakSky = name === 'night' ? 'night' : 'day';
+  skySwitch?.setAttribute('aria-checked', String(name === 'night'));
+  if (remember) {
+    try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
+  }
+}
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
@@ -325,9 +337,9 @@ if (shore && skySwitch && air && ambient) {
   if ('ResizeObserver' in window) new ResizeObserver(() => { measureCamera(); queueCameraPaint(); }).observe(waterline);
   skySwitch.hidden = false;
   syncCameraMode();
-  skySwitch.addEventListener('click', async () => {
-    desired = desired === 'dawn' ? 'night' : 'dawn';
-    const name = desired, ticket = ++action;
+  async function selectSky(name, remember = false) {
+    desired = name;
+    const ticket = ++action;
     skySwitch.setAttribute('aria-busy', 'true');
     if (name === 'night' && !scenes.has(name)) {
       const node = night.content.firstElementChild.cloneNode(true);
@@ -337,10 +349,14 @@ if (shore && skySwitch && air && ambient) {
     await scenes.get(name).ready;
     if (ticket !== action) return;
     active = name;
-    document.body.dataset.daybreakSky = name === 'night' ? 'night' : 'day';
-    skySwitch.setAttribute('aria-checked', String(name === 'night'));
+    paintSky(name, remember);
     skySwitch.removeAttribute('aria-busy');
     void playback();
+  }
+  skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
+  if (savedSky() === 'night') void selectSky('night');
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && savedSky() !== desired) void selectSky(savedSky());
   });
   if ('IntersectionObserver' in window) {
     // Only track visible surface time; the underwater camera also stops the clip.
@@ -368,6 +384,17 @@ if (shore && skySwitch && air && ambient) {
   reduced.addEventListener('change', updateSystemMotion);
   connection?.addEventListener('change', updateSystemMotion);
   document.addEventListener('visibilitychange', playback);
+} else if (skySwitch) {
+  let theme = savedSky();
+  paintSky(theme);
+  skySwitch.hidden = false;
+  skySwitch.addEventListener('click', () => {
+    theme = theme === 'dawn' ? 'night' : 'dawn';
+    paintSky(theme, true);
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) { theme = savedSky(); paintSky(theme); }
+  });
 }
 
 // Selection stays local to the shelf. A sound plays only in response to a visitor's input.

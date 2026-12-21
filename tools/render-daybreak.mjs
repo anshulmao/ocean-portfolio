@@ -123,5 +123,5 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
     </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
-  return { main, contact, switcher: `<button class="daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">Day</span><span class="daybreak-switch-night">Night</span></button>` };
+  return { main, contact };
 }

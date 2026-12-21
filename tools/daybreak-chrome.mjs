@@ -1,0 +1,27 @@
+const nav = [['projects', 'Projects'], ['experience', 'Experience'], ['about', 'About'], ['contact', 'Contact']];
+export const DAYBREAK_ASSETS = '/assets/daybreak/';
+
+export function daybreakHeader({page = 'home', switcher = true} = {}) {
+  const fromHome = page === 'home';
+  const links = nav.map(([id, label]) => `<a href="${fromHome ? '' : '/'}#${id}"${page === 'project' && id === 'projects' ? ' aria-current="location"' : ''}>${label}</a>`).join('');
+  const shelf = `<a id="bookshelf-link" href="/bookshelf/"${page === 'bookshelf' ? ' aria-current="page"' : ''}>Bookshelf</a>`;
+  const control = switcher ? '<button class="daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><span class="daybreak-switch-day">Day</span><span class="daybreak-switch-night">Night</span></button>' : '';
+  return `<header class="top"><a class="brand" href="/">Anshul Ramprasad</a><nav aria-label="Portfolio">${links}${shelf}</nav>${switcher ? `<div class="review">${control}</div>` : ''}</header>`;
+}
+
+export function daybreakFooter({contactLinks = [], toggle = true} = {}) {
+  return `<footer class="bound daybreak-subpage-footer">
+    <a href="/">Back to portfolio</a>
+    ${contactLinks.length ? `<a href="mailto:anshulramprasad@gmail.com">Email</a>${contactLinks.map(url => `<a href="${url.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" target="_blank" rel="noopener noreferrer">${url.includes('linkedin.com') ? 'LinkedIn' : 'GitHub'}<span class="sr-only"> (opens in a new tab)</span></a>`).join('')}<a href="/assets/models/CREDITS.md">Model credits</a>` : ''}
+    <a href="/privacy.html">Privacy</a>${toggle ? '<button type="button" data-analytics-toggle hidden>Analytics on</button>' : ''}<span data-daybreak-feedback-slot></span>
+  </footer>`;
+}
+
+export function daybreakStyles({project = false} = {}) {
+  return `<link rel="stylesheet" href="${DAYBREAK_ASSETS}common.css"><link rel="stylesheet" href="${DAYBREAK_ASSETS}daybreak.css">${project ? `<link rel="stylesheet" href="${DAYBREAK_ASSETS}daybreak-project.css">` : ''}`;
+}
+
+// Utility documents share the reading-site chrome and palette without loading the interactive Ocean.
+export function daybreakUtilityPage({title, content, analytics = true}) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}<script src="${DAYBREAK_ASSETS}daybreak-surface.js" defer></script></head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content}</main>${daybreakFooter({toggle:false})}</body></html>`;
+}

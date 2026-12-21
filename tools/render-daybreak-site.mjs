@@ -3,15 +3,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {renderDaybreakHome} from './render-daybreak.mjs';
 import {renderBookshelf} from './render-bookshelf.mjs';
+import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_ASSETS} from './daybreak-chrome.mjs';
 
 const assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../design/four-directions');
-const assetRoute = '/assets/daybreak/';
+const assetRoute = DAYBREAK_ASSETS;
 const title = 'Anshul Ramprasad · Forward deployed AI, product and engineering';
 const esc = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const json = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
-const nav = [['projects', 'Projects'], ['experience', 'Experience'], ['about', 'About'], ['contact', 'Contact']];
-const navigation = (bookshelfPage = false) => `<nav aria-label="Portfolio">${nav.map(([id, label]) => `<a href="${bookshelfPage ? '/' : ''}#${id}">${label}</a>`).join('')}<a id="bookshelf-link" href="/bookshelf/"${bookshelfPage ? ' aria-current="page"' : ''}>Bookshelf</a></nav>`;
-
 const entry = (kind, destination = '/') =>
   `<script src="${assetRoute}portfolio-entry.js" data-entry-kind="${kind}" data-destination="${esc(destination)}"></script>`;
 
@@ -23,7 +21,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   const origin = new URL(siteURL).origin;
   const target = path.join(out, 'assets/daybreak');
   await fs.mkdir(target, {recursive: true});
-  for (const name of ['common.css', 'daybreak.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'portfolio-entry.js', 'landing-analytics.js']) {
+  for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'portfolio-entry.js', 'landing-analytics.js']) {
     await fs.cp(path.join(assets, name), path.join(target, name), {recursive: true});
   }
   const overview = content.about.entries.find((v) => v.id === 'overview') ?? content.about.entries[0];
@@ -39,7 +37,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   };
   const revised = renderDaybreakHome({content, image, escape: esc, assetRoute});
   const home = (alias = false) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${entry(alias ? 'reading-alias' : 'home')}${alias ? '<meta name="robots" content="noindex,follow">' : ''}<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${canonical}"><meta property="og:site_name" content="Anshul Ramprasad"><meta property="og:title" content="${title}"><meta property="og:type" content="website"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${social}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${social}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${assetRoute}common.css"><link rel="stylesheet" href="${assetRoute}daybreak.css"><script type="application/ld+json">${json(person)}</script>${alias ? '' : `<script type="module" src="${assetRoute}landing-analytics.js"></script>`}<script src="${assetRoute}daybreak-surface.js" defer></script></head><body class="reading-page daybreak home"><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Anshul Ramprasad</a>${navigation()}<div class="review">${revised.switcher}</div></header><main id="main" tabindex="-1">${revised.main}</main>${revised.contact}</body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${entry(alias ? 'reading-alias' : 'home')}${alias ? '<meta name="robots" content="noindex,follow">' : ''}<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${canonical}"><meta property="og:site_name" content="Anshul Ramprasad"><meta property="og:title" content="${title}"><meta property="og:type" content="website"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${social}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${social}"><link rel="icon" href="/favicon.svg">${daybreakStyles()}<script type="application/ld+json">${json(person)}</script>${alias ? '' : `<script type="module" src="${assetRoute}landing-analytics.js"></script>`}<script src="${assetRoute}daybreak-surface.js" defer></script></head><body class="reading-page daybreak home"><a class="skip" href="#main">Skip to content</a>${daybreakHeader()}<main id="main" tabindex="-1">${revised.main}</main>${revised.contact}</body></html>
 `;
   const write = async (file, html) => {
     const target = path.join(out, file);
@@ -48,7 +46,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   };
   await write('index.html', home());
   const shelf = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bookshelf | Anshul Ramprasad</title><meta name="description" content="Anshul Ramprasad's bookshelf."><link rel="canonical" href="${esc(origin + '/bookshelf/')}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${assetRoute}common.css"><link rel="stylesheet" href="${assetRoute}daybreak.css"><script type="module" src="${assetRoute}landing-analytics.js"></script><script src="${assetRoute}daybreak-surface.js" defer></script></head><body class="reading-page daybreak home bookshelf-page" data-daybreak-sky="night"><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Anshul Ramprasad</a>${navigation(true)}</header><main id="main" tabindex="-1">${renderBookshelf(esc)}</main><footer class="bound bookshelf-footer"><a href="/">Back to portfolio</a><a href="/privacy.html">Privacy</a><button type="button" data-analytics-toggle hidden>Analytics on</button><span data-daybreak-feedback-slot></span></footer></body></html>`;
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bookshelf | Anshul Ramprasad</title><meta name="description" content="Anshul Ramprasad's bookshelf."><link rel="canonical" href="${esc(origin + '/bookshelf/')}"><link rel="icon" href="/favicon.svg">${daybreakStyles()}<script type="module" src="${assetRoute}landing-analytics.js"></script><script src="${assetRoute}daybreak-surface.js" defer></script></head><body class="reading-page daybreak home bookshelf-page" data-daybreak-sky="night"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page: 'bookshelf', switcher: false})}<main id="main" tabindex="-1">${renderBookshelf(esc)}</main>${daybreakFooter()}</body></html>`;
   await write('bookshelf/index.html', shelf);
   // These two published reading addresses must still work without JavaScript, including old anchors.
   await write('profile.html', home(true));

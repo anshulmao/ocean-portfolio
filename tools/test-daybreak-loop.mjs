@@ -156,13 +156,35 @@ try {
       getComputedStyle(node).borderBottomColor === getComputedStyle(node).color), true);
     assert.equal(await page.locator('video source').count(), 0, 'reduced motion should never fetch a clip');
     assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
-    if (width === 390) {
-      for (const link of links) {
-        assert.equal((await page.goto(link)).status(), 200);
-        assert.ok(await page.locator('.dv-case-intro-actions [data-project-link]').count() >= 1);
-        await page.locator('.dv-crumb a').click();
-        await page.waitForURL(entry + '#projects');
+    const cases = [390, 1440].includes(width) ? links : [links[1]];
+    for (const link of cases) {
+      assert.equal((await page.goto(link)).status(), 200);
+      const caseMode = page.getByRole('switch', {name: 'Night sky'});
+      assert.equal(await page.locator('.daybreak-project').count(), 1);
+      assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+      assert.equal(await caseMode.getAttribute('aria-checked'), 'true');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Night case overflows at ${width}px: ${link}`);
+      assert.ok(await page.locator('main h1').evaluate(node => getComputedStyle(node).fontFamily.includes('Manrope')));
+      await caseMode.click();
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Day case overflows at ${width}px: ${link}`);
+      const palette = await page.evaluate(() => {
+        const theme = getComputedStyle(document.body);
+        return [theme.getPropertyValue('--ink').trim(), theme.getPropertyValue('--bg').trim(), theme.getPropertyValue('--soft').trim()];
+      });
+      assert.ok(colourContrast(palette[0], palette[1]) > 4.5);
+      assert.ok(colourContrast(palette[2], palette[1]) > 4.5);
+      assert.equal(await page.locator('.dv-case-intro-actions [data-project-link]').count() >= 1, true);
+      if (process.env.DAYBREAK_CAMERA_SHOTS && width === 1440) {
+        await fs.mkdir(process.env.DAYBREAK_CAMERA_SHOTS, {recursive: true});
+        await page.screenshot({path: path.join(process.env.DAYBREAK_CAMERA_SHOTS, `case-${new URL(link).pathname.split('/')[2]}-day.png`)});
       }
+      await caseMode.click();
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+      await page.locator('.dv-crumb a').click();
+      await page.waitForURL(entry + '#projects');
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
     }
     assert.equal((await page.goto(entry + 'bookshelf/')).status(), 200);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Bookshelf overflows at ${width}px`);
@@ -195,6 +217,14 @@ try {
     await routes.waitForURL(base + to);
     assert.equal(await target.count(), 1, 'bookmark must survive a reload');
   }
+  await routes.goto(entry + 'privacy.html');
+  assert.equal(await routes.locator('.daybreak-utility').count(), 1);
+  assert.equal(await routes.getByRole('heading', {name: 'Privacy', exact: true}).count(), 1);
+  await routes.getByRole('switch', {name: 'Night sky'}).click();
+  assert.equal(await routes.locator('body').getAttribute('data-daybreak-sky'), 'night');
+  await routes.goto(entry + '404.html');
+  assert.equal(await routes.locator('body').getAttribute('data-daybreak-sky'), 'night');
+  assert.equal(await routes.getByRole('heading', {name: 'This part of the reef is uncharted.'}).count(), 1);
   // Then distinguish the old world bookmark at the canonical root from the legacy reading alias.
   const reefNavigation = routes.waitForEvent('framenavigated', {
     predicate: (frame) => frame === routes.mainFrame() && frame.url() === entry + 'ocean.html?utm_source=legacy#work',
@@ -394,7 +424,7 @@ try {
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, FAQ accordion, standalone bookshelf interaction, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
+  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, FAQ accordion, standalone bookshelf interaction, themed project and utility pages, persistent Day/Night, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
 } finally {
   await browser?.close();
   server.close();

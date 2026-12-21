@@ -44,3 +44,5 @@ the same-origin Ocean link, accessible contact labels, and actual PDF download. 
 to an output directory to save the desktop and phone scroll poses.
 
 The hero chromatic treatment is a static adaptation of the free [Hyperiux Vault chromatic-text effect](https://github.com/Hyperiux-Immersion-Labs/hyperiux-components/tree/main/registry/effects/text/chromatic-text). Its three layers respond to scroll velocity, using black foreground text with sunset-colored layers during Day and turquoise hues at Night.
+
+All six project detail pages use the shared Daybreak navigation, sea-glass and Night palettes, project accent colors, and the Manrope reading layout. The Day/Night preference is carried between the home, project, and utility pages in the current tab. The privacy and not-found documents use the same static chrome. Case-study narratives, evidence, links, and analytics hooks stay intact.
