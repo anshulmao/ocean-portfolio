@@ -192,7 +192,7 @@ try {
         await activeImage.click();
         const detail = page.locator('.screen-lightbox');
         await detail.waitFor({state:'visible'});
-        assert.equal(await detail.getByRole('link', {name:'Open original'}).getAttribute('href'), await activeImage.getAttribute('href'));
+        assert.equal(await detail.getByRole('link', {name:'Open original'}).evaluate(link => link.href), await activeImage.evaluate(link => link.href));
         assert.ok(await detail.locator('img').getAttribute('alt'));
         await page.keyboard.press('Escape');
         await detail.waitFor({state:'hidden'});
