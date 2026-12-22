@@ -25,6 +25,7 @@ async function setup({privacy,viewport={width:390,height:844},delay=false,failur
 try {
  const x=await setup({delay:true});
  await x.page.goto(origin+'/profile.html?utm_source=linkedin&utm_medium=social&utm_campaign=job-search&email=secret@example.com');
+ await x.page.waitForURL(origin+'/?utm_source=linkedin&utm_medium=social&utm_campaign=job-search&email=secret@example.com');
  await x.page.waitForSelector('[data-feedback-entry=reading]');
  await x.page.evaluate(async()=>{const {track}=await import('/analytics.js');for(let i=0;i<40;i++)track('reading_section_reached',{section:'projects',progress:100});track('resume_clicked',{action:'download'});track('contact_clicked',{channel:'email'});});
  x.release();await x.page.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
@@ -54,7 +55,7 @@ try {
  await restore.page.goto(origin+'/profile.html');
  await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='reading'));
  const saved=await restore.page.evaluate(()=>JSON.parse(sessionStorage.getItem('ocean-journey-v1')));
- await restore.page.locator('.dv-evidence-link[href$="rae/index.html"]').click();
+ await restore.page.locator('.dv-find[href="/projects/rae/"]').click();
  await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='case_rae'));
  const afterCase=await restore.page.evaluate(()=>JSON.parse(sessionStorage.getItem('ocean-journey-v1')));
  assert.equal(afterCase.id,saved.id);

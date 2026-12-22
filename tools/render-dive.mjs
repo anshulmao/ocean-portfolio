@@ -6,9 +6,9 @@
 // depth-gauge fallback for browsers without scroll timelines or visitors who request reduced motion. Links, anchors and
 // disclosures work without JavaScript.
 import {readingIcon as icon} from './reading-icons.mjs';
-import {PROJECT_EDITORIAL} from './project-editorial.mjs';
+import {projectCopy} from './daybreak-copy.mjs';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
-import {PROJECT_SECTIONS} from '../ocean-refined/portfolio-content.js';
+
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthIndex = value => { const [year, month] = value.split('-').map(Number); return year * 12 + month - 1; };
@@ -27,9 +27,24 @@ export const DIVE_SECTIONS = [
   {id: 'resume', label: 'Résumé', depth: 34, tint: '#ff9d8a'},
   {id: 'contact', label: 'Contact', depth: 40, tint: '#8ff4ff'},
 ];
-export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code'};
-const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw'};
+export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code', 'rim-rush': 'basketball'};
+const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw', 'rim-rush': 'watt'};
 export const accentStyle = id => `--accent:var(--o-${ACCENTS[id] ?? 'accent'})`;
+
+// Both reading layouts use the same dates, proportions and accessible role labels.
+export function portfolioCareerTrack(roles, escape, now = new Date(), vertical = false) {
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+  const roleEnd = entry => entry.end ? monthIndex(entry.end) : thisMonth;
+  const dated = roles.filter(entry => entry.start).sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
+  const first = monthIndex(dated[0].start), last = Math.max(...dated.map(roleEnd)), span = Math.max(1, last - first);
+  const at = month => `${((month - first) / span * 100).toFixed(2)}%`;
+  const ongoing = dated.some(entry => !entry.end), org = dated.every(entry => entry.org === dated[0].org) && dated[0].org;
+  const ticks = []; for (let month = Math.ceil((first + 1) / 12) * 12; month < last - 2; month += 12) ticks.push(month);
+  const roleIndex = new Map(roles.map((entry, i) => [entry.id, i]));
+  const position = vertical ? "bottom" : "left", length = vertical ? "height" : "width";
+  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="${position}:${at(monthIndex(entry.start))};${length}:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}${vertical ? '<span class="dv-track-dot" aria-hidden="true"><svg viewBox="0 0 60 40" fill="#ffce35" stroke="#122f46" stroke-width="2"><path d="M26 16V5h9v4h-4v7M13 21 3 16v16l10-5z"/><rect x="10" y="12" width="46" height="24" rx="12"/><path d="M14 30q19 6 38-1-3 8-13 7H22q-6 0-8-6" fill="#ef9421" stroke="none"/><circle cx="42" cy="23" r="8" fill="#c4faff"/><circle cx="42" cy="23" r="5" fill="#258dab" stroke="none"/><path d="M39 23q0-3 3-3" stroke="white" fill="none"/><path d="M18 21h9m-9 5h9"/></svg><i></i><i></i><i></i></span>' : ''}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="${position}:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
+  return {track, first, last, dated, ongoing, org, roleEnd};
+}
 
 export function diveRenderer({escape, localURL, media, content, now = new Date()}) {
   const projects = content.projects.entries;
@@ -37,8 +52,6 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const approach = content.about.entries.find(entry => entry.id === 'approach');
   const resume = content.resume.entries[0];
   const roles = [...content.experience.entries].sort((a, b) => (b.start ? monthIndex(b.start) : -1) - (a.start ? monthIndex(a.start) : -1));
-  const thisMonth = now.getFullYear() * 12 + now.getMonth();
-  const roleEnd = entry => entry.end ? monthIndex(entry.end) : thisMonth;
   const split = entry => { const [kind, ...rest] = entry.tag.split(' · '); return {kind, status: rest.join(' · ') || null}; };
 
   const external = url => url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -71,7 +84,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // --- The frame of every page: the water, the nav, the gauge and the footer ------------------------------------------
   // Fixed layers behind the page: the water column, the caustics near the surface, marine snow and a few bubbles.
   const ocean = `<div class="dv-ocean" aria-hidden="true"><i class="dv-ocean-light"></i><i class="dv-ocean-snow"></i><i class="dv-ocean-deep"></i>${Array.from({length: 9}, (_, i) => `<b class="dv-bubble" style="--i:${i}"></b>`).join('')}</div>`;
-  const nav = (prefix, home) => `<header class="dv-nav"><a class="dv-wordmark" href="${prefix}profile.html${home ? '#top' : ''}" aria-label="Anshul Ramprasad, portfolio home"><span class="dv-monogram" aria-hidden="true">a.</span><span>Anshul Ramprasad<small>Forward deployed AI</small></span></a><nav class="dv-tabs" aria-label="Portfolio"><ul>${DIVE_SECTIONS.map(section => `<li><a href="${home ? '' : prefix + 'profile.html'}#${section.id}" style="--tint:${section.tint}">${section.label}</a></li>`).join('')}</ul></nav><a class="dv-pill dv-pill--dive" aria-label="Dive in" href="${prefix}ocean.html">${icon('wave')}<span>Dive in</span></a></header>`;
+  const nav = (prefix, home) => `<header class="dv-nav"><a class="dv-wordmark" href="${home ? '/#top' : '/'}" aria-label="Anshul Ramprasad, portfolio home"><span class="dv-monogram" aria-hidden="true">a.</span><span>Anshul Ramprasad<small>Forward deployed AI</small></span></a><nav class="dv-tabs" aria-label="Portfolio"><ul>${DIVE_SECTIONS.map(section => `<li><a href="${home ? '' : '/'}#${section.id}" style="--tint:${section.tint}">${section.label}</a></li>`).join('')}</ul></nav><a class="dv-pill dv-pill--dive" aria-label="Dive in" href="${prefix}ocean.html">${icon('wave')}<span>Dive in</span></a></header>`;
   // The gauge: the dive computer's depth, read off the scroll. Ticks name the sections at their depths.
   const gauge = `<aside class="dv-gauge" aria-hidden="true"><p class="dv-gauge-read"><span class="dv-gauge-value"></span><small>m</small></p><div class="dv-gauge-rail"><i></i>${[{label: 'Surface', depth: 0, tint: '#e8f3f7'}, ...DIVE_SECTIONS].map(stop => `<span style="--at:${stop.depth / 40};--tint:${stop.tint}">${stop.label}</span>`).join('')}</div></aside>`;
 
@@ -115,14 +128,8 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const about = section('about', `<div class="dv-intro"><figure class="dv-portrait">${picture('overview', './', {sizes:'(max-width: 650px) 240px, (max-width: 900px) 200px, 300px'})}</figure><div class="dv-intro-text"><h2 id="about-title">${escape(content.about.title)}</h2><p class="dv-intro-role">${escape(overview.role || overview.title)}</p><ul class="dv-where" aria-label="Where and what"><li>${icon('pin')}<span>${escape(overview.base)}</span></li>${current ? `<li>${icon('briefcase')}<span>${escape(current.title)} at ${escape(current.org)}</span></li>` : ''}<li>${icon('wave')}<span>Certified diver at ten</span></li></ul><div class="dv-pills" role="group" aria-label="Résumé and contact">${resumeLink ? pill({...resumeLink, label: 'Download résumé'}, './', true) : ''}${contacts.map(link => pill(link, './')).join('')}</div></div></div><div class="dv-tale" style="timeline-scope:${chapters.map((_, i) => `--chapter-${i}`).join(',')}"><nav class="dv-rail" aria-label="About me, in three parts"><ol>${chapters.map((item, i) => `<li><a href="#${item.id}" style="--t:--chapter-${i}"><i aria-hidden="true"></i><span>${item.label}</span></a></li>`).join('')}</ol></nav><div class="dv-chapters">${chapters.map((item, i) => `<article class="dv-chapter" id="${item.id}" style="view-timeline-name:--chapter-${i}" aria-labelledby="${item.id}-label"><p class="dv-chapter-label" id="${item.id}-label">${item.label}</p>${item.body}</article>`).join('')}</div></div>`);
 
   // Experience: the time at the organisation, the career on one track, then each role, newest first.
-  const dated = roles.filter(entry => entry.start).sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
-  const first = monthIndex(dated[0].start), last = Math.max(...dated.map(roleEnd)), span = Math.max(1, last - first);
-  const at = month => `${((month - first) / span * 100).toFixed(2)}%`;
-  const ongoing = dated.some(entry => !entry.end), org = dated.every(entry => entry.org === dated[0].org) && dated[0].org;
-  const ticks = []; for (let month = Math.ceil((first + 1) / 12) * 12; month < last - 2; month += 12) ticks.push(month);
+  const {track, first, last, dated, ongoing, org, roleEnd} = portfolioCareerTrack(roles, escape, now);
   const stat = `<p class="dv-stat"><b>${duration(last - first)}</b><span>across ${dated.length} roles${org ? ` at ${escape(org)}` : ''}${ongoing ? ', and counting' : ''}</span></p>`;
-  const roleIndex = new Map(roles.map((entry, i) => [entry.id, i]));
-  const track = `<div class="dv-track" role="group" aria-label="Career track, ${monthLabel(dated[0].start)} to ${ongoing ? 'present' : monthLabel(dated.at(-1).end)}"><div class="dv-track-bar">${dated.map((entry, i) => `<a class="dv-track-seg" href="#${escape(entry.id)}" style="left:${at(monthIndex(entry.start))};width:${((roleEnd(entry) - monthIndex(entry.start)) / span * 100).toFixed(2)}%;--n:${i};--t:--role-${roleIndex.get(entry.id)}" aria-label="${escape(entry.title)}, ${monthLabel(entry.start)} to ${entry.end ? monthLabel(entry.end) : 'present'}"></a>`).join('')}</div><div class="dv-track-axis" aria-hidden="true"><span data-edge="start">${monthLabel(dated[0].start)}</span>${ticks.map(month => `<span style="left:${at(month)}"${(month - first) / span < .16 || (last - month) / span < .16 ? ' data-tight' : ''}>${month / 12}</span>`).join('')}<span data-edge="end">${ongoing ? 'Present' : monthLabel(dated.at(-1).end)}</span></div></div>`;
   const roleCard = (entry, i) => {
     const months = entry.start ? roleEnd(entry) - monthIndex(entry.start) : null, live = Boolean(entry.start && !entry.end);
     const stages = (entry.stages ?? []).filter(stage => stage.start && stage.end).sort((a, b) => monthIndex(b.start) - monthIndex(a.start));
@@ -147,31 +154,42 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const home = hero + work + about + experience + resumeSection + contact;
 
   // --- A project: what it is, my part, the screens, then the story in blocks ----------------------------------------
-  const STORY = PROJECT_SECTIONS;
   const project = index => {
-    const entry = projects[index], study = entry.caseStudy, {kind, status} = split(entry), prefix = '../../';
-    const neighbours = [[projects[index - 1], 'Previous', 'prev'], [projects[index + 1] ?? projects[0], index + 1 < projects.length ? 'Next' : 'Back to the first', 'next']].filter(([target]) => target);
-    const screens = (entry.gallery ?? []).filter(id => media[id] && media[id].src !== media[entry.id]?.src);
-    const editorial = PROJECT_EDITORIAL[entry.id], evidence = FEATURED_EVIDENCE[entry.id];
-    const parts = STORY.filter(([key]) => study?.[key]);
-    const details = editorial ? `<section class="dv-brief" aria-label="Project details"><h2>Project details</h2><dl>${editorial.details.map(([term, value]) => `<div><dt>${escape(term)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : '';
-    const proof = evidence ? `<section class="dv-case-proof" id="case-evidence" data-reading-section="case-evidence" aria-labelledby="case-evidence-title">
-      <div class="dv-case-proof-lead"><p class="dv-label">Case in brief</p><h2 id="case-evidence-title">${escape(evidence.metric)}</h2><p>${escape(evidence.outcome)}</p><small>${escape(evidence.caveat)}</small><a href="#story-outcome" class="dv-textlink">See the measurement ${icon('arrow')}</a></div>
-      <dl class="dv-case-proof-context"><div><dt>Context</dt><dd>${escape(evidence.context)}</dd></div><div><dt>My part</dt><dd>${escape(evidence.part)}</dd></div><div><dt>What changed</dt><dd>${escape(evidence.change)}</dd></div></dl>
-    </section>` : '';
-    const comparison = evidence ? `<section class="dv-worked-example" aria-label="Illustrated before and after"><div><p class="dv-label">One product decision</p><h2>${escape(evidence.artifactHeading)}</h2><p>Illustrated workflow, not a product screen.</p></div><div class="dv-case-flows">${[['Before', evidence.before], ['After', evidence.after]].map(([stage, steps]) => `<div><strong>${stage}</strong><ol>${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol></div>`).join('')}</div></section>` : '';
-    const contents = `<nav class="dv-case-contents" aria-label="In this case study"><p>In this story</p><ol>${parts.map(([key, title]) => `<li><a href="#story-${key}">${escape({what: 'The product', why: 'Where it started', role: 'My contribution', involvement: 'What I designed and built', work: 'Decisions and delivery', outcome: 'What changed', future: 'Next steps'}[key] ?? title)}</a></li>`).join('')}${screens.length ? '<li><a href="#screens-title">Product screens</a></li>' : ''}</ol></nav>`;
-    const hero = media[entry.id]
-      ? `<figure class="dv-case-visual"><a class="dv-frame" href="${escape(localURL(media[entry.id].src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size image: ${escape(media[entry.id].caption)}">${picture(entry.id, prefix, {eager:true, priority:true, sizes:'(max-width: 650px) calc(100vw - 56px), (max-width: 1040px) 89vw, 896px'})}</a><figcaption>${escape(media[entry.id].caption)}</figcaption></figure>`
-      : `<figure class="dv-case-visual dv-case-visual--plate">${plate(entry)}<figcaption>${escape(entry.diagram?.caption ?? entry.title)}</figcaption></figure>`;
-    const blocks = parts.map(([key, title, mark], i) => {
-      const texts = Array.isArray(study[key]) ? study[key] : [study[key]];
-      return `<section class="dv-block dv-block--${key} reading-story-section" id="story-${key}" data-reading-section="story-${key}" aria-labelledby="heading-${key}"><h2 id="heading-${key}"><span aria-hidden="true">${pad(i + 1)}</span>${icon(mark)}${escape({what: 'The product', why: 'Where it started', role: 'My contribution', involvement: 'What I designed and built', work: 'Decisions and delivery', outcome: 'What changed', future: 'Where I’d take it next'}[key] ?? title)}</h2>${texts.map(text => `<p>${escape(text)}</p>`).join('')}</section>`;
+    const entry = projects[index], prefix = '../../';
+    const copy = projectCopy[entry.id];
+    const screens = [entry.id, ...(entry.gallery ?? [])].filter((id, i, all) =>
+      media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
+    const captionFor = (id) => media[id].caption || media[id].alt;
+    const hasPortraits = screens.some(id => media[id].height > media[id].width);
+    const slides = screens.map((id, i) => {
+      const asset = media[id], portrait = asset.height > asset.width;
+      return `<figure data-screen-slide${portrait ? ' data-screen-portrait' : ''}>
+        <a class="screen-view" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(captionFor(id))}">${picture(id, prefix, {eager: !i, sizes: portrait ? '(max-width: 550px) 58vw, 340px' : '(max-width: 960px) 90vw, 920px'})}<span class="screen-zoom" aria-hidden="true">${icon('diagonal')}<span>Enlarge</span></span></a>
+        <figcaption><strong>${escape(captionFor(id))}</strong>${asset.description ? `<span>${escape(asset.description)}</span>` : ''}</figcaption></figure>`;
     }).join('');
-    const gallery = screens.length ? `<section class="dv-screens" data-reading-section="project-screens" aria-labelledby="screens-title"><header class="dv-head"><div><p class="dv-label">Inside the product</p><h2 id="screens-title">${escape(entry.galleryTitle || 'Product screens')}</h2>${entry.galleryIntro ? `<p class="dv-strap">${escape(entry.galleryIntro)}</p>` : ''}</div></header><ol class="dv-screen-grid${entry.galleryLayout === 'wide' ? ' dv-screen-grid--wide' : ''}">${screens.map((id, i) => { const asset = media[id]; return `<li style="--n:${i % 2}"><figure><a class="dv-frame" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size image: ${escape(asset.caption)}">${picture(id, prefix, {sizes:entry.galleryLayout === 'wide' ? '(max-width: 650px) calc(100vw - 56px), 48vw' : '(max-width: 650px) 43vw, 230px'})}</a><figcaption><span>${pad(i + 1)}</span><div><strong>${escape(asset.caption)}</strong>${asset.description ? `<p>${escape(asset.description)}</p>` : ''}</div></figcaption></figure></li>`; }).join('')}</ol></section>` : '';
-    const diagram = entry.diagram && media[entry.id] ? `<div class="dv-diagram"><p>${escape(entry.diagram.label)}</p><ol>${entry.diagram.steps.map((step, i) => `<li><span>${pad(i + 1)}</span><strong>${escape(step)}</strong></li>`).join('')}</ol><small>${escape(entry.diagram.caption ?? '')}</small></div>` : '';
-    const main = `<div class="dv-case" style="${accentStyle(entry.id)}"><nav class="dv-crumb" aria-label="Breadcrumb"><a class="dv-pill dv-pill--small" href="${prefix}profile.html#projects">${icon('arrow')}<span>All projects</span></a><span class="dv-crumb-count">${index + 1} of ${projects.length}</span></nav><header class="dv-case-head" data-reading-section="project-intro"><p class="dv-kind">${icon(PROJECT_ICONS[entry.id])}<span>${escape(kind)}</span>${status ? `<span class="dv-chip">${escape(status)}</span>` : ''}</p><p class="dv-case-name">${escape(entry.title)}</p><h1>${escape(editorial?.headline ?? entry.title)}</h1>${!evidence ? `<p class="dv-strap">${escape(editorial?.context ?? entry.summary)}</p>` : ''}</header>${proof}${evidence ? `<p class="dv-strap dv-case-context">${escape(editorial?.context ?? entry.summary)}</p>` : ''}<div class="dv-case-intro-actions">${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'header'})), prefix, `${entry.title} project links`, true)}</div>${hero}${comparison}${details}<div class="dv-case-body">${contents}<div class="dv-story">${blocks}</div></div>${diagram}<section class="dv-block dv-project-links" data-reading-section="project-links" aria-labelledby="project-links-title"><h2 id="project-links-title">Links</h2>${pills(entry.links.map(link => ({...link, analyticsProjectLink: 'links'})), prefix, `${entry.title} links`, true)}</section>${gallery}<aside class="dv-exit" aria-label="Keep exploring"><a class="dv-ocean-link" href="${prefix}ocean.html#finds/${encodeURIComponent(entry.id)}">${icon('wave')}<span>Explore the ocean<strong>Find ${escape(entry.title)} underwater</strong></span>${icon('diagonal')}</a><nav class="dv-turner" aria-label="Other projects">${neighbours.map(([target, word, side]) => `<a class="dv-turn dv-turn--${side}" href="../${target.id}/index.html" style="${accentStyle(target.id)}"><span class="dv-turn-art" aria-hidden="true">${thumb(target, prefix, '100px')}</span><span class="dv-turn-text"><span>${word} project</span><strong>${escape(target.title)}</strong></span>${icon('arrow')}</a>`).join('')}</nav></aside></div>`;
-    return main;
+    const controls = screens.length > 1 ? `<div class="screen-controls" hidden>
+      <output aria-label="Image position">1 / ${screens.length}</output>
+      <div class="screen-arrows"><button type="button" data-screen-step="-1" aria-label="Previous image">&#8592;</button><button type="button" data-screen-step="1" aria-label="Next image">&#8594;</button></div>
+      <div class="screen-thumbs" role="group" aria-label="Choose an image">${screens.map((id, i) =>
+        `<button type="button" data-screen-to="${i}" aria-label="Image ${i + 1}: ${escape(captionFor(id))}"${i ? '' : ' aria-current="true"'}><img src="${escape(localURL(media[id].responsive?.[0]?.src ?? media[id].src, prefix))}" width="84" height="54" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>`).join('')}</div></div>` : '';
+    const lightbox = screens.length ? `<dialog class="screen-lightbox" aria-labelledby="screen-lightbox-caption">
+      <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original ${icon('diagonal')}</a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
+      <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
+    </dialog>` : '';
+    const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
+    if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
+    return `<article class="dv-case" style="${accentStyle(entry.id)}">
+      <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
+      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p></header>
+      <div class="case-notes">
+        <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
+        <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
+      </div>
+      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title"${hasPortraits ? ' data-portrait-gallery' : ''}>
+        <div class="screen-heading"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
+        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
+      <section class="dv-project-links" data-reading-section="project-links"><h2>Links</h2>${pills(links, prefix, entry.title + ' links', true)}</section>
+    </article>`;
   };
 
   return {ocean, nav, gauge, home, project};

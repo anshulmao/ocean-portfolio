@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const out = path.resolve(process.env.UI_REVIEW_OUT || path.join(root, '.taste-skill/ui-review'));
 await fs.mkdir(out, {recursive:true});
-const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.glb':'model/gltf-binary'};
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.glb':'model/gltf-binary','.mp4':'video/mp4','.webm':'video/webm'};
 const server = http.createServer(async (req, res) => {
   let file = path.resolve(dist, '.' + decodeURIComponent(new URL(req.url, 'http://local').pathname));
   if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(403).end(); return; }
@@ -57,7 +57,7 @@ try {
       await page.goto(base);
       assert.equal(await page.locator('body.reading-page').count(),1);
       assert.deepEqual(worldRequests,[]);
-      await page.getByRole('link',{name:'Enter the ocean'}).first().click();
+      await page.getByRole('link',{name:'Dive in',exact:true}).first().click();
       await page.locator('#surface-choices').waitFor();
       await page.locator('#dive').waitFor({state:'visible'});
       assert.equal(await page.locator('#guided-dive').isVisible(),false);
@@ -74,27 +74,49 @@ try {
       for (const colorScheme of ['light','dark']) {
         const page = await browser.newPage({viewport:{width,height:900},colorScheme});
         try {
-          await page.goto(base + 'profile.html');
+          await page.goto(base);
+          if (colorScheme === 'dark' && await page.locator('body').getAttribute('data-daybreak-sky') !== 'night') {
+            await page.getByRole('switch', {name:'Night sky'}).click();
+          }
           await page.evaluate(() => document.fonts.ready);
           await page.locator('img').evaluateAll(images => Promise.all(images.map(image => { image.loading='eager'; return image.decode().catch(() => {}); })));
           await fit(page);
-          for (const selector of ['#experience','#resume','#contact']) {
-            const contrast = await page.locator(selector).evaluate(el => {
-              const luminance = color => {
-                const rgb = color.match(/[\d.]+/g).slice(0,3).map(Number).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+          for (const [selector, backdrop] of [
+            ['#about p', 'body'],
+            ['#projects .dv-find-line', '#projects .dv-find'],
+            ['#experience h2', 'body'],
+            ['#contact .daybreak-contact-label > span', '.daybreak-contact-link'],
+            ['#contact .daybreak-contact-summary > p', '.daybreak-contact-inner'],
+          ]) {
+            const contrast = await page.locator(selector).first().evaluate((el, backdrop) => {
+              const channels = color => color.match(/[\d.]+/g).map(Number);
+              const luminance = values => {
+                const rgb = values.slice(0, 3).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
                 return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
               };
-              const s = getComputedStyle(el), a = luminance(s.color), b = luminance(s.backgroundColor);
-              return (Math.max(a,b) + .05) / (Math.min(a,b) + .05);
-            });
-            assert.ok(contrast >= 4.5, `${selector} text contrast ${contrast.toFixed(2)}:1`);
+              const body = channels(getComputedStyle(document.body).backgroundColor);
+              const front = channels(getComputedStyle(el).color);
+              const surface = channels(getComputedStyle(el.closest(backdrop)).backgroundColor);
+              const alpha = surface[3] ?? 1;
+              // The translucent contact panel overlays a gradient beginning at the body color.
+              // Test both painted endpoints; the lower ratio bounds all positions on the gradient.
+              const beds = backdrop === '.daybreak-contact-inner'
+                ? [...getComputedStyle(el.closest('footer')).backgroundImage.matchAll(/rgba?\(.*?\)/g)].map(([color]) => channels(color))
+                : [body];
+              const a = luminance(front);
+              return Math.min(...beds.map(bed => {
+                const b = luminance(surface.slice(0, 3).map((component, i) => component * alpha + bed[i] * (1 - alpha)));
+                return (Math.max(a,b) + .05) / (Math.min(a,b) + .05);
+              }));
+            }, backdrop);
+            assert.ok(Number.isFinite(contrast) && contrast >= 4.5, `${selector} text contrast ${contrast.toFixed(2)}:1`);
           }
-          assert.match(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily), /Outfit/);
+          assert.match(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily), /Manrope/);
           const lines = await page.locator('h1').evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
-          // The 320px treatment intentionally uses three lines rather than smaller text.
+          // Narrow mobile keeps the hero title at full size on at most three lines.
           assert.ok(lines <= (width <= 320 ? 3.1 : 2.1), `headline occupies ${lines.toFixed(1)} lines`);
-          const evidenceFit = await page.locator('.dv-evidence-link').last().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight);
-          assert.ok(evidenceFit, 'both lead evidence links remain in the first reading screen');
+          const featured = await page.locator('#projects .dv-find').evaluateAll(links => links.slice(0,4).map(link => link.getAttribute('href')));
+          assert.deepEqual(featured, ['/projects/rae/','/projects/reengage/','/projects/sage/','/projects/wattmana/']);
           await page.locator('#projects').scrollIntoViewIfNeeded();
           await shot(page, `work-${width}-${colorScheme}`);
           await page.evaluate(() => scrollTo(0,0));
@@ -106,11 +128,13 @@ try {
   await check('reading path works without JavaScript', async () => {
     const context = await browser.newContext({javaScriptEnabled:false,reducedMotion:'reduce',viewport:{width:390,height:844}});
     try {
-      const page = await context.newPage(); await page.goto(base + 'profile.html');
-      await page.getByRole('link',{name:/Explore my work/}).click();
-      await page.locator('a[href="./projects/rae/index.html"]').first().click();
-      await page.getByRole('heading', {level:1}).waitFor(); await fit(page);
-      assert.equal(await page.locator('.dv-case-head .dv-case-name').innerText(), 'Rae');
+      const page = await context.newPage(); await page.goto(base);
+      await page.getByRole('link',{name:'Explore projects',exact:true}).click();
+      await page.locator('a[href="/projects/rae/"]').first().click();
+      assert.equal(new URL(page.url()).pathname, '/projects/rae/');
+      await page.getByRole('heading', {level:1,name:'Rae',exact:true}).waitFor();
+      await page.getByRole('heading', {level:2,name:'My contribution',exact:true}).waitFor();
+      await fit(page);
     } finally { await context.close(); }
   });
   for (const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900},{width:844,height:390}]) {
@@ -195,8 +219,8 @@ try {
       assert.equal(await page.locator('#landmark-dialog').evaluate(el => getComputedStyle(el).opacity),'1');
       await page.keyboard.press('Escape');
       await page.locator('#landmark-dialog').waitFor({state:'hidden'});
-      await page.goto(base + 'profile.html');
-      await page.getByRole('link',{name:/Explore my work/}).click();
+      await page.goto(base);
+      await page.getByRole('link',{name:'Explore projects',exact:true}).click();
       assert.equal(new URL(page.url()).hash,'#projects');
     } finally { await page.close(); }
   });
@@ -208,8 +232,9 @@ try {
       for (const selector of ['.surface-copy','.portfolio-actions','.portfolio-links']) {
         assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).animationName),'none');
       }
-      await page.goto(base + 'profile.html');
-      assert.equal(await page.locator('.reading-hero-copy').evaluate(el => getComputedStyle(el).animationName),'none');
+      await page.goto(base);
+      assert.equal(await page.locator('.shore-copy').evaluate(el => getComputedStyle(el).animationName),'none');
+      assert.equal(await page.locator('.shore-motion.is-playing').count(),0);
     } finally { await page.close(); }
   });
 } finally {

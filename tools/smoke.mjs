@@ -11,7 +11,7 @@ import {launchBrowser} from './browser.mjs';
 import {PORTFOLIO_CONTENT} from '../ocean-refined/portfolio-content.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = path.join(root, 'dist');
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.pdf': 'application/pdf', '.xml': 'application/xml', '.txt': 'text/plain'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.pdf': 'application/pdf', '.xml': 'application/xml', '.txt': 'text/plain'};
 
 function serve() {
   const server = http.createServer(async (request, response) => {
@@ -77,7 +77,7 @@ try {
 
   await check('the reading entrance still leads to a free dive', async () => {
     const {page, problems} = await open('./', {width:390,height:844}, {reducedMotion:'reduce'});
-    await page.getByRole('link',{name:'Enter the ocean'}).click();
+    await page.getByRole('link',{name:'Dive in',exact:true}).click();
     await page.locator('#dive').click({timeout:35000});
     await page.waitForFunction(() => ['transition','diver'].includes(window.oceanControls?.getMode()) && window.oceanTour?.status === 'off',
       null, {timeout:25000});
@@ -99,7 +99,7 @@ try {
   await check('reading page renders at desktop and phone widths', async () => {
     for (const javaScriptEnabled of [true, false]) {
       for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
-        const {page, problems} = await open('./profile.html', viewport, {javaScriptEnabled});
+        const {page, problems} = await open('./', viewport, {javaScriptEnabled});
         assert.equal(await page.locator('h1').count(), 1, 'profile has no heading');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `profile scrolls sideways at ${viewport.width}px`);
         const projects = await page.locator('a[href*="projects/"]').evaluateAll(links => [...new Set(links.map(link => link.href).filter(href => /\/projects\/[^/]+\/(?:index\.html)?$/.test(href)).map(href => href.endsWith('/') ? href + 'index.html' : href))]);
