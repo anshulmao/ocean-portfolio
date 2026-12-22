@@ -492,7 +492,11 @@ try {
   assert.equal(await fallback.getAttribute('href'), '/projects/rae/');
   await fallback.click();
   await noJs.waitForURL(base + '/projects/rae/');
-  await noJs.goto(entry);
+  await noJs.goto(entry + 'classic.html#projects');
+  assert.equal(await noJs.locator('.dv-hero').count(), 1);
+  assert.equal(await noJs.locator('#projects').count(), 1);
+  await noJs.getByRole('link', {name: 'Daybreak portfolio', exact: true}).click();
+  await noJs.waitForURL(entry);
   assert.equal(await noJs.locator('#projects .project').count(), 7);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('.shore-motion.is-playing').count(), 0);
