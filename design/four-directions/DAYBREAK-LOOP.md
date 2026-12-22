@@ -10,7 +10,10 @@ textured surface. Overlapping directional samples blend as the wave and cloud
 offsets wrap, preserving the original water texture without a secondary ripple pattern. Day also
 has a subtle variation in the sunlight. The effect draws at up to 30 fps and
 is suspended as the visitor starts descending, offscreen, in hidden tabs, or
-when reduced motion or Save-Data is enabled. Browsers without WebGL use the still.
+when reduced motion or Save-Data is enabled. If WebGL is unavailable or its
+context is lost, a lighter 2D renderer moves the water using the same image.
+Both renderers start automatically when the surface is visible; no video or
+media autoplay permission is required. The still is retained if neither is available.
 
 A small group of gliding fish is a separate sighting after 32–74 seconds of
 visible daytime, then after 63–123 seconds. The up-to-four silhouettes vary
@@ -39,7 +42,8 @@ copyright 2019–2024 The Bootstrap Authors).
 
 `npm run test:daybreak` runs against `dist` and covers continuously advancing motion for
 each sky, a deterministic sighting preview, desktop and phone forward/reverse
-motion, six widths and cases, offscreen suspension, reduced motion, no JavaScript,
+motion, six widths and cases, automatic 2D fallback without WebGL, Save-Data,
+offscreen suspension, reduced motion, no JavaScript,
 the same-origin Ocean link, accessible contact labels, and actual PDF download. Set `DAYBREAK_CAMERA_SHOTS`
 to an output directory to save the desktop and phone scroll poses.
 
