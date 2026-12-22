@@ -393,6 +393,7 @@ try {
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   await phone.goto(entry);
+  await phone.waitForFunction(() => Number(document.querySelector('[data-scene=dawn] canvas').dataset.motionTime) > .2);
   await phone.waitForFunction(() => document.querySelector('.daybreak-camera').dataset.cameraProgress === '0.000');
   await cameraCheck(phone, 'phone');
   await phone.locator('#bookshelf-link').click();
@@ -400,6 +401,45 @@ try {
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   if (shotFolder) await phone.screenshot({path: path.join(shotFolder, 'phone-bookshelf-page.png')});
   await phone.close();
+
+  // In an embedded browser or a low-power context, WebGL can be unavailable.
+  // The surface must still start on a fresh navigation, without a tap or video.
+  const fallbackCanvas = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2.5, hasTouch: true, reducedMotion: 'no-preference' });
+  await fallbackCanvas.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      return /webgl/i.test(type) ? null : getContext.call(this, type, ...args);
+    };
+  });
+  await fallbackCanvas.goto(entry);
+  const surfacePixels = async (selector) => fallbackCanvas.locator(selector).evaluate(canvas =>
+    Array.from(canvas.getContext('2d').getImageData(190, 350, 60, 20).data));
+  await fallbackCanvas.waitForFunction(() => {
+    const canvas = document.querySelector('[data-scene=dawn] canvas');
+    return canvas?.dataset.motionRenderer === '2d' && Number(canvas.dataset.motionTime) > .2;
+  });
+  const beforePixels = await surfacePixels(dawn);
+  await fallbackCanvas.waitForTimeout(550);
+  assert.notDeepEqual(await surfacePixels(dawn), beforePixels, 'the no-WebGL fallback repaints visible water pixels');
+  await fallbackCanvas.locator('[data-daybreak-switch]').click();
+  await fallbackCanvas.waitForFunction(() => {
+    const canvas = document.querySelector('[data-scene=night] canvas');
+    return canvas?.dataset.motionRenderer === '2d' && Number(canvas.dataset.motionTime) > .2;
+  });
+  await fallbackCanvas.emulateMedia({ reducedMotion: 'reduce' });
+  await fallbackCanvas.waitForFunction(() => !document.querySelector('[data-scene=night] canvas').classList.contains('is-playing'));
+  await fallbackCanvas.close();
+
+  const dataSaver = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  await dataSaver.addInitScript(() => Object.defineProperty(navigator, 'connection', {
+    configurable: true,
+    value: Object.assign(new EventTarget(), { saveData: true }),
+  }));
+  await dataSaver.goto(entry);
+  await dataSaver.locator('[data-daybreak-switch]').waitFor();
+  await dataSaver.waitForTimeout(300);
+  assert.equal(await dataSaver.locator('.shore-motion.is-playing').count(), 0, 'Save-Data should keep the still surfaces');
+  await dataSaver.close();
 
   const sightingPreview = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   await sightingPreview.goto(entry + '?sighting=preview');
@@ -432,7 +472,7 @@ try {
   await noJs.locator('.dive-link').click();
   assert.equal((await oceanLoad).status(), 200, 'Dive in reaches the playable route on the same deployment');
   await noJs.waitForURL(base + '/ocean.html');
-  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, FAQ accordion, standalone bookshelf interaction, themed project and utility pages, persistent Day/Night, reversible camera, six widths and cases, offscreen/reduced-motion/no-JS passed');
+  console.log('Daybreak: ordered About/Projects/Experience, link labels and actual PDF download, Day/Night contrast and keyboard switch, rare sighting, continuous animation per sky, FAQ accordion, standalone bookshelf interaction, themed project and utility pages, persistent Day/Night, reversible camera, six widths and cases, no-WebGL startup, Save-Data, offscreen/reduced-motion/no-JS passed');
 } finally {
   await browser?.close();
   server.close();

@@ -121,21 +121,66 @@ if (shore && skySwitch && air && ambient) {
     return (seconds) => {
       gl.uniform1f(time, seconds);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      canvas.classList.add('is-playing');
-      canvas.dataset.motionTime = seconds.toFixed(3);
+      recordSurfaceFrame(canvas, 'webgl', seconds);
+    };
+  }
+
+  function recordSurfaceFrame(canvas, renderer, seconds) {
+    canvas.classList.add('is-playing');
+    canvas.dataset.motionRenderer = renderer;
+    canvas.dataset.motionTime = seconds.toFixed(3);
+  }
+
+  // A missing or lost WebGL context should not leave the hero frozen.
+  // Paint the existing poster in shallow, progressively shifting water bands;
+  // this needs neither a video download nor a media autoplay permission.
+  function createSurfaceFallback(scene) {
+    const oldCanvas = scene.canvas;
+    const canvas = oldCanvas.cloneNode(false);
+    canvas.width = 720;
+    canvas.height = 450;
+    canvas.classList.remove('is-playing');
+    delete canvas.dataset.motionRenderer;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const { naturalWidth, naturalHeight } = scene.poster;
+    if (!ctx || !naturalWidth || !naturalHeight) return null;
+    const { width, height } = canvas;
+    const horizon = Math.round(height * .51);
+    const bandHeight = 8;
+    // Strip paint is done at half the desktop WebGL resolution, once per
+    // existing 30fps animation tick. The island and foreground sky stay still.
+    const water = scene.poster;
+    oldCanvas.replaceWith(canvas);
+    scene.canvas = canvas;
+    return (seconds) => {
+      ctx.drawImage(water, 0, 0, width, height);
+      for (let y = horizon; y < height; y += bandHeight) {
+        const size = Math.min(bandHeight, height - y);
+        const depth = (y - horizon) / (height - horizon);
+        const shift = Math.sin(seconds * 2.1 + depth * 12) * depth * 6;
+        const sourceY = y * naturalHeight / height;
+        ctx.drawImage(water, 0, sourceY, naturalWidth, size * naturalHeight / height, shift, y, width, size);
+      }
+      recordSurfaceFrame(canvas, '2d', seconds);
     };
   }
 
   function register(node, name) {
     const poster = node.querySelector('.shore-image');
     const canvas = node.querySelector('.shore-motion');
-    const scene = { poster, canvas, ready: poster.decode().catch(() => {}), seconds: 0 };
+    const loaded = () => poster.complete ? Promise.resolve() : new Promise(resolve => {
+      poster.addEventListener('load', resolve, { once: true });
+      poster.addEventListener('error', resolve, { once: true });
+    });
+    const ready = typeof poster.decode === 'function'
+      ? poster.decode().catch(loaded)
+      : loaded();
+    const scene = { poster, canvas, ready, seconds: 0 };
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
+      if (scene.canvas !== canvas) return;
       canvas.classList.remove('is-playing');
-      scene.draw = null;
-    });
-    canvas.addEventListener('webglcontextrestored', () => {
+      scene.useFallback = true;
       scene.draw = undefined;
       void playback();
     });
@@ -174,8 +219,12 @@ if (shore && skySwitch && air && ambient) {
     await scene.ready;
     if (currentRequest !== request || !mayAnimate()) return;
     if (scene.draw === undefined) {
-      try { scene.draw = createSurface(scene, active); }
+      try { scene.draw = scene.useFallback ? null : createSurface(scene, active); }
       catch { scene.draw = null; }
+      if (!scene.draw) {
+        try { scene.draw = createSurfaceFallback(scene); }
+        catch { scene.draw = null; }
+      }
     }
     if (scene.draw) motionFrame = requestAnimationFrame(tick);
   }
