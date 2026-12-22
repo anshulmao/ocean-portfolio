@@ -31,7 +31,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape, new Date(), true);
-  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
+  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world','rim-rush':'rim-rush'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
@@ -45,7 +45,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
         <span class="dv-find-art">${art}</span>
-        <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id].title)}</span></span>
+        <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id]?.title ?? entry.summary)}</span></span>
         <span class="dv-find-foot"><span class="dv-find-open">View project &rarr;</span></span>
       </a></li>`;
   }).join('');
@@ -90,7 +90,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="bound daybreak-reading">
     <section id="about" data-reading-section="about" class="letter" aria-labelledby="daybreak-about">
-      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I lead product for Rae at Twimbit. I work with sales teams to understand how they research accounts, compare products and write proposals.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
+      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I’m an AI product manager at Twimbit. I want more people to get something useful out of AI, through products that fit the way they work and make it clear when to trust the result.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
       <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
     </section>
     <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2></header>

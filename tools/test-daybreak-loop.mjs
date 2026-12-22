@@ -142,7 +142,8 @@ try {
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
     assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
     const links = await page.locator('#projects .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
-    assert.equal(links.length, 6);
+    assert.equal(links.length, 7);
+    assert.ok(links.includes(entry + 'projects/rim-rush/'));
     assert.ok(links.every((link) => link.startsWith(entry + 'projects/')));
     const nightSwitch = page.getByRole('switch', { name: 'Night sky' });
     await nightSwitch.focus();
@@ -183,6 +184,21 @@ try {
         await page.getByRole('button', {name:'Next image'}).click();
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('2 /'));
         await page.locator('.screen-strip').press('ArrowLeft');
+        await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
+        const final = page.locator('[data-screen-to]').last();
+        await final.click();
+        await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
+        assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'true');
+        const activeImage = page.locator('[data-screen-slide] .screen-view').last();
+        await activeImage.click();
+        const detail = page.locator('.screen-lightbox');
+        await detail.waitFor({state:'visible'});
+        assert.equal(await detail.getByRole('link', {name:'Open original'}).evaluate(link => link.href), await activeImage.evaluate(link => link.href));
+        assert.ok(await detail.locator('img').getAttribute('alt'));
+        await page.keyboard.press('Escape');
+        await detail.waitFor({state:'hidden'});
+        assert.ok(await activeImage.evaluate(node => document.activeElement === node));
+        await page.locator('.screen-strip').press('Home');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
       }
       await caseMode.click();
@@ -461,7 +477,7 @@ try {
   await fallback.click();
   await noJs.waitForURL(base + '/projects/rae/');
   await noJs.goto(entry);
-  assert.equal(await noJs.locator('#projects .project').count(), 6);
+  assert.equal(await noJs.locator('#projects .project').count(), 7);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('.shore-motion.is-playing').count(), 0);
   assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);

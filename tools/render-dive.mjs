@@ -27,8 +27,8 @@ export const DIVE_SECTIONS = [
   {id: 'resume', label: 'Résumé', depth: 34, tint: '#ff9d8a'},
   {id: 'contact', label: 'Contact', depth: 40, tint: '#8ff4ff'},
 ];
-export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code'};
-const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw'};
+export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code', 'rim-rush': 'basketball'};
+const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw', 'rim-rush': 'watt'};
 export const accentStyle = id => `--accent:var(--o-${ACCENTS[id] ?? 'accent'})`;
 
 // Both reading layouts use the same dates, proportions and accessible role labels.
@@ -159,25 +159,35 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const copy = projectCopy[entry.id];
     const screens = [entry.id, ...(entry.gallery ?? [])].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
+    const captionFor = (id) => media[id].caption || media[id].alt;
+    const hasPortraits = screens.some(id => media[id].height > media[id].width);
     const slides = screens.map((id, i) => {
-      const asset = media[id];
-      return `<figure><a href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(asset.alt)}">${picture(id, prefix, {eager: !i, sizes: '(max-width: 960px) 92vw, 960px'})}</a>
-        <figcaption>${escape(asset.caption || asset.alt)}</figcaption></figure>`;
+      const asset = media[id], portrait = asset.height > asset.width;
+      return `<figure data-screen-slide${portrait ? ' data-screen-portrait' : ''}>
+        <a class="screen-view" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(captionFor(id))}">${picture(id, prefix, {eager: !i, sizes: portrait ? '(max-width: 550px) 58vw, 340px' : '(max-width: 960px) 90vw, 920px'})}<span class="screen-zoom" aria-hidden="true">${icon('diagonal')}<span>Enlarge</span></span></a>
+        <figcaption><strong>${escape(captionFor(id))}</strong>${asset.description ? `<span>${escape(asset.description)}</span>` : ''}</figcaption></figure>`;
     }).join('');
     const controls = screens.length > 1 ? `<div class="screen-controls" hidden>
-      <button type="button" aria-label="Previous image">&larr;</button><output>1 / ${screens.length}</output>
-      <button type="button" aria-label="Next image">&rarr;</button></div>` : '';
+      <output aria-label="Image position">1 / ${screens.length}</output>
+      <div class="screen-arrows"><button type="button" data-screen-step="-1" aria-label="Previous image">&#8592;</button><button type="button" data-screen-step="1" aria-label="Next image">&#8594;</button></div>
+      <div class="screen-thumbs" role="group" aria-label="Choose an image">${screens.map((id, i) =>
+        `<button type="button" data-screen-to="${i}" aria-label="Image ${i + 1}: ${escape(captionFor(id))}"${i ? '' : ' aria-current="true"'}><img src="${escape(localURL(media[id].responsive?.[0]?.src ?? media[id].src, prefix))}" width="84" height="54" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>`).join('')}</div></div>` : '';
+    const lightbox = screens.length ? `<dialog class="screen-lightbox" aria-labelledby="screen-lightbox-caption">
+      <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original ${icon('diagonal')}</a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
+      <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
+    </dialog>` : '';
     const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     return `<article class="dv-case" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy.title)}</p></header>
+      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p></header>
       <div class="case-notes">
-        <section id="story-what"><h2>The product</h2><p>${escape(copy.product || entry.caseStudy.what)}</p></section>
-        <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy.contribution)}</p></section>
+        <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
+        <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
       </div>
-      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-label="Product images">
-        <div class="screen-strip" tabindex="0">${slides}</div>${controls}</section>` : ''}
+      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title"${hasPortraits ? ' data-portrait-gallery' : ''}>
+        <div class="screen-heading"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
+        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
       <section class="dv-project-links" data-reading-section="project-links"><h2>Links</h2>${pills(links, prefix, entry.title + ' links', true)}</section>
     </article>`;
   };

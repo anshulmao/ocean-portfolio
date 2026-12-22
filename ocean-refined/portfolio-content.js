@@ -14,7 +14,7 @@ export const PORTFOLIO_CONTENT = {
         role: "AI product manager and hands-on builder",
         title: "I turn customer problems into working AI.",
         tag: "Forward deployed AI",
-        summary: "I work with sales teams to find out where they get stuck, then build and test AI tools with them.",
+        summary: "I lead product at Twimbit and build AI tools around how people actually work.",
         body: [
           "At Twimbit, I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I work with account managers, study usage, and turn what I learn into product priorities. I also build evaluations and improve prompts, routing, and retrieval with Claude Code and Codex, working with engineers on review and validation.",
           "I studied computer science, specialising in data science and AI, at Taylor’s University. I spent a year in consulting research before moving into product.",
@@ -102,7 +102,7 @@ export const PORTFOLIO_CONTENT = {
         id: "rae",
         title: "Rae",
         tag: "Enterprise AI · Live product",
-        summary: "I lead product for Rae, an AI sales assistant for 350+ registered users at CelcomDigi.",
+        summary: "Enterprise AI sales enablement for 350+ registered users at CelcomDigi.",
         body: [
           "Rae helps CelcomDigi’s enterprise account managers, pre-sales and business development staff answer product questions, research accounts and competitors, and draft proposals.",
           "I lead product and contribute directly to response quality, evaluations, launch planning, and adoption."
@@ -112,7 +112,7 @@ export const PORTFOLIO_CONTENT = {
       },
       {
         id: "reengage", title: "Rae Engage", tag: "Customer-facing AI · Live pilot",
-        summary: "A website assistant that qualifies sales leads. The lead rate among engaged visitors rose from 7% to 18.1%.",
+        summary: "A customer-facing agent that finds the right business mobile plan and qualifies leads.",
         body: [
           "My Head of Product set the concept and the overall scope. I owned requirements, success measures, stakeholder alignment, acceptance testing and the conversation design, and I contributed to the build.",
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
@@ -136,7 +136,7 @@ export const PORTFOLIO_CONTENT = {
         id: "sage",
         title: "Sage",
         tag: "Health AI · Hackathon finalist",
-        summary: "A voice-first place to keep your health history, built solo for the Lovable Vibeathon.",
+        summary: "A personal health agent for keeping up with care and recovery between appointments.",
         body: [
           "Friends of mine were managing chronic conditions or recovering from surgery. I had been asking general chatbots health questions that needed my history to answer well.",
           "I entered the Patient Journey Automation track alone, representing Twimbit, and reached the final."
@@ -191,7 +191,7 @@ const PROJECT_STORIES = {
       "Used account-manager discovery and 30 months of usage data to prioritise product improvements.",
       "Built a 104-case evaluation in English, Malay, and Chinese from real conversation patterns. Used it to diagnose response failures and retest changes.",
       "Improved system prompts, retrieval rules, document access, and automatic routing with Claude Code and Codex. The aim was to get users to the right sources without asking them to choose an AI mode.",
-      "Planned launches, training, and follow-up to help features become part of everyday work."
+      "Took features from discovery and prototyping through acceptance testing, launch and training. Wrote enablement content and worked with engineering and client stakeholders to support adoption."
     ],
     "outcome": [
       "Helped recover monthly active users from 15 to 175 within a population of 350+ registered users. This reflects the wider product and adoption effort, not a measured effect of routing alone.",
@@ -204,11 +204,11 @@ const PROJECT_STORIES = {
     "work": [
       "Worked with sales, customer experience, product, brand, and marketing teams to define an actionable lead and scope the mobile-plan pilot.",
       "Designed qualification, plan recommendations, consent, and structured lead capture. The demo build uses FastAPI, streamed responses, plan cards, and background lead scoring.",
-      "Reviewed conversations and the funnel after launch. We shortened qualification, added “Recommend for me”, removed a step before the form, and reduced the form from seven fields to three.",
+      "Led weekly experiments after launch, using customer behavior, funnel data and sales feedback. We shortened qualification, added “Recommend for me”, and reduced the form from seven fields to three.",
       "Checked lead handoff: all 31 verified leads in the 10 September check had reached Salesforce."
     ],
     "outcome": [
-      "The pilot recorded 16,854 sessions, 1,865 engaged conversations, and 219 leads from 18 August to 30 October 2026.",
+      "The agent captured 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
       "Lead rate among engaged visitors rose from 7.0% on the first journey to 18.1% on the latest. Form completion rose from 25% to 46% after the form was shortened. Average satisfaction was 4.4 out of 5.",
       "These are pilot and journey-analysis figures, not completed purchases. Conversations also exposed a gap: existing customers often needed billing or service help that the first journey did not support."
     ]
@@ -228,7 +228,7 @@ const PROJECT_STORIES = {
     "why": "Friends were managing chronic conditions or recovering from surgery. I was also asking general chatbots health questions without the history they needed. I wanted a simpler way to keep that context together.",
     "future": "I want to speak with potential users, understand which health-history problems matter most, and improve Sage’s features, UX, and performance. Then I hope to run a pilot, learn from real use, and work toward product-market fit.",
     "involvement": [
-      "I scoped, designed, and built Sage solo for the Patient Journey Automation track at the Lovable Vibeathon, representing Twimbit. It reached the final.",
+      "I designed and built Sage solo in one day at the Lovable Vibeathon, where it became a finalist. I started with a workflow I used myself and talked with physiotherapists about where it could help their patients.",
       "I designed voice logging, check-ins, reminders, document handling, visit capture, and a health timeline. Users review proposed records before saving.",
       "The demo organises personal health information. It has not been validated for clinical use and does not provide medical advice."
     ]
@@ -245,6 +245,15 @@ const PROJECT_STORIES = {
       "I published a write-up and visual breakdown covering the tradeoffs of persistence, cost, and reliability."
     ]
   },
+  "rim-rush": {
+    "what": "A browser-based arcade basketball game with 1v1, 2v2, a four-round cup and friend matches.",
+    "role": "I designed Rim Rush and built it with Astra. My friends and I used to play Basketball Legends at school. Once we learned the basic moves, even the hardest setting felt predictable. I wanted that same quick arcade fun, with more reasons to keep playing.",
+    "work": [
+      "Made squad picks matter: ten players have different ratings and signature powers.",
+      "Added passing, alley-oops and skill moves, plus separate offensive and defensive tactics for your teammate and the opponent.",
+      "Added difficulty settings and adaptive solo defense, plus invite-link matches for friends."
+    ]
+  },
   "ocean-world": {
     "what": "This portfolio: a Three.js reef to explore, alongside a reading page for quick access to the work.",
     "role": "I directed the product, design, and iteration with Claude Code and Codex, reviewing AI-written code and the resulting experience.",
@@ -257,13 +266,26 @@ const PROJECT_STORIES = {
 };
 PORTFOLIO_CONTENT.projects.entries.push({
   id: "ocean-world", title: "A world to explore", tag: "Creative web · This portfolio",
-  summary: "A portfolio you can swim through, built by directing AI coding agents.",
+  summary: "A 3D reef you can swim through to find my projects, on a guided dive or at your own pace.",
   body: ["A Three.js reef with diver controls, a guided route, a map, dive instruments and a reading page.", "I directed and iterated on the build with Claude Code and Codex."],
+  gallery: ['ocean-world-reef'],
+  galleryIntro: 'Two views from the playable world, above and below the waterline.',
+  galleryLayout: 'wide',
   facts: ["Three.js and WebGL, Node build, Vercel hosting", "Playwright and GitHub Actions checks on every change", "First-load transfer 42.79 MB → 27.91 MB in one test run"],
   links: [{ label: "Source on GitHub", url: "https://github.com/anshulmao/ocean-portfolio" }]
 });
+PORTFOLIO_CONTENT.projects.entries.push({
+  id: "rim-rush", title: "Rim Rush", tag: "Games · Playable",
+  summary: "Arcade basketball with harder opponents and more ways to play.",
+  body: ["My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest difficulty felt predictable.", "I designed Rim Rush and built it with Astra to make a rematch feel different: pick players for their strengths, pass in 2v2, change tactics, or invite a friend."],
+  facts: ["Ten players with distinct ratings and signature moves", "Four cup rounds with tougher opposition", "1v1 and 2v2 friend matches by invite link"],
+  gallery: ["rim-rush-tactics", "rim-rush-gameplay"],
+  galleryTitle: "From the lineup to the court.",
+  galleryLayout: "wide",
+  links: [{ label: "Play Rim Rush", url: "https://anshulmao.github.io/rim-rush/" }, { label: "View source on GitHub", url: "https://github.com/anshulmao/rim-rush" }]
+});
 // Keep the user's priority stories first in both the archive and reading path.
-const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'openclaw'];
+const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'openclaw', 'rim-rush'];
 PORTFOLIO_CONTENT.projects.entries.sort((a, b) => projectOrder.indexOf(a.id) - projectOrder.indexOf(b.id));
 for (const entry of PORTFOLIO_CONTENT.projects.entries) {
   entry.caseStudy = PROJECT_STORIES[entry.id];
@@ -302,7 +324,8 @@ export const PORTFOLIO_MEDIA = {
   'rae-proposals': { src: './assets/portfolio/rae-proposal-canvas.png', alt: 'A generated proposal on a canvas beside the Rae conversation', caption: 'Create and refine a proposal', description: 'The canvas keeps the draft beside the conversation for review and edits.', kind: 'product', width: 1874, height: 951 },
   'rae-practice': { src: './assets/portfolio/rae-sales-practice.png', alt: 'Rae Sales Simulator with a customer persona and voice simulation control', caption: 'Practice the conversation', description: 'Sales teams can practice with a customer persona before a real sales conversation.', kind: 'product', width: 1863, height: 917 },
   'rae-documents': { src: './assets/portfolio/rae-document-chat.png', alt: 'Rae DocuChat with a document and an AI question panel side by side', caption: 'Share a document with Q&A', description: 'Rae DocuChat puts a document beside AI answers and suggested questions.', kind: 'product', width: 1855, height: 923 },
-  'ocean-world': { src: './assets/portfolio/ocean-world.png', alt: 'The living reef in this browser-based portfolio', caption: 'A world to explore · This portfolio', kind: 'scene', width: 1280, height: 800 },
+  'ocean-world': { src: './assets/portfolio/ocean-world-surface.jpg', alt: 'Diver floating in sunlit water near a small tropical island', caption: 'At the surface', description: 'Start on open water before choosing a guided dive or setting your own route.', kind: 'scene', width: 1280, height: 800 },
+  'ocean-world-reef': { src: './assets/portfolio/ocean-world-reef.jpg', alt: 'Small fish schooling beside a sloping coral reef in Ocean World', caption: 'Below the waterline', description: 'Swim past schools of fish and coral on the way to the portfolio stops.', kind: 'scene', width: 1280, height: 800 },
   reengage: { src: './assets/portfolio/reengage.jpg', alt: 'Rae Engage chat widget open on the CelcomDigi business website', caption: 'Rae Engage · Live public work sample', kind: 'product', width: 1265, height: 712 },
   'reengage-welcome': { src: './assets/portfolio/rae-engage-welcome.png', alt: 'Rae Engage welcome with suggested ways to explore business mobile plans', caption: 'Start a conversation', kind: 'product', width: 373, height: 515 },
   'reengage-languages': { src: './assets/portfolio/rae-engage-languages.png', alt: 'Language menu with English, Bahasa Melayu and Chinese', caption: 'Choose a language', kind: 'product', width: 378, height: 517 },
@@ -314,6 +337,9 @@ export const PORTFOLIO_MEDIA = {
   'wattmana-bills': { src: './assets/portfolio/wattmana-bills.png', alt: 'Bills screen with the latest bill and a six-month chart of amounts due', caption: 'Six months of bills', description: 'Add a bill by scanning it; past bills show the trend.', kind: 'product', width: 780, height: 1688 },
   'wattmana-my-use': { src: './assets/portfolio/wattmana-my-use.png', alt: 'My Use screen splitting 929 kWh measured into 582 kWh covered by estimates and a 347 kWh gap', caption: 'Measured, covered and the gap', description: 'Device estimates never replace the metered total; the gap is shown.', kind: 'product', width: 780, height: 1688 },
   wattmana: { src: './assets/portfolio/wattmana-home.png', alt: 'Current WattMana mobile home with the bill total, metered usage, device estimates and unexplained usage', caption: 'WattMana · Current mobile demo · Sample data', kind: 'product', width: 780, height: 1688 },
+  'rim-rush': { src: './assets/portfolio/rim-rush-teams.jpg', alt: 'Rim Rush team selection with a player card, ratings and teammates', caption: 'Build your squad', kind: 'product', width: 1400, height: 900 },
+  'rim-rush-tactics': { src: './assets/portfolio/rim-rush-tactics.jpg', alt: 'Rim Rush tactics menu showing choices for teammate and opponent offense', caption: 'Choose how each side plays', kind: 'product', width: 1400, height: 900 },
+  'rim-rush-gameplay': { src: './assets/portfolio/rim-rush-gameplay.jpg', alt: 'A two-on-two Rim Rush game on the rooftop court', caption: 'Play a 2v2 match', kind: 'product', width: 1400, height: 900 },
   'portfolio-resume': { src: './assets/portfolio/resume.png', alt: 'Preview of the November 28, 2026 AI Product Manager resume', caption: 'AI Product Manager · November 28, 2026', kind: 'document', width: 850, height: 1100 },
 };
 

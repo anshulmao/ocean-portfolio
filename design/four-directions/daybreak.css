@@ -211,7 +211,7 @@
   list-style: none;
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: clamp(14px,2vw,24px);
+  gap: clamp(14px,2.25vw,27px);
   padding: 0;
 }
 .daybreak-reading .dv-find-item { display: flex; min-width: 0; grid-column: span 1; }
@@ -229,19 +229,16 @@
   background: linear-gradient(155deg,color-mix(in srgb,var(--accent),var(--panel) 91%),var(--panel) 70%);
   border: 1px solid color-mix(in srgb,var(--accent),transparent 75%);
   overflow: hidden;
-  transition: transform .24s, border-color .24s;
+  transition: transform .24s, border-color .24s, box-shadow .24s;
 }
-.daybreak-reading .dv-find:hover { text-decoration:none; transform: translateY(-4px); border-color: var(--accent); }
-.daybreak-reading .dv-find::after {
-  content: "";
-  position: absolute;
-  inset: -20% auto -20% 0;
-  width: 44%;
-  background: linear-gradient(100deg,transparent,color-mix(in srgb,var(--accent),transparent 87%),transparent);
-  transform: translateX(-140%) rotate(8deg);
-  pointer-events: none;
+.daybreak-reading .dv-find:hover {
+  text-decoration:none; transform: translateY(-3px); border-color: var(--accent);
+  box-shadow: 0 12px 28px #102b391b;
 }
-.daybreak-reading .dv-find:hover::after { transform: translateX(340%) rotate(8deg); transition: transform 700ms ease; }
+.daybreak-reading .dv-find:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
 .daybreak-reading .dv-find-art {
   display: grid;
   width: 100%;
@@ -264,10 +261,10 @@
 .daybreak-reading .project-sage .dv-find-art img { object-position: 50% 33%; }
 .daybreak-code { display: grid; place-items: center; font-size: 60px; color: var(--accent); }
 .daybreak-code svg { width: 1em; height: 1em; }
-.daybreak-reading .dv-find-text { display: grid; align-content: start; gap: 7px; padding: 16px 11px 8px; }
+.daybreak-reading .dv-find-text { display: grid; align-content: start; gap: 7px; padding: clamp(14px,2vw,21px) clamp(10px,1.5vw,16px) 9px; }
 .daybreak-reading .dv-find-text strong { font-size: clamp(22px,2.9vw,35px); line-height: 1.09; letter-spacing: -.052em; }
 .daybreak-reading .dv-find-line { font-size: 15px; line-height: 1.48; font-weight: 510; color: var(--soft); }
-.daybreak-reading .dv-find-foot { display:flex; flex-wrap: wrap; gap:10px; align-items:center; padding: 7px 11px 12px; }
+.daybreak-reading .dv-find-foot { display:flex; flex-wrap: wrap; gap:10px; align-items:center; padding: 7px clamp(10px,1.5vw,16px) 13px; }
 .daybreak-reading .dv-find-open { color: var(--accent); font-size: 13px; font-weight: 760; margin-left: auto; }
 .daybreak-reading .dv-chip { color:var(--soft); font-size: 12px; font-weight: 650; }
 .daybreak-career { margin-top: clamp(76px,10vw,150px); }
