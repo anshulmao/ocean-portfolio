@@ -238,6 +238,22 @@ try {
     await routes.waitForURL(base + to);
     assert.equal(await target.count(), 1, 'bookmark must survive a reload');
   }
+  // The public root and compatibility reading aliases stay on Daybreak; the older reading design has its own opt-in URL.
+  await routes.goto(entry);
+  assert.equal(await routes.locator('#daybreak-title').count(), 1);
+  await routes.getByRole('link', {name: 'Classic portfolio', exact: true}).click();
+  await routes.waitForURL(entry + 'classic.html');
+  assert.equal(await routes.locator('.dv-hero').count(), 1);
+  assert.equal(await routes.locator('#daybreak-title').count(), 0);
+  assert.equal(await routes.locator('meta[name="robots"]').getAttribute('content'), 'noindex,follow');
+  await routes.locator('.dv-tabs').getByRole('link', {name: 'Projects', exact: true}).click();
+  await routes.waitForURL(entry + 'classic.html#projects');
+  assert.equal(await routes.locator('#projects').count(), 1);
+  await routes.reload();
+  await routes.waitForURL(entry + 'classic.html#projects');
+  await routes.getByRole('link', {name: 'Daybreak portfolio', exact: true}).click();
+  await routes.waitForURL(entry);
+  assert.equal(await routes.locator('#daybreak-title').count(), 1);
   await routes.goto(entry + 'privacy.html');
   assert.equal(await routes.locator('.daybreak-utility').count(), 1);
   assert.equal(await routes.getByRole('heading', {name: 'Privacy', exact: true}).count(), 1);
@@ -476,7 +492,11 @@ try {
   assert.equal(await fallback.getAttribute('href'), '/projects/rae/');
   await fallback.click();
   await noJs.waitForURL(base + '/projects/rae/');
-  await noJs.goto(entry);
+  await noJs.goto(entry + 'classic.html#projects');
+  assert.equal(await noJs.locator('.dv-hero').count(), 1);
+  assert.equal(await noJs.locator('#projects').count(), 1);
+  await noJs.getByRole('link', {name: 'Daybreak portfolio', exact: true}).click();
+  await noJs.waitForURL(entry);
   assert.equal(await noJs.locator('#projects .project').count(), 7);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('.shore-motion.is-playing').count(), 0);
