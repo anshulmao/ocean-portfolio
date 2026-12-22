@@ -259,6 +259,9 @@ PORTFOLIO_CONTENT.projects.entries.push({
   id: "ocean-world", title: "A world to explore", tag: "Creative web · This portfolio",
   summary: "A 3D reef you can swim through to find my projects, on a guided dive or at your own pace.",
   body: ["A Three.js reef with diver controls, a guided route, a map, dive instruments and a reading page.", "I directed and iterated on the build with Claude Code and Codex."],
+  gallery: ['ocean-world-reef'],
+  galleryIntro: 'Two views from the playable world, above and below the waterline.',
+  galleryLayout: 'wide',
   facts: ["Three.js and WebGL, Node build, Vercel hosting", "Playwright and GitHub Actions checks on every change", "First-load transfer 42.79 MB → 27.91 MB in one test run"],
   links: [{ label: "Source on GitHub", url: "https://github.com/anshulmao/ocean-portfolio" }]
 });
@@ -302,7 +305,8 @@ export const PORTFOLIO_MEDIA = {
   'rae-proposals': { src: './assets/portfolio/rae-proposal-canvas.png', alt: 'A generated proposal on a canvas beside the Rae conversation', caption: 'Create and refine a proposal', description: 'The canvas keeps the draft beside the conversation for review and edits.', kind: 'product', width: 1874, height: 951 },
   'rae-practice': { src: './assets/portfolio/rae-sales-practice.png', alt: 'Rae Sales Simulator with a customer persona and voice simulation control', caption: 'Practice the conversation', description: 'Sales teams can practice with a customer persona before a real sales conversation.', kind: 'product', width: 1863, height: 917 },
   'rae-documents': { src: './assets/portfolio/rae-document-chat.png', alt: 'Rae DocuChat with a document and an AI question panel side by side', caption: 'Share a document with Q&A', description: 'Rae DocuChat puts a document beside AI answers and suggested questions.', kind: 'product', width: 1855, height: 923 },
-  'ocean-world': { src: './assets/portfolio/ocean-world.png', alt: 'The living reef in this browser-based portfolio', caption: 'A world to explore · This portfolio', kind: 'scene', width: 1280, height: 800 },
+  'ocean-world': { src: './assets/portfolio/ocean-world-surface.jpg', alt: 'Diver floating in sunlit water near a small tropical island', caption: 'At the surface', description: 'Start on open water before choosing a guided dive or setting your own route.', kind: 'scene', width: 1280, height: 800 },
+  'ocean-world-reef': { src: './assets/portfolio/ocean-world-reef.jpg', alt: 'Small fish schooling beside a sloping coral reef in Ocean World', caption: 'Below the waterline', description: 'Swim past schools of fish and coral on the way to the portfolio stops.', kind: 'scene', width: 1280, height: 800 },
   reengage: { src: './assets/portfolio/reengage.jpg', alt: 'Rae Engage chat widget open on the CelcomDigi business website', caption: 'Rae Engage · Live public work sample', kind: 'product', width: 1265, height: 712 },
   'reengage-welcome': { src: './assets/portfolio/rae-engage-welcome.png', alt: 'Rae Engage welcome with suggested ways to explore business mobile plans', caption: 'Start a conversation', kind: 'product', width: 373, height: 515 },
   'reengage-languages': { src: './assets/portfolio/rae-engage-languages.png', alt: 'Language menu with English, Bahasa Melayu and Chinese', caption: 'Choose a language', kind: 'product', width: 378, height: 517 },

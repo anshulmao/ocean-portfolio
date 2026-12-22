@@ -14,3 +14,7 @@ Captured from the live public project pages in a browser on 2026-10-11 (Asia/Kua
 - `rae-document-chat.png`: the Smart City DocuChat example from the user-supplied “All Rae Screens - 2.pptx”. The public site's alternative DocuChat screenshot contains a document marked confidential, so it was not included.
 
 The public [Rae product story](https://explorae.salesrechargekit.ai/#journey) informed the feature captions. These views show product scope, not individual implementation ownership or measured outcomes.
+
+## Ocean World
+
+- [At the surface](./ocean-world-surface.jpg) and [Below the waterline](./ocean-world-reef.jpg) are stills from the playable Ocean World renderer, captured in Chromium on 2026-12-22 (Asia/Kuala_Lumpur) from Daybreak [commit `4a07e0f`](https://github.com/anshulmao/ocean-portfolio/commit/4a07e0f8ba1560f1d3ddeaf40a940b103b9dcfc8). The captures show the rendered scene only, with no browser chrome, accounts, or visitor data.
