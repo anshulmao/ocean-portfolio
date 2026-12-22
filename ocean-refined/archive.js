@@ -86,7 +86,7 @@ function pills(links, label) {
 function figure(id, extraClass = '') {
   const visual = media[id];
   if (!visual) return null;
-  return el('figure', { class: `arc-media ${extraClass}`.trim(), 'data-kind': visual.kind },
+  return el('figure', { class: `arc-media ${extraClass}`.trim(), 'data-kind': visual.kind, 'data-orientation': visual.height > visual.width ? 'portrait' : 'landscape' },
     el('button', { type: 'button', class: 'media-full', 'data-lightbox': id, 'aria-label': `Enlarge image: ${visual.caption}` },
       picture(visual), el('span', { class: 'arc-expand', 'aria-hidden': 'true' }, glyph('expand'))),
     el('figcaption', {}, el('span', { text: visual.caption }), visual.description && el('small', { text: visual.description })));
@@ -97,31 +97,59 @@ function carousel(ids, label) {
   const slides = ids.map(id => figure(id, 'arc-slide')).filter(Boolean);
   if (!slides.length) return null;
   if (slides.length === 1) return el('div', { class: 'arc-case-visual' }, slides[0]);
-  const track = el('div', { class: 'arc-carousel-track', 'data-scroll-x': true, tabindex: '0', role: 'group', 'aria-roledescription': 'carousel', 'aria-label': label }, slides);
-  const dots = el('div', { class: 'arc-carousel-dots', role: 'tablist', 'aria-label': 'Screens' }, slides.map((slide, index) =>
-    el('button', { type: 'button', role: 'tab', 'data-slide': index, 'aria-label': `Screen ${index + 1} of ${slides.length}: ${media[ids[index]].caption}`, 'aria-selected': String(index === 0) })));
-  const count = el('span', { class: 'arc-carousel-count', text: `1 / ${slides.length}` });
-  const root = el('div', { class: 'arc-carousel' }, track,
-    el('div', { class: 'arc-carousel-bar' },
-      el('button', { type: 'button', class: 'arc-carousel-arrow', 'data-slide-by': '-1', 'aria-label': 'Previous screen' }, glyph('previous')),
-      dots, count,
-      el('button', { type: 'button', class: 'arc-carousel-arrow', 'data-slide-by': '1', 'aria-label': 'Next screen' }, glyph('next'))));
-  let at = 0, frame = 0;
-  const mark = () => {
-    frame = 0;
-    const index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-    if (index === at) return;
-    at = index; count.textContent = `${at + 1} / ${slides.length}`;
-    dots.querySelectorAll('[role="tab"]').forEach((dot, i) => dot.setAttribute('aria-selected', String(i === at)));
-    root.dataset.first = String(at === 0); root.dataset.last = String(at === slides.length - 1);
+  const track = el('div', { class: 'arc-carousel-track', 'data-scroll-x': true, tabindex: '0', role: 'group', 'aria-label': label }, slides);
+  const dots = el('div', { class: 'arc-carousel-dots', role: 'group', 'aria-label': 'Choose a screen' }, slides.map((slide, index) =>
+    el('button', { type: 'button', 'data-slide': index, 'aria-label': `Screen ${index + 1} of ${slides.length}: ${media[ids[index]].caption}` })));
+  const count = el('output', { class: 'arc-carousel-count', 'aria-label': 'Screen position', text: `1 / ${slides.length}` });
+  const arrows = [
+    el('button', { type: 'button', class: 'arc-carousel-arrow', 'data-slide-by': '-1', 'aria-label': 'Previous screen' }, glyph('previous')),
+    el('button', { type: 'button', class: 'arc-carousel-arrow', 'data-slide-by': '1', 'aria-label': 'Next screen' }, glyph('next')),
+  ];
+  const root = el('div', { class: 'arc-carousel', 'data-scroll-x': true, 'data-portraits': ids.some(id => media[id].height > media[id].width) ? 'true' : null }, track,
+    el('div', { class: 'arc-carousel-bar' }, arrows[0], dots, count, arrows[1]));
+  let at = 0, pending = null, timer;
+  const mark = index => {
+    at = index;
+    if (count.value !== `${at + 1} / ${slides.length}`) count.value = `${at + 1} / ${slides.length}`;
+    dots.querySelectorAll('button').forEach((dot, i) => {
+      if (i === at) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    arrows[0].setAttribute('aria-disabled', String(at === 0));
+    arrows[1].setAttribute('aria-disabled', String(at === slides.length - 1));
+    slides.forEach((slide, i) => {
+      const button = slide.querySelector('.media-full');
+      button.tabIndex = i === at || document.activeElement === button ? 0 : -1;
+    });
   };
-  root.dataset.first = 'true'; root.dataset.last = 'false';
-  track.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+  const settle = () => {
+    clearTimeout(timer);
+    pending = null;
+    if (track.clientWidth) mark(Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))));
+  };
+  const move = index => {
+    const target = Math.min(slides.length - 1, Math.max(0, index));
+    if (target === (pending ?? at)) return;
+    pending = target;
+    track.scrollTo({ left: target * track.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' });
+    clearTimeout(timer);
+    timer = setTimeout(settle, 450);
+  };
+  mark(0);
+  track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(settle, 110); }, { passive: true });
+  track.addEventListener('scrollend', settle);
   root.addEventListener('click', event => {
     const control = event.target.closest('[data-slide],[data-slide-by]');
-    if (!control) return;
-    const target = control.dataset.slide !== undefined ? Number(control.dataset.slide) : Math.min(slides.length - 1, Math.max(0, at + Number(control.dataset.slideBy)));
-    track.scrollTo({ left: target * track.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+    if (!control || control.getAttribute('aria-disabled') === 'true') return;
+    move(control.dataset.slide !== undefined ? Number(control.dataset.slide) : (pending ?? at) + Number(control.dataset.slideBy));
+  });
+  root.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.target.closest('.media-full')) track.focus({preventScroll: true});
+    move(event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1
+      : (pending ?? at) + (event.key === 'ArrowLeft' ? -1 : 1));
   });
   return el('div', { class: 'arc-case-visual arc-case-visual--strip' }, root);
 }

@@ -184,6 +184,21 @@ try {
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('2 /'));
         await page.locator('.screen-strip').press('ArrowLeft');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
+        const final = page.locator('[data-screen-to]').last();
+        await final.click();
+        await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
+        assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'true');
+        const activeImage = page.locator('[data-screen-slide] .screen-view').last();
+        await activeImage.click();
+        const detail = page.locator('.screen-lightbox');
+        await detail.waitFor({state:'visible'});
+        assert.equal(await detail.getByRole('link', {name:'Open original'}).getAttribute('href'), await activeImage.getAttribute('href'));
+        assert.ok(await detail.locator('img').getAttribute('alt'));
+        await page.keyboard.press('Escape');
+        await detail.waitFor({state:'hidden'});
+        assert.ok(await activeImage.evaluate(node => document.activeElement === node));
+        await page.locator('.screen-strip').press('Home');
+        await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
       }
       await caseMode.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');

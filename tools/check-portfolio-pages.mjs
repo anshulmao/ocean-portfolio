@@ -40,7 +40,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.equal(ids.length,new Set(ids).size,'Duplicate HTML IDs: '+file);
     for(const image of html.matchAll(/<img\b([^>]+)>/g)){
       imageCount++;
-      assert.ok(/\balt="[^"]+"/.test(image[1]) || (file==='index.html' && image[1].includes('class="shore-image"') && image[1].includes('alt=""')),'Image lacks meaningful alt: '+file);
+      assert.ok(/\balt="[^"]+"/.test(image[1]) || (image[1].includes('alt=""') && (image[1].includes('aria-hidden="true"') || (file==='index.html' && image[1].includes('class="shore-image"')))),'Image lacks meaningful alt: '+file);
       assert.ok(/\bwidth="\d+"/.test(image[1])&&/\bheight="\d+"/.test(image[1]),'Image lacks layout dimensions: '+file);
     }
     for(const responsive of html.matchAll(/\bsrcset="([^"]+)"/g)){
@@ -76,7 +76,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
       assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
       const screens=new Set([entry.id,...(entry.gallery??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
-      assert.equal([...html.matchAll(/<figure>/g)].length,screens.size,file+' gallery mismatch');
+      assert.equal([...html.matchAll(/<figure data-screen-slide\b/g)].length,screens.size,file+' gallery mismatch');
     }
   }
   const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');

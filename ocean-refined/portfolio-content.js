@@ -14,7 +14,7 @@ export const PORTFOLIO_CONTENT = {
         role: "AI product manager and hands-on builder",
         title: "I turn customer problems into working AI.",
         tag: "Forward deployed AI",
-        summary: "I work with sales teams to find out where they get stuck, then build and test AI tools with them.",
+        summary: "I lead product at Twimbit and build AI tools around how people actually work.",
         body: [
           "At Twimbit, I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I work with account managers, study usage, and turn what I learn into product priorities. I also build evaluations and improve prompts, routing, and retrieval with Claude Code and Codex, working with engineers on review and validation.",
           "I studied computer science, specialising in data science and AI, at Taylor’s University. I spent a year in consulting research before moving into product.",
@@ -102,7 +102,7 @@ export const PORTFOLIO_CONTENT = {
         id: "rae",
         title: "Rae",
         tag: "Enterprise AI · Live product",
-        summary: "I lead product for Rae, an AI sales assistant for 350+ registered users at CelcomDigi.",
+        summary: "Enterprise AI sales enablement for 350+ registered users at CelcomDigi.",
         body: [
           "Rae helps CelcomDigi’s enterprise account managers, pre-sales and business development staff answer product questions, research accounts and competitors, and draft proposals.",
           "I lead product and contribute directly to response quality, evaluations, launch planning, and adoption."
@@ -112,7 +112,7 @@ export const PORTFOLIO_CONTENT = {
       },
       {
         id: "reengage", title: "Rae Engage", tag: "Customer-facing AI · Live pilot",
-        summary: "A website assistant that qualifies sales leads. The lead rate among engaged visitors rose from 7% to 18.1%.",
+        summary: "A customer-facing agent that finds the right business mobile plan and qualifies leads.",
         body: [
           "My Head of Product set the concept and the overall scope. I owned requirements, success measures, stakeholder alignment, acceptance testing and the conversation design, and I contributed to the build.",
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
@@ -136,7 +136,7 @@ export const PORTFOLIO_CONTENT = {
         id: "sage",
         title: "Sage",
         tag: "Health AI · Hackathon finalist",
-        summary: "A voice-first place to keep your health history, built solo for the Lovable Vibeathon.",
+        summary: "A personal health agent for keeping up with care and recovery between appointments.",
         body: [
           "Friends of mine were managing chronic conditions or recovering from surgery. I had been asking general chatbots health questions that needed my history to answer well.",
           "I entered the Patient Journey Automation track alone, representing Twimbit, and reached the final."
@@ -191,7 +191,7 @@ const PROJECT_STORIES = {
       "Used account-manager discovery and 30 months of usage data to prioritise product improvements.",
       "Built a 104-case evaluation in English, Malay, and Chinese from real conversation patterns. Used it to diagnose response failures and retest changes.",
       "Improved system prompts, retrieval rules, document access, and automatic routing with Claude Code and Codex. The aim was to get users to the right sources without asking them to choose an AI mode.",
-      "Planned launches, training, and follow-up to help features become part of everyday work."
+      "Took features from discovery and prototyping through acceptance testing, launch and training. Wrote enablement content and worked with engineering and client stakeholders to support adoption."
     ],
     "outcome": [
       "Helped recover monthly active users from 15 to 175 within a population of 350+ registered users. This reflects the wider product and adoption effort, not a measured effect of routing alone.",
@@ -204,11 +204,11 @@ const PROJECT_STORIES = {
     "work": [
       "Worked with sales, customer experience, product, brand, and marketing teams to define an actionable lead and scope the mobile-plan pilot.",
       "Designed qualification, plan recommendations, consent, and structured lead capture. The demo build uses FastAPI, streamed responses, plan cards, and background lead scoring.",
-      "Reviewed conversations and the funnel after launch. We shortened qualification, added “Recommend for me”, removed a step before the form, and reduced the form from seven fields to three.",
+      "Led weekly experiments after launch, using customer behavior, funnel data and sales feedback. We shortened qualification, added “Recommend for me”, and reduced the form from seven fields to three.",
       "Checked lead handoff: all 31 verified leads in the 10 September check had reached Salesforce."
     ],
     "outcome": [
-      "The pilot recorded 16,854 sessions, 1,865 engaged conversations, and 219 leads from 18 August to 30 October 2026.",
+      "The agent captured 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
       "Lead rate among engaged visitors rose from 7.0% on the first journey to 18.1% on the latest. Form completion rose from 25% to 46% after the form was shortened. Average satisfaction was 4.4 out of 5.",
       "These are pilot and journey-analysis figures, not completed purchases. Conversations also exposed a gap: existing customers often needed billing or service help that the first journey did not support."
     ]
@@ -228,7 +228,7 @@ const PROJECT_STORIES = {
     "why": "Friends were managing chronic conditions or recovering from surgery. I was also asking general chatbots health questions without the history they needed. I wanted a simpler way to keep that context together.",
     "future": "I want to speak with potential users, understand which health-history problems matter most, and improve Sage’s features, UX, and performance. Then I hope to run a pilot, learn from real use, and work toward product-market fit.",
     "involvement": [
-      "I scoped, designed, and built Sage solo for the Patient Journey Automation track at the Lovable Vibeathon, representing Twimbit. It reached the final.",
+      "I designed and built Sage solo in one day at the Lovable Vibeathon, where it became a finalist. I started with a workflow I used myself and talked with physiotherapists about where it could help their patients.",
       "I designed voice logging, check-ins, reminders, document handling, visit capture, and a health timeline. Users review proposed records before saving.",
       "The demo organises personal health information. It has not been validated for clinical use and does not provide medical advice."
     ]
@@ -257,7 +257,7 @@ const PROJECT_STORIES = {
 };
 PORTFOLIO_CONTENT.projects.entries.push({
   id: "ocean-world", title: "A world to explore", tag: "Creative web · This portfolio",
-  summary: "A portfolio you can swim through, built by directing AI coding agents.",
+  summary: "A 3D reef you can swim through to find my projects, on a guided dive or at your own pace.",
   body: ["A Three.js reef with diver controls, a guided route, a map, dive instruments and a reading page.", "I directed and iterated on the build with Claude Code and Codex."],
   facts: ["Three.js and WebGL, Node build, Vercel hosting", "Playwright and GitHub Actions checks on every change", "First-load transfer 42.79 MB → 27.91 MB in one test run"],
   links: [{ label: "Source on GitHub", url: "https://github.com/anshulmao/ocean-portfolio" }]
