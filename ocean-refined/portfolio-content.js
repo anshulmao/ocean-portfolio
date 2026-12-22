@@ -245,6 +245,15 @@ const PROJECT_STORIES = {
       "I published a write-up and visual breakdown covering the tradeoffs of persistence, cost, and reliability."
     ]
   },
+  "rim-rush": {
+    "what": "A browser-based arcade basketball game with 1v1, 2v2, a four-round cup and friend matches.",
+    "role": "I designed Rim Rush and built it with Astra. My friends and I used to play Basketball Legends at school. Once we learned the basic moves, even the hardest setting felt predictable. I wanted that same quick arcade fun, with more reasons to keep playing.",
+    "work": [
+      "Made squad picks matter: ten players have different ratings and signature powers.",
+      "Added passing, alley-oops and skill moves, plus separate offensive and defensive tactics for your teammate and the opponent.",
+      "Added difficulty settings and adaptive solo defense, plus invite-link matches for friends."
+    ]
+  },
   "ocean-world": {
     "what": "This portfolio: a Three.js reef to explore, alongside a reading page for quick access to the work.",
     "role": "I directed the product, design, and iteration with Claude Code and Codex, reviewing AI-written code and the resulting experience.",
@@ -262,8 +271,18 @@ PORTFOLIO_CONTENT.projects.entries.push({
   facts: ["Three.js and WebGL, Node build, Vercel hosting", "Playwright and GitHub Actions checks on every change", "First-load transfer 42.79 MB → 27.91 MB in one test run"],
   links: [{ label: "Source on GitHub", url: "https://github.com/anshulmao/ocean-portfolio" }]
 });
+PORTFOLIO_CONTENT.projects.entries.push({
+  id: "rim-rush", title: "Rim Rush", tag: "Games · Playable",
+  summary: "Arcade basketball with harder opponents and more ways to play.",
+  body: ["My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest difficulty felt predictable.", "I designed Rim Rush and built it with Astra to make a rematch feel different: pick players for their strengths, pass in 2v2, change tactics, or invite a friend."],
+  facts: ["Ten players with distinct ratings and signature moves", "Four cup rounds with tougher opposition", "1v1 and 2v2 friend matches by invite link"],
+  gallery: ["rim-rush-tactics", "rim-rush-gameplay"],
+  galleryTitle: "From the lineup to the court.",
+  galleryLayout: "wide",
+  links: [{ label: "Play Rim Rush", url: "https://anshulmao.github.io/rim-rush/" }, { label: "View source on GitHub", url: "https://github.com/anshulmao/rim-rush" }]
+});
 // Keep the user's priority stories first in both the archive and reading path.
-const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'openclaw'];
+const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'openclaw', 'rim-rush'];
 PORTFOLIO_CONTENT.projects.entries.sort((a, b) => projectOrder.indexOf(a.id) - projectOrder.indexOf(b.id));
 for (const entry of PORTFOLIO_CONTENT.projects.entries) {
   entry.caseStudy = PROJECT_STORIES[entry.id];
@@ -314,6 +333,9 @@ export const PORTFOLIO_MEDIA = {
   'wattmana-bills': { src: './assets/portfolio/wattmana-bills.png', alt: 'Bills screen with the latest bill and a six-month chart of amounts due', caption: 'Six months of bills', description: 'Add a bill by scanning it; past bills show the trend.', kind: 'product', width: 780, height: 1688 },
   'wattmana-my-use': { src: './assets/portfolio/wattmana-my-use.png', alt: 'My Use screen splitting 929 kWh measured into 582 kWh covered by estimates and a 347 kWh gap', caption: 'Measured, covered and the gap', description: 'Device estimates never replace the metered total; the gap is shown.', kind: 'product', width: 780, height: 1688 },
   wattmana: { src: './assets/portfolio/wattmana-home.png', alt: 'Current WattMana mobile home with the bill total, metered usage, device estimates and unexplained usage', caption: 'WattMana · Current mobile demo · Sample data', kind: 'product', width: 780, height: 1688 },
+  'rim-rush': { src: './assets/portfolio/rim-rush-teams.jpg', alt: 'Rim Rush team selection with a player card, ratings and teammates', caption: 'Build your squad', kind: 'product', width: 1400, height: 900 },
+  'rim-rush-tactics': { src: './assets/portfolio/rim-rush-tactics.jpg', alt: 'Rim Rush tactics menu showing choices for teammate and opponent offense', caption: 'Choose how each side plays', kind: 'product', width: 1400, height: 900 },
+  'rim-rush-gameplay': { src: './assets/portfolio/rim-rush-gameplay.jpg', alt: 'A two-on-two Rim Rush game on the rooftop court', caption: 'Play a 2v2 match', kind: 'product', width: 1400, height: 900 },
   'portfolio-resume': { src: './assets/portfolio/resume.png', alt: 'Preview of the November 28, 2026 AI Product Manager resume', caption: 'AI Product Manager · November 28, 2026', kind: 'document', width: 850, height: 1100 },
 };
 
