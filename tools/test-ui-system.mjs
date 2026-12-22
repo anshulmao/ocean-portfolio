@@ -131,8 +131,10 @@ try {
       const page = await context.newPage(); await page.goto(base);
       await page.getByRole('link',{name:'Explore projects',exact:true}).click();
       await page.locator('a[href="/projects/rae/"]').first().click();
-      await page.getByRole('heading', {level:1}).waitFor(); await fit(page);
-      assert.equal(await page.locator('.dv-case-head .dv-case-name').innerText(), 'Rae');
+      assert.equal(new URL(page.url()).pathname, '/projects/rae/');
+      await page.getByRole('heading', {level:1,name:'Rae',exact:true}).waitFor();
+      await page.getByRole('heading', {level:2,name:'My contribution',exact:true}).waitFor();
+      await fit(page);
     } finally { await context.close(); }
   });
   for (const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900},{width:844,height:390}]) {
