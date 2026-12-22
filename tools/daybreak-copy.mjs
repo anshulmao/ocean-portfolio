@@ -27,6 +27,11 @@ export const projectCopy = {
     product: 'Swim through a Three.js reef to find my work, either on your own or along a guided dive. The reading site is a quicker way to see the same projects.',
     contribution: 'I designed the reef, route and controls. I used Claude Code and Codex to build the world, reviewed their code and tested whether getting around felt natural on a keyboard or a touch screen.',
   },
+  'rim-rush': {
+    title: 'Arcade basketball with harder opponents and more ways to play',
+    product: 'A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each of the ten players brings different ratings and a signature move.',
+    contribution: 'My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest setting felt predictable. I designed Rim Rush and built it with Astra to make rematches more interesting. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defenses adapt to repeated shots.',
+  },
   openclaw: {
     title: 'Three weeks with an always-on agent',
     product: 'An experiment in what a personal agent could do outside a chat tab: save things I wanted to read, find them again and run jobs on a schedule.',

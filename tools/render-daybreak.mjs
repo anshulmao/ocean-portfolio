@@ -31,7 +31,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape, new Date(), true);
-  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
+  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world','rim-rush':'rim-rush'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {

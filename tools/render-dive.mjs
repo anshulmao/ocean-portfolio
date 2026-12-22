@@ -27,8 +27,8 @@ export const DIVE_SECTIONS = [
   {id: 'resume', label: 'Résumé', depth: 34, tint: '#ff9d8a'},
   {id: 'contact', label: 'Contact', depth: 40, tint: '#8ff4ff'},
 ];
-export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code'};
-const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw'};
+export const PROJECT_ICONS = {rae: 'build', reengage: 'chat', sage: 'health', wattmana: 'energy', 'ocean-world': 'wave', openclaw: 'code', 'rim-rush': 'basketball'};
+const ACCENTS = {rae: 'rae', reengage: 'engage', sage: 'sage', wattmana: 'watt', 'ocean-world': 'world', openclaw: 'claw', 'rim-rush': 'watt'};
 export const accentStyle = id => `--accent:var(--o-${ACCENTS[id] ?? 'accent'})`;
 
 // Both reading layouts use the same dates, proportions and accessible role labels.

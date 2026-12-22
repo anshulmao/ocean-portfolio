@@ -142,7 +142,8 @@ try {
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
     assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
     const links = await page.locator('#projects .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
-    assert.equal(links.length, 6);
+    assert.equal(links.length, 7);
+    assert.ok(links.includes(entry + 'projects/rim-rush/'));
     assert.ok(links.every((link) => link.startsWith(entry + 'projects/')));
     const nightSwitch = page.getByRole('switch', { name: 'Night sky' });
     await nightSwitch.focus();
@@ -476,7 +477,7 @@ try {
   await fallback.click();
   await noJs.waitForURL(base + '/projects/rae/');
   await noJs.goto(entry);
-  assert.equal(await noJs.locator('#projects .project').count(), 6);
+  assert.equal(await noJs.locator('#projects .project').count(), 7);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
   assert.equal(await noJs.locator('.shore-motion.is-playing').count(), 0);
   assert.equal(await noJs.locator('.daybreak-descent').isVisible(), true);

@@ -1,6 +1,6 @@
 // Public, finite measurement vocabulary. Never accept user text or position data here.
 export const JOURNEY_VERSION = 1;
-export const PROJECTS = ['rae','reengage','sage','wattmana','openclaw','ocean-world'];
+export const PROJECTS = ['rae','reengage','sage','wattmana','openclaw','ocean-world','rim-rush'];
 export const STAGES = ['entry','reading','ocean','about','experience','projects','resume','contact',
   'dive','tour','tour_welcome','tour_about','tour_experience','tour_projects','tour_descent-line','tour_highlight-wreck',
   'site_about','site_experience','site_projects','summary','feedback','photo','collection',

@@ -12,6 +12,7 @@ const paths = {
   health: '<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 4 1 10 8 15 7-5 12-11 8-15Z"/><path d="M5 11h4l2-4 2 8 2-4h4"/>',
   energy: '<path d="m13 2-9 12h7l-1 8L21 9h-8l1-7"/>',
   wave: '<path d="M2 8c3-5 5 5 8 0s5 5 8 0 4 0 4 0M2 15c3-5 5 5 8 0s5 5 8 0 4 0 4 0"/>',
+  basketball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 5.4c6 3 6 10.2 0 13.2m12-13.2c-6 3-6 10.2 0 13.2"/>',
   code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/>',
   file: '<path d="M5 2h9l5 5v15H5V2Zm9 0v6h5M8 12h8m-8 4h8"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
