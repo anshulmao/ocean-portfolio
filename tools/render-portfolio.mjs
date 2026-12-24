@@ -44,7 +44,7 @@ export async function renderPortfolio({out, content, media = {}, siteURL}) {
   for (let index = 0; index < projects.length; index++) {
     const project = projects[index], canonical = origin + routes[index];
     const title = escape(project.title + ' · Anshul Ramprasad'), description = escape(project.summary);
-    const social = escape(origin + '/' + (media[project.id === 'rim-rush' ? 'rim-rush-front' : project.id]?.src ?? './assets/portfolio/home-page.png').replace(/^\.\//, ''));
+    const social = escape(origin + '/' + (media[project.readingCover ?? project.id]?.src ?? './assets/portfolio/home-page.png').replace(/^\.\//, ''));
     const creativeWork = {'@context': 'https://schema.org', '@type': 'CreativeWork', name: project.title,
       description: project.summary, url: canonical, creator: {'@id': person['@id'], '@type': 'Person', name: person.name}};
     const html = `<!doctype html>

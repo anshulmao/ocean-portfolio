@@ -158,8 +158,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const entry = projects[index], prefix = '../../';
     const copy = projectCopy[entry.id];
     const rimRush = entry.id === 'rim-rush';
-    const screens = [...(rimRush ? ['rim-rush-front'] : []), entry.id, ...(entry.gallery ?? []),
-      ...(rimRush ? ['rim-rush-cup', 'rim-rush-dribble'] : [])].filter((id, i, all) =>
+    const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? [])].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
     const captionFor = (id) => media[id].caption || media[id].alt;
     const hasPortraits = screens.some(id => media[id].height > media[id].width);

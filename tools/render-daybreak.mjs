@@ -31,7 +31,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape, new Date(), true);
-  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world','rim-rush':'rim-rush-front'};
+  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
   const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
@@ -39,10 +39,11 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     const play = entry.id === 'rim-rush' && entry.links[0];
     const playLink = play ? `<div class="rim-rush-card-actions"><a class="daybreak-action daybreak-action--solid rim-rush-cta" href="${escape(play.url)}" target="_blank" rel="noopener noreferrer">${readingIcon('basketball')}<span>Try Rim Rush</span>${readingIcon('diagonal')}<span class="sr-only"> (opens in a new tab)</span></a></div>` : '';
 
+    const cover = entry.readingCover ?? known[entry.id];
     const art = entry.id === 'wattmana'
       ? image('wattmana-home') + image('wattmana-my-use')
-      : known[entry.id]
-        ? image(known[entry.id], false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
+      : cover
+        ? image(cover, false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}${play ? ' dv-find-item--playable' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">

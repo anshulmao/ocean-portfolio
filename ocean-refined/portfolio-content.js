@@ -280,6 +280,8 @@ PORTFOLIO_CONTENT.projects.entries.push({
   body: ["My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest difficulty felt predictable.", "I designed Rim Rush and built it with Astra to make a rematch feel different: pick players for their strengths, pass in 2v2, change tactics, or invite a friend."],
   facts: ["Ten players with distinct ratings and signature moves", "Four cup rounds with tougher opposition", "1v1 and 2v2 friend matches by invite link"],
   gallery: ["rim-rush-tactics", "rim-rush-gameplay"],
+  readingCover: "rim-rush-front",
+  readingGalleryExtras: ["rim-rush-cup", "rim-rush-dribble"],
   galleryTitle: "From the lineup to the court.",
   galleryLayout: "wide",
   links: [{ label: "Play Rim Rush", url: "https://anshulmao.github.io/rim-rush/" }, { label: "View source on GitHub", url: "https://github.com/anshulmao/rim-rush" }]
