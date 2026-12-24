@@ -8,7 +8,7 @@ const request = (body, method = 'POST', headers = {}) => new Request('https://po
 
 const read = async response => (await response.text()).trim().split('\n').map(line => JSON.parse(line));
 
-function setup(t, {allowed = true, upstreamError = false} = {}) {
+function setup(t, {allowed = true, upstreamError = false, longAnswer = false} = {}) {
   const calls = [];
   const keys = {OPENROUTER_API_KEY: 'test-only', FAQ_EXPERIENCE_CONTEXT: 'Example portfolio fact for a streaming test.', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test', SUPABASE_URL: 'https://database.example'};
   const previous = Object.fromEntries(Object.keys(keys).map(key => [key, process.env[key]]));
@@ -28,7 +28,7 @@ function setup(t, {allowed = true, upstreamError = false} = {}) {
     assert.equal(body.stream, true);
     assert.match(body.messages[0].content, /Example portfolio fact for a streaming test\./);
     const chunk = (content, finish_reason = null) => ({choices: [{delta: {content}, finish_reason}]});
-    const lines = [chunk('Read the '), upstreamError ? chunk('', 'error') : chunk('[Rae case study](/projects/rae/).'),
+    const lines = longAnswer ? [chunk('word '.repeat(99) + 'hun'), chunk('dred another word')] : [chunk('Read the '), upstreamError ? chunk('', 'error') : chunk('[Rae case study](/projects/rae/).'),
       {choices: [], usage: {prompt_tokens: 1400, completion_tokens: 12, cost: 0}}];
     const payload = ': processing\r\n\r\n' + lines.map(value => 'data: ' + JSON.stringify(value) + '\r\n\r\n').join('') + 'data: [DONE]\r\n\r\n';
     const bytes = new TextEncoder().encode(payload);
@@ -89,4 +89,14 @@ test('records a partial answer and failure without sending upstream error detail
   assert.equal(events.at(-1).type, 'error');
   assert.equal(calls.at(-1).body.status, 'failed');
   assert.equal(calls.at(-1).body.answer, 'Read the ');
+});
+
+test('keeps the streamed and saved answer at 100 words across split tokens', async t => {
+  const calls = setup(t, {longAnswer: true});
+  const events = await read(await POST(request({question: 'Tell me about your work.'})));
+  const answer = events.filter(event => event.type === 'delta').map(event => event.text).join('');
+  assert.equal(answer, 'word '.repeat(99) + 'hundred');
+  assert.equal(calls.at(-1).body.answer, answer);
+  assert.equal(events.at(-1).type, 'complete');
+  assert.match(calls[3].body.messages[0].content, /never exceed 100 words/);
 });
