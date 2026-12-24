@@ -388,7 +388,7 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await accordion.locator('details[open]').count(), 1);
   assert.match(await accordion.locator('details[open]').textContent(), /basketball/);
-  assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).borderRadius), '999px');
+  assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).paddingBottom), '4px');
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
   await page.waitForURL(entry + 'bookshelf/');
   assert.equal(await page.getByRole('heading', {name: 'Bookshelf', exact: true}).count(), 1);
@@ -456,11 +456,28 @@ try {
   });
   await fallbackCanvas.goto(entry);
   const surfacePixels = async (selector) => fallbackCanvas.locator(selector).evaluate(canvas =>
-    Array.from(canvas.getContext('2d').getImageData(190, 350, 60, 20).data));
+    Array.from(canvas.getContext('2d').getImageData(canvas.width * .25, canvas.height * .70, 60, 20).data));
   await fallbackCanvas.waitForFunction(() => {
     const canvas = document.querySelector('[data-scene=dawn] canvas');
     return canvas?.dataset.motionRenderer === '2d' && Number(canvas.dataset.motionTime) > .2;
   });
+  // Compare against the entire decoded poster in a known pixel space. A
+  // density-corrected srcset rectangle must never sample sky into the ocean.
+  const seamError = await fallbackCanvas.locator(dawn).evaluate(canvas => {
+    const expected = document.createElement('canvas');
+    expected.width = canvas.width; expected.height = canvas.height;
+    const ctx = expected.getContext('2d');
+    ctx.drawImage(canvas.parentElement.querySelector('.shore-image'), 0, 0, expected.width, expected.height);
+    const band = [Math.round(canvas.width * .29), Math.round(canvas.height * .62), Math.round(canvas.width * .42), 14];
+    const a = ctx.getImageData(...band).data;
+    const b = canvas.getContext('2d').getImageData(...band).data;
+    let error = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      for (let c = 0; c < 3; c++) error += Math.abs(a[i+c] - b[i+c]);
+    }
+    return error / (a.length / 4 * 3);
+  });
+  assert.ok(seamError < 30, 'water samples should resemble the same poster band, not a second sky: ' + seamError);
   const beforePixels = await surfacePixels(dawn);
   await fallbackCanvas.waitForTimeout(550);
   assert.notDeepEqual(await surfacePixels(dawn), beforePixels, 'the no-WebGL fallback repaints visible water pixels');

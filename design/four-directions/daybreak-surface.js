@@ -148,34 +148,44 @@ if (shore && skySwitch && air && ambient) {
   function createSurfaceFallback(scene) {
     const oldCanvas = scene.canvas;
     const canvas = oldCanvas.cloneNode(false);
-    canvas.width = 720;
-    canvas.height = 450;
+    canvas.width = 960;
+    canvas.height = 600;
     canvas.classList.remove('is-playing');
     delete canvas.dataset.motionRenderer;
     const ctx = canvas.getContext('2d', { alpha: false });
-    const { naturalWidth, naturalHeight } = scene.poster;
-    if (!ctx || !naturalWidth || !naturalHeight) return null;
+    if (!ctx || !scene.poster.naturalWidth || !scene.poster.naturalHeight) return null;
     const { width, height } = canvas;
+    // Resolve responsive-image density exactly once. In WebKit an image with a
+    // width-based srcset can report density-corrected natural dimensions while
+    // drawImage source rectangles address the physical decoded bitmap. A full
+    // raster copy puts every later sample in one unambiguous pixel space.
+    const water = document.createElement('canvas');
+    water.width = width;
+    water.height = height;
+    const source = water.getContext('2d', { alpha: false });
+    if (!source) return null;
+    source.drawImage(scene.poster, 0, 0, width, height);
     const horizon = Math.round(height * .51);
     const bandHeight = 6;
-    // Move only the water, with no extra download or dependency on GPU startup.
-    // A slight source crop gives the wave room to move without edge seams.
-    const bands = [];
-    for (let y = horizon; y < height; y += bandHeight) {
-      const size = Math.min(bandHeight, height - y);
-      bands.push({y, size, depth: (y - horizon) / (height - horizon)});
-    }
-    const water = scene.poster, inset = naturalWidth * .025;
+    const inset = width * .021;
+    const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
+    const depthAt = (y) => Math.max(0, (y - horizon) / (height - horizon));
     oldCanvas.replaceWith(canvas);
     scene.canvas = canvas;
     return (seconds) => {
-      ctx.drawImage(water, 0, 0, width, height);
-      for (const {y, size, depth} of bands) {
-        const shiftX = Math.sin(seconds * 2.1 - depth * 9) * depth * inset * .77;
-        const shiftY = Math.sin(seconds * 1.7 - depth * 7) * depth * 3.6;
-        const sourceHeight = size * naturalHeight / height;
-        const sourceY = Math.min(naturalHeight - sourceHeight, (y + shiftY) * naturalHeight / height);
-        ctx.drawImage(water, inset * depth + shiftX, sourceY, naturalWidth - 2 * inset * depth, sourceHeight, 0, y, width, size);
+      ctx.drawImage(water, 0, 0);
+      const sourceY = (y) => {
+        const depth = depthAt(y);
+        return y + Math.sin(seconds * 1.7 - depth * 7) * 6 * smooth(depth) * Math.sin(Math.PI * depth);
+      };
+      for (let y = horizon; y < height; y += bandHeight) {
+        const end = Math.min(y + bandHeight, height);
+        const depth = depthAt(y);
+        const amount = smooth(depth);
+        const crop = inset * amount;
+        const shiftX = Math.sin(seconds * 2.1 - depth * 9) * crop * .79;
+        const startY = sourceY(y), endY = sourceY(end);
+        ctx.drawImage(water, crop + shiftX, startY, width - 2 * crop, endY - startY, 0, y, width, end - y);
       }
       recordSurfaceFrame(canvas, '2d', seconds);
     };

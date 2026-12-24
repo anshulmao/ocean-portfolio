@@ -131,6 +131,7 @@
 .shore-image, .shore-motion { object-fit: cover; object-position: 54% 50%; }
 .shore-motion { opacity: 0; }
 .shore-motion.is-playing { opacity: 1; }
+.shore-scene:has(.shore-motion.is-playing) .shore-image { visibility: hidden; }
 /* A composited light sweep starts with the visible scene, even if its canvas
    cannot be initialized. Keep the shimmer below the horizon and behind copy. */
 .shore-scene::after {
@@ -153,9 +154,17 @@
     radial-gradient(ellipse 53% 14% at 67% 75%, #85d9ff71, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-surface-running] .shore-scene::after {
+  /* One steady camera breath moves the sky, island and sea together. */
+  [data-surface-running] .shore-scene {
+    animation: daybreak-surface-breathe 8s ease-in-out infinite alternate;
+  }
+  [data-surface-running] .shore-scene:not(:has(.shore-motion.is-playing))::after {
     animation: daybreak-water-glint 7s ease-in-out infinite alternate;
   }
+}
+@keyframes daybreak-surface-breathe {
+  from { transform: translate3d(-.4%, -.28%, 0) scale(1.018); }
+  to { transform: translate3d(.4%, .28%, 0) scale(1.018); }
 }
 @keyframes daybreak-water-glint {
   0% { transform: translate3d(-3.5%, -3%, 0) scaleY(.99); opacity: .28; }
@@ -530,7 +539,8 @@
   .daybreak.home .shore-actions .daybreak-action { padding-inline:12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shore-motion { transition: opacity .24s ease; }
+  /* Switching from poster to canvas is a single fully composed frame. */
+  .shore-motion { transition: none; }
 }
 
 /* One pinned view through the surface. The page itself always scrolls normally. */

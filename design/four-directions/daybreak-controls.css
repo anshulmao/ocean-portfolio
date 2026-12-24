@@ -30,7 +30,7 @@
   --metal-focus: #d3f3fb;
 }
 .daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
-  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom, .daybreak-accordion summary) {
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom) {
   border: 1px solid var(--metal-edge);
   border-radius: var(--button-radius);
   color: var(--metal-ink);
@@ -43,12 +43,12 @@
   background: var(--metal-solid) var(--metal-solid-base);
 }
 .daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
-  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .daybreak-accordion summary):not(:disabled,[aria-disabled="true"]):hover {
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):not(:disabled,[aria-disabled="true"]):hover {
   filter: brightness(1.07);
   text-decoration: none;
 }
 .daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
-  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .daybreak-accordion summary):focus-visible {
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):focus-visible {
   outline: 2px solid var(--metal-focus);
   outline-offset: 3px;
 }
@@ -65,9 +65,6 @@
 .daybreak.home .daybreak-utilities { flex-wrap: wrap; row-gap: 8px; }
 .daybreak.home .daybreak-utilities button,
 .daybreak.home .daybreak-subpage-footer button { padding: 0 12px; }
-.daybreak.home .daybreak-accordion details { border: 0; margin-bottom: 6px; }
-.daybreak.home .daybreak-accordion details > summary { min-height: 48px; padding: 12px 15px; }
-.daybreak.home .daybreak-accordion [data-slot="accordion-content"] { padding: 8px 15px 14px; }
 .daybreak.home .screen-thumbs button[aria-current] { border: 2px solid var(--metal-focus); }
 .daybreak.home .screen-thumbs img { border-radius: var(--button-radius); }
 .daybreak.home .screen-view:hover .screen-zoom { filter: brightness(1.07); }
