@@ -56,9 +56,9 @@
   color: var(--faq-text); outline: none; scrollbar-width: none; padding-block: 0;
 }
 .faq-ai-row textarea::placeholder { color: var(--faq-soft); opacity: 1; }
-.faq-ai-row form > div:last-of-type { display: flex; flex: none; margin: 0; }
+.faq-ai-row form > div:last-of-type { display: flex; flex: none; margin: 0; margin-inline-end: var(--faq-action-offset); }
 .faq-ai-row form button {
-  display: inline-grid; place-items: center; width: 36px; height: 36px;
+  display: inline-grid; place-items: center; width: var(--faq-action-size); height: var(--faq-action-size);
   flex: none; border-radius: 50%; border: 0; padding: 0;
 }
 .faq-ai-row form button { background: #edf8f61a; color: var(--faq-text); }

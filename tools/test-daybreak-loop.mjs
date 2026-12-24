@@ -410,6 +410,17 @@ try {
   const frozen = await page.locator(dawn).getAttribute('data-motion-time');
   await page.waitForTimeout(240);
   assert.equal(await page.locator(dawn).getAttribute('data-motion-time'), frozen);
+  async function checkArrowAlignment(view) {
+    const offset = await view.locator('#faq').evaluate(section => {
+      const center = icon => {
+        const rect = icon.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      };
+      const arrow = center(section.querySelector('[data-faq-ai] form button svg'));
+      return Math.max(...Array.from(section.querySelectorAll('summary svg'), icon => Math.abs(center(icon) - arrow)));
+    });
+    assert.ok(offset < 1, 'send arrow aligns with FAQ chevrons, offset ' + offset + 'px');
+  }
   const accordion = page.locator('#faq');
   await accordion.getByText('Where are you based, and are you open to relocation?', {exact: true}).click();
   assert.equal(await accordion.locator('details[open]').count(), 1);
@@ -447,12 +458,14 @@ try {
   const previousRow = await accordion.locator('details').last().boundingBox();
   assert.ok(Math.abs(previousRow.y + previousRow.height - row.y) < 2, 'no extra gap before the input');
   assert.ok(Math.abs((await ai.locator('.faq-ai-row').boundingBox()).width - previousRow.width) < 2, 'input spans the entire FAQ row');
+  await checkArrowAlignment(page);
   await input.click();
   assert.ok(await input.evaluate(node => node === document.activeElement));
   assert.ok(Math.abs((await input.boundingBox()).y - row.y) < 22, 'input is inline with the other questions');
   assert.equal(await ai.locator('summary').count(), 0);
   await input.fill(question);
   assert.equal(await input.inputValue(), question);
+  await checkArrowAlignment(page);
   await input.press('Enter');
   await ai.getByText('Reading Anshul’s experience…', {exact: true}).waitFor();
   assert.ok((await ai.locator('.faq-ai-turn').boundingBox()).y - row.y < 160, 'response stays close to the input');
@@ -525,6 +538,7 @@ try {
   await phone.locator('.faq-ai-row').waitFor();
   await phone.getByRole('textbox', {name: 'Question about Anshul'}).waitFor();
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
+  await checkArrowAlignment(phone);
   if (shotFolder) await phone.locator('[data-faq-ai]').screenshot({path: path.join(shotFolder, 'phone-generative-faq.png')});
   await phone.locator('#bookshelf-link').click();
   await phone.waitForURL(entry + 'bookshelf/');
