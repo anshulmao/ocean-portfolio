@@ -32,25 +32,22 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape, new Date(), true);
   const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
-  const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
+  const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'rim-rush', 'openclaw'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
-    const play = entry.id === 'rim-rush' && entry.links[0];
-    const playLink = play ? `<div class="rim-rush-card-actions"><a class="daybreak-action daybreak-action--solid rim-rush-cta" href="${escape(play.url)}" target="_blank" rel="noopener noreferrer">${readingIcon('basketball')}<span>Try Rim Rush</span>${readingIcon('diagonal')}<span class="sr-only"> (opens in a new tab)</span></a></div>` : '';
-
     const cover = entry.readingCover ?? known[entry.id];
     const art = entry.id === 'wattmana'
       ? image('wattmana-home') + image('wattmana-my-use')
       : cover
         ? image(cover, false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
-    return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}${play ? ' dv-find-item--playable' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
+    return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
         <span class="dv-find-art">${art}</span>
         <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id]?.title ?? entry.summary)}</span></span>
         <span class="dv-find-foot"><span class="dv-find-open">View project &rarr;</span></span>
-      </a>${playLink}</li>`;
+      </a></li>`;
   }).join('');
   const film = (preset) => {
     const prefix = assetRoute + 'daybreak-media/' + preset;

@@ -71,16 +71,7 @@
 .daybreak.home .screen-lightbox-bar button { font-weight: 700; }
 .daybreak.home .screen-lightbox-bar button:not(:disabled):hover { background: var(--metal-surface) var(--metal-base); color: var(--metal-ink); }
 .daybreak.home .rim-rush-case-actions { margin-top: 18px; }
-.daybreak.home .rim-rush-case-actions .dv-pill,
-.daybreak.home .rim-rush-cta { font-weight: 800; }
-.daybreak.home .rim-rush-cta .reading-icon { width: 16px; height: 16px; flex: none; }
-.daybreak.home .dv-find-item--playable { flex-direction: column; gap: 9px; }
-.daybreak.home .dv-find-item--playable .dv-find { flex: 1; }
-.daybreak.home .rim-rush-card-actions { padding-bottom: 2px; }
+.daybreak.home .rim-rush-case-actions .dv-pill { font-weight: 800; }
 .daybreak.home .project-rim-rush .dv-find-art { background: #100e24; }
 .daybreak.home .project-rim-rush .dv-find-art img { object-fit: contain; }
-.daybreak.home .rim-rush-cta .sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
 

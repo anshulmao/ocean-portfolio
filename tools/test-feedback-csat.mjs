@@ -52,9 +52,9 @@ async function open(page) {
   await dialog.waitFor({state:'visible'});
   return {button,dialog,next:dialog.locator('.csat-next'),back:dialog.getByRole('button',{name:'Back',exact:true})};
 }
-async function nextStep(dialog,next,number) {
-  await next.click();
-  assert.equal(await dialog.locator('.csat-counter').textContent(),`Step ${number} of 4`);
+async function assertStep(dialog,number) {
+  assert.equal(await dialog.locator('.csat-counter').textContent(),`Step ${number} of 2`);
+  assert.equal(await dialog.locator('.csat-panel:visible').count(),1);
 }
 try{
   for (const [name,options] of [
@@ -66,7 +66,7 @@ try{
     const f=await fixture(options,{reduce:name==='small-phone'}),{page,posts,saved,errors}=f;
     const {button,dialog,next,back}=await open(page);
     assert.equal(await dialog.locator('input[name=rating]:checked').count(),0);
-    assert.equal(await dialog.locator('.csat-counter').textContent(),'Step 1 of 4');
+    await assertStep(dialog,1);
     assert.equal(await dialog.getByRole('button',{name:'Send feedback',exact:true}).count(),0);
     await shot(page,name+'-rating');
     if(name==='small-phone')assert.ok(await next.evaluate(n=>n.getBoundingClientRect().bottom<=n.closest('dialog').getBoundingClientRect().bottom),'Next should be visible on a 320px phone');
@@ -74,18 +74,29 @@ try{
     // Native radios remain keyboard navigable; focus, select, then increase.
     await dialog.getByRole('radio').nth(2).focus();await page.keyboard.press('Space');await page.keyboard.press('ArrowRight');
     assert.equal(await dialog.locator('input[name=rating]:checked').inputValue(),'4');
-    await dialog.getByRole('button',{name:'Want to get in touch',exact:true}).click();
-    assert.equal(await posts.length,0);
-    await nextStep(dialog,next,2);await dialog.locator('input[name=name]').fill('Synthetic Visitor');
-    await nextStep(dialog,next,3);await next.click();assert.match(await dialog.getByRole('alert').textContent(),/enter an email/);
+    await assertStep(dialog,1);
+    const contact=dialog.getByRole('button',{name:'Want to get in touch',exact:true});
+    await contact.focus();await page.keyboard.press('Enter');
+    await assertStep(dialog,2);
+    assert.equal(await dialog.evaluate(d=>document.activeElement===d.querySelector('[data-step="1"] h3')),true);
+    assert.equal(posts.length,0);
+    for(const field of ['input[name=name]','input[name=email]','textarea'])assert.equal(await dialog.locator(`[data-step="1"] ${field}:visible`).count(),1);
+    await dialog.locator('input[name=name]').fill('Synthetic Visitor');
+    await next.click();assert.match(await dialog.getByRole('alert').textContent(),/enter an email/);
     await dialog.locator('input[name=email]').fill('not-an-email');await next.click();assert.match(await dialog.getByRole('alert').textContent(),/valid email/);
-    await dialog.locator('input[name=email]').fill('visitor@example.com');await shot(page,name+'-email');
-    await back.click();assert.equal(await dialog.locator('input[name=name]').inputValue(),'Synthetic Visitor');
-    await nextStep(dialog,next,3);assert.equal(await dialog.locator('input[name=email]').inputValue(),'visitor@example.com');
-    await nextStep(dialog,next,4);await dialog.locator('textarea').fill('Synthetic private note');await shot(page,name+'-note');
+    await dialog.locator('input[name=email]').fill('visitor@example.com');
+    await dialog.locator('textarea').fill('Synthetic private note');
+    await back.click();await assertStep(dialog,1);
+    assert.equal(await dialog.locator('input[name=rating]:checked').inputValue(),'4');
+    assert.equal(await contact.getAttribute('aria-pressed'),'true');
+    await next.click();await assertStep(dialog,2);
+    assert.equal(await dialog.locator('input[name=name]').inputValue(),'Synthetic Visitor');
+    assert.equal(await dialog.locator('input[name=email]').inputValue(),'visitor@example.com');
+    assert.equal(await dialog.locator('textarea').inputValue(),'Synthetic private note');
+    await shot(page,name+'-details');
     assert.equal(posts.length,0);
     assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+2&&d.getBoundingClientRect().width<=innerWidth));
-    if(name==='small-phone')assert.equal(await dialog.locator('[data-step="3"]').evaluate(e=>getComputedStyle(e).animationName),'none');
+    if(name==='small-phone')assert.equal(await dialog.locator('[data-step="1"]').evaluate(e=>getComputedStyle(e).animationName),'none');
     await next.click();await dialog.getByRole('alert').waitFor({state:'visible'});
     assert.equal(posts.length,1);assert.equal(saved.size,0);assert.equal(await dialog.locator('textarea').inputValue(),'Synthetic private note');
     await next.click();await dialog.locator('.csat-success').waitFor({state:'visible'});
@@ -96,20 +107,31 @@ try{
     assert.ok(await button.evaluate(node=>document.activeElement===node));
     // Second entry: choose only stars and one chip; optional name/email/note can stay blank.
     const second=await open(page);assert.equal(await second.dialog.locator('input[name=rating]:checked').count(),0);
-    await second.dialog.locator('.csat-star').nth(4).click();await second.dialog.getByRole('button',{name:'Enjoyed it',exact:true}).click();
-    for(let i=2;i<=4;i++)await nextStep(second.dialog,second.next,i);
+    // Either selection order works, including picking the reason first.
+    await second.dialog.getByRole('button',{name:'Enjoyed it',exact:true}).click();await assertStep(second.dialog,1);
+    await second.dialog.locator('.csat-star').nth(4).click();await assertStep(second.dialog,2);
+    assert.equal(posts.length,2);
     await second.next.click();await second.dialog.locator('.csat-success').waitFor({state:'visible'});
     const anon=[...saved.values()][1];assert.equal(anon.contact_name,null);assert.equal(anon.contact_email,null);assert.equal(anon.category,'enjoyed');
     await second.dialog.getByRole('button',{name:'Done',exact:true}).click();
     await page.waitForFunction(()=>window.__events.some(e=>e.event==='feedback_saved'),{},{timeout:10000});
     const events=JSON.stringify(await page.evaluate(()=>window.__events));for(const value of ['Synthetic Visitor','visitor@example.com','Synthetic private note','enjoyed','contact_name'])assert.ok(!events.includes(value));
-    const dismissed=await open(page);await dismissed.dialog.locator('.csat-star').first().click();await dismissed.next.click();await page.keyboard.press('Escape');await dismissed.dialog.waitFor({state:'hidden'});assert.equal(posts.length,3);
+    const dismissed=await open(page);await dismissed.dialog.locator('.csat-star').first().click();
+    await assertStep(dismissed.dialog,1);await dismissed.next.click();await assertStep(dismissed.dialog,2);
+    await page.keyboard.press('Escape');await dismissed.dialog.waitFor({state:'hidden'});assert.equal(posts.length,3);
+    await page.goto(origin+'/profile.html');
+    assert.equal(await page.locator('#file-rim-rush + #file-openclaw').count(),1);
+    assert.equal(await page.getByRole('link',{name:/Try Rim Rush/}).count(),0);
+    await Promise.all([page.waitForURL('**/projects/rim-rush/'),page.locator('#file-rim-rush a').click()]);
+    const play=page.getByRole('link',{name:/Try Rim Rush/});
+    assert.equal(await play.getAttribute('href'),'https://anshulmao.github.io/rim-rush/');
+    assert.equal(await play.getAttribute('target'),'_blank');
     assert.deepEqual(errors,[]);
-    await f.context.close();console.log(name+' CSAT: keyboard, back, validation, no early send, retry identity, success, anonymous submission, no private analytics, close');
+    await f.context.close();console.log(name+' CSAT: two-step auto-advance, keyboard, back, validation, no early send, retry identity, anonymous, no private analytics; Rim Rush hidden from home actions and playable in case');
   }
   const p=await fixture({viewport:{width:390,height:844}},{preview:true});
   const {dialog,next}=await open(p.page);await dialog.locator('.csat-star').last().click();
-  for(let i=2;i<=4;i++)await nextStep(dialog,next,i);
+  await next.click();await assertStep(dialog,2);
   await dialog.locator('.csat-preview').waitFor({state:'visible'});
   await next.click();assert.match(await dialog.getByRole('alert').textContent(),/Nothing was sent/);assert.equal(p.posts.length,0);
   await p.context.close();console.log('Preview: explicit send is blocked locally; no production request.');

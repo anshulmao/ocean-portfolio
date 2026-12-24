@@ -161,7 +161,9 @@ try {
     assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
       nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
     assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
-    assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
+    assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).count(), 0);
+    assert.equal(await page.locator('#file-rim-rush a').count(), 1);
+    assert.equal(await page.locator('#file-rim-rush + #file-openclaw').count(), 1);
     assert.equal(await page.getByRole('link', { name: 'Current portfolio' }).count(), 0);
     if (width === 320 || width === 390 || width === 1440) await verifyContact(page, width === 1440);
     if (width === 390 || width === 1440) await verifyFooter(page);
