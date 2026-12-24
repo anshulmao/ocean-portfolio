@@ -25,6 +25,24 @@ test('contact details are omitted unless explicitly consented',()=>{
   assert.throws(()=>validateFeedback({...note,feedback:'x'.repeat(2001)}));
   assert.throws(()=>validateFeedback({...note,depthMeters:Infinity}));
 });
+test('CSAT v2 validates optional category and consent, including required reply email',async()=>{
+  const value={id,rating:4,feedback:'A private note',depthMeters:0,category:'contact',contact:{name:' Example ',email:'example@example.com',consent:true}};
+  const f=fixture(),response=await f.handler(request('feedback-v2',JSON.stringify(value)));
+  assert.equal(response.status,201);assert.deepEqual(await response.json(),{id,saved:true});
+  const stored=JSON.parse(f.calls.at(-1).init.body);
+  assert.deepEqual(stored,{id,rating:4,feedback:'A private note',depth_meters:0,category:'contact',contact_consent:true,contact_name:'Example',contact_email:'example@example.com'});
+  assert.equal(JSON.parse(f.calls[0].init.body).p_key,'feedback:global');
+  assert.match(JSON.parse(f.calls[1].init.body).p_key,/^feedback:/);
+  const anon={...value,category:'improvement',contact:null};
+  const a=fixture();assert.equal((await a.handler(request('feedback-v2',JSON.stringify(anon)))).status,201);
+  assert.equal(JSON.parse(a.calls.at(-1).init.body).contact_email,null);
+  for(const invalid of [{...value,category:'personal@example.com'},{...value,contact:null},{...value,contact:{name:'Only name',email:'',consent:true}},{...value,contact:{name:'A',email:'not-an-email',consent:true}},{...value,contact:{name:'x'.repeat(101),email:'example@example.com',consent:true}}]){
+    const f=fixture();assert.equal((await f.handler(request('feedback-v2',JSON.stringify(invalid)))).status,400);assert.equal(f.calls.length,0);
+  }
+  const legacy=fixture();assert.equal((await legacy.handler(request())).status,201);
+  assert.equal('category' in JSON.parse(legacy.calls.at(-1).init.body),false);
+  const rate=fixture({quota:false});assert.equal((await rate.handler(request('feedback-v2',JSON.stringify(value)))).status,429);
+});
 test('rejects origins and missing application keys before touching storage',async()=>{
   const {handler,calls}=fixture();
   assert.equal((await handler(request('feedback',JSON.stringify(note),{origin:'https://attacker.invalid'}))).status,403);
@@ -71,7 +89,7 @@ test('a shared photo keeps an optional note of up to 40 words',async()=>{
   assert.equal((await fixture().handler(request('photo',photo,{'content-type':'image/jpeg','x-request-id':id,'x-photo-note':'%E0%A4%A'}))).status,400);
 });
 test('analytics keeps only declared properties and strips URL/private attribution',()=>{
-  assert.deepEqual(eventProperties('feedback_saved',{rating:5,feedback:'private',email:'a@example.com'}),{rating:5});
+  assert.deepEqual(eventProperties('feedback_saved',{rating:5,feedback:'private',email:'a@example.com',name:'Private Name',category:'contact'}),{rating:5});
   assert.equal(eventProperties('invented_event',{}),null);
   const result=sanitizeEvent({event:'$pageview',properties:{$current_url:'https://site.invalid/profile.html?email=a#private',$referrer:'https://source.invalid/?token=secret','$set':{email:'a@example.com'},'$initial_current_url':'secret',utm_campaign:'private',distinct_id:'anonymous'}});
   assert.equal(result.properties.$current_url,'https://site.invalid/profile.html');

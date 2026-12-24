@@ -3,14 +3,19 @@ const NOTE_WORDS = 40, NOTE_CHARS = 400;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const DEFAULT_ORIGINS = ['https://anshulramprasad-portfolio.vercel.app', 'https://anshul-portfolio-rho.vercel.app', 'http://127.0.0.1:4190', 'http://localhost:4190'];
 
-export function validateFeedback(input) {
+const CATEGORY = new Set(['enjoyed', 'improvement', 'contact', 'other']);
+export function validateFeedback(input, {v2 = false} = {}) {
   if (!input || !UUID.test(input.id) || !Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) throw Error('Choose a rating from 1 to 5.');
   if (typeof input.feedback !== 'string' || input.feedback.length > 2000) throw Error('Your note must be 2000 characters or fewer.');
   if (typeof input.depthMeters !== 'number' || !Number.isFinite(input.depthMeters) || input.depthMeters < 0 || input.depthMeters > 40) throw Error('Invalid dive depth.');
   const consent = input.contact?.consent === true;
   const name = consent ? input.contact.name : null, email = consent ? input.contact.email : null;
   if (consent && (typeof name !== 'string' || name.length > 100 || typeof email !== 'string' || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) throw Error('Please check your contact details.');
+  const category = input.category ?? null;
+  if (v2 && category !== null && !CATEGORY.has(category)) throw Error('Choose a valid feedback reason.');
+  if (v2 && category === 'contact' && (!consent || !email?.trim())) throw Error('An email is required for a reply.');
   return {id: input.id, rating: input.rating, feedback: input.feedback.trim(), depth_meters: input.depthMeters,
+    ...(v2 ? {category} : {}),
     contact_consent: consent, contact_name: consent ? name.trim() || null : null, contact_email: consent ? email.trim() || null : null};
 }
 
@@ -65,7 +70,9 @@ export function createIntakeHandler({url, secret, publicKey, origins = DEFAULT_O
     // A publishable key identifies this application; quotas, validation and private tables
     // provide the protection. It is not a visitor identity or a privileged credential.
     if (!publicKey || request.headers.get('apikey') !== publicKey) return respond(401, {error: 'Invalid application key.'});
-    const kind = new URL(request.url).pathname.split('/').pop();
+    const endpoint = new URL(request.url).pathname.split('/').pop();
+    const v2 = endpoint === 'feedback-v2';
+    const kind = v2 ? 'feedback' : endpoint;
     if (!['feedback', 'photo'].includes(kind)) return respond(404, {error: 'Unknown submission type.'});
     try {
       const bytes = await readLimited(request, kind === 'photo' ? MAX_PHOTO : 16000);
@@ -73,7 +80,7 @@ export function createIntakeHandler({url, secret, publicKey, origins = DEFAULT_O
       if (kind === 'feedback') {
         if (!request.headers.get('content-type')?.startsWith('application/json')) return respond(415, {error: 'Send JSON.'});
         let input;
-        try { input = JSON.parse(new TextDecoder().decode(bytes)); record = validateFeedback(input); }
+        try { input = JSON.parse(new TextDecoder().decode(bytes)); record = validateFeedback(input, {v2}); }
         catch (error) { return respond(400, {error: error instanceof SyntaxError ? 'Invalid feedback.' : error.message}); }
       } else {
         const id = request.headers.get('x-request-id');

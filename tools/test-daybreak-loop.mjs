@@ -100,7 +100,8 @@ try {
     const dialog = page.locator('dialog.portfolio-feedback[open]');
     await dialog.waitFor({state:'visible'});
     assert.equal(await dialog.locator('a[href="/privacy.html"]').count(), 1);
-    assert.equal(await dialog.getByRole('button', {name:'Send feedback', exact:true}).count(), 1);
+    assert.equal(await dialog.getByRole('radio').count(), 5);
+    assert.equal(await dialog.getByRole('button', {name:'Next', exact:true}).count(), 1);
     await dialog.getByRole('button', {name:'Close', exact:true}).click();
     await dialog.waitFor({state:'hidden'});
     assert.ok(await feedback.evaluate(node => document.activeElement === node));
