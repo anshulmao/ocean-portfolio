@@ -84,6 +84,28 @@ try {
     }
   }
 
+  async function verifyFooter(page, home = true) {
+    const row = page.locator(home ? '.daybreak-utilities' : '.daybreak-subpage-footer');
+    const feedback = row.getByRole('button', {name:'Share feedback', exact:true});
+    await feedback.waitFor({state:'visible'});
+    assert.equal(await row.locator('button').count(), 1);
+    assert.equal(await page.locator('footer [data-analytics-toggle]').count(), 0);
+    if (home) {
+      assert.equal(await row.locator('a').count(), 0);
+      assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
+      assert.equal(await page.locator('.daybreak-privacy a').getAttribute('href'), '/privacy.html');
+    }
+    assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
+    await feedback.click();
+    const dialog = page.locator('dialog.portfolio-feedback[open]');
+    await dialog.waitFor({state:'visible'});
+    assert.equal(await dialog.locator('a[href="/privacy.html"]').count(), 1);
+    assert.equal(await dialog.getByRole('button', {name:'Send feedback', exact:true}).count(), 1);
+    await dialog.getByRole('button', {name:'Close', exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await feedback.evaluate(node => document.activeElement === node));
+  }
+
   function colourContrast(a, b) {
     const rgb = (color) => color.startsWith('#')
       ? [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16))
@@ -141,6 +163,7 @@ try {
     assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
     assert.equal(await page.getByRole('link', { name: 'Current portfolio' }).count(), 0);
     if (width === 320 || width === 390 || width === 1440) await verifyContact(page, width === 1440);
+    if (width === 390 || width === 1440) await verifyFooter(page);
     const dayPalette = await palette(page);
     assert.ok(colourContrast(dayPalette.ink, dayPalette.sea) > 4.5);
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
@@ -170,6 +193,7 @@ try {
         assert.equal(await play.evaluate(node => getComputedStyle(node).borderRadius), '999px');
         assert.equal(await page.locator('[data-screen-slide]').count(), 6);
         assert.match(await page.locator('[data-screen-slide] img').first().getAttribute('src'), /rim-rush-home/);
+        if (width === 390 || width === 1440) await verifyFooter(page, false);
       }
       assert.equal(await page.locator('.daybreak-project').count(), 1);
       assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
@@ -252,8 +276,7 @@ try {
   // The public root and compatibility reading aliases stay on Daybreak; the older reading design has its own opt-in URL.
   await routes.goto(entry);
   assert.equal(await routes.locator('#daybreak-title').count(), 1);
-  await routes.getByRole('link', {name: 'Classic portfolio', exact: true}).click();
-  await routes.waitForURL(entry + 'classic.html');
+  assert.equal((await routes.goto(entry + 'classic.html')).status(), 200);
   assert.equal(await routes.locator('.dv-hero').count(), 1);
   assert.equal(await routes.locator('#daybreak-title').count(), 0);
   assert.equal(await routes.locator('meta[name="robots"]').getAttribute('content'), 'noindex,follow');
@@ -268,6 +291,8 @@ try {
   await routes.goto(entry + 'privacy.html');
   assert.equal(await routes.locator('.daybreak-utility').count(), 1);
   assert.equal(await routes.getByRole('heading', {name: 'Privacy', exact: true}).count(), 1);
+  assert.equal(await routes.locator('main [data-analytics-toggle]').count(), 1);
+  assert.equal(await routes.locator('footer [data-analytics-toggle]').count(), 0);
   await routes.getByRole('switch', {name: 'Night sky'}).click();
   assert.equal(await routes.locator('body').getAttribute('data-daybreak-sky'), 'night');
   await routes.goto(entry + '404.html');

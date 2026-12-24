@@ -120,6 +120,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><a href="/classic.html">Classic portfolio</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }

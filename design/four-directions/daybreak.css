@@ -685,7 +685,7 @@
 .daybreak-role-evidence { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--soft); }
 .daybreak-roles h3 { font-size: clamp(22px, 2.5vw, 32px); line-height: 1.15; }
 
-/* Utility links keep feedback and analytics controls separate from the contact links. */
+/* The feedback action stands alone; privacy stays accessible as a quiet text link. */
 .daybreak-legacy-anchor { display: block; height: 0; overflow: hidden; }
 .daybreak-contact .daybreak-utilities {
   display: flex;
@@ -696,7 +696,7 @@
   font-size: 13px;
   color: #c5dfdf;
 }
-.daybreak-contact .daybreak-utilities :is(a,button) {
+.daybreak-contact .daybreak-utilities button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -709,6 +709,8 @@
 .daybreak-contact .daybreak-utilities button:hover { text-decoration: underline; text-underline-offset: .23em; }
 .daybreak-contact .daybreak-utilities [data-daybreak-feedback-slot]:empty { display: none; }
 .daybreak-contact .daybreak-utilities .feedback-entry { padding: 0; margin: 0; }
+.daybreak-contact .daybreak-privacy { justify-content: center; margin-top: 4px; font-size: 13px; color: #c5dfdf; }
+.daybreak-contact .daybreak-privacy a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: underline; text-underline-offset: .23em; }
 
 /* Original Ocean dive flag, scaled to Daybreak's action. */
 .daybreak-action .dive-flag {
