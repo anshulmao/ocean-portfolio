@@ -388,7 +388,7 @@ try {
   await page.keyboard.press('Enter');
   assert.equal(await accordion.locator('details[open]').count(), 1);
   assert.match(await accordion.locator('details[open]').textContent(), /basketball/);
-  assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).paddingBottom), '4px');
+  assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).borderRadius), '999px');
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
   await page.waitForURL(entry + 'bookshelf/');
   assert.equal(await page.getByRole('heading', {name: 'Bookshelf', exact: true}).count(), 1);

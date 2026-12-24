@@ -56,7 +56,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
 
   const external = url => url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : '';
   const newTab = url => url.startsWith('https:') ? '<span class="sr-only"> (opens a new tab)</span>' : '';
-  const linkIcon = link => link.download ? 'download' : link.url.startsWith('mailto:') ? 'mail' : /github/.test(link.url) ? 'code' : /linkedin/.test(link.url) ? 'users' : 'diagonal';
+  const linkIcon = link => link.icon ?? (link.download ? 'download' : link.url.startsWith('mailto:') ? 'mail' : /github/.test(link.url) ? 'code' : /linkedin/.test(link.url) ? 'users' : 'diagonal');
   // The sheet's pill: filled for the action the page is for.
   const pill = (link, prefix, primary = false) => {
     const url = localURL(link.url, prefix); if (!url) return '';
@@ -180,7 +180,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     </dialog>` : '';
     const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
     const playable = rimRush ? links.shift() : null;
-    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush'}, prefix, true)}</div>` : '';
+    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true)}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     return `<article class="dv-case" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
