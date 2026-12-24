@@ -6,6 +6,7 @@ export const EVENT_PROPERTIES = {
   reading_scroll_depth:['project_id','progress'],
   reading_cta_clicked:['action','project_id','target_project','section'],
   reading_performance:['ready_ms'],
+  faq_question_submitted:[], faq_answer_completed:[], faq_answer_failed:[],
   intake_failed:['route','reason','status'],
   project_link_clicked:['destination','project_id','experience','link_position'], resume_clicked:['action'], contact_clicked:['channel'],
   dive_started:[], dive_completed:[], feedback_started:['source'], feedback_saved:['rating','source'],

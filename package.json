@@ -7,7 +7,7 @@
     "test": "npm run test:services && npm run test:unit",
     "lint": "eslint . --quiet",
     "predev": "node tools/sync-services.mjs",
-    "test:services": "node --test tools/services.test.mjs tools/test-supabase-keepalive.mjs",
+    "test:services": "node --test tools/services.test.mjs tools/test-supabase-keepalive.mjs tools/test-portfolio-faq.mjs",
     "test:banking": "node tools/test-cloud-banking.mjs",
     "test:services:browser": "node tools/sync-services.mjs && node tools/test-services-browser.mjs",
     "test:hud": "node ocean-refined/newqa/dive-hud.mjs",
@@ -47,8 +47,19 @@
     "playwright": "1.62.1"
   },
   "dependencies": {
+    "@floating-ui/dom": "1.8.1",
+    "@tailwindcss/cli": "4.3.5",
+    "@vercel/functions": "4.0.8",
+    "clsx": "2.1.1",
     "esbuild": "0.25.10",
+    "lucide-react": "1.96.0",
+    "motion": "15.0.3",
     "posthog-js": "1.438.21",
-    "sharp": "0.34.5"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "sharp": "0.34.5",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5"
   }
 }

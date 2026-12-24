@@ -4,6 +4,12 @@
   "buildCommand": "npm run build",
   "installCommand": "npm install --omit=dev",
   "outputDirectory": "dist",
+  "functions": {
+    "api/ask.mjs": {
+      "maxDuration": 45,
+      "supportsCancellation": true
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

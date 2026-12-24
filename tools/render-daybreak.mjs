@@ -14,16 +14,27 @@ const faq = [
   ["What inspired the ocean-themed portfolio?", "I've been diving since I was ten. The ocean is where I feel most at home, and I wanted to bring that part of my life into my portfolio."],
 ];
 
-function renderFaq(escape) {
+function renderFaq(escape, assetRoute) {
   return `<section class="daybreak-faq bound" id="faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">FAQ</h2>
+    <div class="daybreak-faq-intro"><h2 id="faq-title">FAQ</h2>
+      <p id="faq-ai-privacy">Ask AI about my work. Questions and answers are saved for review. Please avoid personal details.</p>
+    </div>
     <div class="daybreak-accordion" data-slot="accordion">
       ${faq.map(([question, answer, link]) => `<details name="daybreak-faq" data-slot="accordion-item">
         <summary data-slot="accordion-trigger">${escape(question)}<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div data-slot="accordion-content"><p>${escape(answer)}${link ? `<a href="${escape(link.href)}">${escape(link.label)}</a>.` : ''}</p></div>
       </details>`).join('')}
+      <div data-faq-ai data-faq-module="${assetRoute}faq.js" data-faq-style="${assetRoute}faq.css" data-ph-no-capture>
+        <div data-faq-ai-root>
+          <form class="faq-ai-placeholder">
+            <textarea rows="1" maxlength="600" aria-label="Question about Anshul" aria-describedby="faq-ai-privacy" placeholder="Ask anything else…" disabled></textarea>
+            <button type="submit" aria-label="Send question" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </form>
+        </div>
+        <noscript><p>Enable JavaScript to ask a question, or <a href="#contact">contact me</a>.</p></noscript>
+      </div>
     </div>
-  </section>`;
+  </section><script type="module" src="${assetRoute}faq-load.js"></script>`;
 }
 
 export function renderDaybreakHome({ content, image, escape, assetRoute }) {
@@ -117,6 +128,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }

@@ -119,7 +119,7 @@ svg {
 .top nav,
 .top button,
 .text-link,
-footer div,
+footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
 .sources {
   display: flex;
   align-items: center;
@@ -239,13 +239,13 @@ footer {
 footer h2 {
   font-size: clamp(45px, 9vw, 156px);
 }
-footer div,
+footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
 .sources {
   flex-wrap: wrap;
   gap: 10px 28px;
   margin-top: 40px;
 }
-footer div a,
+footer div a:where(:not([data-faq-ai] *)),
 .sources a,
 .back {
   padding-block: 10px;
@@ -424,7 +424,7 @@ figcaption {
   .chooser h1 {
     margin: 32px 0;
   }
-  footer div {
+  footer div:where(:not([data-faq-ai], [data-faq-ai] *)) {
     gap: 6px 20px;
   }
 }
