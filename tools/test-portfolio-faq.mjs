@@ -29,7 +29,7 @@ function setup(t, {allowed = true, upstreamError = false} = {}) {
     assert.match(body.messages[0].content, /Example portfolio fact for a streaming test\./);
     const chunk = (content, finish_reason = null) => ({choices: [{delta: {content}, finish_reason}]});
     const lines = [chunk('Read the '), upstreamError ? chunk('', 'error') : chunk('[Rae case study](/projects/rae/).'),
-      {choices: [], usage: {prompt_tokens: 1400, completion_tokens: 12, cost: 0.0002}}];
+      {choices: [], usage: {prompt_tokens: 1400, completion_tokens: 12, cost: 0}}];
     const payload = ': processing\r\n\r\n' + lines.map(value => 'data: ' + JSON.stringify(value) + '\r\n\r\n').join('') + 'data: [DONE]\r\n\r\n';
     const bytes = new TextEncoder().encode(payload);
     return new Response(new ReadableStream({start(controller) {
@@ -53,8 +53,12 @@ test('streams real deltas, logs the answer and usage, and accepts feedback for t
   assert.equal(complete.sources[0].url, '/projects/rae/');
   assert.equal(calls[2].body.question, 'What did Anshul do on Rae?');
   assert.equal(calls[2].body.id, complete.id);
+  assert.equal(calls[2].body.model, 'prime-intellect/intellect-4:free');
+  assert.equal(calls[3].body.model, calls[2].body.model);
+  assert.deepEqual(calls[3].body.provider.max_price, {prompt: 0, completion: 0, request: 0});
+  assert.equal(calls[3].body.models, undefined);
   assert.deepEqual(JSON.parse(calls[3].body.messages[1].content).previousQuestions, ['What is Rae?']);
-  assert.deepEqual(calls[4].body, {answer: first.text + second.text, status: 'complete', input_tokens: 1400, output_tokens: 12, cost_usd: 0.0002});
+  assert.deepEqual(calls[4].body, {answer: first.text + second.text, status: 'complete', input_tokens: 1400, output_tokens: 12, cost_usd: 0});
   assert.equal((await PATCH(request({id: complete.id, feedback: 'up'}, 'PATCH'))).status, 204);
   assert.deepEqual(calls[5].body, {feedback: 'up'});
 });
