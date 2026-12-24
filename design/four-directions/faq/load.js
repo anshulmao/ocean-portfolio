@@ -6,7 +6,7 @@ if (panel && root) {
   async function loadFaq() {
     if (!panel.open || loading || mounted) return;
     loading = true;
-    root.textContent = 'Loading…';
+    root.textContent = '';
     const style = document.createElement('link');
     style.rel = 'stylesheet';
     style.href = panel.dataset.faqStyle;
@@ -21,11 +21,17 @@ if (panel && root) {
       mounted = true;
     } catch {
       style.remove();
-      root.textContent = 'The FAQ could not load. Close it and reopen to retry.';
+      const retry = document.createElement('button');
+      retry.textContent = 'Could not load. Try again';
+      retry.onclick = loadFaq;
+      root.replaceChildren(retry);
     } finally {
       loading = false;
     }
   }
-  panel.addEventListener('toggle', loadFaq);
+  panel.addEventListener('toggle', () => {
+    if (mounted && panel.open) root.querySelector('textarea')?.focus({preventScroll: true});
+    else void loadFaq();
+  });
   void loadFaq();
 }

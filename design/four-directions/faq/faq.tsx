@@ -1,8 +1,8 @@
 import {MotionConfig} from 'motion/react';
-import {useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Markdown from 'react-markdown';
-import {BookOpen, RotateCcw} from 'lucide-react';
+import {BookOpen, RotateCcw, Sparkle, X} from 'lucide-react';
 import {PromptInput} from '@/components/agents/prompt-input';
 import {ThinkingShimmer} from '@/components/agents/loading-states/thinking-shimmer';
 import {StreamingResponse, type StreamingResponseFeedback} from '@/components/agents/streaming-response';
@@ -21,7 +21,6 @@ type Turn = {
   error?: string;
 };
 
-const suggestions = ['What did you build for Rae?', 'How do you evaluate AI products?', 'What inspired WattMana?'];
 const routes = new Set(portfolioSources.map(source => source.url));
 const keepPortfolioLink = (url: string) => routes.has(url) ? url : '';
 const renderLink = ({href, children}: {href?: string; children?: React.ReactNode}) => href ? <a href={href}>{children}</a> : <>{children}</>;
@@ -38,6 +37,10 @@ function Faq() {
   const ratingRequests = useRef(new Set<string>());
   const form = useRef<HTMLDivElement>(null);
   const running = turns.at(-1)?.status === 'thinking' || turns.at(-1)?.status === 'streaming';
+
+  useLayoutEffect(() => {
+    if (form.current?.closest('details')?.open) form.current.querySelector('textarea')?.focus({preventScroll: true});
+  }, []);
 
   async function ask(question: string, replaceLast = false) {
     if (active.current || !question.trim()) return;
@@ -122,17 +125,34 @@ function Faq() {
     form.current?.querySelector('textarea')?.focus();
   }
 
-  function suggest(question: string) {
-    setDraft(question);
-    form.current?.querySelector('textarea')?.focus();
+  function close() {
+    const panel = form.current?.closest('details');
+    if (!panel) return;
+    panel.open = false;
+    panel.querySelector('summary')?.focus({preventScroll: true});
   }
 
   return (
-    <div className="faq-ai" data-ph-no-capture>
-      <div className="faq-ai-intro">
-        <p>Ask about my experience, projects or skills.</p>
-        {turns.length > 0 && <button type="button" className="faq-ai-reset" onClick={reset} disabled={running}><RotateCcw size={13} /> Reset</button>}
+    <div className="faq-ai" data-ph-no-capture onKeyDown={event => {
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing) close();
+    }}>
+      <div className="faq-ai-row" ref={form}>
+        <Sparkle className="faq-ai-spark" size={16} aria-hidden="true" />
+        <PromptInput
+          aria-describedby="faq-ai-privacy"
+          value={draft}
+          onValueChange={setDraft}
+          maxLength={600}
+          minRows={1}
+          maxRows={4}
+          loading={running}
+          onSubmit={question => ask(question)}
+          onStop={() => active.current?.abort()}
+          labels={{label: 'Question about Anshul', placeholder: turns.length ? 'Ask a follow-up…' : 'Ask me anything…', send: 'Send question'}}
+        />
+        <button type="button" className="faq-ai-close" aria-label="Close FAQ input" onClick={close}><X size={17} /></button>
       </div>
+      <p id="faq-ai-privacy" className="faq-ai-privacy">AI answers from Anshul’s experience. Questions and answers are saved for review. Please avoid personal details.</p>
       <span className="sr-only" role="status">{announcement}</span>
       {turns.length > 0 && <div className="faq-ai-turns" aria-label="FAQ conversation">
         {turns.map((turn, index) => (
@@ -155,24 +175,7 @@ function Faq() {
           </div>
         ))}
       </div>}
-      <div ref={form}>
-        <PromptInput
-          aria-describedby="faq-ai-privacy"
-          value={draft}
-          onValueChange={setDraft}
-          maxLength={600}
-          minRows={1}
-          maxRows={4}
-          loading={running}
-          onSubmit={question => ask(question)}
-          onStop={() => active.current?.abort()}
-          labels={{label: 'Question about Anshul', placeholder: turns.length ? 'Ask a follow-up…' : 'Type a question…', send: 'Send question'}}
-        />
-      </div>
-      {!turns.length && <div className="faq-ai-suggestions" aria-label="Suggested questions">
-        {suggestions.map(question => <button type="button" key={question} onClick={() => suggest(question)}>{question}</button>)}
-      </div>}
-      <p id="faq-ai-privacy" className="faq-ai-privacy">AI answers use Anshul’s portfolio and experience. Questions and answers are saved for review. Avoid sharing personal details.</p>
+      {turns.length > 0 && <button type="button" className="faq-ai-reset" onClick={reset} disabled={running}><RotateCcw size={13} /> Reset</button>}
     </div>
   );
 }

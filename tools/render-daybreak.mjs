@@ -23,7 +23,7 @@ function renderFaq(escape, assetRoute) {
         <div data-slot="accordion-content"><p>${escape(answer)}${link ? `<a href="${escape(link.href)}">${escape(link.label)}</a>.` : ''}</p></div>
       </details>`).join('')}
       <details name="daybreak-faq" data-slot="accordion-item" data-faq-ai data-faq-module="${assetRoute}faq.js" data-faq-style="${assetRoute}faq.css">
-        <summary data-slot="accordion-trigger"><span class="daybreak-faq-ai-label"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>Ask me anything</span><svg class="daybreak-faq-plus" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path class="daybreak-faq-plus-stem" d="M12 5v14"/></svg></summary>
+        <summary data-slot="accordion-trigger"><span class="daybreak-faq-ai-label"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>Ask me anything</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
         <div data-slot="accordion-content"><div data-faq-ai-root></div><noscript><p>Enable JavaScript to ask a question, or <a href="#contact">contact me</a>.</p></noscript></div>
       </details>
     </div>
