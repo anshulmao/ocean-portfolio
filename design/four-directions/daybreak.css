@@ -982,7 +982,7 @@
   border-top: 1px solid #c4f6e542;
   color: #eaf6f5;
 }
-.daybreak-accordion { display: block; }
+.daybreak-accordion { display: block; margin-top: 0; }
 .daybreak-accordion details { border-bottom: 1px solid #c4f6e542; }
 .daybreak-accordion details:last-child { border-bottom: 0; }
 .daybreak-accordion summary {
@@ -1004,12 +1004,16 @@
 .daybreak-accordion summary svg { width: 16px; height: 16px; margin-top: 4px; flex: none; color: #b8d2d2; transition: transform .2s ease; }
 .daybreak-accordion details[open] summary { padding-bottom: 4px; min-height: 44px; }
 .daybreak-accordion details[open] summary svg { transform: rotate(180deg); }
-.daybreak-faq-ai-label { display: inline-flex; align-items: center; gap: 8px; }
-.daybreak-accordion summary .daybreak-faq-ai-label svg { margin-top: 0; color: #9bd9cc; }
-.daybreak-accordion [data-faq-ai][open] summary { display: none; }
-.daybreak-accordion [data-faq-ai] > [data-slot="accordion-content"] { padding: 0 0 12px; animation: none; }
-.daybreak-accordion [data-faq-ai-root] { min-height: 56px; min-width: 0; }
-.daybreak-accordion [data-faq-ai-root]:empty::before { content: 'Ask me anything…'; display: block; padding: 16px 0; }
+.daybreak-faq .daybreak-faq-intro { display: block; margin: 0; }
+.daybreak-faq .daybreak-faq-intro p { color: #b8d2d2; font-size: 13px; max-width: 33ch; line-height: 1.55; }
+.daybreak-accordion [data-faq-ai-root] { min-height: 57px; min-width: 0; }
+.faq-ai-placeholder { display: flex; align-items: center; gap: 6px; height: 57px; border-bottom: 1px solid #c4f6e542; }
+.faq-ai-placeholder textarea { color: #edf8f6; background: transparent; border: 0; padding: 0; font: 500 16px/24px Manrope, sans-serif; letter-spacing: inherit; flex: 1; min-width: 0; resize: none; outline: none; }
+.faq-ai-placeholder textarea::placeholder { color: #bbd7d6; opacity: 1; }
+.faq-ai-placeholder button { width: 36px; height: 36px; display: grid; place-items: center; color: #bbd7d6; }
+.faq-ai-placeholder button:enabled { background: #edf8f61a; border-radius: 50%; }
+.faq-ai-placeholder:focus-within { border-color: #9bd9cc; }
+@media (max-width: 710px) { .daybreak-faq .daybreak-faq-intro p { max-width: none; } }
 .daybreak-accordion, .daybreak-faq > div { min-width: 0; }
 .daybreak-accordion [data-slot="accordion-content"] { display: block; padding: 0 26px 18px 0; color: #b8d2d2; font-size: 14px; line-height: 1.65; }
 .daybreak-accordion [data-slot="accordion-content"] a { color: #dcf7f5; text-decoration: underline; text-underline-offset: 3px; }

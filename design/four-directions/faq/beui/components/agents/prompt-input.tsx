@@ -1,7 +1,7 @@
 "use client";
 // beui.dev/components/agents/prompt-input
 
-import { ArrowUp, ChevronDown, Plus, Square } from "lucide-react";
+import { ArrowRight, ChevronDown, Plus, Square } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
@@ -539,7 +539,7 @@ export function PromptInput({
                 {loading ? (
                   <Square className="size-3 fill-current" />
                 ) : (
-                  <ArrowUp className="size-4" />
+                  <ArrowRight className="size-4" />
                 )}
               </motion.span>
             </AnimatePresence>
