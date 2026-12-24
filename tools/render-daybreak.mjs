@@ -14,7 +14,7 @@ const faq = [
   ["What inspired the ocean-themed portfolio?", "I've been diving since I was ten. The ocean is where I feel most at home, and I wanted to bring that part of my life into my portfolio."],
 ];
 
-function renderFaq(escape) {
+function renderFaq(escape, assetRoute) {
   return `<section class="daybreak-faq bound" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">FAQ</h2>
     <div class="daybreak-accordion" data-slot="accordion">
@@ -22,8 +22,12 @@ function renderFaq(escape) {
         <summary data-slot="accordion-trigger">${escape(question)}<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div data-slot="accordion-content"><p>${escape(answer)}${link ? `<a href="${escape(link.href)}">${escape(link.label)}</a>.` : ''}</p></div>
       </details>`).join('')}
+      <details name="daybreak-faq" data-slot="accordion-item" data-faq-ai data-faq-module="${assetRoute}faq.js" data-faq-style="${assetRoute}faq.css">
+        <summary data-slot="accordion-trigger"><span class="daybreak-faq-ai-label"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>Ask me anything</span><svg class="daybreak-faq-plus" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path class="daybreak-faq-plus-stem" d="M12 5v14"/></svg></summary>
+        <div data-slot="accordion-content"><div data-faq-ai-root></div><noscript><p>Enable JavaScript to ask a question, or <a href="#contact">contact me</a>.</p></noscript></div>
+      </details>
     </div>
-  </section>`;
+  </section><script type="module" src="${assetRoute}faq-load.js"></script>`;
 }
 
 export function renderDaybreakHome({ content, image, escape, assetRoute }) {
@@ -117,6 +121,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }

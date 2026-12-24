@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {renderDaybreakHome} from './render-daybreak.mjs';
 import {renderBookshelf} from './render-bookshelf.mjs';
 import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_ASSETS, DAYBREAK_SURFACE_SCRIPT} from './daybreak-chrome.mjs';
+import {buildPortfolioFaq} from './build-portfolio-faq.mjs';
 
 const assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../design/four-directions');
 const assetRoute = DAYBREAK_ASSETS;
@@ -24,6 +25,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'portfolio-entry.js', 'landing-analytics.js']) {
     await fs.cp(path.join(assets, name), path.join(target, name), {recursive: true});
   }
+  await buildPortfolioFaq(path.join(assets, 'faq'), target);
   const overview = content.about.entries.find((v) => v.id === 'overview') ?? content.about.entries[0];
   const person = {'@context': 'https://schema.org', '@type': 'Person', '@id': origin + '/#person', name: 'Anshul Ramprasad',
     url: origin + '/', jobTitle: overview.role ?? overview.tag, sameAs: overview.links.filter((link) =>

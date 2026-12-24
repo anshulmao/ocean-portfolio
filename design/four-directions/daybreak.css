@@ -1004,6 +1004,11 @@
 .daybreak-accordion summary svg { width: 16px; height: 16px; margin-top: 4px; flex: none; color: #b8d2d2; transition: transform .2s ease; }
 .daybreak-accordion details[open] summary { padding-bottom: 4px; min-height: 44px; }
 .daybreak-accordion details[open] summary svg { transform: rotate(180deg); }
+.daybreak-faq-ai-label { display: inline-flex; align-items: center; gap: 8px; }
+.daybreak-accordion summary .daybreak-faq-ai-label svg { margin-top: 0; color: #9bd9cc; }
+.daybreak-accordion [data-faq-ai][open] summary svg { transform: none; }
+.daybreak-accordion [data-faq-ai][open] .daybreak-faq-plus-stem { display: none; }
+.daybreak-accordion [data-faq-ai] > [data-slot="accordion-content"] { padding-inline-end: 0; }
 .daybreak-accordion [data-slot="accordion-content"] { display: block; padding: 0 26px 18px 0; color: #b8d2d2; font-size: 14px; line-height: 1.65; }
 .daybreak-accordion [data-slot="accordion-content"] a { color: #dcf7f5; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {

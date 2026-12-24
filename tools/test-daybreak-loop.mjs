@@ -145,7 +145,7 @@ try {
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
     assert.equal(await page.locator('[data-book]').count(), 0);
-    assert.equal(await page.locator('#faq details').count(), 3);
+    assert.equal(await page.locator('#faq details').count(), 4);
     assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
     assert.equal(await page.locator('.daybreak-chromatic-face').evaluate((node) => getComputedStyle(node).color), 'rgb(8, 8, 8)');
     assert.equal(await page.locator('.daybreak-chromatic .layer-warm').evaluate((node) => getComputedStyle(node).color), 'rgb(191, 112, 74)');
@@ -417,6 +417,46 @@ try {
   assert.equal(await accordion.locator('details[open]').count(), 1);
   assert.match(await accordion.locator('details[open]').textContent(), /basketball/);
   assert.equal(await accordion.locator('details[open] summary').evaluate((node) => getComputedStyle(node).paddingBottom), '4px');
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/daybreak/faq.js'))), false);
+  const question = 'What did you build for Rae?';
+  const questionId = '690fabcf-b70e-4378-9bc4-1c956bc00728';
+  let submitted;
+  let rating;
+  const holdAnswer = Promise.withResolvers();
+  await page.route('**/api/ask', async route => {
+    const payload = route.request().postDataJSON();
+    if (route.request().method() === 'PATCH') {
+      rating = payload;
+      return route.fulfill({status: 204});
+    }
+    submitted = payload;
+    await holdAnswer.promise;
+    const events = [
+      {type: 'delta', text: 'Anshul led product for '},
+      {type: 'delta', text: '[Rae](/projects/rae/).'},
+      {type: 'complete', id: questionId, sources: [{id: 'rae', title: 'Rae', url: '/projects/rae/', domain: 'Portfolio'}]},
+    ];
+    return route.fulfill({contentType: 'application/x-ndjson', body: events.map(event => JSON.stringify(event)).join('\n') + '\n'});
+  });
+  await accordion.getByText('Ask me anything', {exact: true}).click();
+  const ai = accordion.locator('[data-faq-ai]');
+  const input = ai.getByRole('textbox', {name: 'Question about Anshul'});
+  await ai.getByRole('button', {name: question}).click();
+  assert.equal(await input.inputValue(), question);
+  await input.press('Enter');
+  await ai.getByText('Thinking…', {exact: true}).waitFor();
+  holdAnswer.resolve();
+  await ai.getByRole('button', {name: 'Copy response'}).waitFor();
+  assert.deepEqual(submitted, {question, previous: []});
+  assert.equal(await ai.getByRole('link', {name: 'Rae', exact: true}).getAttribute('href'), '/projects/rae/');
+  const feedbackSaved = page.waitForResponse(response => response.url().endsWith('/api/ask') && response.request().method() === 'PATCH');
+  await ai.getByRole('button', {name: 'Helpful', exact: true}).click();
+  await ai.getByRole('button', {name: 'Helpful', exact: true, pressed: true}).waitFor();
+  await feedbackSaved;
+  assert.deepEqual(rating, {id: questionId, feedback: 'up'});
+  await ai.getByRole('button', {name: 'Reset'}).click();
+  await ai.getByRole('button', {name: question}).waitFor();
+  await accordion.getByText('What are your hobbies?', {exact: true}).click();
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
   await page.waitForURL(entry + 'bookshelf/');
   assert.equal(await page.getByRole('heading', {name: 'Bookshelf', exact: true}).count(), 1);
@@ -466,6 +506,10 @@ try {
   await phone.waitForFunction(() => Number(document.querySelector('[data-scene=dawn] canvas').dataset.motionTime) > .2);
   await phone.waitForFunction(() => document.querySelector('.daybreak-camera').dataset.cameraProgress === '0.000');
   await cameraCheck(phone, 'phone');
+  await phone.locator('[data-faq-ai] summary').click();
+  await phone.getByRole('textbox', {name: 'Question about Anshul'}).waitFor();
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
+  if (shotFolder) await phone.locator('[data-faq-ai]').screenshot({path: path.join(shotFolder, 'phone-generative-faq.png')});
   await phone.locator('#bookshelf-link').click();
   await phone.waitForURL(entry + 'bookshelf/');
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
