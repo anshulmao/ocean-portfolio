@@ -54,7 +54,7 @@ try {
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
       wordmark: document.querySelector('header .brand').textContent.trim(),
       wordmarkIcons: document.querySelectorAll('header .brand svg').length,
-      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundColor,
+      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundImage,
     }));
   }
 
@@ -134,14 +134,18 @@ try {
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
     assert.equal(structure.wordmark, 'Anshul Ramprasad');
     assert.equal(structure.wordmarkIcons, 0);
-    assert.equal(structure.switchPaint, 'rgba(0, 0, 0, 0)');
+    assert.match(structure.switchPaint, /^linear-gradient/);
+    assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
+      nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
+    assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
+    assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
     assert.equal(await page.getByRole('link', { name: 'Current portfolio' }).count(), 0);
     if (width === 320 || width === 390 || width === 1440) await verifyContact(page, width === 1440);
     const dayPalette = await palette(page);
     assert.ok(colourContrast(dayPalette.ink, dayPalette.sea) > 4.5);
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
     assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
-    const links = await page.locator('#projects .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
+    const links = await page.locator('#projects .project .dv-find').evaluateAll((nodes) => nodes.map((node) => node.href));
     assert.equal(links.length, 7);
     assert.ok(links.includes(entry + 'projects/rim-rush/'));
     assert.ok(links.every((link) => link.startsWith(entry + 'projects/')));
@@ -160,6 +164,13 @@ try {
     for (const link of cases) {
       assert.equal((await page.goto(link)).status(), 200);
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
+      if (link.endsWith('/rim-rush/')) {
+        const play = page.getByRole('link', {name: /Try Rim Rush/});
+        assert.equal(await play.getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
+        assert.equal(await play.evaluate(node => getComputedStyle(node).borderRadius), '999px');
+        assert.equal(await page.locator('[data-screen-slide]').count(), 6);
+        assert.match(await page.locator('[data-screen-slide] img').first().getAttribute('src'), /rim-rush-home/);
+      }
       assert.equal(await page.locator('.daybreak-project').count(), 1);
       assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
@@ -437,6 +448,7 @@ try {
   // The surface must still start on a fresh navigation, without a tap or video.
   const fallbackCanvas = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2.5, hasTouch: true, reducedMotion: 'no-preference' });
   await fallbackCanvas.addInitScript(() => {
+    delete window.IntersectionObserver;
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(type, ...args) {
       return /webgl/i.test(type) ? null : getContext.call(this, type, ...args);
@@ -459,7 +471,26 @@ try {
   });
   await fallbackCanvas.emulateMedia({ reducedMotion: 'reduce' });
   await fallbackCanvas.waitForFunction(() => !document.querySelector('[data-scene=night] canvas').classList.contains('is-playing'));
+  assert.equal(await fallbackCanvas.locator('[data-surface-running]').count(), 0);
   await fallbackCanvas.close();
+
+  // A touch browser where neither canvas context is usable still gets CSS motion.
+  const cssSurface = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: 'no-preference'});
+  await cssSurface.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await cssSurface.goto(base + '/profile.html');
+  await cssSurface.waitForFunction(() => document.querySelector('[data-surface-running]'));
+  const glint = () => cssSurface.locator('[data-scene=dawn]').evaluate(node => getComputedStyle(node, '::after').transform);
+  const firstGlint = await glint();
+  await cssSurface.waitForTimeout(550);
+  assert.notEqual(await glint(), firstGlint);
+  assert.equal(await cssSurface.locator('.shore-motion.is-playing').count(), 0);
+  await cssSurface.evaluate(() => scrollTo(0, document.querySelector('#projects').offsetTop));
+  await cssSurface.waitForFunction(() => !document.querySelector('[data-surface-running]'));
+  await cssSurface.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+  await cssSurface.waitForFunction(() => document.querySelector('[data-surface-running]'));
+  await cssSurface.close();
 
   const dataSaver = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   await dataSaver.addInitScript(() => Object.defineProperty(navigator, 'connection', {

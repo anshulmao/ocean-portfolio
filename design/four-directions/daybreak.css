@@ -131,6 +131,37 @@
 .shore-image, .shore-motion { object-fit: cover; object-position: 54% 50%; }
 .shore-motion { opacity: 0; }
 .shore-motion.is-playing { opacity: 1; }
+/* A composited light sweep starts with the visible scene, even if its canvas
+   cannot be initialized. Keep the shimmer below the horizon and behind copy. */
+.shore-scene::after {
+  content: "";
+  position: absolute;
+  inset: 49% -12% -9%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 38% 12% at 59% 20%, #fff1c084, transparent),
+    radial-gradient(ellipse 46% 12% at 38% 51%, #cbf1f65c, transparent),
+    radial-gradient(ellipse 53% 14% at 67% 75%, #c9eaed70, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent, #000 20%, #000 82%, transparent);
+}
+.shore-scene[data-scene="night"]::after {
+  background:
+    radial-gradient(ellipse 38% 12% at 59% 20%, #aee1ff8a, transparent),
+    radial-gradient(ellipse 46% 12% at 38% 51%, #9de3ec62, transparent),
+    radial-gradient(ellipse 53% 14% at 67% 75%, #85d9ff71, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-surface-running] .shore-scene::after {
+    animation: daybreak-water-glint 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes daybreak-water-glint {
+  0% { transform: translate3d(-3.5%, -3%, 0) scaleY(.99); opacity: .28; }
+  43% { opacity: .66; }
+  100% { transform: translate3d(5%, 3%, 0) scaleY(1.04); opacity: .39; }
+}
 .shore-copy {
   width: min(calc(100% - 2 * var(--gap)), 1280px);
   margin-inline: auto;

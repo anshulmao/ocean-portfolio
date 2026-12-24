@@ -1,5 +1,17 @@
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
 const nav = [['projects', 'Projects'], ['experience', 'Experience'], ['about', 'About'], ['contact', 'Contact']];
 export const DAYBREAK_ASSETS = '/assets/daybreak/';
+// The production assets can be cached for an hour. Couple JS/CSS to the
+// new document so a repeat visit cannot keep running a previous release.
+const assetName = (name) => {
+  const bytes = readFileSync(new URL('../design/four-directions/' + name, import.meta.url));
+  return DAYBREAK_ASSETS + name + '?v=' + createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+};
+const styleFiles = ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css'];
+const styles = Object.fromEntries(styleFiles.map(name => [name, `<link rel="stylesheet" href="${assetName(name)}">`]));
+export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surface.js')}" defer></script>`;
 
 export function daybreakHeader({page = 'home', switcher = true} = {}) {
   const fromHome = page === 'home';
@@ -18,10 +30,10 @@ export function daybreakFooter({contactLinks = [], toggle = true} = {}) {
 }
 
 export function daybreakStyles({project = false} = {}) {
-  return `<link rel="stylesheet" href="${DAYBREAK_ASSETS}common.css"><link rel="stylesheet" href="${DAYBREAK_ASSETS}daybreak.css">${project ? `<link rel="stylesheet" href="${DAYBREAK_ASSETS}daybreak-project.css">` : ''}`;
+  return styles['common.css'] + styles['daybreak.css'] + (project ? styles['daybreak-project.css'] : '') + styles['daybreak-controls.css'];
 }
 
 // Utility documents share the reading-site chrome and palette without loading the interactive Ocean.
 export function daybreakUtilityPage({title, content, analytics = true}) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}<script src="${DAYBREAK_ASSETS}daybreak-surface.js" defer></script></head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content}</main>${daybreakFooter({toggle:false})}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}${DAYBREAK_SURFACE_SCRIPT}</head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content}</main>${daybreakFooter({toggle:false})}</body></html>`;
 }
