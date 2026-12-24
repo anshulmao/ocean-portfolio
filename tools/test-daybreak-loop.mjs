@@ -54,7 +54,7 @@ try {
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
       wordmark: document.querySelector('header .brand').textContent.trim(),
       wordmarkIcons: document.querySelectorAll('header .brand svg').length,
-      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundColor,
+      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundImage,
     }));
   }
 
@@ -82,6 +82,29 @@ try {
       assert.deepEqual(file, await fs.readFile(path.join(root, 'assets/portfolio/portfolio-resume.pdf')));
       await page.evaluate(() => scrollTo(0, 0));
     }
+  }
+
+  async function verifyFooter(page, home = true) {
+    const row = page.locator(home ? '.daybreak-utilities' : '.daybreak-subpage-footer');
+    const feedback = row.getByRole('button', {name:'Share feedback', exact:true});
+    await feedback.waitFor({state:'visible'});
+    assert.equal(await row.locator('button').count(), 1);
+    assert.equal(await page.locator('footer [data-analytics-toggle]').count(), 0);
+    if (home) {
+      assert.equal(await row.locator('a').count(), 0);
+      assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
+      assert.equal(await page.locator('.daybreak-privacy a').getAttribute('href'), '/privacy.html');
+    }
+    assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
+    await feedback.click();
+    const dialog = page.locator('dialog.portfolio-feedback[open]');
+    await dialog.waitFor({state:'visible'});
+    assert.equal(await dialog.locator('a[href="/privacy.html"]').count(), 1);
+    assert.equal(await dialog.getByRole('radio').count(), 5);
+    assert.equal(await dialog.getByRole('button', {name:'Next', exact:true}).count(), 1);
+    await dialog.getByRole('button', {name:'Close', exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await feedback.evaluate(node => document.activeElement === node));
   }
 
   function colourContrast(a, b) {
@@ -134,14 +157,21 @@ try {
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
     assert.equal(structure.wordmark, 'Anshul Ramprasad');
     assert.equal(structure.wordmarkIcons, 0);
-    assert.equal(structure.switchPaint, 'rgba(0, 0, 0, 0)');
+    assert.match(structure.switchPaint, /^linear-gradient/);
+    assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
+      nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
+    assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
+    assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).count(), 0);
+    assert.equal(await page.locator('#file-rim-rush a').count(), 1);
+    assert.equal(await page.locator('#file-rim-rush + #file-openclaw').count(), 1);
     assert.equal(await page.getByRole('link', { name: 'Current portfolio' }).count(), 0);
     if (width === 320 || width === 390 || width === 1440) await verifyContact(page, width === 1440);
+    if (width === 390 || width === 1440) await verifyFooter(page);
     const dayPalette = await palette(page);
     assert.ok(colourContrast(dayPalette.ink, dayPalette.sea) > 4.5);
     assert.ok(colourContrast(dayPalette.project, dayPalette.panel) > 4.5);
     assert.ok(colourContrast(dayPalette.label, dayPalette.footer) > 4.5);
-    const links = await page.locator('#projects .project a').evaluateAll((nodes) => nodes.map((node) => node.href));
+    const links = await page.locator('#projects .project .dv-find').evaluateAll((nodes) => nodes.map((node) => node.href));
     assert.equal(links.length, 7);
     assert.ok(links.includes(entry + 'projects/rim-rush/'));
     assert.ok(links.every((link) => link.startsWith(entry + 'projects/')));
@@ -160,6 +190,14 @@ try {
     for (const link of cases) {
       assert.equal((await page.goto(link)).status(), 200);
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
+      if (link.endsWith('/rim-rush/')) {
+        const play = page.getByRole('link', {name: /Try Rim Rush/});
+        assert.equal(await play.getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
+        assert.equal(await play.evaluate(node => getComputedStyle(node).borderRadius), '999px');
+        assert.equal(await page.locator('[data-screen-slide]').count(), 6);
+        assert.match(await page.locator('[data-screen-slide] img').first().getAttribute('src'), /rim-rush-home/);
+        if (width === 390 || width === 1440) await verifyFooter(page, false);
+      }
       assert.equal(await page.locator('.daybreak-project').count(), 1);
       assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
@@ -241,8 +279,7 @@ try {
   // The public root and compatibility reading aliases stay on Daybreak; the older reading design has its own opt-in URL.
   await routes.goto(entry);
   assert.equal(await routes.locator('#daybreak-title').count(), 1);
-  await routes.getByRole('link', {name: 'Classic portfolio', exact: true}).click();
-  await routes.waitForURL(entry + 'classic.html');
+  assert.equal((await routes.goto(entry + 'classic.html')).status(), 200);
   assert.equal(await routes.locator('.dv-hero').count(), 1);
   assert.equal(await routes.locator('#daybreak-title').count(), 0);
   assert.equal(await routes.locator('meta[name="robots"]').getAttribute('content'), 'noindex,follow');
@@ -257,6 +294,8 @@ try {
   await routes.goto(entry + 'privacy.html');
   assert.equal(await routes.locator('.daybreak-utility').count(), 1);
   assert.equal(await routes.getByRole('heading', {name: 'Privacy', exact: true}).count(), 1);
+  assert.equal(await routes.locator('main [data-analytics-toggle]').count(), 1);
+  assert.equal(await routes.locator('footer [data-analytics-toggle]').count(), 0);
   await routes.getByRole('switch', {name: 'Night sky'}).click();
   assert.equal(await routes.locator('body').getAttribute('data-daybreak-sky'), 'night');
   await routes.goto(entry + '404.html');
@@ -437,6 +476,7 @@ try {
   // The surface must still start on a fresh navigation, without a tap or video.
   const fallbackCanvas = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2.5, hasTouch: true, reducedMotion: 'no-preference' });
   await fallbackCanvas.addInitScript(() => {
+    delete window.IntersectionObserver;
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(type, ...args) {
       return /webgl/i.test(type) ? null : getContext.call(this, type, ...args);
@@ -444,11 +484,28 @@ try {
   });
   await fallbackCanvas.goto(entry);
   const surfacePixels = async (selector) => fallbackCanvas.locator(selector).evaluate(canvas =>
-    Array.from(canvas.getContext('2d').getImageData(190, 350, 60, 20).data));
+    Array.from(canvas.getContext('2d').getImageData(canvas.width * .25, canvas.height * .70, 60, 20).data));
   await fallbackCanvas.waitForFunction(() => {
     const canvas = document.querySelector('[data-scene=dawn] canvas');
     return canvas?.dataset.motionRenderer === '2d' && Number(canvas.dataset.motionTime) > .2;
   });
+  // Compare against the entire decoded poster in a known pixel space. A
+  // density-corrected srcset rectangle must never sample sky into the ocean.
+  const seamError = await fallbackCanvas.locator(dawn).evaluate(canvas => {
+    const expected = document.createElement('canvas');
+    expected.width = canvas.width; expected.height = canvas.height;
+    const ctx = expected.getContext('2d');
+    ctx.drawImage(canvas.parentElement.querySelector('.shore-image'), 0, 0, expected.width, expected.height);
+    const band = [Math.round(canvas.width * .29), Math.round(canvas.height * .62), Math.round(canvas.width * .42), 14];
+    const a = ctx.getImageData(...band).data;
+    const b = canvas.getContext('2d').getImageData(...band).data;
+    let error = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      for (let c = 0; c < 3; c++) error += Math.abs(a[i+c] - b[i+c]);
+    }
+    return error / (a.length / 4 * 3);
+  });
+  assert.ok(seamError < 30, 'water samples should resemble the same poster band, not a second sky: ' + seamError);
   const beforePixels = await surfacePixels(dawn);
   await fallbackCanvas.waitForTimeout(550);
   assert.notDeepEqual(await surfacePixels(dawn), beforePixels, 'the no-WebGL fallback repaints visible water pixels');
@@ -459,7 +516,26 @@ try {
   });
   await fallbackCanvas.emulateMedia({ reducedMotion: 'reduce' });
   await fallbackCanvas.waitForFunction(() => !document.querySelector('[data-scene=night] canvas').classList.contains('is-playing'));
+  assert.equal(await fallbackCanvas.locator('[data-surface-running]').count(), 0);
   await fallbackCanvas.close();
+
+  // A touch browser where neither canvas context is usable still gets CSS motion.
+  const cssSurface = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: 'no-preference'});
+  await cssSurface.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await cssSurface.goto(base + '/profile.html');
+  await cssSurface.waitForFunction(() => document.querySelector('[data-surface-running]'));
+  const glint = () => cssSurface.locator('[data-scene=dawn]').evaluate(node => getComputedStyle(node, '::after').transform);
+  const firstGlint = await glint();
+  await cssSurface.waitForTimeout(550);
+  assert.notEqual(await glint(), firstGlint);
+  assert.equal(await cssSurface.locator('.shore-motion.is-playing').count(), 0);
+  await cssSurface.evaluate(() => scrollTo(0, document.querySelector('#projects').offsetTop));
+  await cssSurface.waitForFunction(() => !document.querySelector('[data-surface-running]'));
+  await cssSurface.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+  await cssSurface.waitForFunction(() => document.querySelector('[data-surface-running]'));
+  await cssSurface.close();
 
   const dataSaver = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   await dataSaver.addInitScript(() => Object.defineProperty(navigator, 'connection', {

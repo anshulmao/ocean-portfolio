@@ -1,5 +1,6 @@
 import {PORTFOLIO_MEDIA} from '../ocean-refined/portfolio-content.js';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -30,7 +31,13 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main"[\s>]/.test(html),'Missing document landmarks: '+file);
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
       if (script[1].includes('type="module"') && /src="\/analytics\.js"/.test(script[1])) continue;
-      if (/src="\/assets\/daybreak\/(?:daybreak-surface|portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
+      if (/src="\/assets\/daybreak\/(?:portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
+      const surface = /src="\/assets\/daybreak\/daybreak-surface\.js\?v=([a-f0-9]{12})"/.exec(script[1]);
+      if (surface) {
+        const bytes = await fs.readFile(path.join(out, 'assets/daybreak/daybreak-surface.js'));
+        assert.equal(surface[1], createHash('sha256').update(bytes).digest('hex').slice(0, 12), 'Stale surface script fingerprint: '+file);
+        continue;
+      }
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);
@@ -75,7 +82,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
       assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
-      const screens=new Set([entry.id,...(entry.gallery??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
+      const screens=new Set([entry.readingCover,entry.id,...(entry.gallery??[]),...(entry.readingGalleryExtras??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
       assert.equal([...html.matchAll(/<figure data-screen-slide\b/g)].length,screens.size,file+' gallery mismatch');
     }
   }

@@ -29,7 +29,7 @@ export const projectCopy = {
   },
   'rim-rush': {
     title: 'Arcade basketball with harder opponents and more ways to play',
-    product: 'A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each of the ten players brings different ratings and a signature move.',
+    product: 'A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each player has distinct ratings and a signature move.',
     contribution: 'My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest setting felt predictable. I designed Rim Rush and built it with Astra to make rematches more interesting. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defenses adapt to repeated shots.',
   },
   openclaw: {

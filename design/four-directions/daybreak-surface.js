@@ -19,6 +19,11 @@ function paintSky(name, remember = false) {
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
+  const preferCanvas2D = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const watchQuery = (query, listener) => {
+    if (query.addEventListener) query.addEventListener('change', listener);
+    else query.addListener?.(listener);
+  };
   const marker = document.querySelector('.dv-track-dot');
   if (marker && !CSS.supports('animation-timeline: view()')) {
     const followScroll = () => {
@@ -29,16 +34,20 @@ if (shore && skySwitch && air && ambient) {
     };
     window.addEventListener('scroll', followScroll, {passive:true});
     window.addEventListener('resize', followScroll);
-    reduced.addEventListener('change', followScroll);
+    watchQuery(reduced, followScroll);
     followScroll();
   }
   const night = document.querySelector('[data-daybreak-night]');
   const scenes = new Map();
-  let active = 'dawn', desired = 'dawn', visible = false, submergedCamera = false, action = 0, request = 0;
+  const surfaceInViewport = () => {
+    const {top, bottom, width} = shore.getBoundingClientRect();
+    return width > 0 && bottom > 0 && top < innerHeight;
+  };
+  let active = 'dawn', desired = 'dawn', visible = surfaceInViewport(), pageActive = true;
+  let submergedCamera = false, action = 0, request = 0;
 
-  const systemAllowsMotion = () =>
-    !reduced.matches && !connection?.saveData && 'IntersectionObserver' in window;
-  const mayAnimate = () => systemAllowsMotion() && !submergedCamera && !document.hidden && visible;
+  const systemAllowsMotion = () => !reduced.matches && !connection?.saveData;
+  const mayAnimate = () => systemAllowsMotion() && !submergedCamera && pageActive && !document.hidden && visible;
 
   // A single textured quad, sampled from the original Ocean surface render.
   // Two flowing samples fade into one another as their offsets wrap.
@@ -76,7 +85,7 @@ if (shore && skySwitch && air && ambient) {
         float depth = max(.0, p.y - .465);
         float phase = fract(t / 4.5);
         float second = fract(phase + .5);
-        vec2 flow = vec2(.011, .038) * ocean * depth;
+        vec2 flow = vec2(.024, .061) * ocean * depth;
         vec3 a = texture2D(plate, clamp(p - flow * (phase - .5), 0., 1.)).rgb;
         vec3 b = texture2D(plate, clamp(p - flow * (second - .5), 0., 1.)).rgb;
         float firstWeight = envelope(phase);
@@ -115,6 +124,8 @@ if (shore && skySwitch && air && ambient) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene.poster);
+    if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return null;
+    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1i(gl.getUniformLocation(program, 'plate'), 0);
     gl.uniform1f(gl.getUniformLocation(program, 'daylight'), name === 'dawn' ? 1 : 0);
     const time = gl.getUniformLocation(program, 'seconds');
@@ -137,29 +148,44 @@ if (shore && skySwitch && air && ambient) {
   function createSurfaceFallback(scene) {
     const oldCanvas = scene.canvas;
     const canvas = oldCanvas.cloneNode(false);
-    canvas.width = 720;
-    canvas.height = 450;
+    canvas.width = 960;
+    canvas.height = 600;
     canvas.classList.remove('is-playing');
     delete canvas.dataset.motionRenderer;
     const ctx = canvas.getContext('2d', { alpha: false });
-    const { naturalWidth, naturalHeight } = scene.poster;
-    if (!ctx || !naturalWidth || !naturalHeight) return null;
+    if (!ctx || !scene.poster.naturalWidth || !scene.poster.naturalHeight) return null;
     const { width, height } = canvas;
+    // Resolve responsive-image density exactly once. In WebKit an image with a
+    // width-based srcset can report density-corrected natural dimensions while
+    // drawImage source rectangles address the physical decoded bitmap. A full
+    // raster copy puts every later sample in one unambiguous pixel space.
+    const water = document.createElement('canvas');
+    water.width = width;
+    water.height = height;
+    const source = water.getContext('2d', { alpha: false });
+    if (!source) return null;
+    source.drawImage(scene.poster, 0, 0, width, height);
     const horizon = Math.round(height * .51);
-    const bandHeight = 8;
-    // Strip paint is done at half the desktop WebGL resolution, once per
-    // existing 30fps animation tick. The island and foreground sky stay still.
-    const water = scene.poster;
+    const bandHeight = 6;
+    const inset = width * .021;
+    const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
+    const depthAt = (y) => Math.max(0, (y - horizon) / (height - horizon));
     oldCanvas.replaceWith(canvas);
     scene.canvas = canvas;
     return (seconds) => {
-      ctx.drawImage(water, 0, 0, width, height);
+      ctx.drawImage(water, 0, 0);
+      const sourceY = (y) => {
+        const depth = depthAt(y);
+        return y + Math.sin(seconds * 1.7 - depth * 7) * 6 * smooth(depth) * Math.sin(Math.PI * depth);
+      };
       for (let y = horizon; y < height; y += bandHeight) {
-        const size = Math.min(bandHeight, height - y);
-        const depth = (y - horizon) / (height - horizon);
-        const shift = Math.sin(seconds * 2.1 + depth * 12) * depth * 6;
-        const sourceY = y * naturalHeight / height;
-        ctx.drawImage(water, 0, sourceY, naturalWidth, size * naturalHeight / height, shift, y, width, size);
+        const end = Math.min(y + bandHeight, height);
+        const depth = depthAt(y);
+        const amount = smooth(depth);
+        const crop = inset * amount;
+        const shiftX = Math.sin(seconds * 2.1 - depth * 9) * crop * .79;
+        const startY = sourceY(y), endY = sourceY(end);
+        ctx.drawImage(water, crop + shiftX, startY, width - 2 * crop, endY - startY, 0, y, width, end - y);
       }
       recordSurfaceFrame(canvas, '2d', seconds);
     };
@@ -201,12 +227,25 @@ if (shore && skySwitch && air && ambient) {
     if (!lastFrame || timestamp - lastFrame >= 32) {
       scene.seconds += lastFrame ? Math.min(.1, (timestamp - lastFrame) / 1000) : 0;
       lastFrame = timestamp;
-      scene.draw(scene.seconds);
+      if (!drawFrame(scene)) return;
     }
     motionFrame = requestAnimationFrame(tick);
   }
+  function drawFrame(scene) {
+    try {
+      scene.draw(scene.seconds);
+      return true;
+    } catch {
+      // Some engines expose canvas but cannot composite it after a lifecycle
+      // change. Keep the independently animated CSS surface in that case.
+      scene.canvas.classList.remove('is-playing');
+      scene.draw = null;
+      return false;
+    }
+  }
   async function playback() {
     const allow = mayAnimate(), currentRequest = ++request;
+    air.toggleAttribute('data-surface-running', allow);
     syncAmbient();
     if (motionFrame) cancelAnimationFrame(motionFrame);
     motionFrame = 0;
@@ -219,14 +258,14 @@ if (shore && skySwitch && air && ambient) {
     await scene.ready;
     if (currentRequest !== request || !mayAnimate()) return;
     if (scene.draw === undefined) {
-      try { scene.draw = scene.useFallback ? null : createSurface(scene, active); }
+      try { scene.draw = preferCanvas2D || scene.useFallback ? null : createSurface(scene, active); }
       catch { scene.draw = null; }
       if (!scene.draw) {
         try { scene.draw = createSurfaceFallback(scene); }
         catch { scene.draw = null; }
       }
     }
-    if (scene.draw) motionFrame = requestAnimationFrame(tick);
+    if (scene.draw && drawFrame(scene)) motionFrame = requestAnimationFrame(tick);
   }
 
   // The rare sighting has its own clock, independent of the looping surface file.
@@ -394,8 +433,18 @@ if (shore && skySwitch && air && ambient) {
       delete stage.dataset.cameraProgress;
     }
   }
-  window.addEventListener('scroll', queueCameraPaint, { passive: true });
-  window.addEventListener('resize', () => { measureCamera(); queueCameraPaint(); }, { passive: true });
+  function syncVisibility(force = false) {
+    const next = surfaceInViewport();
+    if (!force && next === visible) return;
+    visible = next;
+    void playback();
+  }
+  const hasObserver = typeof IntersectionObserver === 'function';
+  window.addEventListener('scroll', () => {
+    queueCameraPaint();
+    if (!hasObserver) syncVisibility();
+  }, { passive: true });
+  window.addEventListener('resize', () => { measureCamera(); queueCameraPaint(); syncVisibility(); }, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(() => { measureCamera(); queueCameraPaint(); }).observe(waterline);
   skySwitch.hidden = false;
   syncCameraMode();
@@ -418,17 +467,14 @@ if (shore && skySwitch && air && ambient) {
   skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
   if (savedSky() === 'night') void selectSky('night');
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) void selectSky(savedSky());
+    pageActive = true;
+    if (event.persisted && savedSky() !== active) void selectSky(savedSky());
+    syncVisibility(true);
   });
-  if ('IntersectionObserver' in window) {
-    // Only track visible surface time; the underwater camera also stops the clip.
-    const visibleRatio = 0;
-    const surfaceObserver = new IntersectionObserver(([entry]) => {
-      const next = entry.isIntersecting && entry.intersectionRatio >= visibleRatio;
-      if (next === visible) return;
-      visible = next;
-      void playback();
-    }, { threshold: [0, visibleRatio] });
+  window.addEventListener('pagehide', () => { pageActive = false; void playback(); });
+  if (hasObserver) {
+    // The observer pauses offscreen work; it is not a prerequisite to start.
+    const surfaceObserver = new IntersectionObserver(() => syncVisibility());
     surfaceObserver.observe(shore);
     const reading = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -443,9 +489,10 @@ if (shore && skySwitch && air && ambient) {
     syncCameraMode();
     void playback();
   }
-  reduced.addEventListener('change', updateSystemMotion);
-  connection?.addEventListener('change', updateSystemMotion);
-  document.addEventListener('visibilitychange', playback);
+  watchQuery(reduced, updateSystemMotion);
+  connection?.addEventListener?.('change', updateSystemMotion);
+  document.addEventListener('visibilitychange', () => syncVisibility(true));
+  syncVisibility(true);
 } else if (skySwitch) {
   let theme = savedSky();
   paintSky(theme);

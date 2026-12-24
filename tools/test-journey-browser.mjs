@@ -39,18 +39,18 @@ try {
  const jid=events[0].journey_id;
  await x.page.goto(origin+'/projects/rae/index.html#case-evidence');await x.page.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
  events=await x.page.evaluate(()=>window.__events.filter(e=>e.event==='journey_step').map(e=>e.properties));assert.equal(events[0].journey_id,jid);assert.equal(events[0].campaign_source,'linkedin');assert.ok(events.some(e=>e.stage==='case_rae'&&e.action==='entered'));
- await x.page.locator('[data-feedback-entry]').click();await x.page.screenshot({path:'/tmp/ocean-feedback-reading.png'});assert.equal(x.posts.length,0);await x.page.locator('.portfolio-feedback select').selectOption('4');await x.page.locator('.portfolio-feedback textarea').fill('Synthetic private note');assert.equal(x.posts.length,0);await x.page.locator('.portfolio-feedback [type=submit]').click();await x.page.waitForFunction(()=>document.querySelector('.portfolio-feedback [role=status]').textContent.startsWith('Sent'));
+ await x.page.locator('[data-feedback-entry]').click();await x.page.screenshot({path:'/tmp/ocean-feedback-reading.png'});assert.equal(x.posts.length,0);await x.page.locator('.portfolio-feedback .csat-star').nth(3).click();await x.page.getByRole('button',{name:'Next',exact:true}).click();await x.page.locator('.portfolio-feedback textarea').fill('Synthetic private note');assert.equal(x.posts.length,0);await x.page.locator('.portfolio-feedback [type=submit]').click();await x.page.waitForFunction(()=>!document.querySelector('.portfolio-feedback .csat-success').hidden);
  assert.equal(x.posts.length,1);assert.equal(x.posts[0].depthMeters,0);assert.equal(x.posts[0].contact,null);assert.equal(x.posts[0].feedback,'Synthetic private note');
  const payloads=await x.page.evaluate(()=>JSON.stringify(window.__events));assert.ok(!payloads.includes('Synthetic private note'));assert.ok(payloads.includes('submitted'));
  await x.page.locator('.portfolio-feedback [data-close]').click();assert.equal(await x.page.evaluate(()=>document.activeElement.hasAttribute('data-feedback-entry')),true);
  results.push('390px built profile → real case page: attribution/ordering, independent startup queue, visible section, explicit-submit feedback, focus restore');await x.context.close();
  for(const privacy of ['gpc','dnt','off']){const y=await setup({privacy});await y.page.goto(origin+'/profile.html');await y.page.waitForTimeout(2200);assert.equal(await y.page.evaluate(()=>window.__events.length),0);assert.equal(await y.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);assert.equal(await y.page.locator('[data-feedback-entry]').count(),1);await y.context.close();results.push(privacy+': no events or journey storage; feedback still available');}
- const retry=await setup({viewport:{width:320,height:568},failures:2});await retry.page.goto(origin+'/projects/rae/');await retry.page.locator('[data-feedback-entry]').click();await retry.page.locator('.portfolio-feedback select').selectOption('3');await retry.page.locator('.portfolio-feedback textarea').fill('Synthetic retry');
+ const retry=await setup({viewport:{width:320,height:568},failures:2});await retry.page.goto(origin+'/projects/rae/');await retry.page.locator('[data-feedback-entry]').click();await retry.page.locator('.portfolio-feedback .csat-star').nth(2).click();await retry.page.getByRole('button',{name:'Next',exact:true}).click();await retry.page.locator('.portfolio-feedback textarea').fill('Synthetic retry');
  for(let i=0;i<2;i++){await retry.page.locator('.portfolio-feedback [type=submit]').click();await retry.page.locator('.portfolio-feedback [role=alert]').waitFor({state:'visible'});}
  assert.equal(retry.posts.length,2);assert.equal(retry.posts[0].id,retry.posts[1].id);assert.equal(await retry.page.locator('.portfolio-feedback textarea').inputValue(),'Synthetic retry');
- await retry.page.locator('.portfolio-feedback textarea').fill('Synthetic edited retry');await retry.page.locator('.portfolio-feedback [type=submit]').click();await retry.page.waitForFunction(()=>document.querySelector('.portfolio-feedback [role=status]').textContent.startsWith('Sent'));assert.notEqual(retry.posts[1].id,retry.posts[2].id);
+ await retry.page.locator('.portfolio-feedback textarea').fill('Synthetic edited retry');await retry.page.locator('.portfolio-feedback [type=submit]').click();await retry.page.waitForFunction(()=>!document.querySelector('.portfolio-feedback .csat-success').hidden);assert.notEqual(retry.posts[1].id,retry.posts[2].id);
  assert.equal(await retry.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await retry.page.keyboard.press('Escape');assert.equal(await retry.page.locator('.portfolio-feedback').evaluate(e=>e.open),false);await retry.context.close();results.push('320px feedback: retry preserves ID/text, edited payload gets new ID, Escape closes, no horizontal overflow');
- const opt=await setup({delay:true});await opt.page.goto(origin+'/projects/rae/');await opt.page.locator('[data-analytics-toggle]').click();opt.release();await opt.page.waitForTimeout(2000);assert.equal(await opt.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);assert.equal(await opt.page.evaluate(()=>window.__events.length),0);await opt.context.close();results.push('Opt-out before delayed SDK: pending events erased, not replayed');
+ const opt=await setup({delay:true});await opt.page.goto(origin+'/privacy.html');await opt.page.locator('[data-analytics-toggle]').click();opt.release();await opt.page.waitForTimeout(2000);assert.equal(await opt.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);assert.equal(await opt.page.evaluate(()=>window.__events.length),0);await opt.context.close();results.push('Opt-out before delayed SDK: pending events erased, not replayed');
  const restore=await setup();
  await restore.page.goto(origin+'/profile.html');
  await restore.page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='reading'));
@@ -74,10 +74,10 @@ try {
  const tabs=await setup();
  await tabs.page.goto(origin+'/projects/reengage/');
  await tabs.page.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
- const second=await tabs.context.newPage();await second.goto(origin+'/projects/rae/');
- await second.waitForFunction(()=>window.__events.some(e=>e.event==='journey_step'));
+ const second=await tabs.context.newPage();await second.goto(origin+'/privacy.html');
+ await second.waitForSelector('[data-analytics-toggle]');
  await second.locator('[data-analytics-toggle]').click();
- await tabs.page.waitForFunction(()=>document.querySelector('[data-analytics-toggle]')?.getAttribute('aria-pressed')==='false');
+ await tabs.page.waitForFunction(()=>localStorage.getItem('ocean-analytics-consent-v1')==='no');
  assert.equal(await tabs.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);
  assert.equal(await tabs.page.evaluate(async()=>{
    const count=window.__events.length;

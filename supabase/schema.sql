@@ -4,12 +4,14 @@ create table public.portfolio_feedback (
   created_at timestamptz not null default now(),
   rating smallint not null check (rating between 1 and 5),
   feedback text not null default '' check (length(feedback) <= 2000),
+  category text check (category is null or category in ('enjoyed','improvement','contact','other')),
   depth_meters numeric check (depth_meters between 0 and 40),
   contact_name text check (length(contact_name) <= 100),
   contact_email text check (length(contact_email) <= 254),
   contact_consent boolean not null default false,
   status text not null default 'new' check (status in ('new','reviewed','archived')),
-  check (contact_consent or (contact_name is null and contact_email is null))
+  check (contact_consent or (contact_name is null and contact_email is null)),
+  constraint portfolio_feedback_contact_reply check (category is distinct from 'contact' or (contact_consent and contact_email is not null and length(btrim(contact_email)) > 0))
 );
 create index portfolio_feedback_created_at on public.portfolio_feedback (created_at desc);
 create table public.portfolio_photos (

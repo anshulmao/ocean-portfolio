@@ -1,0 +1,77 @@
+/* Brushed, rounded controls shared by the Daybreak landing, case studies and utilities.
+   Ordinary text links and the bookshelf's illustrated spines keep their own visual language. */
+.daybreak.home {
+  --button-radius: 999px;
+  --metal-base: #dae7e9;
+  --metal-surface: linear-gradient(171deg, #f9fdfc 2%, #e8f2f3 36%, #d0e0e4 53%, #e7eff0 100%);
+  --metal-ink: #17313b;
+  --metal-edge: #8ca7b0;
+  --metal-halo: #ffffffc7;
+  --metal-drop: #0b31412f;
+  --metal-solid-base: #214956;
+  --metal-solid: linear-gradient(168deg, #3b6470 0%, #244c59 44%, #163541 53%, #214552 100%);
+  --metal-solid-ink: #f4fcfd;
+  --metal-solid-edge: #173a4a;
+  --metal-focus: #143e5c;
+}
+.daybreak.home[data-daybreak-sky="night"],
+.daybreak.home .daybreak-contact,
+.daybreak.home :is(.screen-lightbox, .portfolio-feedback) {
+  --metal-base: #203b49;
+  --metal-surface: linear-gradient(171deg, #365362 2%, #284451 36%, #183441 53%, #294553 100%);
+  --metal-ink: #edf9fa;
+  --metal-edge: #6b8997;
+  --metal-halo: #e4ffff5c;
+  --metal-drop: #0007;
+  --metal-solid-base: #c9e4e5;
+  --metal-solid: linear-gradient(171deg, #f2fbfa 0%, #cee7e8 44%, #a6cbd1 53%, #c9e4e5 100%);
+  --metal-solid-ink: #153541;
+  --metal-solid-edge: #a8c7ca;
+  --metal-focus: #d3f3fb;
+}
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom) {
+  border: 1px solid var(--metal-edge);
+  border-radius: var(--button-radius);
+  color: var(--metal-ink);
+  background: var(--metal-surface) var(--metal-base);
+  box-shadow: inset 0 1px 0 var(--metal-halo), 0 2px 5px var(--metal-drop);
+}
+.daybreak.home :is(.daybreak-action--solid, .dv-pill--primary, .daybreak-contact .daybreak-resume-download, .portfolio-feedback button[type="submit"]) {
+  border-color: var(--metal-solid-edge);
+  color: var(--metal-solid-ink);
+  background: var(--metal-solid) var(--metal-solid-base);
+}
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):not(:disabled,[aria-disabled="true"]):hover {
+  filter: brightness(1.07);
+  text-decoration: none;
+}
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
+  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):focus-visible {
+  outline: 2px solid var(--metal-focus);
+  outline-offset: 3px;
+}
+.daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
+.daybreak.home .daybreak-switch::before { border-radius: var(--button-radius); }
+.daybreak.home .daybreak-switch[aria-checked="true"]::before {
+  background: linear-gradient(167deg, #628697, #284c5f 52%, #31566a);
+  box-shadow: inset 0 1px 0 #acd3e5, 0 2px 5px #0006;
+}
+.daybreak.home .daybreak-switch:not([aria-checked="true"]) .daybreak-switch-day,
+.daybreak.home .daybreak-switch[aria-checked="true"] .daybreak-switch-night { font-weight: 850; }
+.daybreak.home .daybreak-contact .daybreak-contact-icon { background-color: transparent; }
+.daybreak.home .daybreak-contact .daybreak-contact-link:hover { background: var(--metal-surface) var(--metal-base); }
+.daybreak.home .daybreak-utilities { flex-wrap: wrap; row-gap: 8px; }
+.daybreak.home .daybreak-utilities button,
+.daybreak.home .daybreak-subpage-footer button { padding: 0 12px; }
+.daybreak.home .screen-thumbs button[aria-current] { border: 2px solid var(--metal-focus); }
+.daybreak.home .screen-thumbs img { border-radius: var(--button-radius); }
+.daybreak.home .screen-view:hover .screen-zoom { filter: brightness(1.07); }
+.daybreak.home .screen-lightbox-bar button { font-weight: 700; }
+.daybreak.home .screen-lightbox-bar button:not(:disabled):hover { background: var(--metal-surface) var(--metal-base); color: var(--metal-ink); }
+.daybreak.home .rim-rush-case-actions { margin-top: 18px; }
+.daybreak.home .rim-rush-case-actions .dv-pill { font-weight: 800; }
+.daybreak.home .project-rim-rush .dv-find-art { background: #100e24; }
+.daybreak.home .project-rim-rush .dv-find-art img { object-fit: contain; }
+

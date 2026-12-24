@@ -31,16 +31,16 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
   const resume = content.resume.entries[0].links.find((link) => link.download);
   const experience = portfolioCareerTrack(roles, escape, new Date(), true);
-  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world','rim-rush':'rim-rush'};
-  const projectOrder = ['rae', 'reengage', 'sage', 'wattmana'];
+  const known = {rae:'rae',reengage:'reengage',wattmana:'wattmana-my-use',sage:'sage','ocean-world':'ocean-world'};
+  const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'rim-rush', 'openclaw'];
   const rank = (entry) => projectOrder.includes(entry.id) ? projectOrder.indexOf(entry.id) : 99;
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
-
+    const cover = entry.readingCover ?? known[entry.id];
     const art = entry.id === 'wattmana'
       ? image('wattmana-home') + image('wattmana-my-use')
-      : known[entry.id]
-        ? image(known[entry.id], false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
+      : cover
+        ? image(cover, false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
@@ -117,6 +117,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><a href="/privacy.html">Privacy</a><a href="/classic.html">Classic portfolio</a><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><span data-daybreak-feedback-slot></span><a href="#top">Back to the surface</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }

@@ -8,7 +8,7 @@ No wizard AI analysis or repository upload is used.
 
 - Project: `ocean-portfolio` in `anshulmao's Org`, Singapore.
 - Dashboard: https://supabase.com/dashboard/project/ngtdxvgsauaqioygadlk
-- Function: `portfolio-intake`, with `/feedback` and `/photo` routes.
+- Function: `portfolio-intake`, with legacy `/feedback`, structured `/feedback-v2`, and `/photo` routes.
 - Schema: `supabase/schema.sql`, applied remotely as `portfolio_private_intake`.
 - Runtime: `supabase/functions/portfolio-intake/`; no external runtime dependencies.
 - Public browser configuration: `ocean-refined/services-config.js`.
@@ -23,7 +23,7 @@ authentication; the global caps bound submissions even if a client spoofs header
 
 Feedback is limited to five requests per network hash per hour and 500 requests
 per day globally. Retrying an unchanged note uses the same UUID, avoiding duplicate
-rows after a lost response. Contact fields are stored only when the visitor enters a name or email in the feedback form.
+rows after a lost response. Contact fields are stored only when the visitor chooses to provide a name or email and submits the form. The CSAT wizard records an optional, constrained category separately from the note; the contact category requires email. Both feedback routes share the existing rate limits.
 The form preserves the note on failure and acknowledges only a confirmed save.
 
 Taking a reef photo still downloads a PNG locally. Afterward, Settings exposes
@@ -44,6 +44,18 @@ The daily workflow checks for a successful database response using the existing 
 a boolean and reads no portfolio data. After merging, verify it from **Actions → Supabase keepalive → Run workflow**.
 The workflow cannot resume a paused project or guarantee that Supabase will keep a Free project active.
 
+### Required CSAT release sequence (PR #90)
+Before the frontend goes live, apply only the category migration
+`supabase/migrations/20261224025022_portfolio_feedback_category.sql` to the linked production project, then
+deploy `portfolio-intake` from this revision (see [official deployment instructions](https://supabase.com/docs/guides/functions/deploy)).
+Use the SQL editor to run **only** the migration file above after reviewing its SQL (or the authorized migration workflow). Then run `supabase functions deploy portfolio-intake --remote=ngtdxvgsauaqioygadlk` from this checkout; do not deploy other functions or change secrets.
+Verify the category column and both constraints, RLS enabled, and no access for anon/authenticated, using read-only schema queries.
+The old `/feedback` endpoint stays compatible throughout. The new wizard only posts to `/feedback-v2`;
+an old function returns an error instead of acknowledging and silently dropping a category.
+Do not merge the frontend first. No migration, function deployment or live test submission was made as part of this PR.
+The Vercel preview disables sends; browser tests intercept the mock endpoint, including failures and retries.
+See `npm run test:services` and `npm run test:daybreak` for the local checks.
+
 ## PostHog
 
 The connected PostHog account belongs to `anshulramprasad@gmail.com`. Its only
@@ -53,8 +65,7 @@ The project's public browser token and US ingestion host are configured in
 plugin supplied these settings in the follow-up session without sharing source
 code with PostHog AI. No event had been ingested before this integration.
 
-Analytics is on by default and can be turned off in ocean Settings, the reading-page
-footer or the privacy page. Turning it off stops capture; Do Not Track and Global Privacy Control
+Analytics is on by default and can be turned off in ocean Settings or the privacy page (linked in the reading-page footer). Turning it off stops capture; Do Not Track and Global Privacy Control
 take precedence. Session replay, automatic click/form capture, surveys, error
 capture and external SDK dependencies are disabled. Only named events and a small
 property allowlist are emitted. URL query strings/fragments and initial attribution

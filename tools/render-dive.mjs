@@ -56,7 +56,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
 
   const external = url => url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : '';
   const newTab = url => url.startsWith('https:') ? '<span class="sr-only"> (opens a new tab)</span>' : '';
-  const linkIcon = link => link.download ? 'download' : link.url.startsWith('mailto:') ? 'mail' : /github/.test(link.url) ? 'code' : /linkedin/.test(link.url) ? 'users' : 'diagonal';
+  const linkIcon = link => link.icon ?? (link.download ? 'download' : link.url.startsWith('mailto:') ? 'mail' : /github/.test(link.url) ? 'code' : /linkedin/.test(link.url) ? 'users' : 'diagonal');
   // The sheet's pill: filled for the action the page is for.
   const pill = (link, prefix, primary = false) => {
     const url = localURL(link.url, prefix); if (!url) return '';
@@ -157,7 +157,8 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const project = index => {
     const entry = projects[index], prefix = '../../';
     const copy = projectCopy[entry.id];
-    const screens = [entry.id, ...(entry.gallery ?? [])].filter((id, i, all) =>
+    const rimRush = entry.id === 'rim-rush';
+    const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? [])].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
     const captionFor = (id) => media[id].caption || media[id].alt;
     const hasPortraits = screens.some(id => media[id].height > media[id].width);
@@ -177,10 +178,12 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
     </dialog>` : '';
     const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
+    const playable = rimRush ? links.shift() : null;
+    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true)}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     return `<article class="dv-case" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p></header>
+      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}</header>
       <div class="case-notes">
         <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
         <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
@@ -188,7 +191,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title"${hasPortraits ? ' data-portrait-gallery' : ''}>
         <div class="screen-heading"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
         <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
-      <section class="dv-project-links" data-reading-section="project-links"><h2>Links</h2>${pills(links, prefix, entry.title + ' links', true)}</section>
+      <section class="dv-project-links" data-reading-section="project-links"><h2>Links</h2>${pills(links, prefix, entry.title + ' links', !rimRush)}</section>
     </article>`;
   };
 
