@@ -211,15 +211,20 @@ void main(){
   vec3 toEye=cameraPosition-vWorld;float range=length(toEye),y=vWorld.y;vec3 eye=toEye/range;
   vec2 p=vWorld.xz;
   float broad=texture2D(uNoise,p*.0043).r,mid=texture2D(uNoise,p*.037+broad*.11).r,blot=mid*.6+broad*.4-.5;
-  float near=uDetail*(1.-smoothstep(14.,46.,range)),close=uDetail*(1.-smoothstep(5.,17.,range));
+  // A phone reads the ground once instead of twice, a little sharper to make up for it, and closer in.
+  #ifdef LEAN
+    const float SHARP=.7;float near=uDetail*(1.-smoothstep(9.,30.,range)),close=uDetail*(1.-smoothstep(3.,10.,range));
+  #else
+    const float SHARP=1.;float near=uDetail*(1.-smoothstep(14.,46.,range)),close=uDetail*(1.-smoothstep(5.,17.,range));
+  #endif
   // Sand: pale and loose above the tide, dark, smooth and glossy where the last waves have been.
   float damp=1.-smoothstep(.36,.8,y+blot*.34),film=1.-smoothstep(-.06,.2,y-vWash.y-blot*.2),shade=map.r;
   vec3 color=mix(vec3(.70,.565,.40),vec3(.84,.725,.555),smoothstep(-.3,.35,blot+.12*sin(y*3.)));
   float litter;vec3 bump=vec3(0.);
   if(near>.002){
     // Grain, ripples and lace are only read where they will show.
-    vec2 q=p*.43,g=mat2(.8,.6,-.6,.8)*p*1.9+.37,w=(mat2(.93,.36,-.36,.93)*p+blot*.9)*vec2(.52,.7),gx=dFdx(g),gy=dFdy(g),wx=dFdx(w),wy=dFdy(w);
-    vec4 sand=texture(uSurfaces,vec3(q,0.)),fine=vec4(.498),ripple=vec4(.498);
+    vec2 q=p*.43,g=mat2(.8,.6,-.6,.8)*p*1.9+.37,w=(mat2(.93,.36,-.36,.93)*p+blot*.9)*vec2(.52,.7),gx=dFdx(g)*SHARP,gy=dFdy(g)*SHARP,wx=dFdx(w)*SHARP,wy=dFdy(w)*SHARP;
+    vec4 sand=textureGrad(uSurfaces,vec3(q,0.),dFdx(q)*SHARP,dFdy(q)*SHARP),fine=vec4(.498),ripple=vec4(.498);
     if(close>.01)fine=textureGrad(uSurfaces,vec3(g,0.),gx,gy);
     // Ripples only on open sand: low ones across the damp slope, sharper ones where the wind crosses the dry shelf.
     float open=(1.-map.g)*(1.-map.a)*(1.-shade),windy=open*smoothstep(.56,.8,mid)*smoothstep(1.,1.6,y)*.55,tidal=open*(1.-smoothstep(.0,.26,abs(y-.55)))*smoothstep(.5,.7,mid)*.3;
@@ -241,8 +246,10 @@ void main(){
       color=mix(color,vec3(.20,.155,.105)*(.7+.6*mid),litter*near*.86);
       if(grows)color=mix(color,leaves.rgb*vec3(.62,.72,.5),smoothstep(.45,.6,leaves.a*(.35+green))*near);
       else{
-        vec4 under=textureGrad(uLeaves,vec3(bed.yx*1.31+.37,6.),dx.yx*1.31,dy.yx*1.31);
-        color=mix(color,under.rgb*.46,smoothstep(.45,.6,under.a)*litter*near);
+        #ifndef LEAN
+          vec4 under=textureGrad(uLeaves,vec3(bed.yx*1.31+.37,6.),dx.yx*1.31,dy.yx*1.31);
+          color=mix(color,under.rgb*.46,smoothstep(.45,.6,under.a)*litter*near);
+        #endif
         color=mix(color,leaves.rgb*(.55+.35*mid),smoothstep(.45,.6,leaves.a)*litter*near);
       }
     }
@@ -394,7 +401,7 @@ const layered=(data,size,layers,color,sharp=1)=>{
 };
 // Filtering at a slant costs a phone more than it shows there.
 export function createIslandLook({skyMap,economy=false}){
-  const [leafSharp,groundSharp]=economy?[1,2]:[4,4];
+  const [leafSharp,groundSharp]=economy?[1,1]:[4,4];
   const flat=layered(new Uint8Array(4*SURFACE_LAYERS).fill(127),1,SURFACE_LAYERS,false),blank=new THREE.DataTexture(new Uint8Array(4),1,1);blank.needsUpdate=true;
   const shared={uCoastSky:skyMap??{value:blank},uTime:{value:0},uWind:{value:1},uNight:{value:0},uSea:{value:new THREE.Vector4(1,1,0,0)},
     uLeaves:{value:layered(new Uint8Array(4*LEAF_LAYERS),1,LEAF_LAYERS,true)},uLeafSize:{value:1},uSurfaces:{value:flat},uNoise:{value:valueTexture()},uDetail:{value:0},
@@ -407,7 +414,7 @@ export function createIslandLook({skyMap,economy=false}){
     solid:make('Island stone and timber',solidVertex,solidFragment),
     // Bottle glass and the soft shade under small things.
     clear:make('Island glass and shade',solidVertex,solidFragment,{},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
-    ground(map){const material=make('Island sand',groundVertex,groundFragment,{uMap:{value:null}});look.setMap(material,map);return material;},
+    ground(map){const material=make('Island sand',groundVertex,groundFragment,{uMap:{value:null}},economy?{defines:{LEAN:1}}:{});look.setMap(material,map);return material;},
     // Ground maps are four times as wide as deep.
     setMap(material,map){
       const deep=Math.sqrt(map.length/16),texture=new THREE.DataTexture(map,deep*4,deep);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
