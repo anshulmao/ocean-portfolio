@@ -33,7 +33,7 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     const width = track.clientWidth;
     if (!width) return;
     const narrow = width < 570;
-    const maxWidth = Math.min(width * (narrow ? .89 : .76), 940);
+    const maxWidth = Math.min(width * (narrow ? .865 : .76), 940);
     const cardArea = portraitCount === count
       ? Math.min(540, Math.max(305, width * 1.20))
       : portraitCount ? Math.min(510, Math.max(280, width * .86))
@@ -43,26 +43,24 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
       return {width:w,height:w/value};
     });
     const center = sizes[at];
-    // Reserve the reflection below the card area. The active face is always
-    // square-on and unletterboxed; perspective only turns the neighbours.
+    // Reserve an unobtrusive shadow margin. The active face stays square-on;
+    // perspective turns the neighbours independently for reliable clipping.
     const imageHeight = Math.max(...sizes.map(size => size.height));
-    track.style.setProperty('--cf-area', imageHeight + 'px');
     track.style.setProperty('--cf-stage', Math.ceil(imageHeight + 30) + 'px');
     slides.forEach((slide, i) => {
       const offset = slot(i), distance = Math.abs(offset), sign = Math.sign(offset), size = sizes[i];
       // Place the projected inner edge outside the front image, leaving a real
       // visual gap even after rotation and perspective foreshortening.
-      const depth = -62 - distance * 26, scale = distance > 1 ? .78 : .91;
+      const scale = ratio[i] >= 1.25 ? (distance > 1 ? .52 : .72) : (distance > 1 ? .78 : .91);
       const half = size.width * scale / 2, angle = 51 * Math.PI / 180;
-      const gap = narrow ? 9 : 24;
+      const gap = narrow ? 7.5 : 24;
       const inner = center.width / 2 + gap + Math.max(0,distance-1)*width*.23;
-      const x = sign * (inner * (1050 - depth + half*Math.sin(angle))/1050 + half*Math.cos(angle));
+      const x = sign * (inner + half*Math.cos(angle)*1050/(1050+half*Math.sin(angle)));
       slide.style.setProperty('--cf-width', size.width.toFixed(2) + 'px');
       slide.style.setProperty('--cf-height', size.height.toFixed(2) + 'px');
       slide.style.setProperty('--cf-x', distance ? x.toFixed(2) + 'px' : '0px');
-      slide.style.setProperty('--cf-z', distance ? depth + 'px' : '0px');
       slide.style.setProperty('--cf-angle', (-sign * 51) + 'deg');
-      slide.style.setProperty('--cf-scale', distance ? (distance > 1 ? .78 : .91) : 1);
+      slide.style.setProperty('--cf-scale', distance ? scale : 1);
       slide.style.setProperty('--cf-layer', String(count + 3 - distance));
       slide.style.setProperty('--cf-opacity', distance === 0 ? '1' : distance === 1 ? '.83' : distance === 2 ? '.44' : '0');
       const jump = animate && lastOffsets[i] !== undefined && Math.abs(lastOffsets[i] - offset) > 1 && offset !== 0;

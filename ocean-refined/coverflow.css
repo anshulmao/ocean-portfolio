@@ -7,9 +7,9 @@
   width: 100%; min-width: 0;
   height: var(--cf-stage);
   overflow: hidden !important;
+  overflow: clip !important;
   scroll-snap-type: none !important;
-  perspective: 1050px;
-  perspective-origin: 50% 50%;
+  perspective: none;
   touch-action: pan-y;
   overscroll-behavior: contain;
   cursor: grab;
@@ -21,11 +21,10 @@
   width: var(--cf-width) !important; height: var(--cf-height) !important;
   padding: 0 !important; margin: 0 !important;
   min-width: 0 !important; max-width: none !important; flex: none !important;
-  transform: translate3d(calc(-50% + var(--cf-x) + var(--cf-drag,0px)), -50%, var(--cf-z)) rotateY(var(--cf-angle)) scale(var(--cf-scale));
+  transform: translate(calc(-50% + var(--cf-x) + var(--cf-drag,0px)), -50%) perspective(1050px) rotateY(var(--cf-angle)) scale(var(--cf-scale));
   transform-origin: center;
   z-index: var(--cf-layer); opacity: var(--cf-opacity);
   transition: transform 420ms cubic-bezier(.22,.7,.22,1), opacity 300ms ease-out;
-  will-change: transform;
 }
 [data-coverflow] > [data-coverflow-current][inert] { pointer-events: none; }
 [data-coverflow] > [data-coverflow-current="false"] { cursor: pointer; }
@@ -33,9 +32,8 @@
 [data-coverflow] > [data-coverflow-current] > :is(.screen-view,.media-full) {
   display: block !important; width: 100% !important; height: 100% !important;
   max-width: none !important; max-height: none !important; aspect-ratio: auto !important;
-  padding: 0 !important; overflow: hidden;
+  padding: 0 !important; overflow: visible !important; isolation: auto;
   box-shadow: 0 9px 26px #00132340 !important;
-  -webkit-box-reflect: below 4px linear-gradient(transparent 88%, #0002);
 }
 [data-coverflow] > [data-coverflow-current] img {
   display: block; width: 100% !important; height: 100% !important;

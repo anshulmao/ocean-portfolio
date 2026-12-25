@@ -156,6 +156,9 @@
 .daybreak-project .dv-case > header p { max-width:65ch; margin-inline:auto; }
 .daybreak-project .case-notes p { text-align:left; }
 .daybreak-project .dv-project-links .dv-pills,.daybreak-project .rim-rush-case-actions { display:flex; flex-wrap:wrap; justify-content:center; }
+@media(min-width:701px) {
+ .daybreak-project .case-gallery { width:min(calc(100vw - 40px),1240px); margin-inline:calc((100% - min(calc(100vw - 40px),1240px)) / 2); }
+}
 @media(max-width:700px) {
  .daybreak-project .case-gallery { width:calc(100% + 2 * var(--gap)); margin-inline:calc(-1 * var(--gap)); }
  .daybreak-project .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0 16px; }
