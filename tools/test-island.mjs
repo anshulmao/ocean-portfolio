@@ -277,11 +277,16 @@ try {
     // Leave the gear behind, so that in deep water there is nothing to do either: with it on, the one thing to do is dive.
     if ((await state()).wearing) await page.keyboard.press('g');
     assert.equal((await state()).wearing, false, 'the gear stays on the beach');
-    // Face along the beach as on arrival, then wade out sideways with the visitor's own key.
+    // The presses above have turned the view, each run a little differently. Face the same way every time, so that the
+    // visitor's own key wades out sideways into open water, never to the sailboat, where F would rightly step aboard.
+    const face = () => page.evaluate(() => { const {x, z} = window.oceanShore.state; window.oceanShore.place(x, z, 0); });
+    await face();
     for (let i = 0; i < 40 && (await state()).land; i++) await hold('KeyA', .25);
     assert.equal((await state()).land, false, 'the visitor wades into the water');
     await nothingMoves(visit, `${kind}, in the shallows`, ['KeyG']);
-    await hold('KeyA', 4);
+    await face(); await hold('KeyA', 4);
+    const sea = await state();
+    assert.ok(!sea.land && sea.offer === null, `in open water there is nothing to do, not "${sea.offer}"`);
     await nothingMoves(visit, `${kind}, out to sea`, ['KeyG']);
     assert.deepEqual(visit.errors, [], 'no page errors');
     report.push(kind); await page.close();
