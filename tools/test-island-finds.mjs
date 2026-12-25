@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCall, reach} from '../ocean-refined/shore-glint.js';
 import {entries, progress, recovered, trail} from '../ocean-refined/island-journal.js';
+import {fade, flight, lanterns, life} from '../ocean-refined/shore-lanterns.js';
 
 const shell = {name: 'shell'}, bell = {name: 'bell'};
 // Walk through distances one second apart and return what was heard at each.
@@ -49,4 +50,17 @@ test('the journal names what is found and only hints at the rest', () => {
   assert.equal(progress(0), 'All four found');
   assert.equal(progress(1), 'Three things to find');
   recovered.clear();
+});
+
+test('a lantern for each find rises, leaves and is gone; with reduced motion they hang still', () => {
+  assert.equal(lanterns, trail.length);
+  for (let i = 0; i < lanterns; i++) {
+    const heights = [i * .6, 6, 12, 24, life].map(t => flight(i, t, false).up);
+    assert.ok(heights.every((up, n) => !n || up >= heights[n - 1]) && heights.at(-1) > 25, `lantern ${i} rises`);
+    assert.ok(flight(i, 0, false).ahead > 5, 'they start in front of the visitor');
+    assert.deepEqual(flight(i, 3, true), flight(i, 30, true), 'reduced motion holds them still');
+    assert.ok(flight(i, 3, true).up < 8, 'and within the view');
+  }
+  assert.equal(new Set(Array.from({length: lanterns}, (_, i) => flight(i, 0, false).side.toFixed(2))).size, lanterns, 'side by side, not in each other');
+  assert.deepEqual([fade(2, false), fade(life, false), fade(0, true), fade(5, true), fade(life, true)], [1, 0, 0, 1, 0]);
 });

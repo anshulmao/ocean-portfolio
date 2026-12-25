@@ -95,6 +95,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     for(const box of [check,help])if(box.open)box.close();
     // Leave the tent standing for a return visit, never a burning fire.
     endPlacement();stand();for(const site of camps)if(site.lit)site.light();
+    lights?.end();lights=null;
     leaveBoat();reset();active=false;land=false;wearing=true;speed=0;ui.hidden=true;props.visible=false;
     delete document.body.dataset.roaming;
     onChange(false);
@@ -280,8 +281,19 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   function pickUp(find){
     recover(find.item);find.obj.visible=false;
-    const left=trail.filter(f=>f.isle===here&&!recovered.has(f.name)).length;
-    note('found. '+(left?numbers[left]+' left on '+islands[here]+'.':'That is everything on '+islands[here]+'.'),{name:find.item.name,icon:findIcons[find.item.kind],hold:5});
+    const left=trail.filter(f=>f.isle===here&&!recovered.has(f.name)).length,all=recovered.size===trail.length;
+    note('found. '+(all?'That is all '+numbers[trail.length].toLowerCase()+'.':left?numbers[left]+' left on '+islands[here]+'.':'That is everything on '+islands[here]+'.'),{name:find.item.name,icon:findIcons[find.item.kind],hold:5});
+    if(all)celebrate();
+  }
+  // All of them found: lanterns rise from the sand ahead and drift out over the lagoon.
+  let lights=null;
+  function celebrate(){
+    const from={x:position.x,z:position.z,yaw,floor,sea:[.3,here?1:-1]};
+    import('./shore-lanterns.js').then(({releaseLanterns})=>{
+      if(!active)return;
+      lights?.end();lights=releaseLanterns(props,from);cue('pulse');
+      note('Seven lanterns, one for each thing you found.',{after:true});wake();
+    }).catch(()=>{});
   }
 
   // Something not yet found glints when it is close, and two quiet notes answer each stretch closer, from the side it lies
@@ -617,6 +629,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     camera.updateMatrixWorld();
     propsReady.animate(time,position);
     for(const site of camps)site.tick(time,calm);
+    if(lights&&!lights.tick(dt,calm))lights=null;
     beckon(camera,time,calm);
     hud.offer(offer(),camera);
     hud.placing(placing&&{text:placing.result?.reason??'',fits:Boolean(placing.result?.valid)});
