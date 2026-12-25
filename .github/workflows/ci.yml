@@ -63,7 +63,7 @@ jobs:
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
       - run: npm run test:tour
-      # The island: only the visitor's own keys, stick or gamepad move them.
+      # The islands: two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
       - run: npm run test:island
       - name: Memory Reef return and print
         run: node tools/test-memory-reef-browser.mjs

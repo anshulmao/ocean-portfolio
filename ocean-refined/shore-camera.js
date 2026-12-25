@@ -16,13 +16,12 @@ function outline(index){
   return '<svg viewBox="0 22 160 76" aria-hidden="true"><path d="M'+[...sides[0],...sides[1].reverse()].join(' ')+'Z"/></svg>';
 }
 
-export function createShoreCamera({visit,prepare,location,header}){
+export function createShoreCamera({visit,prepare,location}){
   const dock=document.createElement('nav');
   dock.id='coast-tools';dock.setAttribute('aria-label','Explore the surface');
   dock.innerHTML='<button id="visit-shore" aria-haspopup="dialog">'+palmIcon+'<span>Islands</span></button>';
   const photoTools='<button class="coast-snap shore-key" type="button" title="Take a photo (C)" aria-label="Take a photo" aria-keyshortcuts="C" aria-haspopup="dialog">'+shoreIcon('photo')+'<span>Photo</span><kbd aria-hidden="true">C</kbd></button><button class="coast-roll shore-key" type="button" disabled aria-label="Open surface photos" aria-haspopup="dialog">'+shoreIcon('album')+'<span>Photos</span></button>';
   dock.insertAdjacentHTML('beforeend',photoTools);
-  header.insertAdjacentHTML('beforeend',photoTools);
   const box=document.createElement('dialog');
   box.id='shore-stills';box.setAttribute('aria-labelledby','shore-stills-title');
   box.innerHTML=`<header><h2 id="shore-stills-title"></h2><button class="coast-done" autofocus>Done</button></header>
@@ -87,17 +86,14 @@ export function createShoreCamera({visit,prepare,location,header}){
         const url=URL.createObjectURL(blob);
         roll.push({location:where,url,file:where.toLowerCase().replaceAll(' ','-')+'-'+Date.now()+'.jpg'});
         if(roll.length>rollLimit)URL.revokeObjectURL(roll.shift().url);
-        for(const root of [header,dock]){
-          const button=root.querySelector('.coast-roll');
-          button.disabled=false;button.dataset.count=roll.length;button.setAttribute('aria-label','Open surface photos ('+roll.length+')');
-        }
+        const button=dock.querySelector('.coast-roll');
+        button.disabled=false;button.dataset.count=roll.length;button.setAttribute('aria-label','Open surface photos ('+roll.length+')');
         if(box.open&&visits.hidden){status.textContent='';display(roll.length-1);}
       },'image/jpeg',.92);
     }catch{fail();}
   }
-  for(const root of [header,dock]){
-    root.querySelector('.coast-snap').onclick=capture;
-    root.querySelector('.coast-roll').onclick=()=>{if(roll.length){show('Surface photos');display(roll.length-1);}};
-  }
-  return {capture,get open(){return box.open;},get count(){return roll.length;}};
+  const album=()=>{if(roll.length){show('Surface photos');display(roll.length-1);}};
+  dock.querySelector('.coast-snap').onclick=capture;
+  dock.querySelector('.coast-roll').onclick=album;
+  return {capture,album,get open(){return box.open;},get count(){return roll.length;}};
 }
