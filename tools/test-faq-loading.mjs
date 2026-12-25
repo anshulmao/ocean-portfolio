@@ -183,7 +183,9 @@ try {
     await sendButton.tap();
     const third = await nextRequest();
     third.response.writeHead(503, {'Content-Type':'application/json'}).end(JSON.stringify({error:'Mocked temporary failure.'}));
-    await faq.getByText('Mocked temporary failure.', {exact:true}).waitFor();
+    await faq.locator('.faq-ai-error').waitFor();
+    assert.equal(await faq.locator('.faq-ai-error').textContent(), 'Mocked temporary failure.');
+    assert.equal(await faq.getByRole('status').textContent(), 'Mocked temporary failure.');
     await flat(retry);
     assert.equal(await ring.count(), 0);
     assert.equal(await faq.getByRole('link', {name:'projects', exact:true}).getAttribute('href'), '#projects');
