@@ -650,3 +650,40 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
   gallery.dataset.galleryReady = '';
   controls.hidden = false;
 }
+
+// The section bar's bead sits behind the section being read, and stays away while the page is still at the surface.
+const sectionNav = document.querySelector('.site-bar nav');
+if (sectionNav) {
+  const bead = sectionNav.querySelector('.site-bar-bead');
+  const links = [...sectionNav.querySelectorAll('a')];
+  let current = links.find((link) => link.hasAttribute('aria-current'));
+  const place = () => {
+    if (!current) return;
+    bead.style.setProperty('--bead-x', current.offsetLeft + 'px');
+    bead.style.setProperty('--bead-w', current.offsetWidth + 'px');
+  };
+  const mark = (link) => {
+    if (link === current) return;
+    const appearing = !current;
+    current?.removeAttribute('aria-current');
+    current = link;
+    if (appearing) bead.style.transition = 'none';
+    place();
+    if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
+    current?.setAttribute('aria-current', 'location');
+  };
+  place();
+  sectionNav.dataset.bead = '';
+  if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
+  else window.addEventListener('resize', place);
+  const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
+    .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
+  if (targets.size && typeof IntersectionObserver === 'function') {
+    if (shore) targets.set(shore, undefined);
+    // One line across the page, a little above its middle: whatever lies on it is being read.
+    const reading = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) mark(targets.get(entry.target));
+    }, { rootMargin: '-38% 0px -61% 0px' });
+    for (const section of targets.keys()) reading.observe(section);
+  }
+}

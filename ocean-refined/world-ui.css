@@ -1,0 +1,114 @@
+/* The interface inside the 3D world. It shares its typeface, measures and names with the reading site (portfolio-ui.css);
+   its material is the world's own: sailcloth above the water, lantern light at night, and below the surface the diver's
+   instruments, glass and square-cornered keys. Each colour is taken from a model in the scene.
+   Contract: release/UI_SYSTEM.md, "In the world". */
+:root,.w-day{
+  --w-weave:repeating-linear-gradient(0deg,#15254006 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#15254005 0 1px,#0000 1px 3px);
+  /* Sailcloth by day: the boat's canvas, the suit's indigo for ink, the red band on the sail for marks. */
+  --w-ground:#f8f2e4;--w-lift:#fffbf2;--w-ink:#152540;--w-quiet:#52607a;--w-line:#15254021;--w-mark:#b43c25;
+  --w-go:#152540;--w-go-ink:#fbf4e4;--w-knob:#f8f2e4;--w-corner:var(--ui-pill);
+  --w-drop:inset 0 1px 0 #ffffffd9,0 1px 2px #0b1d3326,0 12px 26px -14px #0b1d3399;
+}
+:root[data-theme="night"],.w-night{
+  /* The same cloth under a lantern. */
+  --w-weave:none;
+  --w-ground:#1b2c47;--w-lift:#263a59;--w-ink:#fbeed3;--w-quiet:#b9c1cf;--w-line:#fbeed324;--w-mark:#ffce85;
+  --w-go:#ffd694;--w-go-ink:#1d2438;--w-knob:#fbeed3;
+  --w-drop:inset 0 0 0 1px #fbeed321,0 1px 2px #0006,0 14px 28px -14px #000c;
+}
+body[data-submerged="true"],.w-suit{
+  /* Dark glass in the suit's indigo, so the reef shows through; foam-white lettering, sea-glass for what is live. */
+  --w-weave:none;
+  --w-ground:#12203abf;--w-lift:#21355acc;--w-ink:#f0f8f4;--w-quiet:#b2c4d1;--w-line:#e1f6f124;--w-mark:#63e2cf;
+  --w-go:#63e2cf;--w-go-ink:#0d2036;--w-knob:#f0f8f4;--w-corner:var(--ui-radius);
+  --w-drop:inset 0 0 0 1px #e1f6f11c,0 10px 24px -14px #000a;
+}
+
+/* The shared roles take the world's finish here, so the section bar and every control written from roles follow the
+   place and the hour. They sit on body, where data-submerged is set. */
+body,.w-night,.w-suit{
+  --ui-page:var(--w-ground);--ui-ground:var(--w-ground);--ui-surface:var(--w-lift);--ui-raised:var(--w-ground);
+  --ui-ink:var(--w-ink);--ui-secondary:var(--w-quiet);--ui-muted:var(--w-quiet);--ui-accent:var(--w-mark);--ui-focus:var(--w-mark);
+  --ui-control:none;--ui-control-base:var(--w-ground);--ui-control-ink:var(--w-ink);--ui-control-edge:#0000;
+  --ui-control-halo:color-mix(in srgb,var(--w-lift) 80%,transparent);--ui-control-drop:#0b1d3338;
+  --ui-primary:none;--ui-primary-base:var(--w-go);--ui-primary-ink:var(--w-go-ink);--ui-primary-edge:#0000;
+  --ui-deep:#12203a;--ui-deep-raised:#21355a;--ui-deep-line:#e1f6f124;--ui-foam:#f0f8f4;--ui-foam-muted:#b2c4d1;
+}
+
+/* Anything that can be pressed. One view has one .w-go. */
+.w-btn,.w-tag{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;min-width:var(--ui-tap);min-height:var(--ui-tap);
+  margin:0;padding:0 18px;border:0;border-radius:var(--w-corner);color:var(--w-ink);
+  background:var(--w-ground);box-shadow:var(--w-drop);cursor:pointer;
+  font:var(--ui-strong) 15px/1 var(--ui-font);letter-spacing:-.02em;text-decoration:none;white-space:nowrap;
+  transition:translate var(--ui-fast) var(--ui-ease),scale var(--ui-fast) var(--ui-ease),background-color var(--ui-fast) var(--ui-ease);
+}
+.w-btn svg,.w-tag svg,.w-row svg,.w-note svg,.w-thumb svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.w-btn kbd,.w-row kbd{color:var(--w-quiet);font:640 12px/1 var(--ui-font);letter-spacing:0}
+.w-btn:hover,.w-tag:hover{translate:0 -1px}
+.w-btn:active,.w-tag:active{scale:.97}
+.w-go{color:var(--w-go-ink);background:var(--w-go)}
+.w-round{width:var(--ui-tap);padding:0}
+.w-bare{background:none;box-shadow:none}
+.w-bare:hover{translate:none;background:var(--w-line)}
+:is(.w-btn,.w-tag,.w-row,.w-thumb button):focus-visible{outline:2px solid var(--w-mark);outline-offset:3px}
+
+/* A key, shown only where it is the thing to press next. */
+.w-key{
+  display:inline-grid;place-items:center;flex:none;box-sizing:border-box;min-width:26px;height:26px;padding:0 7px;border-radius:min(var(--w-corner),13px);
+  color:var(--w-go-ink);background:var(--w-go);font:760 12px/1 var(--ui-font);letter-spacing:0;
+}
+
+/* The one thing you can do here, on a line to the thing itself. (0,0) of the element is the point it marks. */
+.w-tag{position:absolute;left:0;top:0;translate:-22px calc(-100% - 30px);gap:9px;padding:0 16px 0 9px;transform-origin:22px calc(100% + 30px)}
+.w-tag:hover{translate:-22px calc(-100% - 31px)}
+.w-tag::before{content:"";position:absolute;left:21px;top:100%;width:2px;height:26px;background:linear-gradient(var(--w-ground),color-mix(in srgb,var(--w-ground) 45%,transparent))}
+.w-tag::after{content:"";position:absolute;left:18px;top:calc(100% + 25px);width:8px;height:8px;border-radius:50%;background:var(--w-ground);box-shadow:0 0 0 3px color-mix(in srgb,var(--w-ground) 30%,transparent)}
+.w-tag small{color:var(--w-quiet);font:inherit;font-weight:560}
+
+/* One line that comes and goes: what just happened, or what is near. Never two at once. */
+.w-note{
+  display:inline-flex;align-items:center;gap:10px;box-sizing:border-box;min-height:44px;max-width:min(440px,calc(100vw - 32px));margin:0;padding:8px 18px 8px 12px;
+  border-radius:min(var(--w-corner),22px);color:var(--w-quiet);background:var(--w-ground);box-shadow:var(--w-drop);
+  font:560 14px/1.35 var(--ui-font);letter-spacing:-.012em;
+}
+.w-note b{color:var(--w-ink);font-weight:var(--ui-strong)}
+.w-note svg{color:var(--w-mark)}
+
+/* A sheet: menu, journal, settings, map. Rows on cloth, ruled by hairlines, no boxes inside the box. */
+.w-card{
+  box-sizing:border-box;padding:20px;border-radius:var(--ui-sheet);color:var(--w-ink);background:var(--w-weave),linear-gradient(var(--w-ground),var(--w-ground));
+  box-shadow:var(--w-drop);font:var(--ui-text) 15px/1.45 var(--ui-font);letter-spacing:-.012em;
+}
+.w-card header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px -8px 10px 0}
+.w-card h2{margin:0;font:var(--ui-title) 25px/1.05 var(--ui-font);letter-spacing:-.05em}
+.w-card p{margin:0;color:var(--w-quiet)}
+.w-rows{margin:0;padding:0;list-style:none}
+.w-rows li+li{border-top:1px solid var(--w-line)}
+.w-row{
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:6px 2px;border:0;border-radius:var(--ui-radius);
+  color:var(--w-ink);background:none;font:var(--ui-strong) 15px/1.25 var(--ui-font);letter-spacing:-.02em;text-align:left;text-decoration:none;cursor:pointer;
+}
+.w-row:hover{color:var(--w-mark)}
+.w-row small{display:block;margin-top:2px;color:var(--w-quiet);font-weight:var(--ui-text);font-size:13px;letter-spacing:-.01em}
+.w-row>:last-child:not(:first-child):is(kbd,output,.w-key){margin-left:auto}
+
+/* Instruments are read at a glance and never pressed: a number, its unit, one quiet word. */
+.w-read{display:inline-flex;align-items:baseline;gap:9px;box-sizing:border-box;min-height:40px;padding:0 16px;align-items:center;border-radius:min(var(--w-corner),20px);color:var(--w-ink);background:var(--w-ground);box-shadow:var(--w-drop);font:560 14px/1 var(--ui-font);letter-spacing:-.012em;font-variant-numeric:tabular-nums}
+.w-read strong{font-size:20px;font-weight:var(--ui-title);letter-spacing:-.045em}
+.w-read strong small{margin-left:3px;font-size:12px;font-weight:640;letter-spacing:0;color:var(--w-quiet)}
+.w-read span{color:var(--w-quiet)}
+
+/* Thumbs: a stick on the left; on the right one large button that says what it does, and small ones round it. */
+.w-thumb{display:grid;justify-items:center;gap:10px}
+.w-thumb button{
+  display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;padding:0;border:0;border-radius:50%;color:var(--w-ink);background:var(--w-ground);box-shadow:var(--w-drop);
+  touch-action:none;transition:scale var(--ui-fast) var(--ui-ease);
+}
+.w-thumb button:active{scale:.93}
+.w-thumb .w-act{width:76px;height:76px;gap:3px;align-content:center;color:var(--w-go-ink);background:var(--w-go);font:var(--ui-strong) 12.5px/1 var(--ui-font);letter-spacing:-.02em}
+.w-act svg{width:24px;height:24px}
+.w-stick{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--w-knob) 16%,transparent) 88%,color-mix(in srgb,var(--w-knob) 64%,transparent) 91% 95%,transparent 97%)}
+.w-stick i{position:absolute;inset:32px;border-radius:50%;background:color-mix(in srgb,var(--w-knob) 88%,transparent);box-shadow:var(--w-drop)}
+
+@media(prefers-reduced-motion:reduce){.w-btn,.w-tag,.w-thumb button{transition:none}.w-btn:hover{translate:none}}
