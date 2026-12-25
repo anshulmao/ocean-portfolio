@@ -9,7 +9,7 @@
    chapter's title card or a note. On a desktop it sits under the heading tape; on a phone under the top bar and the
    compact map (two bars tall) beside it; on a phone held sideways straight under the top bar, above the middle. */
 :root{--announce-top:max(132px,15vh)}
-@media (max-width:599px),(pointer:coarse){:root{--announce-top:calc(var(--o-under-bar) + 2*var(--o-bar) + 2*var(--o-gap))}}
+@media (max-width:599px),(pointer:coarse){:root{--announce-top:calc(var(--o-under-bar) + 2*var(--o-bar) + 2*var(--o-gap) + 24px)}}
 /* Sideways the top bar's middle is empty (depth chip left, menu right), and anything lower lands in the middle of a
    390px-tall view, so announcements ride in the bar itself, set smaller. */
 @media (pointer:coarse) and (max-height:499px){
@@ -167,13 +167,11 @@ body:is([data-clear-ui="true"],[data-safety-stop="true"]) .tour-caption{visibili
 /* A fly-by's caption names what is in view: the landmark labels stand back meanwhile, off the shot and the deck. */
 body[data-tour-flyby="true"] #reef-labels{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.tour-caption,.tour-caption[data-show="true"]{translate:-50% 0}}
-/* A fly-by teaching a control rings its key on the touch deck; the scooter key reads as held while the guide runs it. */
-body[data-tour-teach="scooter"] .touch-actions [data-swim="KeyE"],body[data-tour-teach="photo"] .touch-actions [data-photo],body[data-tour-teach="lamp"] .touch-actions [data-lamp]{border-color:var(--holo-strong);animation:journey-ping 1.4s var(--journey-out) infinite}
-body[data-guide-scooter="true"] .touch-actions [data-swim="KeyE"]{background:var(--holo-fill-on)}
-/* Tried while a fly-by asked for it: the deck key presses in and flashes once (the caption shows the tick). */
-body[data-tour-cheer="scooter"] .touch-actions [data-swim="KeyE"],body[data-tour-cheer="photo"] .touch-actions [data-photo],body[data-tour-cheer="lamp"] .touch-actions [data-lamp]{border-color:var(--signal,var(--holo-strong));animation:tour-flash 900ms var(--journey-ease),tour-tap 420ms var(--journey-ease)}
+/* The scooter reads as held while the guide runs it, and a control tried while a fly-by asked for it presses in once. */
+body[data-guide-scooter="true"] .touch-tray [data-swim="KeyE"]{color:var(--w-go-ink);background:var(--w-go)}
+body[data-tour-cheer="scooter"] .touch-tray [data-swim="KeyE"],body[data-tour-cheer="photo"] .touch-keys [data-photo],body[data-tour-cheer="lamp"] .touch-tray [data-lamp]{animation:tour-tap 420ms var(--journey-ease)}
 @keyframes tour-tap{0%,100%{transform:none}30%{transform:scale(.9)}}
-@media (prefers-reduced-motion:reduce){body:is([data-tour-teach],[data-tour-cheer]) .touch-actions .touch-key{animation:none}}
+@media (prefers-reduced-motion:reduce){body[data-tour-cheer] .touch-actions button{animation:none}}
 /* On a desktop the tour card takes the bottom-right corner, where the Ahead card sits: the tour names the sites itself. */
 body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) .calm-ahead{display:none!important}
 .tour-fade{position:fixed;inset:0;z-index:var(--o-z-labels);pointer-events:none;background:#04303f;opacity:0;transition:opacity var(--journey-standard) var(--journey-ease)}
@@ -243,7 +241,10 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
 /* A phone held sideways: a bottom-centre panel no wider than 60vw. Open, the actions join the stop's row and the
    caption keeps to two lines, so the panel stays below the middle of the view. */
 @media (pointer:coarse) and (max-height:499px){
-  section.tour-card,body[data-computer-open="true"][data-camera="third"] section.tour-card{left:0;right:0;width:min(60vw,560px);margin-inline:auto}
+  section.tour-card,body[data-computer-open="true"][data-camera="third"] section.tour-card{
+    /* Between the thumbs: the stick's ring on the left, three keys and their gaps on the right (controls.css). */
+    --beside-stick:calc(78px + var(--stick)/2 + var(--o-safe-l));--beside-keys:calc(max(var(--deck-side),var(--o-safe-r)) + 3*var(--key) + 2*var(--key-gap) + 12px);
+    left:var(--beside-stick);right:var(--beside-keys);width:min(60vw,560px,calc(100vw - var(--beside-stick) - var(--beside-keys)));margin-inline:auto}
   section.tour-card[data-sheet="expanded"]{grid-template-areas:"head actions" "title title" "body body";padding:0 10px 9px 18px}
   .tour-head{min-height:40px}
   .tour-card footer button,.tour-card[data-sheet="collapsed"] footer button{min-height:40px;padding:0 11px;letter-spacing:.1em}
@@ -309,8 +310,9 @@ html body .tour-caption{
 }
 html body .tour-caption small{color:#9adbd5}
 body[data-tour-teach="pulse"] .bloom,body[data-tour-teach="finds"] .finds-tool,
+body[data-tour-teach="scooter"] .touch-tray [data-swim="KeyE"],body[data-tour-teach="photo"] .touch-keys [data-photo],body[data-tour-teach="lamp"] .touch-tray [data-lamp],
 body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artifact-prompt{
-  outline:2px solid #9adbd5;outline-offset:2px;
+  outline:2px solid var(--w-mark);outline-offset:3px;
 }
 @media (max-width:599px),(pointer:coarse) and (max-height:499px){
   html body section.tour-card.holo--reading[data-show="true"]{column-gap:5px;max-height:min(42dvh,300px)}
@@ -332,8 +334,13 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card[data-state="intro"] .tour-stations button::before{top:calc(var(--level) * 22 / 36)}
 }
 @media (max-width:599px) and (min-height:500px){
-  /* Use the gap above the stick without taking space from its touch target. */
-  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 14px)}
+  /* The welcome stands just over the thumbs' keys (controls.css) and is kept short, so the middle of the dive stays clear. */
+  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 7px)}
+  html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{padding-bottom:6px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-head{min-height:40px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-stations button{min-height:40px;padding:19px 0 3px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-teach{margin-top:4px;font-size:13px;line-height:17px}
+  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"]:not([data-more="true"]) footer{margin-top:4px}
 }
 @media (min-width:600px) and (min-height:500px){
   html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{bottom:calc(170px + var(--o-safe-b));max-height:calc(100dvh - 220px)}
@@ -348,7 +355,6 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   }
   html body section.tour-card[data-state="intro"][data-sheet="expanded"] footer{margin:0}
 }
-
 
 /* A pinned stop uses the space occupied by the bearing tape or mini chart.
    Keep the live depth and settings available, and bring the chart back as we swim. */

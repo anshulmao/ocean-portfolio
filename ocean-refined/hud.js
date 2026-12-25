@@ -5,7 +5,7 @@ import { bindHeldMap } from './held-map.js';
 import { onTick } from './ui-ticker.js';
 import { icon } from './ui-icons.js';
 import { conditions } from './instruments.js';
-import { settings, setSetting } from './movement-settings.js';
+import './movement-settings.js';
 
 // HUD wiring: the compass card and its bezel marker, the sonar scope (the round
 // minimap), the settings menu, the sun / moon button, the time and weather locks
@@ -317,11 +317,6 @@ addEventListener('keydown', event => {
   if ((event.code === 'ShiftLeft' || event.code === 'ShiftRight') && event.target.closest?.('#settings-menu, .masthead')) event.stopPropagation();
 }, true);
 
-// 4b. Gear glyphs in the menu's headings.
-$('.settings-head .holo-label')?.prepend(icon('tank', 'settings-glyph'));
-$('#settings-view-title')?.prepend(icon('mask', 'settings-glyph'));
-$('#settings-keys-title')?.prepend(icon('regulator', 'settings-glyph'));
-
 // 4c. A single conditions line remains in the planner. The surface condition
 // board was removed; weather and water temperature still follow the live sky.
 let conditionsKey = '', planText = '', planLine = null;
@@ -405,17 +400,6 @@ addEventListener('oceantimelockchange', paintLocks);
 // The scene may attach its sky controls while it initialises.
 new MutationObserver(paintLocks).observe(document.body, {attributes:true, attributeFilter:['data-ready']});
 paintLocks();
-
-// Two brightness sliders share one persisted value and the scene's existing update path.
-const brightnessQuick=$('#brightness-quick'),brightnessReading=$('#brightness-quick-value');
-function paintBrightness(){if(!brightnessQuick)return;brightnessQuick.value=String(settings.brightnessBoost);brightnessReading.value=`${settings.brightnessBoost}%`;}
-brightnessQuick?.addEventListener('input',()=>{
-  const control=$('#movement-brightnessBoost');
-  if(control){control.value=brightnessQuick.value;control.dispatchEvent(new Event('input',{bubbles:true}));}
-  else setSetting('brightnessBoost',Number(brightnessQuick.value));
-  paintBrightness();
-});
-addEventListener('oceanmovementchange',paintBrightness);paintBrightness();
 
 const timeQuickReading=$('#time-quick-reading');
 const settingFeedbackTimers=new WeakMap();

@@ -6,11 +6,12 @@ const buttons=[];
 const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.5"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
 const pulseLabel='Light pulse · Reveal finds and wildlife. In open water, swim through the ring.';
 for(const touch of [true,false]){
-  const anchor=document.querySelector(touch?'.touch-actions [data-photo]':'#dive-photo');
+  // On touch the pulse is the deck's large button and the finds wait in its tray (index.html, controls.css).
+  const anchor=document.querySelector(touch?'.touch-keys [data-action="interact"]':'#dive-photo'),tray=touch&&document.querySelector('.touch-tray');
   if(!anchor)continue;
   const button=document.createElement('button');
   button.type='button';
-  button.className=touch?'touch-key bloom':'bloom';
+  button.className=touch?'w-act bloom':'bloom';
   button.title=pulseLabel;
   button.setAttribute('aria-label',button.title);
   if(!touch)button.setAttribute('aria-keyshortcuts','B');
@@ -19,13 +20,14 @@ for(const touch of [true,false]){
     if(window.oceanControls?.bloom())document.getElementById('world')?.focus({preventScroll:true});
   });
   const bag=document.createElement('button');
-  bag.type='button';bag.className=touch?'touch-key finds-tool':'finds-tool';
+  bag.type='button';bag.className=touch?'w-btn finds-tool':'finds-tool';
   bag.title='Collectibles · Track a find or check your dive log';
   bag.setAttribute('aria-label','View collectibles and clues');
   if(!touch)bag.setAttribute('aria-keyshortcuts','I');
   bag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l5-5h8l5 5-9 12zM3 9h18M8 9l4 12 4-12-4-5z"/></svg><span>Finds</span><b data-find-count>0/11</b>'+(touch?'':'<kbd>I</kbd>');
   bag.addEventListener('click',()=>window.oceanExpedition?.openInventory());
-  anchor.after(bag,button);buttons.push(button);
+  if(tray){tray.prepend(bag);anchor.after(button);}else anchor.after(bag,button);
+  buttons.push(button);
 }
 addEventListener('keydown',event=>{
   if(event.code!=='KeyB'||event.repeat||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return;

@@ -59,20 +59,10 @@ html body :is(.surface-copy,.portfolio-actions,.portfolio-links){text-shadow:non
 html body .surface-copy{pointer-events:auto}
 html body .constellation-label{font:400 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
 html body:not([data-submerged="true"]) :is(.heading-indicator,.depth){display:none}
-html body .settings-menu{padding:20px;border-radius:var(--ui-sheet);background:var(--ui-deep);box-shadow:0 20px 60px #00182040} /* taste-skill-ignore: real floating settings menu */
-html body .settings-menu :is(.holo-label,summary){font-size:15px;letter-spacing:0;text-transform:none}
-html body .settings-menu :is(.settings-group,.settings-subgroup){border-color:transparent}
-html body .settings-menu :is(button,summary){min-height:44px;border-radius:var(--ui-radius)}
-html body .settings-menu :is(.settings-actions button,.settings-quick button,.movement-actions button){background:var(--ui-deep-raised);border:0;text-transform:none;letter-spacing:0;font-size:14px}
-html body .settings-menu :is(.key-reference,.movement-intro,.holo-switch,.sky-clock,.time-title,.time-labels){font-family:var(--o-display);text-transform:none;letter-spacing:0;font-size:13px}
-html body .settings-menu :is(.theme-control button,.theme-control button span,.holo-switch small,.brightness-help,.movement-help){font-size:13px;line-height:1.5;letter-spacing:0;text-transform:none}
-html body .settings-menu :is(.settings-head,.settings-folder,.settings-subgroup){border:0}
-html body .settings-menu input[type="range"]::-webkit-slider-thumb{box-shadow:none}
-html body .diver-profile{background:var(--o-surface-0);border:0;border-radius:var(--ui-sheet);box-shadow:0 16px 48px #00182030} /* taste-skill-ignore: real floating profile dialog */
-html body .diver-profile-head img{box-shadow:none}
-html body .diver-profile :is(button,a){border:0;border-radius:var(--ui-radius);min-height:44px;font-size:14px}
-html body .diver-profile-close{width:44px;height:44px}
-html body .diver-profile :is(.diver-profile-role,.diver-profile-base,.diver-profile-kicker){font-size:13px}
+ /* taste-skill-ignore: real floating settings menu */
+
+ /* taste-skill-ignore: real floating profile dialog */
+
 html body :is(.holo-chip,.tour-card button,.dive-prompt button){border:0;border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam);font:400 14px/1.3 var(--o-display);letter-spacing:0;text-transform:none;min-height:44px;box-shadow:none}
 html body :is(.plan-board,.plan-board-head,.plan-site,.plan-info,.tour-card,.dive-prompt){background-image:none;box-shadow:none}
 html body .plan-board{background:var(--ui-deep);border:0;border-radius:var(--ui-sheet)}
@@ -185,7 +175,7 @@ html body.reading-page{background:var(--surface);--deep:var(--ui-deep-raised);--
   html body .surface-copy>*{animation:none}
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-actions{animation:ui-arrive var(--ui-slow) var(--ui-ease) 70ms both}
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{animation:ui-arrive var(--ui-slow) var(--ui-ease) 140ms both}
-  html body .settings-menu:not([hidden]){animation:ui-sheet var(--ui-normal) var(--ui-ease) both}
+  
   html body #landmark-dialog[open]:not([data-closing="true"]){animation:ui-sheet var(--ui-normal) var(--ui-ease) both}
   .reading-page .reading-hero-copy{animation:ui-arrive var(--ui-slow) var(--ui-ease) both}
   .reading-page .reading-card-cover img{transition:transform var(--ui-slow) var(--ui-ease)}
@@ -209,7 +199,7 @@ html body.reading-page{background:var(--surface);--deep:var(--ui-deep-raised);--
   html body:not([data-submerged="true"]) .portfolio-actions{margin-top:24px}
   html body:not([data-submerged="true"]) .portfolio-links{margin-top:14px;gap:0 8px}
   html body .portfolio-links .hero-link{font-size:13px;padding:0 4px}
-  html body .settings-menu{padding:16px}
+  
   .reading-page .reading-hero h1{font-size:clamp(29px,7.7vw,44px)}
   .reading-page .reading-section-heading h2{font-size:32px}
   .reading-page .reading-process h3{font-size:24px}
@@ -236,20 +226,19 @@ html body.reading-page{background:var(--surface);--deep:var(--ui-deep-raised);--
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  html body :is(.surface-copy,.portfolio-actions,.portfolio-links,.settings-menu,#landmark-dialog,.reading-hero-copy,.reading-section-heading,.reading-project-card,.reading-story-section,.reading-journey-grid li){animation:none;transition:none}
+  html body :is(.surface-copy,.portfolio-actions,.portfolio-links,#landmark-dialog,.reading-hero-copy,.reading-section-heading,.reading-project-card,.reading-story-section,.reading-journey-grid li){animation:none;transition:none}
   html body :is(button,a,summary,.reading-card-cover img){transition:none}
 }
 @media print{.reading-page .reading-nav{position:static}html body #landmark-dialog{background:white;color:black}}
 
 /* One radius for actions on the surface, at depth and back on shore.
    Keep the geometry of physical controls (compasses, sticks and chart marks). */
-html body :is(.holo-chip,.expedition-primary,.plan-start,.plan-tour,
-  .diver-profile-resume,.diver-profile-more,.dialog-return,.archive-toggle,.dive-computer-toggle,
-  .interact-prompt,.movement-reset,.movement-export,.settings-quick>button,
-  .touch-key,.settings-close,.movement-preset-row>button,.photo-zoom button){
+html body :is(.holo-chip,.expedition-primary,.plan-start,.plan-tour,.dialog-return,.archive-toggle,.dive-computer-toggle,
+  .interact-prompt,
+  .touch-key,.photo-zoom button){
   border-radius:var(--ui-radius)
 }
-html body :is(.settings-menu,.diver-profile,.expedition-dialog,.dive-plan,.site-card) :is(button,summary,a):focus-visible{
+html body :is(.expedition-dialog,.dive-plan,.site-card) :is(button,summary,a):focus-visible{
   outline:2px solid currentColor;outline-offset:2px
 }
 
