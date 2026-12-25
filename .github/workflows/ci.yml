@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # The version Vercel builds the site with.
+          node-version: 24
           cache: npm
       - run: npm ci
       # Correctness only (eslint.config.mjs): undefined names and code that cannot run. Unused names are warnings.
