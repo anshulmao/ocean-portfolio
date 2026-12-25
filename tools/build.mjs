@@ -6,7 +6,8 @@ import {gzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {renderPortfolio} from './render-portfolio.mjs';
 import {renderDaybreakSite} from './render-daybreak-site.mjs';
-import {daybreakUtilityPage} from './daybreak-chrome.mjs';
+import {privacyPage,notFoundPage} from './utility-pages.mjs';
+import {IDENTITY} from '../ocean-refined/portfolio-content.js';
 import {preparePortfolioImages,SURFACE_MEDIA} from './portfolio-images.mjs';
 import {SITE_URL} from './site-identity.mjs';
 import {copyAnalyticsSDK} from './sync-services.mjs';
@@ -68,8 +69,8 @@ const renderedMedia=await preparePortfolioImages({source,out,media:{...PORTFOLIO
 const siteURL=SITE_URL;
 const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:renderedMedia,siteURL});
 const daybreakRoutes=await renderDaybreakSite({out, content:PORTFOLIO_CONTENT, media:renderedMedia, siteURL});
-await fs.writeFile(path.join(out,'privacy.html'),daybreakUtilityPage({title:'Privacy',content:`<h1>Privacy</h1><h2>Feedback</h2><p>When you choose Send feedback, your star rating, optional reason and note, and dive depth (zero for reading-page or surface log feedback) are saved privately in Supabase for Anshul. Name and email are optional and stored only when you choose to include them; asking to get in touch requires an email so Anshul can reply. Feedback and contact details are not published or included in visit analytics.</p><h2>Reef photos</h2><p>Taking a photo downloads it to your device. Only choosing “Share with Anshul” uploads a reduced-size copy to private Supabase storage. Shared photos are not published automatically.</p><h2>Analytics</h2><p>PostHog analytics measures page visits and actions such as opening a project, diving, clicking a résumé link or successfully sending a note. Once per visit it also records whether the 3D ocean loaded and how smoothly it ran: the graphics family (such as Apple or Adreno), the quality level, a screen-width class and frame times, and the name of a script that failed. None of this identifies your device. Analytics is on by default and can be turned off here or in Settings; it stays off if your browser sends Do Not Track or Global Privacy Control. No person profiles are created and your IP address is not stored in analytics. PostHog uses a pseudonymous browser ID; this is not a promise of complete anonymity. Session recordings and automatic form capture are disabled. Messages, feedback reasons, contact details and photo contents are not included in analytics; URL queries and fragments are removed. A separate tab-session journey records a finite set of sections seen, project actions, coarse dive checkpoints and tour outcomes. Sections count as seen after two visible seconds; ten active seconds is an engagement signal, not proof of reading. A random journey ID resets after 30 minutes without active-page measurement or a recorded action. Detailed swim tracks, coordinates, species lists, images and raw dive logs stay local. Only approved campaign labels are carried across pages in the same tab-session; names, emails and arbitrary link tags are discarded. The owner dashboard summarizes journeys without displaying their IDs or joining them across sessions.</p><button type="button" data-analytics-toggle hidden>Analytics on · turn off</button><h2>Storage and retention</h2><p>Preferences, analytics choices and local exploration records may be stored in your browser. Clearing site data removes these local records. Submitted feedback, photos and FAQ questions and answers remain privately stored until Anshul deletes them. To request deletion, <a href="mailto:anshulramprasad@gmail.com">contact Anshul</a> with the approximate submission date and details that identify your submission.</p><p>Submission protection uses temporary request counters and a keyed hash of a network address, removed on the next submission after two days. Supabase, PostHog and the hosting provider may process technical request logs. External links have their own privacy practices.</p>`}));
-await fs.writeFile(path.join(out,'404.html'),daybreakUtilityPage({title:'Page not found',analytics:false,content:`<h1>This part of the reef is uncharted.</h1><a href="/ocean.html">Return to the ocean</a> · <a href="/">Read the portfolio</a>`}));
+await fs.writeFile(path.join(out,'privacy.html'),privacyPage());
+await fs.writeFile(path.join(out,'404.html'),notFoundPage());
 
 // Fonts are published under a name made from their own bytes (outfit-400-<hash>.woff2), so the host can let a browser
 // keep them for good. Every sheet and page the build writes passes through here: a reference to a published font becomes
@@ -269,8 +270,8 @@ function swap(text,pattern,replacement,what,count=1){let found=0;const next=text
 const escapeAttribute=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 // The ocean page's name and summary (the shared positioning: the reading site's description, and for the ocean the
 // invitation after it). Written over whatever the source page says, so the published page cannot drift from them.
-const OCEAN_TITLE='Ocean portfolio · Anshul Ramprasad';
-const OCEAN_DESCRIPTION='I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi, and build AI tools around how people work. Read the work, or dive in.';
+const OCEAN_TITLE=IDENTITY.titles.ocean;
+const OCEAN_DESCRIPTION=IDENTITY.description+IDENTITY.descriptionChoice;
 {const route='/ocean.html',image=`${siteURL}/assets/portfolio/home-page.png`;
  let html=page;
  html=swap(html,/<title>[^<]*<\/title>/g,`<title>${escapeAttribute(OCEAN_TITLE)}</title>`,'<title>');
