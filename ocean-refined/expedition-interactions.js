@@ -11,12 +11,6 @@ import {createReefFindsInSteps} from './reef-finds.js';
 import {seabedHeightAt} from './reef.js';
 
 // Visitor submissions are explicit; photos stay in memory for the dive summary unless shared from there.
-const stylesheet = document.createElement('link');
-stylesheet.rel = 'stylesheet'; stylesheet.href = new URL('./expedition-interactions.css', import.meta.url).href;
-document.head.append(stylesheet);
-const ratingStylesheet = document.createElement('link');
-ratingStylesheet.rel = 'stylesheet'; ratingStylesheet.href = new URL('./safety-rating.css', import.meta.url).href;
-document.head.append(ratingStylesheet);
 const dock = document.createElement('aside'); dock.className = 'expedition-tools'; dock.hidden = true;
 dock.setAttribute('aria-label', 'Expedition tools');
 dock.innerHTML = '<button type="button" data-stop hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v9m-4-4 4 4 4-4M7 16h18M16 30v-9m-4 4 4-4 4 4"/></svg><span><strong>Safety stop available</strong><small>Hold at 3–5 m · Press <kbd>F</kbd></small></span><output class="stop-offer-time">10s</output><span class="stop-offer-track" aria-hidden="true"><i></i></span></button><button type="button" data-photo hidden>Photo <kbd>C</kbd></button><button type="button" data-inventory hidden>Finds <span data-score>0</span></button>';

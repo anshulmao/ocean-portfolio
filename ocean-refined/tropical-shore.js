@@ -258,10 +258,11 @@ export function tropicalShore(economy,cay=false) {
 
 // Send the exact texture fields first: sky/water shader work can start
 // on the main thread while the worker is still generating the shore mesh.
+// They are the same at every detail level, so they do not wait to be told it.
 if(globalThis.WorkerGlobalScope && self instanceof globalThis.WorkerGlobalScope){
+  const fields=surfaceFields();
+  self.postMessage({fields},fields.map(a=>a.buffer));
   self.onmessage=({data:economy})=>{
-    const fields=surfaceFields();
-    self.postMessage({fields},fields.map(a=>a.buffer));
     const geo=tropicalShore(economy);
     const attributes=Object.entries(geo.attributes).map(([name,a])=>[name,a.array,a.itemSize]);
     const index=geo.index.array;
@@ -277,10 +278,14 @@ export function prepareShore(economy){
     clearTimeout(timer);worker?.terminate();receiveFields(false);receiveGeometry(geo);
   }
   try{
-    worker=new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module'});
+    // The published page starts the worker from its head (tools/bundle-ocean.mjs), before the scripts arrive, and keeps
+    // what it has sent by now.
+    const started=globalThis.oceanShoreWorker;
+    if(started?.failed)throw Error('The shore worker did not start');
+    worker=started?.worker??new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module'});
     timer=setTimeout(()=>finish(null),1800);
     worker.onerror=()=>finish(null);
-    worker.onmessage=({data})=>{
+    const receive=({data})=>{
       try{
         if(data.fields){
           installSurfaceFields(data.fields);receiveFields(true);return;
@@ -291,6 +296,7 @@ export function prepareShore(economy){
         finish(geo);
       }catch{finish(null);}
     };
+    worker.onmessage=receive;started?.sent.forEach(receive);
     worker.postMessage(economy);
   }catch{finish(null);}
   return {fields,geometry};

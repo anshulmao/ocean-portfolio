@@ -21,6 +21,8 @@ test('width class, failure reason and error file are slugs', () => {
   assert.equal(failureReason('Error creating WebGL context.'), 'no_webgl');
   assert.equal(failureReason('x is not a function'), 'error');
   assert.equal(errorFile('https://example.com/world.js?v=2#x'), 'world-js');
+  assert.equal(errorFile('https://example.com/world-RSBHOJHD.js'), 'world-js');
+  assert.equal(errorFile('https://example.com/movement-settings.js'), 'movement-settings-js');
   assert.equal(errorFile(''), 'unknown');
 });
 test('a health report waits for enough frames', () => {

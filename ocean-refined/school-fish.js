@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { modelBytes } from './assets.js';
+import { decodePicture, modelPack, packedSkin } from './model-pack.js';
 
 // The look of the schooling fish of marine-life.js: species from the creature set (creature-species.js), one
 // instanced mesh a species, swimming in the vertex shader.
@@ -75,25 +75,21 @@ export function schoolMesh(id, capacity) {
   return { id, mesh, swim, ready: false };
 }
 
-// The painted skin inside a creature-set GLB: the file's first image, decoded off the main thread where the browser can.
+// The painted skin of a creature-set model: from its pack, or the first image of its own GLB in the source tree.
 async function skinFromFile(id) {
   if (typeof fetch !== 'function' || typeof location === 'undefined') return null;
-  const url = BASE + id + '.glb';
-  let bytes = await modelBytes(url);
-  if (!bytes) { const response = await fetch(url); if (!response.ok) throw Error(`${id}: ${response.status}`); bytes = await response.arrayBuffer(); }
-  const view = new DataView(bytes);
-  if (view.getUint32(0, true) !== 0x46546c67) throw Error(`${id}: not a GLB`);
-  const jsonLength = view.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
-  const binStart = 20 + jsonLength + 8, image = json.images?.[0], part = image && json.bufferViews[image.bufferView];
-  if (!part) throw Error(`${id}: no skin`);
-  const blob = new Blob([new Uint8Array(bytes, binStart + (part.byteOffset || 0), part.byteLength)], { type: image.mimeType || 'image/png' });
-  let picture;
-  if (typeof createImageBitmap === 'function') picture = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const pack = await modelPack('reef'); let skin, type = 'image/webp';
+  if (pack) skin = packedSkin(pack, id);
   else {
-    const address = URL.createObjectURL(blob);
-    try { picture = await new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = address; }); }
-    finally { URL.revokeObjectURL(address); }
+    const response = await fetch(BASE + id + '.glb'); if (!response.ok) throw Error(`${id}: ${response.status}`);
+    const bytes = await response.arrayBuffer(), view = new DataView(bytes);
+    if (view.getUint32(0, true) !== 0x46546c67) throw Error(`${id}: not a GLB`);
+    const jsonLength = view.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
+    const image = json.images?.[0], part = image && json.bufferViews[image.bufferView];
+    if (!part) throw Error(`${id}: no skin`);
+    skin = new Uint8Array(bytes, 28 + jsonLength + (part.byteOffset || 0), part.byteLength); type = image.mimeType || 'image/png';
   }
+  const picture = await decodePicture(skin, type);
   const texture = new THREE.Texture(picture);
   // glTF images are stored top row first, as the creature set's UVs expect (GLTFLoader's flipY = false).
   texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace; texture.name = `${id} school skin`;

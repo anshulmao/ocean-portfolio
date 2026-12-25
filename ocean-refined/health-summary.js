@@ -11,9 +11,10 @@ export function gpuFamily(name) {
 export const viewportClass = width => width < 600 ? 'phone' : width < 1024 ? 'tablet' : 'desktop';
 // Why the ocean is not on screen, from the message the world recorded.
 export const failureReason = message => /context lost/i.test(message || '') ? 'context_lost' : /webgl/i.test(message || '') ? 'no_webgl' : 'error';
-// The script an error came from, as a slug: "world-js", never the message (which can carry anything).
+// The script an error came from, as a slug: "world-js", never the message (which can carry anything). A published script's
+// name ends in a hash of its content (tools/bundle-ocean.mjs), left out so that one script reads the same in every release.
 export function errorFile(filename) {
-  const base = String(filename || '').split(/[?#]/)[0].split('/').pop() || '';
+  const base = (String(filename || '').split(/[?#]/)[0].split('/').pop() || '').replace(/-[A-Z2-7]{8}(?=\.js$)/, '');
   return base.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60) || 'unknown';
 }
 const device = (diagnostics, width) => ({ quality: diagnostics?.quality || 'unknown', gpu_tier: diagnostics?.gpuTier || 'unknown',

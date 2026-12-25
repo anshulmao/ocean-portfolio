@@ -401,7 +401,7 @@ async function auditRates({seconds}) {
   for (const rate of [30, 60, 120]) {
     window.__reseed(20261029);
     const sys = createUserCreatures({terrainHeightAt: L.reef.userData.terrainHeightAt, collisions: L.reef.userData.collisions, economy: window.oceanDiagnostics.quality === 'economy', sites: {formations: C.formations, life: C.life?.sites || [], landmarks: LANDMARKS, patches: () => window.oceanDiagnostics.userCorals?.patches || []}});
-    await sys.load();
+    await sys.load(); await sys.loadVisitors();
     window.__reseed(4242);
     const P = C.getPlayerPosition().clone().set(10, -18, -40);
     sys.debug.spawn('tuna', P, null);
@@ -475,7 +475,7 @@ try {
         collisions: layers.reef.userData.collisions, economy: oceanDiagnostics.quality === 'economy',
         sites: {formations: C.formations, life: C.life?.sites || [], landmarks: LANDMARKS,
           patches: () => oceanDiagnostics.userCorals?.patches || []}});
-      await reefAudit.creatures.load();
+      await reefAudit.creatures.load(); await reefAudit.creatures.loadVisitors();
       if (!reefAudit.creatures.diagnostics.ready || reefAudit.creatures.diagnostics.failed) throw Error('Audit creature set did not fully load');
       window.__reseed(4242);
     });
