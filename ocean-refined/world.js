@@ -59,7 +59,7 @@ if(requestedMotion==='full'||requestedMotion==='reduced'){
 }
 // Start from the OS setting on a fresh visit; saved and query choices still take priority.
 let reducedMotion=motionPreference?motionPreference==='reduced':motionMedia.matches,paused=reducedMotion;
-let diverProfile,renderer,scene,camera,water,waterCalm,waterRough,waterFine,waterCoarse,diver,reef,skySystem,marine,clouds,sunlight,ambient,beamGroup,motes,bubbleMesh,diveLamp;
+let diverProfile,renderer,scene,camera,waterSides,waterFine,waterCoarse,diver,reef,skySystem,marine,clouds,sunlight,ambient,beamGroup,motes,bubbleMesh,diveLamp;
 let viewerOrbit=null,scooterModel=null;
 let diverAnimator=null;
 const diverAnimationState={};
@@ -546,7 +546,7 @@ function beginModels(){
 }
 // Set for one frame when the diver is moved at once (start-at-site, tour cuts): the camera cuts with it instead of sweeping.
 let snapCamera=false;
-Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayerPosition,getCamera:()=>camera,onDraw(fn){drawHooks.push(fn);},getScene:()=>scene,viewer:{get orbit(){return viewerOrbit;},layers:()=>({reef,creatures:[marine?.root,extraLife?.root,userCreatures?.root],corals:userCorals?.root,models:modelScene?.root,diver:diver?.root,water,coast:distantScenery?.root,clouds:clouds?.group,life:livingWorld?.root,formations:heroFormations?.root}),focusPoint(point,distance=30){if(!viewerOrbit)return;viewerOrbit.target.copy(point);camera.position.copy(point).add(new THREE.Vector3(distance*.6,distance*.3,distance));viewerOrbit.update();wake();},focus(preset){const views={surface:[[0,2,0],35],reef:[[0,-18,-35],25],deep:[[0,-40,-82],25],overview:[[0,-15,-45],110]};const [point,distance]=views[preset]||views.reef;this.focusPoint(new THREE.Vector3(...point),distance);}},getMode,getTransition,getRenderer:()=>renderer,whenQuiet:quietPassed,
+Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayerPosition,getCamera:()=>camera,onDraw(fn){drawHooks.push(fn);},getScene:()=>scene,viewer:{get orbit(){return viewerOrbit;},layers:()=>({reef,creatures:[marine?.root,extraLife?.root,userCreatures?.root],corals:userCorals?.root,models:modelScene?.root,diver:diver?.root,water:waterSides?.[0].mesh,coast:distantScenery?.root,clouds:clouds?.group,life:livingWorld?.root,formations:heroFormations?.root}),focusPoint(point,distance=30){if(!viewerOrbit)return;viewerOrbit.target.copy(point);camera.position.copy(point).add(new THREE.Vector3(distance*.6,distance*.3,distance));viewerOrbit.update();wake();},focus(preset){const views={surface:[[0,2,0],35],reef:[[0,-18,-35],25],deep:[[0,-40,-82],25],overview:[[0,-15,-45],110]};const [point,distance]=views[preset]||views.reef;this.focusPoint(new THREE.Vector3(...point),distance);}},getMode,getTransition,getRenderer:()=>renderer,whenQuiet:quietPassed,
   // Weather: set('clear'|'rain'|'storm') cross-fades to that state and holds it, set('auto') lets it drift again. Time: lock stops the clock advancing by itself; scrubbing and presets still work.
   weather:{get state(){return weather?.state??'clear';},get target(){return weather?.target??'clear';},get locked(){return weather?.locked??false;},set(name){const result=weather?.set(name);wake();return result;},lock(value=true){const result=weather?.lock(value);wake();return result;},states:['clear','rain','storm']},
   time:{get locked(){return timeLocked;},lock(value=true){timeLocked=Boolean(value);diagnostic.timeLocked=timeLocked;try{localStorage.setItem('ocean-time-lock',timeLocked?'1':'0');}catch{}window.dispatchEvent(new CustomEvent('oceantimelockchange',{detail:{locked:timeLocked}}));wake();return timeLocked;}},
@@ -719,13 +719,16 @@ function makeWater(){
   // From below the swell is seen through haze: the economy grid carries it there with a third of the vertices.
   uniforms.uSwimmer={value:new THREE.Vector2()};
   const geo=waterFine=grid(quality==='economy'?96:160);waterCoarse=quality==='economy'?geo:grid(96);
-  // Calm water is a program without foam streaks and rain rings; the weather one waits on a hidden mesh so both compile at start-up.
-  waterCalm=new THREE.ShaderMaterial({uniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
-  waterRough=new THREE.ShaderMaterial({uniforms,defines:{WATER_WEATHER:1},vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
-  water=new THREE.Mesh(geo,waterCalm);
-  const spare=new THREE.Mesh(geo,waterRough);spare.visible=false;spare.name='Water program warm-up';scene.add(spare);
-  // The swell and the sky shell are full-screen shaders: drawn after everything else opaque, they only run on pixels still uncovered.
-  water.name='Analytic ocean swells';water.frustumCulled=false;water.renderOrder=20;scene.add(water);
+  // The surface and its underside are drawn apart, each by a program that knows only its own side. Calm water is a
+  // program without foam streaks and rain rings; the weather ones wait on hidden meshes so all of them compile ahead.
+  const side=(defines,side)=>new THREE.ShaderMaterial({uniforms,defines,vertexShader:waterVertex,fragmentShader:waterFragment,side});
+  waterSides=[[{},THREE.FrontSide,'Analytic ocean swells'],[{WATER_UNDER:1},THREE.BackSide,'Underside of the swells']].map(([defines,facing,name])=>{
+    const calm=side(defines,facing),rough=side({...defines,WATER_WEATHER:1},facing),mesh=new THREE.Mesh(geo,calm);
+    const spare=new THREE.Mesh(geo,rough);spare.visible=false;spare.name='Water program warm-up';scene.add(spare);
+    // The swell and the sky shell are full-screen shaders: drawn after everything else opaque, they only run on pixels still uncovered.
+    mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=20;mesh.visible=facing===THREE.FrontSide;scene.add(mesh);
+    return{mesh,calm,rough};
+  });
   skySystem.root.traverse(node=>{if(node.isMesh&&node.material.side===THREE.BackSide&&!node.material.transparent)node.renderOrder=30;});
 }
 // The landmarks' labels and chart markers need only the list of them: they are on the page from the start.
@@ -902,7 +905,7 @@ function finishUnderwater(){
 function listWarm(){
   if(warmListed||!built)return;warmListed=true;
   warmLater(reef,heroFormations.root,marine.root,extraLife.root,setPieces.root,beamGroup,motes,bubbleMesh,livingWorld.under,...Object.values(livingWorld.debug?.surface?.meshes||{}));scene.traverse(node=>{if(node.name.endsWith('program warm-up'))warmLater(node);});
-  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,geometry:cell.distant});if(waterCoarse!==waterFine)warmQueue.push({node:water,geometry:waterCoarse});
+  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,geometry:cell.distant});warmQueue.push({node:waterSides[1].mesh,geometry:waterCoarse});
   warmSoon();
 }
 let bubblesAlive=true;
@@ -1206,16 +1209,18 @@ function updateWorld(dt,clockDt=dt){
   cloudPhase=phase;
   const cloudDt=skySeconds===0&&timeLocked&&!paused&&!expeditionUI?.isScrubbing()?dt:skySeconds;
   weather.update(paused?0:dt,elapsed,camera.position,underwater,night,cloudDt);
-  const waterNow=uniforms.uSea.value.w>.01||uniforms.uWeather.value.x>.01?waterRough:waterCalm;if(water.material!==waterNow)water.material=waterNow;
-  const waterGrid=underwater>=.999?waterCoarse:waterFine;if(water.geometry!==waterGrid)water.geometry=waterGrid;
+  const sea=uniforms.uSea.value,rough=sea.w>.01||uniforms.uWeather.value.x>.01,waterGrid=underwater>=.999?waterCoarse:waterFine;
+  for(const {mesh,calm,rough:churned} of waterSides){const now=rough?churned:calm;if(mesh.material!==now)mesh.material=now;if(mesh.geometry!==waterGrid)mesh.geometry=waterGrid;}
   // Below the swell, only rays above horizontal can see the waterline.
   // Include the top corners when the camera banks. Snell's window uses
   // the sky map, so refresh it immediately when looking back up.
   const m=camera.matrixWorld.elements,top=viewDirection.y+
     (Math.abs(m[5])+camera.aspect*Math.abs(m[1]))/camera.projectionMatrix.elements[5];
-  const wasVisible=water.visible;
-  water.visible=camera.position.y> -2||top>-.015;
-  if(water.visible)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||Math.abs(skySeconds)>1||paused||Boolean(expeditionUI?.isScrubbing()));
+  const [surface,underside]=waterSides,wasVisible=surface.mesh.visible||underside.mesh.visible,inSight=camera.position.y> -2||top>-.015;
+  // From above, a sheet of water only ever shows its top, and from below its underside: both, while the near plane may cut it.
+  const above=camera.position.y-waveHeight(camera.position.x,camera.position.z,elapsed);
+  surface.mesh.visible=inSight&&above>-.2;underside.mesh.visible=inSight&&above<.2;
+  if(inSight)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||Math.abs(skySeconds)>1||paused||Boolean(expeditionUI?.isScrubbing()));
   const depthLight=THREE.MathUtils.smoothstep(Math.max(0,-camera.position.y),22,60)*underwater;
   uniforms.uDepth.value=depthLight;diagnostic.depthLighting=depthLight;
   scene.fog.color.copy(fogDay).lerp(fogNight,night).lerp(fogDeep,underwater).lerp(fogAbyss,depthLight);// Underwater haze is painted by the shared look so it can absorb colour.

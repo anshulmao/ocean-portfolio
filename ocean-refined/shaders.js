@@ -168,7 +168,7 @@ export function weatherUniforms(uniforms) {
   uniforms.uNoiseMap ??= { value: noiseMap ??= noiseTexture() };
   uniforms.uCloudBank ??= {value:cloudBank??=cumulusBank()};
   uniforms.uValueMap ??= { value: valueTexture() };
-  uniforms.uSkyMap ??= { value: null }; // baked by the sky system, see skyMapFragment
+  uniforms.uSkyMap ??= { value: null }; uniforms.uSeaMirror ??= { value: null }; // baked by the sky system, see skyMapFragment
   return uniforms;
 }
 
@@ -484,15 +484,26 @@ void main(){
   #include <colorspace_fragment>
 }
 `;
-// Bakes skySmooth() over the upper hemisphere; one texel per map texel centre.
+// Bakes skySmooth() over the upper hemisphere; one texel per map texel centre. The second target is the same sky as the
+// sea mirrors it: with the far cumulus laid over it, as soft as a moving surface leaves it, and the moon's wide glow.
 export const skyMapVertex = /* glsl */ `void main(){gl_Position=vec4(position.xy,0.0,1.0);}`;
 export const skyMapFragment = /* glsl */ `
+layout(location=1) out highp vec4 mirrored;
 ${atmosphere}
+vec3 seaMirror(vec3 sky,vec3 ray){
+  float clear=1.-uWeather.w,sunset=twilightStrength();
+  float cloud=textureLod(uCloudBank,vec2(atan(-ray.x,ray.z)*.15915494+uCloudDrift.x*.0097,min(.99,ray.y*2.03718)),2.8).r;
+  vec3 lit=mix(mix(vec3(.97,1.05,1.17),vec3(.015,.025,.041),uNight),vec3(.12,.135,.15)+sunsetLight()*.24,sunset);
+  sky=mix(sky,lit,cloud*clear*.37*smoothstep(.015,.07,ray.y))*mix(vec3(1.),vec3(.86,.86,.85),sunset*clear);
+  return sky+vec3(.033,.039,.062)*uNight*pow(max(dot(ray,uMoon),0.),17.)*uMoonFraction*clear;
+}
 void main(){
   vec2 t=(gl_FragCoord.xy-.5)/${(SKY_MAP - 1).toFixed(1)}*2.0-1.0;
   vec2 p=vec2(t.x+t.y,t.x-t.y)*.5;
   vec3 ray=normalize(vec3(p.x,max(1.0-abs(p.x)-abs(p.y),0.0),p.y));
-  gl_FragColor=vec4(sqrt(max(skySmooth(ray),0.0)*.25),cloudClimate(ray));
+  vec3 sky=skySmooth(ray);
+  gl_FragColor=vec4(sqrt(max(sky,0.0)*.25),cloudClimate(ray));
+  mirrored=vec4(sqrt(max(seaMirror(sky,ray),0.0)*.25),1.0);
 }
 `;
 
@@ -510,8 +521,10 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.0);
 }
 `;
-// WATER_WEATHER adds foam streaks and rain rings; calm water is a program without them.
+// The two faces of the surface share little more than its normal, so each is a program of its own: WATER_UNDER is the
+// underside. WATER_WEATHER adds foam streaks and rain rings; calm water is a program without them.
 export const waterFragment = /* glsl */ `
+uniform sampler2D uSeaMirror;
 ${atmosphere}
 ${waveGLSL}
 varying vec3 vWorld;
@@ -531,8 +544,8 @@ void main(){
   // Crosswind capillary waves ride the swell. Filter them out at grazing angles.
   vec2 windUv=vWorld.xz*vec2(.12,.21)+vec2(.043,-.023)*uSeaTime;
   vec2 crossUv=mat2(.8,.6,-.6,.8)*windUv*2.37-vec2(.16,.02)*uSeaTime;
-  vec2 chop=texture2D(uNoiseMap,windUv).rg-.47;
-  chop+=.54*(texture2D(uNoiseMap,crossUv).gb-.47);
+  vec4 gust=texture2D(uNoiseMap,windUv);
+  vec2 chop=gust.rg-.47+.54*(texture2D(uNoiseMap,crossUv).gb-.47);
   normal=normalize(normal+vec3(chop.x,0.,chop.y)*(.27+.16*uSea.y)*exp(-distanceToEye*.027));
   // As a pixel spans several wavelets, blend their slopes toward the mean.
   float spread=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
@@ -542,7 +555,8 @@ void main(){
   vec2 wake=vWorld.xz-uSwimmer;
   float radius=length(wake);
   float ring=0.;
-  if(gl_FrontFacing && radius<2.9){
+  #ifndef WATER_UNDER
+  if(radius<2.9){
     // Two small disturbances from the shoulders advect with the chop.
     // Vary the pace with breathing and let most of the arc break up.
     vec2 drift=wake+chop*.095+vec2(.06*sin(uTime*1.52),.08*cos(uTime*1.35));
@@ -554,14 +568,14 @@ void main(){
     normal=normalize(normal+vec3(slope.x,0.,slope.y)*strength*.062);
     ring=smoothstep(.88,1.87,sin(a)+sin(b))*strength*smoothstep(-.42,.3,chop.y+normal.x);
   }
+  #endif
   float facing=clamp(abs(dot(view,normal)),0.,1.);
   float fresnel=.021+.979*pow(1.0-facing,5.0);
   float rain=uWeather.x,storm=uWeather.z,over=uWeather.w,foam=uSea.w;
   // Metres of surface under one pixel, for the mip level of noise mapped onto the water.
   float footprint=distanceToEye*distanceToEye*.001/max(abs(cameraPosition.y-vWorld.y),.6);
   vec3 color;
-  // The two faces share nothing but the lines above, so each pays only for itself.
-  if(gl_FrontFacing){
+  #ifndef WATER_UNDER
     vec3 reflected=reflect(-view,normal);
     reflected.y=max(reflected.y,.002);
     reflected=normalize(reflected);
@@ -578,7 +592,7 @@ void main(){
     float shoal=textureLod(uNoiseMap,vWorld.xz*.0019+chop*.003,0.).g;
     float shelf=smoothstep(2.,16.,distanceToEye)*(1.-smoothstep(27.,88.,distanceToEye+23.*(shoal-.5)));
     base+=vec3(.001,.245,.181)*daySea*(.17+.9*shelf)*(.34+shoal);
-    vec3 sky=skyBase(reflected);
+    vec3 sky=textureLod(uSeaMirror,skyUv(reflected),0.).rgb;sky*=sky*4.;
     // Only near-horizontal reflections look towards the palm shoreline.
     // Intersect the reflected direction with each island's shoreline.
     float south=cameraPosition.x+reflected.x*(48.-cameraPosition.z)/max(.1,reflected.z);
@@ -587,13 +601,7 @@ void main(){
       +smoothstep(.25,.43,-reflected.z)*smoothstep(0.,22.,north)*(1.-smoothstep(76.,110.,north));
     float island=coast*(1.-smoothstep(.038,.18,reflected.y+.052*chop.x));
     sky=mix(sky,vec3(.012,.097,.074),daySea*island*.91);
-    float cloudReflect=textureLod(uCloudBank,vec2(atan(-reflected.x,reflected.z)*.15915494+uCloudDrift.x*.0097,
-      min(.99,reflected.y*2.03718)),min(6.,2.2+log2(1.+footprint))).r;
     float sunset=twilightStrength();
-    vec3 mirrored=mix(mix(vec3(.97,1.05,1.17),vec3(.015,.025,.041),uNight),vec3(.12,.135,.15)+sunsetLight()*.24,sunset);
-    sky=mix(sky,mirrored,cloudReflect*(1.-over)*.37*(1.-island)*smoothstep(.015,.07,reflected.y));
-    sky*=mix(vec3(1.),vec3(.86,.86,.85),sunset*(1.-over));
-    sky+=vec3(.033,.039,.062)*uNight*pow(max(dot(reflected,uMoon),0.),17.)*uMoonFraction*(1.-over);
     base=mix(base,vec3(.012,.038,.057),.74*sunset*(1.-over));
     // Light through thin crests, strongest against the sun.
     float through=smoothstep(-.22,.38,vWorld.y)*(.25+.75*max(dot(-view,uSun),0.));
@@ -618,19 +626,20 @@ void main(){
     color+=glint*.019*(.36+.64*fresnel);
     // Crest thresholds are relative to the tallest wave the current sea state can raise.
     float level=vWorld.y*.45/(uSea.x*.35+uSea.y*.1+uSea.z);
-    float grain=log2(max(footprint*4.0,1.0));
-    float crest=smoothstep(.22,.42,level)*(.4+.6*valueNoise(vWorld.xz*2.0,grain));
+    // The chop's first read carries two more patterns: patches a metre long break up the crests, finer ones the froth.
+    float crest=smoothstep(.22,.42,level)*(.3+.86*gust.a);
     color+=mix(vec3(.13,.23,.25),vec3(.025,.049,.067),uNight)*crest*.19;
     // After sunset the disturbed surface glows in broken ribbons. The
     // swimmer's wake and the swell excite the same patches of plankton.
     if(uNight>.02 && distanceToEye<38.){
+      float grain=log2(max(footprint*4.0,1.0));
       float patchLight=valueNoise(vWorld.xz*1.6+chop.xy*.3+vec2(.09,-.07)*uSeaTime,grain);
       float sparks=smoothstep(.59,.85,valueNoise(vWorld.xz*15.+chop.xy+uSeaTime*.12,grain+1.));
       float agitation=crest*.46+ring*1.75+(.18+.28*ring)*exp(-radius*.82);
       color+=vec3(.008,.84,.74)*agitation*(.14+patchLight*patchLight+sparks)*uNight*(1.-smoothstep(14.,38.,distanceToEye));
     }
     // Fine broken froth only on the highest nearby wave crests; wind spreads it into whitecaps.
-    float froth=smoothstep(.345-.19*foam,.43-.10*foam,level)*smoothstep(.54-.22*foam,.78+.1*foam,valueNoise(vWorld.xz*4.2+vec2(uSeaTime*.08,-uSeaTime*.06),grain+1.0));
+    float froth=smoothstep(.345-.19*foam,.43-.10*foam,level)*smoothstep(.54-.22*foam,.78+.1*foam,gust.b*1.73-.31);
     vec3 white=mix(vec3(.66,.80,.78),vec3(.10,.18,.24),uNight)*mix(1.0,.74,over);
     color=mix(color,white,froth*mix(.24,.7,foam)*exp(-distanceToEye*mix(.045,.011,foam)));
     #ifdef WATER_WEATHER
@@ -648,7 +657,7 @@ void main(){
     // Rain thickens the haze, so the far sea dissolves into the sky.
     float haze=1.0-exp(-distanceToEye*.007*(1.0+rain*2.0));
     color=mix(color,vHaze,haze*mix(mix(.52,.92,rain),1.0,smoothstep(550.0,850.0,distanceToEye)));
-  }else{
+  #else
     float veil=1.0-exp(-distanceToEye*mix(.034,.05,uDepth));
     color=oceanBackdrop(-view,uLookSun,uSurfaceLight,uDepth);
     // Past the haze the surface is backdrop alone; nearer, it is drawn in full.
@@ -686,7 +695,7 @@ void main(){
       underside*=(.16+.84*smoothstep(0.0,.75,uSurfaceLight))*mix(1.0,.51,uDepth);
       color=mix(underside,color,veil);
     }
-  }
+  #endif
   gl_FragColor=vec4(color,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
