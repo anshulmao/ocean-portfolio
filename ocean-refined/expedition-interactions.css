@@ -92,6 +92,8 @@ html[data-input="touch"] .artifact-prompt{left:auto;right:max(12px,var(--o-safe-
 @media(max-width:599px),(pointer:coarse){
   .expedition-tools,.expedition-tools:has([data-stop]:not([hidden])){top:auto;right:auto;bottom:var(--o-sheet-bottom);left:50%;z-index:var(--o-z-sheet);width:min(300px,calc(100vw - 2*var(--o-pad)));max-width:none;transform:translateX(-50%)}
   .expedition-notice{top:var(--o-under-bar);right:auto;bottom:auto;left:calc(var(--o-pad) + var(--o-safe-l));z-index:var(--o-z-announce);max-width:calc(100vw - 2*var(--o-pad) - var(--map-size) - var(--o-gap))}
+  /* The open map covers this corner; a note still up waits behind it. */
+  body:has(.reef-map[data-view="full"]:not([hidden])) .expedition-notice{visibility:hidden}
 }
 @media(pointer:coarse) and (max-height:499px){html[data-input="touch"] .artifact-prompt{max-width:calc(20vw - var(--o-pad))}}
 
