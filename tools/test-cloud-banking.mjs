@@ -32,7 +32,7 @@ try {
       Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
       const system = createUserCreatures({economy: true, terrainHeightAt: () => -40,
         sites: {formations: [{name: 'Coral head', position: [0, -40, -20], radius: 6, height: 6}]}});
-      await system.load();
+      await system.load(); await system.loadVisitors();
       if (!system.diagnostics.ready || system.diagnostics.failed) throw Error('Creature models did not fully load');
       const matrix = new T.Matrix4(), position = new T.Vector3(), quaternion = new T.Quaternion(), scale = new T.Vector3(), euler = new T.Euler(0, 0, 0, 'YXZ');
       const meshes = new Map();

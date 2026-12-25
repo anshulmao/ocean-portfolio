@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # The version Vercel builds the site with.
+          node-version: 24
           cache: npm
       - run: npm ci
       # Correctness only (eslint.config.mjs): undefined names and code that cannot run. Unused names are warnings.
@@ -63,6 +64,8 @@ jobs:
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
       - run: npm run test:tour
+      # The islands: two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
+      - run: npm run test:island
       - name: Memory Reef return and print
         run: node tools/test-memory-reef-browser.mjs
       - uses: actions/upload-artifact@v4

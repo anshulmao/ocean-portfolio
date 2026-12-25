@@ -36,6 +36,8 @@ export function lagoonScore(ctx,bus,noise){
   function cue(name,at=ctx.currentTime){
     if(name==='splash'){rustle(at,2600,.74,.39);rustle(at+.11,820,.8,.48);}
     if(name==='gear'){rustle(at,800,.39,.35);voice(bus,at+.11,918,.14,.041);voice(bus,at+.17,510,.17,.039);}
+    // Close to something not yet found: the first two notes of a find, fuller as it comes near, from the side it lies on.
+    if(name.near)[74,78].forEach((n,i)=>voice(bus,at+i*.15,hz(n),1.15,.033*name.near,.025,hz(n)*1.002,name.pan));
     if(name==='find'||name==='pulse'){
       const notes=name==='find'?[74,78,81,88]:[50,57,64];
       notes.forEach((n,i)=>voice(bus,at+i*.105,hz(n),1.15,.033,.025,hz(n)*1.002,i*.28-.42));
