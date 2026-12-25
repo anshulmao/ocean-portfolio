@@ -45,12 +45,11 @@ export const ENCOUNTERS = {
   }
 };
 
-// The species seen only in these passes. They are loaded after everything else a dive shows (user-creatures.js loadVisitors),
-// so no table below may name one.
-export const VISITORS = new Set(Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.flatMap(kind => [...(kind.cast || []).map(role => role.species), ...(kind.riders ? ['remora'] : []), ...(kind.school ? [kind.school.species] : [])])));
-
 // Residents: animals that live on the reef. They cost nothing while out of sight.
 export const RESIDENTS = {
+  // Patrols of the far shelves, independent of the timed encounters near the landmarks: [species, x, z, reach in x and z,
+  // depth, speed]. The whitetip stays above the north lip of the shelf at the shallow turn.
+  patrols: [['manta-ray', -84, -83, 14, 10, -34, 2.3], ['whitetip-reef-shark', 86, -91, 12, 6, -29, 1.8], ['spotted-eagle-ray', 58, -91, 9, 8, -31, 2.1]],
   // Bumpheads travel as a herd over the middle reef and stop together to bite at it.
   bumpheads: { species: 'bumphead-parrotfish', count: [3, 2], loop: [22, -18, 16, 11], height: 3, speed: .9 },
   // The whipray glides low over the open sand west of the cleaning reef (22-28 m, nowhere steeper than 1 in 3). Its first
@@ -150,3 +149,8 @@ export const SCHOOLS = {
   // Flying fish skim just under the surface with their wings folded.
   flyingFish: { species: 'flying-fish', kind: 'shoal', loop: [8, 8, 30, 18], y: -1.3, speed: 3.6, count: [8, 5], spread: [8, 2.5, .4], pose: 'folded' }
 };
+
+// The species seen only in passing: in an encounter, and in none of the tables of what lives here. They are loaded after
+// everything else a dive shows (user-creatures.js loadVisitors), so an animal that is placed for good is named in a table.
+const named = value => typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(named) : [], here = new Set(named([RESIDENTS, SEABED, SCHOOLS]));
+export const VISITORS = new Set(Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.flatMap(kind => [...(kind.cast || []).map(role => role.species), ...(kind.riders ? ['remora'] : []), ...(kind.school ? [kind.school.species] : [])])).filter(species => !here.has(species)));

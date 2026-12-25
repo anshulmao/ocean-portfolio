@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import {AnimationMixer,Vector3} from '../ocean-refined/vendor/three.module.min.js';
 import {openPack} from '../ocean-refined/pack.js';
 import {packedModel} from '../ocean-refined/model-pack.js';
-import * as ROUTES from '../ocean-refined/user-creature-routes.js';
+import {ENCOUNTERS,VISITORS} from '../ocean-refined/user-creature-routes.js';
 import {packCreature,readModel,writePack} from './pack-assets.mjs';
 
 // What a pack gives the page against what the page's own loader makes of the model's GLB. The tree, the names, the
@@ -60,8 +60,10 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     const bytes=Buffer.from(await glb('anthias')),size=bytes.readUInt32LE(12),json=JSON.parse(bytes.subarray(20,20+size)),view=json.bufferViews[json.accessors[json.animations[0].samplers[0].input].bufferView];
     bytes.writeFloatLE(.0123,28+size+(view.byteOffset||0)+4);await assert.rejects(packCreature('anthias',bytes),/not evenly spaced|not a plain track/);
   });
-  test('the visitors are seen nowhere but in passing',()=>{
-    const named=value=>typeof value==='string'?[value]:value&&typeof value==='object'?Object.values(value).flatMap(named):[],{ENCOUNTERS,VISITORS,...tables}=ROUTES;
-    assert.equal(VISITORS.size,11);for(const [table,value] of Object.entries(tables))for(const name of named(value))assert.ok(!VISITORS.has(name),`${table} places ${name}, which is loaded with the visitors`);
+  test('the visitors are seen nowhere but in passing',async()=>{
+    assert.equal(VISITORS.size,9);for(const id of ['manta-ray','spotted-eagle-ray'])assert.ok(!VISITORS.has(id),`${id} also patrols the far shelves`);
+    // What lives here is loaded without them, so the code that places it may not name one, but for a pass that goes by its animal's name and the remoras on it.
+    const passes=[...Object.values(ENCOUNTERS).flatMap(slot=>slot.kinds.map(kind=>kind.id)),'remora'];
+    for(const file of ['user-creatures.js','living-world.js','school-fish.js']){const code=await fs.readFile(path.resolve(set,'../../../../..',file),'utf8');for(const id of VISITORS)if(!passes.includes(id))assert.ok(!code.includes(`'${id}'`),`${file} names ${id}, which is loaded with the visitors`);}
   });
 }
