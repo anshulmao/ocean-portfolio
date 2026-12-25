@@ -4,6 +4,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { FORMATION_FOOTPRINTS } from './hero-formations.js';
 import { terrainHeightAt as reefTerrain, seabedHeightAt } from './reef.js';
 import { lifeSites } from './living-world.js';
+import { modelPack } from './model-pack.js';
 
 const DIRECTORY=new URL('./assets/models/user-sets/sets/coral-set/',import.meta.url);
 const ZONES={shallow:[5,18],mid:[18,34],deep:[34,65]};
@@ -79,7 +80,9 @@ export function createUserCorals({terrainHeightAt,collisions,economy=false}={}){
   }
   let promise=null;
   async function build(){
-    const started=performance.now();diagnostics.status='loading';const response=await fetch(new URL('manifest.json',DIRECTORY));if(!response.ok)throw Error('Coral manifest unavailable');const manifest=await response.json(),patches=centers();
+    const started=performance.now();diagnostics.status='loading';const pack=await modelPack('reef');let manifest=pack?.json('coral-set/manifest.json');
+    if(!pack){const response=await fetch(new URL('manifest.json',DIRECTORY));if(!response.ok)throw Error('Coral manifest unavailable');manifest=await response.json();}
+    const patches=centers();
     const originalBoxes=collisions?.boxes?.map(entry=>entry.box)??[];
     // Load-only broad phase, frozen to the same original collision snapshot.
     // A point inside any original box must share an X/Z cell with that box;
@@ -89,7 +92,7 @@ export function createUserCorals({terrainHeightAt,collisions,economy=false}={}){
     function occupied(point){const nearby=boxCells.get(Math.floor(point.x/cellSize)+','+Math.floor(point.z/cellSize));if(!nearby)return false;for(let i=0;i<nearby.length;i++){diagnostics.loading.collisionTests++;if(nearby[i].containsPoint(point))return true;}return false;}
     for(const species of manifest.corals){
       try{
-        const gltf=await loader.loadAsync(new URL(species.file,DIRECTORY).href);const prepared=speciesGeometry(gltf.scene),matrices=[],target=economy?7:16;
+        const gltf=pack?await loader.parseAsync(pack.file('coral-set/'+species.file),''):await loader.loadAsync(new URL(species.file,DIRECTORY).href);const prepared=speciesGeometry(gltf.scene),matrices=[],target=economy?7:16;
         const anchors=patches[species.zone]??[],[minDepth,maxDepth]=ZONES[species.zone]??ZONES.mid;
         for(let i=0;i<target;i++){
           let placed=false;

@@ -497,6 +497,8 @@ function prefetchEnrichment(){
   prefetchFiles().then(()=>import('./user-creatures.js')).then(({prefetchCreatures})=>prefetchCreatures()).catch(()=>{});
 }
 diveAsked.then(prefetchEnrichment);
+const CREATURE_LOOK={toon:.25,rim:.22,caustics:.45};
+let guideAsked=false;
 // Everything a first dive and the guided dive show: the landmarks and the optional creature and coral sets have all
 // settled (loaded or failed; either way nothing more is coming). oceanControls.world.whenEnriched, oceanDiagnostics.enriched.
 let enrichedDone=null;const enriched=new Promise(resolve=>{enrichedDone=()=>{diagnostic.enriched=true;startup.enrichedAt??=Math.round(performance.now());resolve();};});
@@ -529,12 +531,17 @@ function beginModels(){
     if(diagnostic.error||optionalModelsStarted)return;optionalModelsStarted=true;
     diagnostic.optionalModels='loading';startup.optionalModelsAt=Math.round(performance.now());
   // The creature set (user-creatures.js): residents on the reef, schools by the coral, and big animals that come and go.
-  const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,{toon:.25,rim:.22,caustics:.45});return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
+  const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,CREATURE_LOOK);return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
   const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{coral:true,toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
 
   // The schooling fish's species shapes and skins (marine-life.js, school-fish.js): until now their meshes draw nothing.
   const schoolsLoad=marine.loadLooks().then(()=>prepare(marine.root)).catch(error=>console.warn('School fish unavailable:',error));
-    Promise.allSettled([creaturesLoad,coralsLoad,schoolsLoad]).then(()=>{diagnostic.optionalModels='settled';experienceMetrics.mark('optionalModelsSettled');enrichedDone();});
+  // The animals that only pass by come last. A dive on its way down goes first: they wait until the diver has the controls
+  // (ten seconds at most), but not on the guided dive, which shows them.
+  const onTheWay=()=>diveTarget===1&&!guideAsked&&experienceMetrics.snapshot().stages.firstUsableDive===undefined;
+  const visitorsLoad=Promise.allSettled([creaturesLoad,coralsLoad,schoolsLoad]).then(async()=>{for(let i=0;i<40&&onTheWay();i++)await new Promise(resolve=>setTimeout(resolve,250));
+    return busy(Promise.resolve(userCreatures?.loadVisitors(group=>{stylizeTree(group,CREATURE_LOOK);return prepare(group);})));}).catch(error=>console.warn('Passing animals unavailable:',error));
+    visitorsLoad.then(()=>{diagnostic.optionalModels='settled';experienceMetrics.mark('optionalModelsSettled');enrichedDone();});
   }).catch(error=>{console.warn('Optional ocean enrichment could not start:',error);enrichedDone();});
 }
 // Set for one frame when the diver is moved at once (start-at-site, tour cuts): the camera cuts with it instead of sweeping.
@@ -567,7 +574,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   // The guided dive's surface prelude: a dive is asked for, and goes under a couple of seconds from now. What it will wait
   // for starts at once (the build, the landmarks, and in economy detail the optional packs, which wait for a dive to be
   // asked for), with a little more of every frame (not most of it: the prelude's camera is moving). See guided-dive.js.
-  expectDive(){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;startUnderwater();modelsWanted=true;beginModels();diveAskedNow();hurry=Math.max(hurry,1);wake();return true;},
+  expectDive(){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;guideAsked=true;startUnderwater();modelsWanted=true;beginModels();diveAskedNow();hurry=Math.max(hurry,1);wake();return true;},
   startDive(options){if(islandWalk?.active)return islandWalk.dive();if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
   surface(options){if(options?.instant)return surfaceNow();if(diveTarget!==1||exploration.state.mode!=='diver')return false;window.oceanTour?.stop();mapDestination=null;const started=exploration.beginAscent(reef?.userData.safeAscentRoute,true);wake();return started;},
   skipSafetyStop(){exploration.skipSafetyStop();},

@@ -43,7 +43,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);
     }
-    assert.ok(!/\b(?:world\.js|three\.module|\.glb\b|COPY_VARIANTS)\b/.test(html),'World dependency/draft leaked into static page: '+file);
+    assert.ok(!/\b(?:world\.js|three\.module|\.glb\b|COPY_VARIANTS)\b|-[A-Z2-7]{8}\.js\b/.test(html),'World dependency/draft leaked into static page: '+file);
     const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
     assert.equal(ids.length,new Set(ids).size,'Duplicate HTML IDs: '+file);
     for(const image of html.matchAll(/<img\b([^>]+)>/g)){

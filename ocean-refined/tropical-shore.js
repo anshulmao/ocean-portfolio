@@ -122,14 +122,15 @@ const buffers=(value,found=[])=>{
 };
 // Send the exact texture fields first: sky/water shader work can start
 // on the main thread while the worker is still generating the shore mesh.
-// The worker then waits, idle, until someone heads for an island and the close-up set is wanted.
+// They are the same at every detail level, so they do not wait to be told it.
+// After the opening set the worker waits, idle, until someone heads for an island and the close-up set is wanted.
 if(globalThis.WorkerGlobalScope&&self instanceof globalThis.WorkerGlobalScope&&self.name==='shore'){
   let economy=false,opening=null;
+  const fields=surfaceFields();
+  self.postMessage({fields},fields.map(a=>a.buffer));
   self.onmessage=({data})=>{
     if(!data?.leaves){
       economy=data;
-      const fields=surfaceFields();
-      self.postMessage({fields},fields.map(a=>a.buffer));
       opening=openingSet(economy);
       const islands=opening.map(({geo,...set})=>({...pack(geo),...set}));
       // The walker's grid is copied out, not moved: the close-up set is laid on the same triangles later.
@@ -157,10 +158,14 @@ export function prepareShore(economy){
     clearTimeout(timer);if(!geo)worker?.terminate();receiveFields(false);receiveGeometry(geo);
   }
   try{
-    worker=new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module',name:'shore'});
+    // The published page starts the worker from its head (tools/bundle-ocean.mjs), before the scripts arrive, and keeps
+    // what it has sent by now.
+    const started=globalThis.oceanShoreWorker;
+    if(started?.failed)throw Error('The shore worker did not start');
+    worker=started?.worker??new Worker(new URL('./tropical-shore.js',import.meta.url),{type:'module',name:'shore'});
     timer=setTimeout(()=>finish(null),1800);
     worker.onerror=()=>finish(null);
-    worker.onmessage=({data})=>{
+    const receive=({data})=>{
       if(!data.fields&&!data.islands){if(listen)listen(data);else early.push(data);return;}
       try{
         if(data.fields){
@@ -171,6 +176,7 @@ export function prepareShore(economy){
         finish(palm);
       }catch{finish(null);}
     };
+    worker.onmessage=receive;started?.sent.forEach(receive);
     worker.postMessage(economy);
   }catch{finish(null);}
   return {fields,geometry};

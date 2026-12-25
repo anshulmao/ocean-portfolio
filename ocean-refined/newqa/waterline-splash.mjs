@@ -21,14 +21,14 @@ const nodes=[]; const doc={head:element(),createElement(){const e=element();node
 const parent=element();parent.ownerDocument=doc;
 const splash=createWaterlineSplash({parent,reducedMotion:true});
 assert.equal(splash.diagnostics().active,false);
-assert.equal(nodes[1].hidden,true,'No idle animation or visible overlay');
+assert.equal(nodes[0].hidden,true,'No idle animation or visible overlay');
 assert.equal(splash.trigger('out'),true);
 assert.equal(splash.trigger('in'),false,'Repeated triggers cannot restart active splash');
-assert.equal(nodes[1].classList.contains('waterline-splash--reduced'),true);
+assert.equal(nodes[0].classList.contains('waterline-splash--reduced'),true);
 assert.equal(splash.diagnostics().count,1);
 await new Promise(resolve=>setTimeout(resolve,250));
 assert.equal(splash.diagnostics().active,false);
-assert.equal(nodes[1].hidden,true);
-splash.dispose(); assert.equal(nodes[1].removed,true);
+assert.equal(nodes[0].hidden,true);
+splash.dispose(); assert.equal(nodes[0].removed,true);
 assert.equal(splash.trigger(),false);
 console.log('Waterline transition gating, idle state, reduced motion and cleanup passed.');

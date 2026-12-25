@@ -19,10 +19,6 @@ export function createWaterlineCrossingGate() {
 
 export function createWaterlineSplash({ parent = document.body, reducedMotion } = {}) {
   const doc = parent.ownerDocument || document;
-  const stylesheet = doc.createElement('link');
-  stylesheet.rel = 'stylesheet';
-  stylesheet.href = new URL('./waterline-splash.css', import.meta.url).href;
-  doc.head.append(stylesheet);
   const root = doc.createElement('div');
   root.className = 'waterline-splash'; root.hidden = true;
   root.setAttribute('aria-hidden', 'true');
@@ -56,6 +52,6 @@ export function createWaterlineSplash({ parent = document.body, reducedMotion } 
       if (crossing) trigger(crossing);
     },
     diagnostics: () => ({ active: timer !== null, count, direction, reducedMotion: Boolean(prefersReduced()) }),
-    dispose() { disposed = true; finish(); gate.reset(); root.remove(); stylesheet.remove(); },
+    dispose() { disposed = true; finish(); gate.reset(); root.remove(); },
   };
 }
