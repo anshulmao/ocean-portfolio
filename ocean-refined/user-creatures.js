@@ -267,7 +267,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       const lead = Math.max(1, g.speed * 1.8);
       want.x += tx * lead; want.z += tz * lead;
       // A swimmer that fell behind (round a formation, say) catches up: its station moves on as fast as it swims.
-      const behind = clamp((Math.hypot(want.x - m.nav.x, want.z - m.nav.z) - lead - 1.5) / 4, 0, 1);
+      const behind = clamp((Math.hypot(want.x - m.nav.x, want.z - m.nav.z) - lead - 2) / 8, 0, 1); m.behind = behind;
       want.y = g.height(m.nav.x, m.nav.z, t) + m.up + Math.sin(t * m.w2 + m.p2) * m.bob;
       // One that has lost its station aims for the height of the water there, too: from the foot of a cliff below its
       // beat it rises as it goes, until the way up is open (keeping to the bottom, it followed the foot of the cliff
@@ -297,6 +297,8 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     want.set(m.nav.x, m.nav.y, m.nav.z); spot.yaw = m.nav.yaw; spot.pitch = m.nav.pitch;
     return spot;
   }
+  // A shoal eases off along its beat while one of its own is lost (over 4 m behind its place), so it is not left there. Small lags do not count.
+  function waitFor(g) { let behind = 0; for (const m of g.members) behind = Math.max(behind, m.behind || 0); return 1 - clamp((behind - .25) * 2, 0, .7); }
   function driveHerd(g, dt, t, player) {
     g.route.theta += g.route.dir * g.speed * g.pace * dt / g.route.radius;
     for (const m of g.members) {
@@ -1031,7 +1033,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     const t = clock;
     for (const g of groups) {
       if (!g.active || !g.k.mesh) continue;
-      if (g.kind === 'shoal') { g.route.theta += g.route.dir * g.speed * dt / g.route.radius; if (g.ring) g.centre.set(g.route.cx, g.height(g.route.cx, g.route.cz, t), g.route.cz); else { along(g.route, g.route.theta, A); g.centre.set(A.x, g.height(A.x, A.z, t), A.z); } }
+      if (g.kind === 'shoal') { g.route.theta += g.route.dir * g.speed * waitFor(g) * dt / g.route.radius; if (g.ring) g.centre.set(g.route.cx, g.height(g.route.cx, g.route.cz, t), g.route.cz); else { along(g.route, g.route.theta, A); g.centre.set(A.x, g.height(A.x, A.z, t), A.z); } }
       if (g.kind === 'shoal' && g.members[0]?.nav) {
         g.centre.set(0, 0, 0);
         for (const m of g.members) { g.centre.x += m.nav.x; g.centre.y += m.nav.y; g.centre.z += m.nav.z; }
