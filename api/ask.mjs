@@ -36,7 +36,7 @@ const limit = (value, fallback) => Math.max(1, Math.min(10000, Math.floor(Number
 const settings = () => ({
   key: process.env.OPENROUTER_API_KEY,
   experience: process.env.FAQ_EXPERIENCE_CONTEXT?.trim(),
-  model: 'prime-intellect/intellect-4:free',
+  model: 'z-ai/glm-5.3:free',
   database: process.env.SUPABASE_URL || 'https://ngtdxvgsauaqioygadlk.supabase.co',
   databaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
   visitorLimit: limit(process.env.FAQ_VISITOR_DAILY_LIMIT, 12),
@@ -145,7 +145,9 @@ export async function POST(request) {
             model: config.model, stream: true, max_tokens: 1400, temperature: 0.2,
             reasoning: {effort: 'low', exclude: true},
             stream_options: {include_usage: true},
-            provider: {data_collection: 'deny', max_price: {prompt: 0, completion: 0, request: 0}},
+            // Pin the catalog's free Decart endpoint, with privacy and pricing filters enforced by OpenRouter.
+            provider: {only: ['decart/fp4'], allow_fallbacks: false, data_collection: 'deny', zdr: true,
+              max_price: {prompt: 0, completion: 0, request: 0}},
             messages: [
               {role: 'system', content: system(config.experience)},
               {role: 'user', content: JSON.stringify({previousQuestions: previous, question})},
