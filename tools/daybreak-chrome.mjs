@@ -27,6 +27,9 @@ export function daybreakHeader({page = 'home', switcher = true} = {}) {
   return `<header class="site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
 }
 
+// A title that opens with a straight stem starts on the page's left line (.flush in common.css).
+export const flush = (title) => /^[BDEFHIKLMNPR]/.test(title) ? ' class="flush"' : '';
+
 export function daybreakFooter({contactLinks = []} = {}) {
   return `<footer class="bound daybreak-subpage-footer">
     <a href="/">Back to portfolio</a>
@@ -41,5 +44,5 @@ export function daybreakStyles({project = false} = {}) {
 
 // Utility documents share the reading-site chrome and palette without loading the interactive Ocean.
 export function daybreakUtilityPage({title, content, analytics = true}) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}${DAYBREAK_SURFACE_SCRIPT}</head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content}</main>${daybreakFooter()}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}${DAYBREAK_SURFACE_SCRIPT}</head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content.replace(/<h1>(.)/, (_, letter) => `<h1${flush(letter)}>${letter}`)}</main>${daybreakFooter()}</body></html>`;
 }
