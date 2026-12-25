@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/((?!assets/models/user-sets/v-|site-[0-9a-f]{12}\\.css).*)\\.(js|css|html|json)",
+      "source": "/((?!assets/|site-[0-9a-f]{12}\\.css|[a-z0-9-]+-[A-Z2-7]{8}\\.js).*)\\.(js|css|html|json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -56,7 +56,16 @@
       ]
     },
     {
-      "source": "/site-:hash([0-9a-f]{12}).css",
+      "source": "/(site-[0-9a-f]{12})\\.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/([a-z0-9-]+-[A-Z2-7]{8})\\.js",
       "headers": [
         {
           "key": "Cache-Control",
