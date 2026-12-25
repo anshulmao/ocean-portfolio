@@ -1,85 +1,88 @@
-# Ocean UI system
+# One interface for both halves
 
-## Direction
+The reading site (`/`) and the ocean (`/ocean.html`) are one product. They share a skeleton: one typeface, one set of
+measures, one section bar, the same names for the same things. That is `ocean-refined/portfolio-ui.css`, and both load it.
 
-This is a web portfolio for people reviewing Anshul's applied AI product work. The first job is to see the work; exploring the reef is the distinctive second route. Keep the Three.js world, content, projects, archive routing, settings, map, guided dive, dive log, controls, privacy choices and static reading path.
+They differ in one thing, on purpose: the finish. The reading pages wear a quiet brushed finish. Inside the 3D world the
+interface is made of the world. That is `ocean-refined/world-ui.css`, which only the ocean loads and which gives the
+shared roles their value there. No other sheet defines a colour, a typeface or a button.
 
-Taste draw: **The page is the object**, seed **1023358152**, with the existing palette and Outfit retained. Interpret the object as the portfolio's existing dive logbook, rather than introducing folders or changing the scene. This is a unification/restyle, so existing layouts and behaviours survive. No redraws. The attached App Designer Pro workflow informs the exploration, state hierarchy and motion review; native device chrome, store assets, onboarding and paywalls do not apply to this web site.
+## What the shared sheet owns
 
-On this page, Anshul's project stories and actual reef discoveries become pages of the same ocean logbook.
+| Role | Use |
+| --- | --- |
+| `--ui-font` | Manrope, the only typeface. One 24 KB file, shared by both halves. Numbers that change use tabular figures. |
+| `--ui-title` + `--ui-title-tracking` | Headlines. `--ui-strong` for controls and labels, `--ui-text` for running text. |
+| `--ui-page`, `--ui-ground`, `--ui-surface`, `--ui-raised` | The page, then panels on it, from back to front. |
+| `--ui-ink`, `--ui-secondary`, `--ui-muted`, `--ui-accent` | Text on those. They turn over at night. Never use one as a background. |
+| `--ui-deep`, `--ui-deep-raised`, `--ui-deep-line`, `--ui-foam`, `--ui-foam-muted` | Panels over deep water and the text on them. The same by day and by night. |
+| `--ui-control*` | An ordinary button. |
+| `--ui-primary*` | The one action a view is for. One per view. |
+| `--ui-focus` | Focus ring, 2 px, visible on every control. |
+| `--ui-pill`, `--ui-radius` (10 px), `--ui-sheet` (16 px) | Controls; tiles and inputs; cards and panels. No other radii. |
+| `--ui-fast`, `--ui-normal`, `--ui-slow`, `--ui-ease`, `--ui-spring` | Feedback, arrivals, and the few things that travel. |
+| `--ui-bar-top`, `--ui-bar-end` | Where the section bar starts and ends. Place whatever comes under it from the second. |
 
-## Inventory and argument
+Night is `html[data-theme="night"]` in the ocean and `body[data-daybreak-sky="night"]` on the reading pages. Inside a
+`.ui-deep` panel the controls always wear their night finish.
 
-- Anshul Ramprasad, based in Kuala Lumpur; applied AI product work.
-- RAE, Re:Engage, Wattmana, Sage and OpenClaw have existing stories and assets.
-- The ocean itself is a working Three.js project and the portfolio's dominant image.
-- The existing diver, reef fauna, coral habitats and bathymetry belong to this experience.
-- Surface navigation and reef landmarks open the same project archive.
-- Guided dive provides a second way to explore; manual swimming remains available.
-- The dive log records this visitor's actual dive, not invented statistics.
-- The reading portfolio and individual case studies work without JavaScript.
-- The résumé, contact destinations, model credits and privacy links are real.
-- Local fonts and existing project artwork provide all required visual material.
+A button is written once per sheet, from roles:
 
-Surface: who Anshul is and what he makes → existing ocean and direct work link.
-Work: what he has built → existing project images and case studies.
-About and experience: how he works → existing biography and roles.
-Dive interfaces: where the visitor is and what they can do → live readings and labelled controls.
-Contact: how to reach him → existing email and professional links.
+    border:1px solid var(--ui-control-edge);border-radius:var(--ui-pill);
+    color:var(--ui-control-ink);background:var(--ui-control) var(--ui-control-base);
+    box-shadow:inset 0 1px 0 var(--ui-control-halo),0 2px 5px var(--ui-control-drop);
 
-## Voice and copy
+## In the world
 
-Keep the approved case-study copy. Use sentence case in navigation and controls, plain action labels and no invented claims. Surface title: “I build intelligent experiences.” Supporting sentence: “I'm Anshul, an applied AI product builder in Kuala Lumpur.” Primary action: “Dive in”. Secondary route: “See the work”. The existing guided dive, site picker and reading-page links remain available.
+**Everything on screen is something the diver would have with them.** The colours are the models' own.
 
-## Visual contract
+| Where | Material | Shape | From the scene |
+| --- | --- | --- | --- |
+| At the surface and ashore, by day | Sailcloth: warm canvas, indigo ink, a red mark | Round ends | The boat's sail and its red band, the wetsuit's indigo |
+| The same places at night | The same cloth by lantern light | Round ends | The jetty's lanterns, the camp fire |
+| Under water | Dark glass the reef shows through, foam-white lettering, sea-glass for what is live | Square-cornered keys | The wetsuit, its sea-glass panels, a dive computer |
 
-One type family: the bundled Outfit. Use tabular numerals for live readings; monospace remains only in actual code. Ink #143d46, foam #f3f8f7, quiet surface #e4eeec, teal #176c70. Deep interfaces use ground #102b34, raised surface #193b45 and ink #eef6f5. Project imagery keeps its own colours. Amber and coral remain reserved for dive cautions and warnings.
+The parts, all in `world-ui.css`, shown over real scenes in `design/world-ui/index.html`:
 
-Flat surfaces replace projected scanlines, decorative corner brackets, slate props, glass, glow and text shadows. A single 8px control radius and 16px sheet radius connect surface, archive, settings and reading pages. Use 44px minimum targets, a visible focus ring and the existing safe-area/layout zones. The ocean remains visible around opaque sheets; long text gets a stable background.
+- `.w-btn`: anything that can be pressed. `.w-go` is the one action a view is for. `.w-round` holds only an icon and needs
+  a name for screen readers.
+- `.w-tag`: the thing you can do here, on a line to the thing itself. It says the verb, then the object: *Pick up, Sun
+  shell*. One at a time. On touch the tag only names the object, and the verb is on the button under the thumb.
+- `.w-note`: one line that comes and goes. What just happened, or what is near. Never two at once, never over a tag.
+- `.w-card` with `.w-rows`: a menu, a journal, settings. Rows ruled by hairlines; no boxes inside the box.
+- `.w-read`: an instrument. A number, its unit, one quiet word. Read, never pressed.
+- `.w-thumb`, `.w-stick`: touch. A stick on the left. On the right, one large button that says what it does, and at most
+  three small ones round it.
 
-## Motion storyboard
+What keeps it quiet:
 
-Personality: Premium, calm and responsive. Shared easing cubic-bezier(.2,.7,.2,1); durations 140 / 320 / 520ms. Hero copy settles first, actions follow 70ms later, quiet links follow once more. The ocean supplies ambient life. Sheets arrive over 320ms with 16px travel; page content uses a short 12px arrival. Buttons press at .98 scale with 140ms feedback; arrows and project crops provide secondary motion. Static reading sections reveal with native view timelines only when supported, and remain visible without scripting. Existing guided-dive and modal lifecycle callbacks are retained. Reduced motion removes travel and view transitions; content never depends on a reveal firing.
+- **The scene is the picture.** With nothing to do, a view shows two round buttons and nothing else.
+- **A control is on screen when it can do something here and now**, and leaves when it cannot. No disabled buttons, no dock
+  of everything. The rest is one tap away in the menu.
+- **No control starts something the visitor did not ask for.** Pressing nothing in particular does nothing.
+- A key letter is drawn as a key only on the tag. In a row or on a button it is a quiet letter at the end.
+- No outlines in glowing colours, no scan lines, no tracked capitals, no readouts nobody needs, no text shadows.
 
-## Verification
+Decisions that stand under water, from the guided dive's own specification (`release/guided-dive/SPEC.md`): one row of tools
+at the bottom left under the depth reading; the guide's card is glass with square-cornered keys; a site's own card is the only
+thing that names it; the welcome is quiet; the diver's card carries the light and dark switch.
 
-Production build, repository checks, responsive browser screenshots and interaction coverage are recorded with the PR. No new external images, replacement content, runtime dependency or animation library is needed.
+## The section bar
 
-`npm run check` builds the production output, checks all shipped links/assets, runs 8 service tests and 16 unit test files, runs the production smoke suite, and now includes `test:ui`. The UI suite covers 320/390/768/1440px reading layouts in both colour schemes, contrast, JavaScript-free navigation, four ocean viewport sizes including landscape, settings, all archive sections, site selection, dive log, profile card, keyboard dismissal, normal motion and reduced motion. The existing phone layout suite also passes every state: surface, profile, summary, archive, dive arrival, manual dive, landmark, settings, and guided welcome/travel/stop/flyby/end. During a manual mobile dive it leaves 91% of the ocean visible. Reproducible review images are committed in `release/unified-ui/`; transient captures stay in ignored `.taste-skill/`.
+`.site-bar` is the same element on every page: About, Projects, Experience, Contact, in the order the home page reads, in
+one centred row. No name in it: the headline introduces the person. Its last place is for one control, day and night on the
+reading pages and settings in the ocean. Wider screens add Bookshelf; on phones that lives in the footer. On the home page
+a bead marks the section being read. Underwater and ashore the sections leave and only the settings button stays.
 
-## Exploration and review
+## Rules
 
-`design/unified-ui/explore.html` renders the three alternatives using existing assets: Foam logbook (light, Outfit), Captain's instrument (dark, serif), and Open water (blue field, Montserrat). Foam logbook won because it connects the quiet reading route to the actual dive log without competing with the ocean. Captain's instrument made all surfaces feel like equipment; Open water spent the ocean's colour on the interface as well as the scene. The chosen direction keeps the shipped content and layouts.
+- Text over the moving scene sits on a panel or on the hero's wash, at 4.5:1 or better.
+- Targets are 44 px, and never under 40 px. Position with the layout zones in `tokens.css`, not with new numbers.
+- Sentence case. Plain verbs. The same thing has the same name in both halves.
+- Motion shows where something came from or that it was pressed. With reduced motion, nothing travels.
 
-The live thing is the existing interactive reef and its visitor-specific dive log. There are no invented production metrics or placeholder portfolio projects. The UI browser test uses a clearly scoped in-memory dive record to inspect the summary; it is not shipped as site content. Existing project screenshots, portrait, ocean renders and attributed 3D models supply the imagery. No found photographs, stock clips or new drawings were added; existing model attribution remains in the site's credits.
+## Checks
 
-ROUND 1
-Seen in one second: an ocean portfolio with several competing interface styles.
-Idea (one sentence): project stories and reef discoveries become pages of one ocean logbook.
-Live thing: explore the reef and open the actual dive log.
-Layout words by section: surface=open ocean / archive=reading sheet / work=image-led stories / settings=grouped controls.
-Scores: design 6.0 · usability 6.5 · creativity 7.8 · content 7.6 → overall 6.6 before caps.
-Caps applied: baseline inspector failures cap the baseline at 6.0.
-Top three problems: mixed glass/hologram/slate treatments; small tracked labels and inconsistent fonts; three-line reading headlines and excessive framing. Fix with shared tokens, readable control type and calmer flat surfaces.
-
-ROUND 2 — independent critic
-Seen in one second: a coherent ocean portfolio with readable project sheets.
-Idea (one sentence): the project's actual logbook carries every reading surface.
-Live thing: the same reef and dive log, with the direct reading route preserved.
-Layout words by section: surface=open ocean / profile=editorial split / work=image-led stories / about=two columns / experience=timeline / contact=large close.
-Scores: design 7.4 · usability 7.7 · creativity 7.8 · content 7.6 → overall 7.6.
-Caps applied: none in the critic's interface review; the ocean is a canvas experience rather than a conventional four-image landing page.
-Top three problems: violet mobile archive selection (`critic/archive-390.png`); uppercase footer and Enlarge controls (`critic/archive-1440.png`); image captures taken before lazy images decoded. Fixed by neutral teal tab tokens, shared action typography and deterministic image decoding. The large legacy project-card radii were also brought into the shared radius family.
-
-ROUND 3 — final verification
-Seen in one second: Anshul's work, with clear routes to explore or read.
-Idea (one sentence): the same logbook moves from the ocean to the reading portfolio.
-Live thing: the reef, site picker and dive history.
-Layout words by section: unchanged from round 2; no framework or route migration.
-Scores: retain the independent 7.6 overall; no self-awarded increase.
-Caps applied: none for the verified interface; physical-device feel has not been measured.
-Top three problems resolved after screenshot review: deep reading backgrounds needed explicit colours for contrast; the surface footer inherited a panel fill and became an empty mobile bar; invisible tour/notification layers were still present in hit-test inspection. The final system sets each background explicitly, leaves the footer open, and gives inactive notifications a hidden state.
-
-The ocean inspector allows `few-pictures` because the live WebGL world is its dominant image, and `gradient` for the world's lighting scrims and functional compass ticks. Neither allowance applies to the reading route. No-footage warnings are deliberate: the ocean is rendered live, and a stock video would duplicate it. The tablet's large ocean area is the interactive scene, not missing page content. The reading route retains a broader legacy type scale, a long summary paragraph and small secondary metadata; these are acknowledged polish limits, not hidden content or broken navigation. All final screenshots are reviewed at desktop, tablet and phone widths; light/dark, no-JavaScript and reduced-motion paths have separate browser coverage.
-
-Final gate: world and reading route have zero inspector failures at 1440, 768 and 390px. On the phone, the portrait's caption needed more space before the About heading; a 64px image-to-copy gap resolved it. Static reading inspection uses GPU compositing disabled after an Edge screenshot-capture stall; the real world and interaction tests use the ordinary browser. `test:ui` also runs in the browser CI job and uploads its screenshots.
+`npm run test:ui` compares the bar's sections, place, size and lettering in the two halves and fails when they differ; it also
+fails when the world's bar is not made of the world's material. It covers contrast, no-JavaScript reading, dialogs and keyboard dismissal at four sizes. `npm run test:daybreak` covers the bar's
+contents, centring, target sizes and section mark. `npm run test:layout` covers overlap and touch targets in the ocean.

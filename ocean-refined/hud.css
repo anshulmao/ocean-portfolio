@@ -1,5 +1,5 @@
 /* In-scene HUD: dive instruments drawn in projected light (tokens and the .holo panel recipe live in hologram.css).
-   Layout: menu button and wordmark top left, compass card top centre and the sonar
+   Layout: compass card top centre, settings button and the sonar
    scope (minimap) top right, depth gauge down the left edge, dive console (computer face and pressure
    gauge) bottom right. Notes, the mask frame and the surface board are in instruments.css.
    Nothing here blurs the canvas, and nothing here moves: every transition and keyframe is in motion.css. */
@@ -20,7 +20,7 @@
 
 /* 1. Top row. */
 .masthead{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:var(--hud-top) var(--pad) 0;pointer-events:none}
-.masthead-start,.sky-cluster{display:flex;align-items:center;gap:14px;pointer-events:auto}
+.sky-cluster{display:flex;align-items:center;gap:14px;pointer-events:auto}
 .sky-cluster{gap:6px}
 body[data-submerged="true"] .masthead{padding-right:calc(var(--pad) + var(--map-size) + 12px)}
 .menu-toggle,.time-cycle{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0}
@@ -29,9 +29,6 @@ body[data-submerged="true"] .masthead{padding-right:calc(var(--pad) + var(--map-
 .menu-toggle[aria-expanded="true"] path:nth-child(1){translate:0 5px;rotate:45deg}
 .menu-toggle[aria-expanded="true"] path:nth-child(2){opacity:0;scale:.2 1}
 .menu-toggle[aria-expanded="true"] path:nth-child(3){translate:0 -5px;rotate:-45deg}
-.wordmark{font:500 14px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.3em;color:var(--ink);white-space:nowrap}
-.wordmark span{display:block;margin-top:6px;font-size:7px;letter-spacing:.24em;opacity:.65}
-body[data-submerged="true"] .wordmark{color:var(--holo-ink);text-shadow:var(--holo-text-glow)}
 /* The sun / moon button: one glyph whose parts trade places with the sky preset. */
 .time-cycle{border-radius:50%}
 .sky-glyph{width:24px;height:24px;overflow:visible}
@@ -55,7 +52,7 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 .weather-glyph .lock-pip{right:0;bottom:2px}
 
 /* 2. Settings menu, under the menu button. */
-.settings-menu{position:absolute;top:calc(var(--hud-top) + 50px);left:var(--pad);z-index:11;display:flex;flex-direction:column;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - var(--hud-top) - 66px);text-shadow:none;color-scheme:dark;--holo-tint-solid:#04202feb}
+.settings-menu{position:absolute;top:calc(var(--hud-top) + 50px);left:var(--pad);z-index:11;display:flex;flex-direction:column;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - var(--hud-top) - 66px);text-shadow:none;color-scheme:dark;--holo-tint-solid:var(--ui-deep)}
 .settings-menu.holo{background:linear-gradient(150deg,#153c4cf5,#082733fa)}
 .settings-head{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 10px 10px 16px;border-bottom:1px solid var(--holo-faint)}
 .settings-head .holo-label{font-size:11px;text-shadow:var(--holo-text-glow)}
@@ -456,13 +453,8 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
 .credits-dialog #model-credits span{margin-top:4px;font-size:11px;opacity:.78}
 
 /* 12. Narrow and short viewports. */
-@media(max-width:900px){
-  .wordmark span{display:none}
-}
 @media(max-width:600px){
-  .masthead{gap:10px}.masthead-start{gap:10px}
   .menu-toggle,.time-cycle{width:40px;height:40px}
-  .wordmark{font-size:12px}
   .weather-glyph{width:24px;height:24px}
 .settings-menu{left:12px;width:auto;right:12px}
   .settings-close{width:40px;height:40px}
@@ -571,7 +563,7 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   :root{--map-size:96px}
   .masthead{height:calc(var(--o-top) + var(--o-bar));box-sizing:border-box;padding:var(--o-top) calc(var(--o-pad) + var(--o-safe-r)) 0 calc(var(--o-pad) + var(--o-safe-l));z-index:var(--o-z-hud)}
   body[data-submerged="true"] .masthead{padding-right:calc(var(--o-pad) + var(--o-safe-r))}
-  body[data-submerged="true"] .wordmark,.heading-indicator,.depth,:is(.archive-toggle,.dive-computer-toggle){display:none}
+  .heading-indicator,.depth,:is(.archive-toggle,.dive-computer-toggle){display:none}
   .menu-toggle{width:var(--o-tap);height:var(--o-tap)}
   /* The chip: depth first, then the zone, in the bar's left half. */
   body[data-submerged="true"] .scene-footer{top:var(--o-top);right:auto;bottom:auto;left:calc(var(--o-pad) + var(--o-safe-l));height:var(--o-bar);z-index:var(--o-z-hud)}

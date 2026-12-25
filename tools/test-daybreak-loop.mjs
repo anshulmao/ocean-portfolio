@@ -48,13 +48,24 @@ try {
   browser = await launchBrowser();
   function assertPageStructure(page) {
     return page.evaluate(() => ({
+      bar: (() => {
+        const {left, right} = document.querySelector('.site-bar').getBoundingClientRect();
+        const targets = [...document.querySelectorAll('.site-bar :is(a, button)')].filter((node) => node.offsetWidth);
+        const boxes = targets.map((node) => node.getBoundingClientRect());
+        return {
+          labels: targets.filter((node) => node.closest('nav')).map((node) => node.textContent),
+          offCentre: Math.abs(left - (document.documentElement.clientWidth - right)),
+          contained: boxes.every((box) => box.left >= left && box.right <= right),
+          rows: new Set(boxes.map((box) => Math.round(box.top))).size,
+          smallest: Math.min(...boxes.flatMap((box) => [box.width, box.height])),
+        };
+      })(),
       sections: [...document.querySelectorAll('.daybreak-reading > section')].map((section) => section.id),
       aboutPortrait: document.querySelector('#about .daybreak-portrait img')?.getAttribute('alt'),
       aboutCta: document.querySelector('#about a'),
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
-      wordmark: document.querySelector('header .brand').textContent.trim(),
-      wordmarkIcons: document.querySelectorAll('header .brand svg').length,
-      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundImage,
+      header: document.querySelector('header').textContent,
+      barPaint: getComputedStyle(document.querySelector('.site-bar')).backgroundImage,
     }));
   }
 
@@ -84,6 +95,26 @@ try {
     }
   }
 
+  // The mark in the bar follows the section on the page, and is absent while the page is still at the surface.
+  async function verifySectionMark(page) {
+    assert.equal(await page.locator('.site-bar [aria-current]').count(), 0);
+    for (const id of ['about', 'projects', 'experience', 'contact']) {
+      await page.locator(`.site-bar a[href="#${id}"]`).click();
+      await page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id);
+      const gap = await page.evaluate(() => {
+        const link = document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
+        const bead = document.querySelector('.site-bar-bead').getBoundingClientRect();
+        const bar = document.querySelector('.site-bar').getBoundingClientRect();
+        const heading = document.querySelector(location.hash + ' h2').getBoundingClientRect();
+        return {bead: Math.max(Math.abs(link.left - bead.left), Math.abs(link.width - bead.width)), heading: heading.top - bar.bottom};
+      });
+      assert.ok(gap.bead <= 1, `the mark misses ${id} by ${gap.bead}px`);
+      assert.ok(gap.heading >= 0, `the bar covers the ${id} heading by ${-gap.heading}px`);
+    }
+    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    await page.waitForFunction(() => !document.querySelector('.site-bar [aria-current]'));
+  }
+
   async function verifyFooter(page, home = true) {
     const row = page.locator(home ? '.daybreak-utilities' : '.daybreak-subpage-footer');
     const feedback = row.getByRole('button', {name:'Share feedback', exact:true});
@@ -93,7 +124,7 @@ try {
     if (home) {
       assert.equal(await row.locator('a').count(), 0);
       assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
-      assert.equal(await page.locator('.daybreak-privacy a').getAttribute('href'), '/privacy.html');
+      assert.deepEqual(await page.locator('.daybreak-privacy a').evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/bookshelf/', '/privacy.html']);
     }
     assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
     await feedback.click();
@@ -156,9 +187,14 @@ try {
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
-    assert.equal(structure.wordmark, 'Anshul Ramprasad');
-    assert.equal(structure.wordmarkIcons, 0);
-    assert.match(structure.switchPaint, /^linear-gradient/);
+    // The bar holds the page's sections in reading order and nothing else: one centred row, no name.
+    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', ...(width >= 760 ? ['Bookshelf'] : [])]);
+    assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);
+    assert.ok(structure.bar.contained && structure.bar.rows === 1, `bar does not hold its links in one row at ${width}px`);
+    assert.ok(structure.bar.smallest >= 40, `a ${structure.bar.smallest}px target in the bar at ${width}px`);
+    assert.doesNotMatch(structure.header, /Anshul/);
+    assert.match(structure.barPaint, /^linear-gradient/);
+    if (width === 390 || width === 1440) await verifySectionMark(page);
     assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
       nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
     assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
@@ -184,7 +220,7 @@ try {
     const nightPalette = await palette(page);
     assert.notEqual(nightPalette.sea, dayPalette.sea);
     assert.ok(colourContrast(nightPalette.ink, nightPalette.sea) > 4.5);
-    assert.notEqual(await nightSwitch.evaluate(node => getComputedStyle(node, '::before').transform), 'none');
+    assert.deepEqual(await nightSwitch.locator('svg > *').evaluateAll(marks => marks.map(mark => getComputedStyle(mark).opacity)), ['0', '1'], 'the switch shows the moon at night');
     assert.equal(await page.locator('video source').count(), 0, 'reduced motion should never fetch a clip');
     assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
     const cases = [390, 1440].includes(width) ? links : [links[1]];
@@ -540,7 +576,7 @@ try {
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
   await checkArrowAlignment(phone);
   if (shotFolder) await phone.locator('[data-faq-ai]').screenshot({path: path.join(shotFolder, 'phone-generative-faq.png')});
-  await phone.locator('#bookshelf-link').click();
+  await phone.locator('#contact').getByRole('link', {name: 'Bookshelf', exact: true}).click();
   await phone.waitForURL(entry + 'bookshelf/');
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   if (shotFolder) await phone.screenshot({path: path.join(shotFolder, 'phone-bookshelf-page.png')});

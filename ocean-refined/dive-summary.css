@@ -348,7 +348,7 @@ dialog.pz[data-zoomed="true"] .pz-stage:active{cursor:grabbing}
   padding:0;border:0;border-radius:var(--ui-radius);background:var(--ui-deep);color:var(--ui-foam);font-size:14px;
 }
 #dive-summary .dive-song button:hover {background:var(--holo-fill-hover)}
-#dive-summary .dive-song .song-play {padding-inline:12px;background:var(--holo);color:var(--ui-ink);font-weight:500}
+#dive-summary .dive-song .song-play {padding-inline:12px;background:var(--holo);color:var(--ui-deep);font-weight:500}
 #dive-summary .dive-song .song-play:hover {background:var(--ui-foam)}
 #dive-summary .dive-song button svg {width:18px;height:18px;fill:currentColor}
 #dive-summary .dive-song .song-save svg {fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}

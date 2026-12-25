@@ -43,7 +43,7 @@ body:is([data-clear-ui="true"],[data-safety-stop="true"]) :is(.zone-card,.journe
 .journey-toast[data-show="true"] i{animation:journey-ping 1.4s var(--journey-ease) 120ms 2}
 @keyframes journey-ping{0%{box-shadow:0 0 0 0 var(--signal,#7ff0cf)}100%{box-shadow:0 0 0 12px transparent}}
 
-.waypoint{position:fixed;left:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 7px;border:1px solid var(--holo-dim);border-radius:9px 9px 9px 3px;background:#06283a99;box-shadow:var(--holo-glow);color:#eefdff;text-shadow:0 0 9px #5fe9ff70;font:500 10px/1 Outfit,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--journey-standard) var(--journey-ease);will-change:transform}
+.waypoint{position:fixed;left:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 7px;border:1px solid var(--holo-dim);border-radius:9px 9px 9px 3px;background:#06283a99;box-shadow:var(--holo-glow);color:#eefdff;text-shadow:0 0 9px #5fe9ff70;font:500 10px/1 var(--ui-font);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--journey-standard) var(--journey-ease);will-change:transform}
 .waypoint[data-show="true"]{opacity:.94}
 /* A message is the louder voice: the chip steps back while one is up, so they never stack. */
 body[data-announce="on"] .waypoint[data-show="true"]{opacity:0}
@@ -67,7 +67,7 @@ body[data-announce="on"] #reef-labels{visibility:hidden}
 .map-legend button[data-found="true"]{border-color:var(--signal,#7ff0cf)}
 .map-legend button[data-found="true"]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--signal,#7ff0cf);vertical-align:middle}
 .map-chart button[data-found="true"]{box-shadow:0 0 0 2px var(--signal,#7ff0cf)}
-.journey-progress{display:block;margin-top:6px;font:500 9px/1 Outfit,system-ui,sans-serif;letter-spacing:.16em;color:#edfaffb8;text-transform:uppercase}
+.journey-progress{display:block;margin-top:6px;font:500 9px/1 var(--ui-font);letter-spacing:.16em;color:#edfaffb8;text-transform:uppercase}
 
 /* Guided dive: a sheet on the slate recipe (hologram.css), and the fade used for cuts between stops.
    Collapsed it is one row: the stop, the count, one action and the toggle. Expanded (data-sheet, guided-dive.js) it
@@ -298,7 +298,7 @@ html body section.tour-card .tour-stations button:disabled{opacity:1;cursor:defa
 html body section.tour-card .tour-keys li,html body section.tour-card footer button{border-radius:var(--ui-radius)}
 html body section.tour-card footer button{min-height:40px;gap:6px;padding-inline:10px}
 html body section.tour-card[data-state="intro"] footer [data-tour="next"]{
-  color:var(--ui-ink);background:var(--holo);text-shadow:none;
+  color:var(--ui-deep);background:var(--holo);text-shadow:none;
 }
 html body section.tour-card[data-state="intro"] footer [data-tour="next"] kbd{color:inherit;border-color:currentColor}
 html body section.tour-card .tour-teach{color:var(--ui-foam-muted)}

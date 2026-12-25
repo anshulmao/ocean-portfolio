@@ -1,0 +1,78 @@
+/* One interface language for the reading site and the ocean. Both load this file, so a role changed here changes in both.
+   It owns the typeface, the colour roles (day, night, and panels over deep water), the control finish and the section
+   bar. Other sheets place things and use these roles; they do not define their own. Contract: release/UI_SYSTEM.md. */
+@font-face{font-family:Manrope;src:url('./assets/fonts/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{
+  --ui-font:Manrope,Arial,sans-serif;
+  --ui-title:790;--ui-title-tracking:-.071em;--ui-strong:720;--ui-text:500;
+  --ui-radius:10px;--ui-sheet:16px;--ui-pill:999px;--ui-tap:44px;
+  --ui-fast:140ms;--ui-normal:320ms;--ui-slow:520ms;
+  --ui-ease:cubic-bezier(.2,.7,.2,1);--ui-exit:cubic-bezier(.4,0,1,1);--ui-spring:cubic-bezier(.22,1.24,.42,1);
+  /* The section bar's top edge, and the line it ends on: whatever sits under the bar is placed from there. */
+  --ui-bar-top:calc(env(safe-area-inset-top,0px) + clamp(10px,1.7vw,22px));--ui-bar-end:calc(var(--ui-bar-top) + 54px);
+  /* Panels over deep water look the same by day and by night. */
+  --ui-deep:#0b2630;--ui-deep-raised:#133742;--ui-deep-line:#c4f6e542;--ui-foam:#f0f9f6;--ui-foam-muted:#c4dada;
+}
+:root,.ui-day{
+  --ui-page:#c9e4e9;--ui-ground:#eaf5f6;--ui-surface:#d8eaed;--ui-raised:#f8fdfd;
+  --ui-ink:#142e3a;--ui-secondary:#355764;--ui-muted:#476773;--ui-accent:#1d6070;
+  --ui-control:linear-gradient(171deg,#f9fdfc 2%,#e8f2f3 36%,#d0e0e4 53%,#e7eff0 100%);--ui-control-base:#dae7e9;
+  --ui-control-ink:#17313b;--ui-control-edge:#8ca7b0;--ui-control-halo:#ffffffc7;--ui-control-drop:#0b31412f;
+  --ui-primary:linear-gradient(168deg,#3b6470 0%,#244c59 44%,#163541 53%,#214552 100%);--ui-primary-base:#214956;
+  --ui-primary-ink:#f4fcfd;--ui-primary-edge:#173a4a;
+  --ui-focus:#143e5c;
+}
+:root[data-theme="night"],[data-daybreak-sky="night"]{
+  --ui-page:#0a1722;--ui-ground:#102331;--ui-surface:#1a3342;--ui-raised:#20404f;
+  --ui-ink:#eaf6f5;--ui-secondary:#b4cbcc;--ui-muted:#a3bcc1;--ui-accent:#90d6e3;
+}
+/* Controls at night, and controls on any panel over deep water. */
+:root[data-theme="night"],[data-daybreak-sky="night"],
+:is(.ui-deep,.daybreak-contact,.screen-lightbox,.portfolio-feedback){
+  --ui-control:linear-gradient(171deg,#365362 2%,#284451 36%,#183441 53%,#294553 100%);--ui-control-base:#203b49;
+  --ui-control-ink:#edf9fa;--ui-control-edge:#6b8997;--ui-control-halo:#e4ffff5c;--ui-control-drop:#0007;
+  --ui-primary:linear-gradient(171deg,#f2fbfa 0%,#cee7e8 44%,#a6cbd1 53%,#c9e4e5 100%);--ui-primary-base:#c9e4e5;
+  --ui-primary-ink:#153541;--ui-primary-edge:#a8c7ca;
+  --ui-focus:#d3f3fb;
+}
+
+/* The section bar: where you can go, one control, nothing else. The bead marks the section being read; without script
+   the current link carries the mark itself. */
+.site-bar{
+  position:fixed;z-index:var(--ui-bar-z,40);
+  inset:var(--ui-bar-top) 0 auto;
+  display:flex;align-items:center;gap:2px;width:max-content;max-width:calc(100vw - 16px);margin-inline:auto;padding:4px;
+  border:1px solid var(--ui-control-edge);border-radius:var(--ui-pill);
+  color:var(--ui-control-ink);background:var(--ui-control) var(--ui-control-base);
+  box-shadow:inset 0 1px 0 var(--ui-control-halo),0 8px 26px -10px #0b31415c;
+}
+.site-bar nav{position:relative;display:flex;align-items:center}
+.site-bar :is(a,button){
+  position:relative;display:inline-grid;place-items:center;min-width:var(--ui-tap);min-height:var(--ui-tap);
+  padding:0 clamp(10px,1.35vw,19px);border:0;border-radius:var(--ui-pill);box-shadow:none;
+  background:none;color:inherit;cursor:pointer;
+  font:var(--ui-strong) clamp(14px,1.05vw,16px)/1 var(--ui-font);letter-spacing:-.025em;text-decoration:none;white-space:nowrap;
+  transition:color var(--ui-normal) var(--ui-ease),background-color var(--ui-fast) var(--ui-ease);
+}
+.site-bar :is(a,button):hover{text-decoration:none;background:color-mix(in srgb,currentColor 9%,transparent)}
+.site-bar :is(a,button):focus-visible{outline:2px solid var(--ui-focus);outline-offset:-3px}
+.site-bar svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.site-bar .site-bar-tool{padding:0;width:var(--ui-tap)}
+.site-bar a[aria-current]{color:var(--ui-primary-ink)}
+.site-bar nav:not([data-bead]) a[aria-current]{background:var(--ui-primary) var(--ui-primary-base)}
+.site-bar-bead{
+  position:absolute;inset:0 auto 0 0;width:var(--bead-w,0px);translate:var(--bead-x,0px) 0;opacity:0;pointer-events:none;
+  border-radius:var(--ui-pill);background:var(--ui-primary) var(--ui-primary-base);box-shadow:inset 0 1px 0 #ffffff2e;
+  transition:translate .46s var(--ui-spring),width .46s var(--ui-spring),opacity var(--ui-normal) var(--ui-ease);
+}
+.site-bar nav:has(a[aria-current]) .site-bar-bead{opacity:1}
+@media(max-width:759px){
+  .site-bar{gap:0}
+  .site-bar :is(a,button){padding-inline:clamp(4px,1.95vw,14px);min-width:40px;font-size:clamp(12.5px,3.65vw,15px)}
+  .site-bar .site-bar-tool{width:clamp(38px,11vw,var(--ui-tap))}
+  .site-bar .site-bar-wide{display:none}
+  /* Every section link leads home, so the arrow gives its place to the labels. */
+  .site-bar .site-bar-home{display:none}
+}
+@media(prefers-reduced-motion:reduce){.site-bar-bead,.site-bar :is(a,button){transition:none}}
+@media print{.site-bar{display:none}}

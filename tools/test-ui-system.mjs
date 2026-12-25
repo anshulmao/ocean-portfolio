@@ -125,6 +125,35 @@ try {
       }
     });
   }
+  await check('both halves share one bar and one face; the world wears its own finish', async () => {
+    for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
+      const look = async url => {
+        const page = await browser.newPage({viewport,reducedMotion:'reduce'});
+        try {
+          await page.goto(base + url);
+          await page.locator('.site-bar').waitFor();
+          await page.evaluate(() => document.fonts.ready);
+          return await page.evaluate(() => {
+            const style = (selector, ...names) => { const css = getComputedStyle(document.querySelector(selector)); return names.map(name => css[name]); };
+            const bar = document.querySelector('.site-bar').getBoundingClientRect();
+            return {
+              shared: {
+                sections: [...document.querySelectorAll('.site-bar nav a:not(.site-bar-wide)')].map(link => link.textContent),
+                place: [Math.round(bar.top), Math.round(bar.height), Math.abs(bar.left - (innerWidth - bar.right)) <= 1],
+                shape: style('.site-bar','borderRadius','padding'),
+                link: style('.site-bar nav a','fontFamily','fontSize','fontWeight','letterSpacing'),
+                title: [...style('h1','fontFamily'), document.fonts.check('790 40px Manrope')],
+              },
+              finish: style('.site-bar','color','backgroundColor'),
+            };
+          });
+        } finally { await page.close(); }
+      };
+      const [reading, ocean] = await Promise.all([look(''), look('ocean.html')]);
+      assert.deepEqual(ocean.shared, reading.shared, `the halves differ at ${viewport.width}px`);
+      assert.deepEqual(ocean.finish, ['rgb(21, 37, 64)', 'rgb(248, 242, 228)'], 'the bar over the world is sailcloth with the wetsuit\'s ink');
+    }
+  });
   await check('reading path works without JavaScript', async () => {
     const context = await browser.newContext({javaScriptEnabled:false,reducedMotion:'reduce',viewport:{width:390,height:844}});
     try {
