@@ -70,8 +70,6 @@ jobs:
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
       - run: npm run test:tour
-      # The islands: two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
-      - run: npm run test:island
       - name: Memory Reef return and print
         run: node tools/test-memory-reef-browser.mjs
       - uses: actions/upload-artifact@v4
@@ -82,6 +80,23 @@ jobs:
             .taste-skill/ui-review
             .taste-skill/guided-return
           include-hidden-files: true
+
+  # Beside the smoke test, not inside it: together they outlast its fifteen minutes.
+  island:
+    name: Island interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      # Two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
+      - run: npm run test:island
 
   faq-mobile:
     name: FAQ mobile WebKit
