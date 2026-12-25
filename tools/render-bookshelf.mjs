@@ -42,10 +42,10 @@ export function renderBookshelf(escape) {
     <div class="daybreak-library" data-bookshelf>
       <div class="daybreak-library-shelves">
         ${groups}
-        <div class="daybreak-bookshelf-controls">
-          <p>Click a spine to pull out a book. Arrow keys browse the shelf.</p>
-          <label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label>
-        </div>
+      </div>
+      <div class="daybreak-bookshelf-controls">
+        <p>Click a spine to pull out a book. Arrow keys browse the shelf.</p>
+        <label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label>
       </div>
       <aside class="daybreak-book-detail" aria-label="Selected book">
         <div class="daybreak-book-display">

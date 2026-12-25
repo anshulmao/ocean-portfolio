@@ -772,7 +772,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(260px, .85fr);
   align-items: stretch;
-  gap: clamp(20px, 3vw, 40px);
+  gap: 18px clamp(20px, 3vw, 40px);
 }
 .daybreak-library-shelves { min-width: 0; }
 .daybreak-shelf-group + .daybreak-shelf-group { margin-top: 30px; }
@@ -850,9 +850,10 @@
 }
 .daybreak-book[aria-pressed="true"]::after { opacity: 1; }
 .daybreak-book:not([aria-pressed="true"]):hover { transform: translateY(-9px); }
-.daybreak-bookshelf-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+/* Under the shelves and the open book alike, so those two end on one line. */
+.daybreak-bookshelf-controls { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .daybreak-bookshelf-controls p { color: #b8d2d2; font-size: 13px; }
-.daybreak-book-sound { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: #c5dfdf; cursor: pointer; }
+.daybreak-book-sound { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 14px; color: #c5dfdf; cursor: pointer; }
 .daybreak-book-sound input { width: 18px; height: 18px; accent-color: #8fded3; }
 .daybreak-book-detail {
   display: flex;
@@ -860,7 +861,6 @@
   justify-content: center;
   align-items: stretch;
   min-width: 0;
-  align-self: start;
   overflow: hidden;
   border: 1px solid #c4f6e542;
   background: linear-gradient(155deg, #15343e, #0b202a 78%);
@@ -916,6 +916,7 @@
 .daybreak-book-information p { color: #b8d2d2; font-size: 15px; }
 @media (max-width: 850px) {
   .daybreak-library { grid-template-columns: minmax(0,1fr); }
+  .daybreak-bookshelf-controls { grid-row: auto; }
   .daybreak-book-detail { display: grid; grid-template-columns: minmax(120px,.8fr) minmax(0,1fr); align-items: center; gap: 20px; }
   .daybreak-book-display { padding: 12px 12px 20px 0; min-height: 0; }
   .daybreak-book-information { border-top: 0; padding: 0; margin: 0; }
@@ -923,7 +924,7 @@
 @media (max-width: 470px) {
   .daybreak-bookshelf-heading { align-items: start; flex-direction: column; gap: 12px; }
   .daybreak-shelf { padding-inline: 14px; gap: 7px; min-height: 0; }
-  .daybreak-book { width: max(43px, calc(var(--book-width)*.82)); height: calc(var(--book-height)*.88); gap: 3px; padding-inline: 3px; }
+  .daybreak-book { flex-shrink: 1; min-width: 42px; width: max(43px, calc(var(--book-width)*.82)); height: calc(var(--book-height)*.88); gap: 3px; padding-inline: 3px; }
   .daybreak-book-title { font-size: 11px; }
   .daybreak-book-author { font-size: 8px; }
   .daybreak-book-detail { gap: 12px; padding: 16px; }
@@ -948,10 +949,9 @@
 }
 
 /* The dedicated shelf uses the same quiet underwater palette. */
-.daybreak.home:is(.bookshelf-page, .daybreak-subpage) { padding-top: clamp(76px, 7vw, 104px); }
-.bookshelf-page { min-height: 100svh; }
-.bookshelf-page .daybreak-bookshelf { min-height: 55svh; }
-.bookshelf-page .daybreak-bookshelf-heading { border-top: 0; padding-top: 0; }
+/* However short, a page fills the window and closes at the foot of it. */
+.daybreak.home:is(.bookshelf-page, .daybreak-subpage) { display: flex; flex-direction: column; min-height: 100svh; padding-top: clamp(76px, 7vw, 104px); }
+:is(.bookshelf-page, .daybreak-subpage) > main { flex: 1 0 auto; }
 
 /* Native static adaptation of the shadcn New York accordion. */
 .daybreak-faq {
@@ -1018,7 +1018,7 @@
   /* The title keeps the left half and stays in view while the text on the right is read. */
   .daybreak-utility-content:has(> h2) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--lane); }
   .daybreak-utility-content:has(> h2) > * { grid-column: 2; justify-self: start; }
-  .daybreak-utility-content:has(> h2) > h1 { grid-area: 1 / 1 / span 20; position: sticky; top: calc(var(--ui-bar-end) + 40px); }
+  .daybreak-utility-content:has(> h2) > h1 { grid-area: 1 / 1 / span 20; align-self: start; position: sticky; top: calc(var(--ui-bar-end) + 40px); }
   .daybreak-utility-content h1 + h2 { margin-top: .55em; }
 }
 .daybreak-utility-content h1 { font-size: clamp(42px, 6vw, 72px); margin-bottom: 30px; }
