@@ -18,7 +18,7 @@ html body #settings-menu .settings-body{--settings-gap:4px;--settings-section:8p
 #settings-menu .movement-field input[type="range"]:active::-webkit-slider-thumb{background:var(--holo-strong);box-shadow:0 0 12px var(--holo)}
 #settings-menu .movement-field input[type="range"]::-moz-range-thumb{transition:box-shadow .16s ease,background .16s ease}
 #settings-menu .movement-field input[type="range"]:active::-moz-range-thumb{background:var(--holo-strong);box-shadow:0 0 12px var(--holo)}
-.settings-slider-value{position:fixed;z-index:1000;pointer-events:none;transform:translateX(-50%) translateY(3px);padding:5px 8px;border:1px solid var(--holo-dim);border-radius:4px;background:#082b3a;color:var(--holo-ink);font:500 11px/1.2 var(--holo-mono);white-space:nowrap;opacity:0;transition:opacity .15s ease,transform .15s ease}
+.settings-slider-value{position:fixed;z-index:1000;pointer-events:none;transform:translateX(-50%) translateY(3px);padding:5px 8px;border:1px solid var(--holo-dim);border-radius:4px;background:#082b3a;color:var(--holo-ink);font:500 11px/1.2 var(--holo-mono);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .15s ease,transform .15s ease}
 .settings-slider-value.is-visible{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(prefers-reduced-motion:reduce){#settings-menu .settings-slider-value,#settings-menu input[type="range"]{transition:none}}
 

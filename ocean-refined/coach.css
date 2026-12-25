@@ -1,0 +1,25 @@
+/* The coach line (coach.js): one line of help in one place, above the corner controls and clear of the middle of the
+   view. A key-shaped chip on the deep tint, with no blur over the moving water. While it has nothing to say it stays
+   in the page, unseen, so a screen reader hears the next line as a change to a region it already knows. */
+.coach{
+  position:fixed;left:var(--surface-left,var(--pad));bottom:calc(var(--surface-bottom,var(--hud-top)) + var(--ui-tap) + 10px);z-index:var(--o-z-announce);
+  display:flex;align-items:center;gap:2px;box-sizing:border-box;max-width:min(440px,calc(100vw - 2*var(--surface-left,var(--pad))));min-height:var(--ui-tap);padding:0 0 0 14px;
+  border:1px solid var(--ui-line-deep);border-radius:var(--ui-radius);background:color-mix(in srgb,var(--ui-deep) 94%,transparent);color:var(--ui-foam);
+  font:var(--ui-weight-text) var(--ui-text-s)/1.3 var(--ui-font);letter-spacing:0;text-shadow:none;box-shadow:0 6px 18px #00182038
+}
+.coach[data-placement="top"]{left:50%;bottom:auto;top:calc(var(--o-under-bar) + 8px);translate:-50% 0}
+.coach[data-empty]{opacity:0;pointer-events:none}
+.coach-line{margin:0;padding:8px 0}
+html body .coach-close{flex:none;display:grid;place-items:center;width:var(--ui-tap);height:var(--ui-tap);padding:0;border:0;border-radius:var(--ui-radius);background:none;color:var(--ui-foam-muted);cursor:pointer}
+html body .coach-close:hover{color:var(--ui-foam)}
+html body .coach-close:focus-visible{outline:var(--ui-ring) solid var(--ui-focus-deep);outline-offset:-4px}
+.coach-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* One thing at a time: a panel, a dialog or the profile card has the visitor's attention. */
+body:is([data-menu="open"],[data-profile="open"],[data-movement-panel="open"],[data-clear-ui="true"],[data-prelude="on"],[data-fallback="true"]) .coach,
+body:has(dialog[open]) .coach{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .coach:not([data-empty]){animation:coach-in var(--ui-normal) var(--ui-ease) both}
+  @keyframes coach-in{from{opacity:0;translate:0 6px}}
+  .coach[data-placement="top"]:not([data-empty]){animation-name:coach-in-top}
+  @keyframes coach-in-top{from{opacity:0;translate:-50% -6px}}
+}

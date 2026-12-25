@@ -9,13 +9,13 @@
   --text:#e8f3f7;--text-2:#c6d6e2;--muted:#9fb3c8;--dim:#7d91a8;
   --sheet:#0b1630;--rule:#c8dcff1f;--card:#ffffff08;--card-hover:#ffffff0f;--ring:#c8dcff1f;--ring-hover:#c8dcff33;--well:#040b16;
   --pill:#e0f1e9;--pill-ink:#17434d;--pill-2:#ffffff0e;--pill-2-line:#ffffff24;
-  --font:Outfit,system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+  --font:var(--ui-font);--mono:var(--ui-font);
   --pad:max(clamp(24px,5vw,84px),50vw - 720px);--measure:62ch;--r-box:var(--ui-sheet,16px);--r-el:var(--ui-radius,10px);--r-card:var(--r-box);--r-turn:var(--r-box);--r-media:var(--r-el);
   box-sizing:border-box;margin:auto;padding:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;
   display:none;grid-template-rows:auto minmax(0,1fr);
   border:0;border-radius:0;
   background:radial-gradient(70% 46% at 0% 0%,color-mix(in srgb,var(--tint),transparent 80%),#0000 70%),radial-gradient(50% 40% at 100% 100%,color-mix(in srgb,var(--tint),transparent 90%),#0000 70%),linear-gradient(170deg,#101f40f3,#0b1630f8 60%,#070f22fa),var(--sheet);
-  box-shadow:0 40px 100px -30px #000d1acc,inset 0 1px 0 #ffffff12;color:var(--text);font:400 16px/1.55 var(--font);letter-spacing:0;
+  box-shadow:0 40px 100px -30px #000d1acc,inset 0 1px 0 #ffffff12;color:var(--text);font:var(--ui-weight-text) 16px/1.55 var(--font);letter-spacing:0;
   scrollbar-color:#ffffff33 #0000;scrollbar-width:thin;
 }
 #landmark-dialog[open]{display:grid}
@@ -25,19 +25,20 @@
 #landmark-dialog[data-section="projects"]{--tint:#c9a2ff}
 #landmark-dialog[data-section="resume"]{--still:url("./assets/portfolio/sites/resume.jpg");--tint:#ff9d8a}
 #landmark-dialog[data-section="dives"]{--tint:#8ff4ff}
-#landmark-dialog[data-section="projects"][data-entry="rae"]{--tint:var(--o-rae,#ff9b73)}
-#landmark-dialog[data-section="projects"][data-entry="reengage"]{--tint:var(--o-engage,#4fe3cd)}
-#landmark-dialog[data-section="projects"][data-entry="wattmana"]{--tint:var(--o-watt,#ffd84f)}
-#landmark-dialog[data-section="projects"][data-entry="sage"]{--tint:var(--o-sage,#aee37f)}
-#landmark-dialog[data-section="projects"][data-entry="openclaw"]{--tint:var(--o-claw,#b4c2ff)}
-#landmark-dialog[data-section="projects"][data-entry="ocean-world"]{--tint:var(--o-world,#78d4ff)}
+#landmark-dialog[data-section="projects"][data-entry="rae"]{--tint:var(--o-rae)}
+#landmark-dialog[data-section="projects"][data-entry="reengage"]{--tint:var(--o-engage)}
+#landmark-dialog[data-section="projects"][data-entry="wattmana"]{--tint:var(--o-watt)}
+#landmark-dialog[data-section="projects"][data-entry="sage"]{--tint:var(--o-sage)}
+#landmark-dialog[data-section="projects"][data-entry="openclaw"]{--tint:var(--o-claw)}
+#landmark-dialog[data-section="projects"][data-entry="ocean-world"]{--tint:var(--o-world)}
 #landmark-dialog::backdrop{background:#030916;backdrop-filter:none}
 #landmark-dialog *{box-sizing:border-box}
 #landmark-dialog :is(h2,h3,h4,p,ul,ol,dl,figure){margin:0}
 #landmark-dialog :is(ul,ol){list-style:none;padding:0}
-#landmark-dialog button{font:inherit;color:inherit}
-#landmark-dialog a{color:inherit}
-#landmark-dialog :is(button,a,summary,[tabindex]):focus-visible{outline:2px solid #f2feff;outline-offset:3px}
+/* (Not the sheet's action buttons: their type and ink are the shared recipe's, ui-system.css.) */
+#landmark-dialog button:where(:not(.arc-pill)){font:inherit;color:inherit}
+#landmark-dialog a:where(:not(.arc-pill)){color:inherit}
+#landmark-dialog [tabindex]:focus-visible{outline:var(--ui-ring) solid var(--holo-focus);outline-offset:var(--ui-ring-offset)}
 #landmark-dialog .hud-icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #landmark-dialog .arc-live{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-input="touch"] #landmark-dialog kbd{display:none}
@@ -57,7 +58,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog[data-mode="dive"] .dialog-close{margin-left:auto}
 #landmark-dialog .arc-header{border-bottom-color:color-mix(in srgb,var(--tint),transparent 80%);transition:border-color 460ms var(--journey-ease)}
 #landmark-dialog #landmark-title{font:500 16px/1 var(--font);letter-spacing:0;text-transform:none;color:var(--text);text-shadow:none}
-#landmark-dialog .arc-place-site{font:400 14px/1 var(--font);color:var(--tint);white-space:nowrap;font-variant-numeric:tabular-nums}
+#landmark-dialog .arc-place-site{font:var(--ui-weight-text) 14px/1 var(--font);color:var(--tint);white-space:nowrap;font-variant-numeric:tabular-nums}
 #landmark-dialog .dialog-close{position:static;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--pill-2-line);border-radius:var(--r-el);background:var(--pill-2);color:var(--text);font-size:0;line-height:1;cursor:pointer}
 #landmark-dialog .dialog-close:hover{background:#ffffff1c}
 #landmark-dialog .dialog-close .hud-icon{width:20px;height:20px}
@@ -79,23 +80,20 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-page :is(h3,h4){text-wrap:balance}
 #landmark-dialog .arc-page :is(p,li){text-wrap:pretty}
 #landmark-dialog .arc-head{padding:20px 0 8px}
-#landmark-dialog .arc-head h3,#landmark-dialog .arc-hero h3{font:400 clamp(34px,4.4vw,48px)/1.04 var(--font);letter-spacing:-.035em;color:#fff;text-wrap:balance}
-#landmark-dialog .arc-strap{margin-top:14px;max-width:34ch;font:300 clamp(18px,2vw,22px)/1.4 var(--font);color:var(--text-2);text-wrap:pretty}
-#landmark-dialog .arc-count{margin-top:12px;font:400 14px/1.4 var(--font);color:var(--muted)}
+#landmark-dialog .arc-head h3,#landmark-dialog .arc-hero h3{font:var(--ui-weight-display) clamp(34px,4.4vw,48px)/1.04 var(--font);letter-spacing:var(--ui-track-display);color:#fff;text-wrap:balance}
+#landmark-dialog .arc-strap{margin-top:14px;max-width:34ch;font:var(--ui-weight-text) clamp(18px,2vw,22px)/1.4 var(--font);color:var(--text-2);text-wrap:pretty}
+#landmark-dialog .arc-count{margin-top:12px;font:var(--ui-weight-text) 14px/1.4 var(--font);color:var(--muted)}
 #landmark-dialog .arc-label{font:500 11px/1 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--tint)}
-#landmark-dialog .arc-prose p{max-width:var(--measure);font:400 16.5px/1.65 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-prose p{max-width:var(--measure);font:var(--ui-weight-text) 16.5px/1.65 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-prose p+p{margin-top:14px}
 #landmark-dialog .arc-prose--lead p{font-size:18px;line-height:1.6;color:var(--text)}
 #landmark-dialog .arc-prose--lead p:first-child{font-size:21px;line-height:1.5;color:#fff}
 #landmark-dialog .arc-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--tint),transparent 84%);font:500 12px/1 var(--font);color:color-mix(in srgb,var(--tint),#fff 35%);white-space:nowrap}
 
 /* 4. Primary and secondary actions */
-#landmark-dialog .arc-pill{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid var(--pill-2-line);border-radius:var(--r-el);background:var(--pill-2);color:var(--text);font:500 14px/1 var(--font);text-decoration:none;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),border-color var(--motion-hover) var(--journey-ease),translate var(--motion-settle) var(--journey-ease),box-shadow var(--motion-settle) var(--journey-ease)}
-#landmark-dialog .arc-pill:hover{background:color-mix(in srgb,var(--tint),transparent 82%);border-color:color-mix(in srgb,var(--tint),transparent 55%);translate:0 -2px;box-shadow:0 10px 24px -14px #000c}
-#landmark-dialog .arc-pill:active{translate:0 0;scale:.98}
+/* The sheet's buttons are actions: finish, type, height, lift and press are the shared recipe in ui-system.css. */
+#landmark-dialog .arc-pill{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
 #landmark-dialog .arc-pill .hud-icon{width:16px;height:16px}
-#landmark-dialog .arc-pill--primary{border-color:#ffffff1a;background:var(--pill);color:var(--pill-ink);box-shadow:0 6px 24px -10px #003c4b66}
-#landmark-dialog .arc-pill--primary:hover{background:#f1faf5;box-shadow:0 12px 28px -12px #00202c99}
 #landmark-dialog .arc-pill--small{min-height:38px;padding:0 14px 0 12px;font-size:13px}
 /* Tablets need finger-sized actions even in the wider reading composition. */
 @media(pointer:coarse){
@@ -103,7 +101,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 }
 #landmark-dialog .arc-pill kbd{margin-left:2px;padding:2px 6px;border:1px solid #17434d33;border-radius:6px;font:500 11px/1 var(--font);color:#17434db3}
 #landmark-dialog .arc-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-#landmark-dialog .arc-textlink{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:4px 0;border:0;background:none;font:400 13.5px/1.3 var(--font);color:var(--muted);text-decoration:underline;text-decoration-color:#ffffff33;text-underline-offset:4px;cursor:pointer}
+#landmark-dialog .arc-textlink{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:4px 0;border:0;background:none;font:var(--ui-weight-text) 13.5px/1.3 var(--font);color:var(--muted);text-decoration:underline;text-decoration-color:#ffffff33;text-underline-offset:4px;cursor:pointer}
 #landmark-dialog .arc-textlink:hover{color:var(--text)}
 #landmark-dialog .arc-textlink .hud-icon{width:15px;height:15px}
 
@@ -112,10 +110,10 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-portrait{grid-area:photo;position:relative;min-height:255px;overflow:hidden;border-radius:var(--r-box);background:var(--well);box-shadow:0 0 0 1px var(--ring)}
 #landmark-dialog .arc-portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 #landmark-dialog .arc-hero-text{grid-area:text;align-self:center}
-#landmark-dialog .arc-welcome{grid-area:welcome;margin-top:18px;padding:12px 16px;border-left:2px solid var(--tint);max-width:54ch;font:400 15px/1.55 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-welcome{grid-area:welcome;margin-top:18px;padding:12px 16px;border-left:2px solid var(--tint);max-width:54ch;font:var(--ui-weight-text) 15px/1.55 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-actions{grid-area:actions;align-self:center;margin-top:14px;flex-wrap:wrap}
-#landmark-dialog .arc-hero-role{margin-top:14px;max-width:30ch;font:300 clamp(18px,2.1vw,23px)/1.35 var(--font);color:var(--text-2);text-wrap:pretty}
-#landmark-dialog .arc-where{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font:400 14.5px/1.3 var(--font);color:var(--muted)}
+#landmark-dialog .arc-hero-role{margin-top:14px;max-width:30ch;font:var(--ui-weight-text) clamp(18px,2.1vw,23px)/1.35 var(--font);color:var(--text-2);text-wrap:pretty}
+#landmark-dialog .arc-where{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font:var(--ui-weight-text) 14.5px/1.3 var(--font);color:var(--muted)}
 #landmark-dialog .arc-where li{display:inline-flex;align-items:center;gap:8px}
 #landmark-dialog .arc-where .hud-icon{width:16px;height:16px;color:var(--tint)}
 /* The story. Stacked and fully lit by default; pinned, with the chapters laid over one another, when script has measured that
@@ -126,7 +124,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-tale[data-pinned="false"] .arc-layers{grid-column:1}
 #landmark-dialog .arc-story-rail{display:none;align-content:start;gap:6px;padding-top:6px}
 #landmark-dialog .arc-tale:is([data-pinned="true"],[data-pinned="measure"]) .arc-story-rail{display:grid}
-#landmark-dialog .arc-rail-stop{display:grid;grid-template-columns:4px minmax(0,1fr);gap:14px;align-items:stretch;min-height:58px;padding:0;border:0;background:none;text-align:left;font:400 16px/1.3 var(--font);color:var(--muted);cursor:pointer;transition:color var(--motion-settle) var(--journey-ease)}
+#landmark-dialog .arc-rail-stop{display:grid;grid-template-columns:4px minmax(0,1fr);gap:14px;align-items:stretch;min-height:58px;padding:0;border:0;background:none;text-align:left;font:var(--ui-weight-text) 16px/1.3 var(--font);color:var(--muted);cursor:pointer;transition:color var(--motion-settle) var(--journey-ease)}
 #landmark-dialog .arc-rail-stop span{align-self:center}
 #landmark-dialog .arc-rail-stop i{position:relative;display:block;overflow:hidden;border-radius:4px;background:color-mix(in srgb,var(--tint),transparent 82%)}
 #landmark-dialog .arc-rail-stop i::after{content:"";position:absolute;inset:0;border-radius:4px;background:var(--tint);transform:scaleY(0);transform-origin:top;transition:transform 900ms var(--journey-in)}
@@ -134,20 +132,20 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-rail-stop:hover,#landmark-dialog .arc-rail-stop[aria-current]{color:#fff}
 #landmark-dialog .arc-layers{display:grid;gap:56px;grid-column:2}
 #landmark-dialog .arc-chapter-label{font:500 15px/1.2 var(--font);color:var(--tint)}
-#landmark-dialog .arc-lead{margin-top:18px;max-width:22ch;font:300 clamp(28px,3.6vw,40px)/1.14 var(--font);letter-spacing:-.03em;color:#fff;text-wrap:balance}
+#landmark-dialog .arc-lead{margin-top:18px;max-width:22ch;font:var(--ui-weight-display) clamp(26px,3.2vw,36px)/1.14 var(--font);letter-spacing:var(--ui-track-display);color:#fff;text-wrap:balance}
 #landmark-dialog .arc-spoken{margin-top:26px}
 #landmark-dialog .arc-dive{margin-top:24px}
 #landmark-dialog .arc-dive[hidden]{display:none}
 #landmark-dialog .arc-dive:disabled{opacity:.6;cursor:wait;translate:none;box-shadow:none}
-#landmark-dialog .arc-spoken p{max-width:34em;font:400 clamp(17px,1.7vw,20px)/1.6 var(--font);color:var(--text)}
+#landmark-dialog .arc-spoken p{max-width:34em;font:var(--ui-weight-text) clamp(17px,1.7vw,20px)/1.6 var(--font);color:var(--text)}
 #landmark-dialog .arc-spoken p+p{margin-top:16px}
-#landmark-dialog .arc-chapter-title{margin-top:18px;max-width:20ch;font:300 clamp(26px,3.2vw,36px)/1.14 var(--font);letter-spacing:-.03em;color:#fff;text-wrap:balance}
-#landmark-dialog .arc-chapter-strap{margin-top:10px;font:300 18px/1.45 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-chapter-title{margin-top:18px;max-width:20ch;font:var(--ui-weight-display) clamp(24px,2.9vw,33px)/1.14 var(--font);letter-spacing:var(--ui-track-display);color:#fff;text-wrap:balance}
+#landmark-dialog .arc-chapter-strap{margin-top:10px;font:var(--ui-weight-text) 18px/1.45 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-focus{display:grid;gap:20px;margin-top:30px}
 #landmark-dialog .arc-focus li{position:relative;display:grid;gap:6px;padding-left:22px}
 #landmark-dialog .arc-focus li::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--tint);transform-origin:top}
-#landmark-dialog .arc-focus strong{font:400 clamp(22px,2.6vw,30px)/1.2 var(--font);letter-spacing:-.02em;color:#fff}
-#landmark-dialog .arc-focus p{max-width:44em;font:400 16.5px/1.55 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-focus strong{font:var(--ui-weight-display) clamp(21px,2.4vw,28px)/1.2 var(--font);letter-spacing:-.04em;color:#fff}
+#landmark-dialog .arc-focus p{max-width:44em;font:var(--ui-weight-text) 16.5px/1.55 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-focus .arc-chip{justify-self:start;margin-top:4px}
 /* Pinned */
 #landmark-dialog .arc-tale[data-pinned="true"]{height:var(--track)}
@@ -161,8 +159,8 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-head--exp{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:end}
 #landmark-dialog .arc-head--exp>:not(.arc-stat){grid-column:1}
 #landmark-dialog .arc-stat{grid-column:2;grid-row:1/3;align-self:end;display:grid;justify-items:end;gap:4px;text-align:right}
-#landmark-dialog .arc-stat b{font:300 clamp(26px,3vw,36px)/1 var(--font);letter-spacing:-.03em;color:var(--tint);font-variant-numeric:tabular-nums}
-#landmark-dialog .arc-stat span{font:400 14px/1.35 var(--font);color:var(--muted)}
+#landmark-dialog .arc-stat b{font:var(--ui-weight-display) clamp(26px,3vw,36px)/1 var(--font);letter-spacing:var(--ui-track-display);color:var(--tint);font-variant-numeric:tabular-nums}
+#landmark-dialog .arc-stat span{font:var(--ui-weight-text) 14px/1.35 var(--font);color:var(--muted)}
 /* The career track: a card that stays under the heading while the roles scroll past it. */
 #landmark-dialog .arc-track{position:sticky;top:-20px;z-index:4;margin-top:22px;padding:14px 0 12px}
 #landmark-dialog .arc-track::before{content:"";position:absolute;inset:0 calc(-1 * var(--pad));z-index:-1;background:color-mix(in srgb,#101e3e,var(--tint) 7%);border-bottom:1px solid color-mix(in srgb,var(--tint),transparent 80%)}
@@ -173,13 +171,13 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-track-seg:is(:hover,:focus-visible,[data-active="true"])::before{opacity:1;scale:1 1.15}
 #landmark-dialog .arc-track-seg:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:4px}
 #landmark-dialog .arc-track-seg span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#landmark-dialog .arc-track-axis{position:relative;height:20px;font:400 12.5px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
+#landmark-dialog .arc-track-axis{position:relative;height:20px;font:var(--ui-weight-text) 12.5px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
 #landmark-dialog .arc-track-axis span{position:absolute;top:4px;translate:-50% 0;white-space:nowrap}
 #landmark-dialog .arc-track-axis span::before{content:"";position:absolute;left:50%;top:-10px;width:1px;height:6px;background:#ffffff33}
 #landmark-dialog .arc-track-axis [data-edge="start"]{left:0;translate:0 0}
 #landmark-dialog .arc-track-axis [data-edge="end"]{right:0;left:auto;translate:0 0}
 #landmark-dialog .arc-track-axis [data-edge]::before{display:none}
-#landmark-dialog .arc-track-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-top:6px;font:400 14px/1.35 var(--font);color:var(--muted)}
+#landmark-dialog .arc-track-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-top:6px;font:var(--ui-weight-text) 14px/1.35 var(--font);color:var(--muted)}
 #landmark-dialog .arc-track-now b{font-weight:500;color:#fff}
 #landmark-dialog .arc-roles{position:relative;margin-top:36px;margin-bottom:160px}
 #landmark-dialog .arc-roles::before{content:"";position:absolute;left:170px;top:18px;bottom:18px;width:1px;background:var(--rule)}
@@ -188,16 +186,16 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-role-dot{position:absolute;left:164px;top:36px;width:13px;height:13px;border-radius:50%;background:var(--sheet);box-shadow:inset 0 0 0 2px var(--tint)}
 #landmark-dialog .arc-role[data-now="true"] .arc-role-dot{background:var(--tint)}
 #landmark-dialog .arc-role-when b{display:block;font:500 15px/1.35 var(--font);color:#fff;font-variant-numeric:tabular-nums}
-#landmark-dialog .arc-role-when span{display:block;margin-top:4px;font:400 13.5px/1.35 var(--font);color:var(--muted)}
-#landmark-dialog .arc-role-body h4{font:500 clamp(22px,2.4vw,26px)/1.15 var(--font);letter-spacing:-.02em;color:#fff}
-#landmark-dialog .arc-role-org{margin-top:6px;font:400 14.5px/1.4 var(--font);color:var(--muted)}
-#landmark-dialog .arc-role-lead{margin-top:16px;max-width:var(--measure);font:400 18px/1.55 var(--font);color:var(--text)}
+#landmark-dialog .arc-role-when span{display:block;margin-top:4px;font:var(--ui-weight-text) 13.5px/1.35 var(--font);color:var(--muted)}
+#landmark-dialog .arc-role-body h4{font:var(--ui-weight-strong) clamp(22px,2.4vw,26px)/1.15 var(--font);letter-spacing:-.02em;color:#fff}
+#landmark-dialog .arc-role-org{margin-top:6px;font:var(--ui-weight-text) 14.5px/1.4 var(--font);color:var(--muted)}
+#landmark-dialog .arc-role-lead{margin-top:16px;max-width:var(--measure);font:var(--ui-weight-text) 18px/1.55 var(--font);color:var(--text)}
 #landmark-dialog .arc-role-body .arc-prose{margin-top:16px}
 #landmark-dialog .arc-stages{display:grid;gap:6px;margin-top:18px;max-width:var(--measure)}
-#landmark-dialog .arc-stages li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--rule);font:400 14.5px/1.35 var(--font);color:var(--muted)}
+#landmark-dialog .arc-stages li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--rule);font:var(--ui-weight-text) 14.5px/1.35 var(--font);color:var(--muted)}
 #landmark-dialog .arc-stages b{font-weight:500;color:var(--text)}
 #landmark-dialog .arc-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin-top:18px;max-width:var(--measure)}
-#landmark-dialog .arc-facts li{display:flex;align-items:flex-start;gap:9px;font:400 15px/1.45 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-facts li{display:flex;align-items:flex-start;gap:9px;font:var(--ui-weight-text) 15px/1.45 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-facts .hud-icon{width:15px;height:15px;margin-top:4px;color:var(--tint)}
 #landmark-dialog .arc-role{scroll-margin-top:12px}
 #landmark-dialog .arc-roles-fill{position:absolute;left:170px;top:18px;bottom:18px;width:1px;background:var(--tint);transform:scaleY(0);transform-origin:top;pointer-events:none}
@@ -215,19 +213,19 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-find{--accent:var(--tint);display:grid;grid-template-rows:auto 1fr auto;width:100%;height:100%;padding:8px 8px 14px;border:0;border-radius:var(--r-card);background:linear-gradient(170deg,color-mix(in srgb,var(--accent),transparent 82%),color-mix(in srgb,var(--accent),transparent 94%) 55%,#ffffff06);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent),transparent 72%);color:inherit;text-align:left;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),box-shadow var(--motion-settle) var(--journey-ease),translate var(--motion-settle) var(--journey-ease)}
 #landmark-dialog .arc-find:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent),transparent 45%),0 26px 44px -26px color-mix(in srgb,var(--accent),#000 60%);translate:0 -3px}
 #landmark-dialog .arc-find:active{translate:0 -1px}
-#landmark-dialog .arc-find[data-entry="rae"]{--accent:var(--o-rae,#ff9b73)}
-#landmark-dialog .arc-find[data-entry="reengage"]{--accent:var(--o-engage,#4fe3cd)}
-#landmark-dialog .arc-find[data-entry="wattmana"]{--accent:var(--o-watt,#ffd84f)}
-#landmark-dialog .arc-find[data-entry="sage"]{--accent:var(--o-sage,#aee37f)}
-#landmark-dialog .arc-find[data-entry="openclaw"]{--accent:var(--o-claw,#b4c2ff)}
-#landmark-dialog .arc-find[data-entry="ocean-world"]{--accent:var(--o-world,#78d4ff)}
+#landmark-dialog .arc-find[data-entry="rae"]{--accent:var(--o-rae)}
+#landmark-dialog .arc-find[data-entry="reengage"]{--accent:var(--o-engage)}
+#landmark-dialog .arc-find[data-entry="wattmana"]{--accent:var(--o-watt)}
+#landmark-dialog .arc-find[data-entry="sage"]{--accent:var(--o-sage)}
+#landmark-dialog .arc-find[data-entry="openclaw"]{--accent:var(--o-claw)}
+#landmark-dialog .arc-find[data-entry="ocean-world"]{--accent:var(--o-world)}
 #landmark-dialog .arc-find-art{display:block;aspect-ratio:16/9;overflow:hidden;border-radius:calc(var(--r-card) - 8px);background:var(--well)}
 #landmark-dialog .arc-find-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;transition:scale var(--journey-standard) var(--journey-ease)}
 #landmark-dialog .arc-find:hover .arc-find-art img{scale:1.03}
 #landmark-dialog .arc-find-text{display:grid;gap:6px;padding:16px 10px 0}
 #landmark-dialog .arc-find-kind{font:500 12.5px/1.3 var(--font);color:var(--accent)}
-#landmark-dialog .arc-find-text strong{font:500 21px/1.2 var(--font);letter-spacing:-.015em;color:#fff}
-#landmark-dialog .arc-find-line{font:400 1rem/1.45 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-find-text strong{font:var(--ui-weight-strong) 21px/1.2 var(--font);letter-spacing:-.015em;color:#fff}
+#landmark-dialog .arc-find-line{font:var(--ui-weight-text) 1rem/1.45 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-find-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 10px 0}
 #landmark-dialog .arc-find .arc-chip{background:color-mix(in srgb,var(--accent),transparent 82%);color:color-mix(in srgb,var(--accent),#fff 40%)}
 #landmark-dialog .arc-find-open{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font:500 13px/1 var(--font);color:var(--accent)}
@@ -236,19 +234,19 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 /* A project with no screenshot shows its steps on a field of its own colour. */
 #landmark-dialog .arc-plate{position:relative;border-radius:inherit;display:grid;align-content:space-between;width:100%;height:100%;padding:16px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent),transparent 68%),color-mix(in srgb,var(--accent),transparent 90%) 70%,#0000)}
 #landmark-dialog .arc-plate-icon{width:40px;height:40px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#landmark-dialog .arc-plate-steps{display:grid;gap:5px;font:400 12px/1.3 var(--font);color:var(--text)}
+#landmark-dialog .arc-plate-steps{display:grid;gap:5px;font:var(--ui-weight-text) 12px/1.3 var(--font);color:var(--text)}
 #landmark-dialog .arc-plate-steps span{display:flex;gap:8px;align-items:baseline}
-#landmark-dialog .arc-plate-steps b{font:500 11px/1 var(--mono);color:var(--accent)}
+#landmark-dialog .arc-plate-steps b{font:500 11px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--accent)}
 #landmark-dialog .arc-crumb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
-#landmark-dialog .arc-crumb-count{font:400 13px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
+#landmark-dialog .arc-crumb-count{font:var(--ui-weight-text) 13px/1 var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
 #landmark-dialog .arc-head--case{padding-top:30px}
 #landmark-dialog .arc-kind{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;font:500 14px/1.3 var(--font);color:var(--tint)}
 #landmark-dialog .arc-head--case h3{font-size:clamp(38px,5vw,56px);letter-spacing:-.04em}
 #landmark-dialog .arc-strap--case{max-width:30ch;font-size:clamp(19px,2.2vw,24px)}
-#landmark-dialog .arc-role-line{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:22px;padding-top:16px;border-top:1px solid var(--rule);font:400 15px/1.45 var(--font);color:var(--muted)}
+#landmark-dialog .arc-role-line{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:22px;padding-top:16px;border-top:1px solid var(--rule);font:var(--ui-weight-text) 15px/1.45 var(--font);color:var(--muted)}
 #landmark-dialog .arc-role-line b{font-weight:500;color:var(--text)}
 #landmark-dialog .arc-case-visual{margin-top:30px}
-#landmark-dialog .arc-media figcaption{display:grid;gap:3px;padding:10px 4px 0;font:400 13px/1.45 var(--font);color:var(--muted)}
+#landmark-dialog .arc-media figcaption{display:grid;gap:3px;padding:10px 4px 0;font:var(--ui-weight-text) 13px/1.45 var(--font);color:var(--muted)}
 #landmark-dialog .arc-media figcaption small{font-size:13px;color:var(--dim)}
 #landmark-dialog .arc-media .media-full{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--r-media);background:var(--well);overflow:hidden;line-height:0;cursor:zoom-in;box-shadow:inset 0 0 0 1px var(--ring)}
 #landmark-dialog .arc-media img{display:block;width:100%;height:auto;transition:scale var(--journey-standard) var(--journey-ease)}
@@ -279,27 +277,27 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-carousel-dots button::before{content:"";width:7px;height:7px;border-radius:999px;background:color-mix(in srgb,var(--tint),transparent 60%);transition:width var(--motion-settle) var(--journey-ease),background-color var(--motion-hover) var(--journey-ease)}
 #landmark-dialog .arc-carousel-dots button[aria-current="true"]::before{width:26px;background:var(--tint)}
 #landmark-dialog .arc-carousel-count{margin-right:auto;font:500 13px/1 var(--font);color:var(--tint);font-variant-numeric:tabular-nums}
-#landmark-dialog .arc-strip-lead{margin-top:14px;font:400 15px/1.5 var(--font);color:var(--muted)}
+#landmark-dialog .arc-strip-lead{margin-top:14px;font:var(--ui-weight-text) 15px/1.5 var(--font);color:var(--muted)}
 #landmark-dialog .arc-strip-lead b{font-weight:500;color:var(--text)}
 #landmark-dialog .arc-story{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:40px}
 #landmark-dialog .arc-block{padding:24px 0 26px;border-top:1px solid var(--rule)}
 #landmark-dialog .arc-block:first-child{grid-column:1/-1}
 #landmark-dialog .arc-block h4{display:flex;align-items:baseline;gap:10px;font:500 13px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--tint)}
-#landmark-dialog .arc-block h4 span{font:400 12px/1 var(--mono);color:var(--dim);letter-spacing:0}
-#landmark-dialog .arc-block p{margin-top:14px;max-width:var(--measure);font:400 16.5px/1.65 var(--font);color:var(--text-2)}
+#landmark-dialog .arc-block h4 span{font:var(--ui-weight-text) 12px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim);letter-spacing:0}
+#landmark-dialog .arc-block p{margin-top:14px;max-width:var(--measure);font:var(--ui-weight-text) 16.5px/1.65 var(--font);color:var(--text-2)}
 #landmark-dialog .arc-block:first-child p{font-size:19px;line-height:1.6;color:var(--text)}
 #landmark-dialog .arc-case-diagram{margin-top:8px}
 #landmark-dialog .arc-diagram{padding:22px 24px;border-radius:var(--r-box);background:linear-gradient(160deg,color-mix(in srgb,var(--tint),transparent 86%),color-mix(in srgb,var(--tint),transparent 95%));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint),transparent 76%)}
 #landmark-dialog .arc-diagram-label{font:500 15px/1.3 var(--font);color:#fff}
 #landmark-dialog .arc-diagram ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
 #landmark-dialog .arc-diagram li{display:grid;gap:10px;padding:14px 16px;border-radius:var(--r-el);background:#ffffff08}
-#landmark-dialog .arc-diagram li span{font:400 11px/1 var(--mono);color:var(--tint)}
+#landmark-dialog .arc-diagram li span{font:var(--ui-weight-text) 11px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--tint)}
 #landmark-dialog .arc-diagram li strong{font:500 15px/1.35 var(--font);color:var(--text)}
-#landmark-dialog .arc-diagram small{display:block;margin-top:12px;font:400 12.5px/1.4 var(--font);color:var(--dim)}
+#landmark-dialog .arc-diagram small{display:block;margin-top:12px;font:var(--ui-weight-text) 12.5px/1.4 var(--font);color:var(--dim)}
 #landmark-dialog .arc-more{margin-top:26px;padding:24px 0 4px;border-top:1px solid var(--rule)}
 
 #landmark-dialog .arc-more .arc-facts{margin-top:16px;margin-bottom:12px}
-#landmark-dialog .arc-evidence{margin-top:26px;max-width:70ch;font:400 13.5px/1.55 var(--font);color:var(--muted)}
+#landmark-dialog .arc-evidence{margin-top:26px;max-width:70ch;font:var(--ui-weight-text) 13.5px/1.55 var(--font);color:var(--muted)}
 #landmark-dialog .arc-evidence b{font-weight:500;color:var(--text-2)}
 #landmark-dialog .arc-turner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:40px}
 #landmark-dialog .arc-turn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 14px 8px 8px;border:0;border-radius:var(--r-turn);background:color-mix(in srgb,var(--tint),transparent 91%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint),transparent 78%);color:inherit;text-align:left;cursor:pointer;transition:background-color var(--motion-hover) var(--journey-ease),translate var(--motion-settle) var(--journey-ease)}
@@ -314,7 +312,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-turn-art .arc-plate-icon{width:20px;height:20px}
 #landmark-dialog .arc-turn-art .arc-plate-steps{display:none}
 #landmark-dialog .arc-turn-text{display:grid;gap:3px;min-width:0}
-#landmark-dialog .arc-turn-text span{font:400 12.5px/1.3 var(--font);color:var(--muted)}
+#landmark-dialog .arc-turn-text span{font:var(--ui-weight-text) 12.5px/1.3 var(--font);color:var(--muted)}
 #landmark-dialog .arc-turn-text strong{font:500 16px/1.25 var(--font);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #landmark-dialog .arc-turn .hud-icon{color:var(--muted)}
 
@@ -322,11 +320,11 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-resume{display:grid;grid-template-columns:340px minmax(0,1fr);gap:52px;align-items:start;padding-top:20px}
 #landmark-dialog .arc-media--document .media-full{border-radius:var(--r-el);background:#fff;box-shadow:0 34px 60px -30px #000d,inset 0 0 0 1px var(--ring)}
 #landmark-dialog .arc-resume .arc-head{padding-top:8px}
-#landmark-dialog .arc-resume-meta{margin-top:16px;font:400 14px/1.4 var(--font);color:var(--muted)}
+#landmark-dialog .arc-resume-meta{margin-top:16px;font:var(--ui-weight-text) 14px/1.4 var(--font);color:var(--muted)}
 #landmark-dialog .arc-resume .arc-prose{margin-top:22px}
 #landmark-dialog .arc-versions{margin-top:36px}
 #landmark-dialog .arc-versions ul{margin-top:12px;border-top:1px solid var(--rule)}
-#landmark-dialog .arc-versions a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:50px;padding:0 6px;border-bottom:1px solid var(--rule);font:400 15px/1.3 var(--font);color:var(--text-2);text-decoration:none;transition:background-color var(--motion-hover) var(--journey-ease),color var(--motion-hover) var(--journey-ease)}
+#landmark-dialog .arc-versions a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:50px;padding:0 6px;border-bottom:1px solid var(--rule);font:var(--ui-weight-text) 15px/1.3 var(--font);color:var(--text-2);text-decoration:none;transition:background-color var(--motion-hover) var(--journey-ease),color var(--motion-hover) var(--journey-ease)}
 #landmark-dialog .arc-versions a:hover{background:#ffffff08;color:#fff}
 #landmark-dialog .arc-versions a .hud-icon{width:16px;height:16px;color:var(--muted)}
 
@@ -339,15 +337,15 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 
 /* 9. The end of a page: the way out, and where the rest is */
 #landmark-dialog .arc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;margin-top:56px;padding-top:28px;border-top:1px solid var(--rule)}
-#landmark-dialog .arc-elsewhere{max-width:52ch;font:400 14px/1.5 var(--font);color:var(--muted)}
+#landmark-dialog .arc-elsewhere{max-width:52ch;font:var(--ui-weight-text) 14px/1.5 var(--font);color:var(--muted)}
 #landmark-dialog .arc-elsewhere b{font-weight:500;color:var(--text)}
 
 /* 10. The dive log page (dive-log-page.js, styled in dive-summary.css) sits on the same sheet */
 #landmark-dialog .dl-page{padding-top:20px}
 #landmark-dialog .dl-head>:is(p,h3){flex-basis:100%}
 #landmark-dialog .dl-head .holo-label{font:500 11px/1 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--tint);text-shadow:none}
-#landmark-dialog .dl-head h3{margin-top:12px;font:400 clamp(34px,4.4vw,48px)/1.04 var(--font);letter-spacing:-.035em;color:#fff}
-#landmark-dialog .dl-empty{padding:22px 24px;border:1px dashed #ffffff26;border-radius:var(--r-box);font:400 16px/1.55 var(--font);color:var(--text-2)}
+#landmark-dialog .dl-head h3{margin-top:12px;font:var(--ui-weight-display) clamp(34px,4.4vw,48px)/1.04 var(--font);letter-spacing:var(--ui-track-display);color:#fff}
+#landmark-dialog .dl-empty{padding:22px 24px;border:1px dashed #ffffff26;border-radius:var(--r-box);font:var(--ui-weight-text) 16px/1.55 var(--font);color:var(--text-2)}
 
 /* 11. The lightbox: a picture over everything, with its caption */
 #landmark-dialog .arc-lightbox{position:fixed;inset:0;display:none;grid-template-rows:auto minmax(0,1fr);justify-items:center;gap:12px;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(12px,3vw,36px);border:0;background:#040b16f5;color:var(--text);overflow:auto;font-family:var(--font)}
@@ -357,7 +355,7 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
 #landmark-dialog .arc-lightbox-close kbd{padding:2px 6px;border:1px solid #ffffff2a;border-radius:6px;font:500 11px/1 var(--font);color:var(--muted)}
 #landmark-dialog .arc-lightbox figure{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:14px;width:100%;max-width:min(1400px,100%);min-height:0;margin:0}
 #landmark-dialog .arc-lightbox img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:var(--r-el);background:var(--well);object-fit:contain}
-#landmark-dialog .arc-lightbox figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font:400 14px/1.4 var(--font);color:var(--muted);text-align:center}
+#landmark-dialog .arc-lightbox figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font:var(--ui-weight-text) 14px/1.4 var(--font);color:var(--muted);text-align:center}
 #landmark-dialog .arc-lightbox figcaption a{color:var(--text-2);text-underline-offset:3px}
 /* The printable summary exists only while printing (archive-print.css). */
 #arc-print-sheet{display:none}

@@ -11,6 +11,8 @@ function savedSky() {
 }
 function paintSky(name, remember = false) {
   document.body.dataset.daybreakSky = name === 'night' ? 'night' : 'day';
+  // The sky is painted for real now, so the mark that held the night over the page load has done its job (portfolio-entry.js).
+  delete document.documentElement.dataset.daybreakEarly;
   skySwitch?.setAttribute('aria-checked', String(name === 'night'));
   if (remember) {
     try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
@@ -556,7 +558,11 @@ if (shore && skySwitch && air && ambient) {
     void playback();
   }
   skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
-  if (savedSky() === 'night') void selectSky('night');
+  if (savedSky() === 'night') {
+    // The page is already painted for night (portfolio-entry.js); the switch says so while the night still loads.
+    skySwitch.setAttribute('aria-checked', 'true');
+    void selectSky('night');
+  }
   window.addEventListener('pageshow', (event) => {
     pageActive = true;
     if (event.persisted && savedSky() !== active) void selectSky(savedSky());
@@ -584,6 +590,14 @@ if (shore && skySwitch && air && ambient) {
   connection?.addEventListener?.('change', updateSystemMotion);
   document.addEventListener('visibilitychange', () => syncVisibility(true));
   syncVisibility(true);
+  // The two wide cards sit just under the fold and load lazily. Ask for them when the visitor reaches for the button
+  // that jumps there, or once the page is idle, so the jump does not land on two empty frames.
+  const warmCards = () => {
+    for (const image of document.querySelectorAll('.dv-find-item--featured img[loading="lazy"]')) image.loading = 'eager';
+  };
+  const projectsLink = shore.querySelector('.work-link');
+  for (const type of ['pointerenter', 'touchstart', 'focus']) projectsLink?.addEventListener(type, warmCards, { once: true, passive: true });
+  if (!connection?.saveData) (window.requestIdleCallback ?? ((run) => setTimeout(run, 2500)))(warmCards, { timeout: 5000 });
 } else if (skySwitch) {
   let theme = savedSky();
   paintSky(theme);
@@ -667,11 +681,22 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
       const link = event.target.closest('.screen-view');
       if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const source = link.querySelector('img'), img = new Image();
+      // The enlarged view reads the slide's own WebP renditions at the dialog's width: a fraction of the original's
+      // bytes. The original stays the fallback, and the link above the image still opens it.
+      const source = link.querySelector('img'), renditions = link.querySelector('source[type="image/webp"]');
+      const picture = document.createElement('picture'), img = new Image();
       img.alt = source.alt;
+      if (renditions?.srcset) {
+        const webp = document.createElement('source');
+        webp.type = 'image/webp';
+        webp.srcset = renditions.srcset;
+        webp.sizes = 'min(100vw, 1340px)';
+        picture.append(webp);
+      }
+      picture.append(img);
       img.src = link.href;
       dialog.querySelector('.screen-original').href = link.href;
-      dialog.querySelector('.screen-lightbox-content').replaceChildren(img);
+      dialog.querySelector('.screen-lightbox-content').replaceChildren(picture);
       dialog.querySelector('#screen-lightbox-caption').textContent = link.nextElementSibling.firstElementChild.textContent;
       opener = link;
       dialog.showModal();

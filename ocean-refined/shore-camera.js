@@ -5,7 +5,6 @@ import {shoreZ,tipAt} from './reef-regions.js';
 // A separate, short roll for photographs taken before, between and after
 // dives. They do not belong to a dive's time/depth profile or its share flow.
 const rollLimit=12;
-const palmIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20q10-4 20 0M9 17q3-4 3-10M4 10q2-6 8-3Q9 3 6 3m6 4q3-5 7-4m-7 4q6-2 9 3m-9-3q5 1 5 6M7 13q1-4 5-6"/></svg>';
 
 function outline(index){
   const sides=[[],[]];
@@ -17,12 +16,10 @@ function outline(index){
 }
 
 export function createShoreCamera({visit,prepare,location,header}){
-  const dock=document.createElement('nav');
-  dock.id='coast-tools';dock.setAttribute('aria-label','Explore the surface');
-  dock.innerHTML='<button id="visit-shore" aria-haspopup="dialog">'+palmIcon+'<span>Islands</span></button>';
-  const photoTools='<button class="coast-snap shore-key" type="button" title="Take a photo (C)" aria-label="Take a photo" aria-keyshortcuts="C" aria-haspopup="dialog">'+shoreIcon('photo')+'<span>Photo</span><kbd aria-hidden="true">C</kbd></button><button class="coast-roll shore-key" type="button" disabled aria-label="Open surface photos" aria-haspopup="dialog">'+shoreIcon('album')+'<span>Photos</span></button>';
-  dock.insertAdjacentHTML('beforeend',photoTools);
-  header.insertAdjacentHTML('beforeend',photoTools);
+  // The surface's tray is in the page from the start (index.html: #coast-tools), behind Explore the surface; its
+  // Photos button stays out of sight until there is a photo to open. The island's header gets its own pair.
+  const dock=document.querySelector('#coast-tools');
+  header.insertAdjacentHTML('beforeend','<button class="coast-snap shore-key" type="button" title="Take a photo (C)" aria-label="Take a photo" aria-keyshortcuts="C" aria-haspopup="dialog">'+shoreIcon('photo')+'<span>Photo</span><kbd aria-hidden="true">C</kbd></button><button class="coast-roll shore-key" type="button" disabled aria-label="Open surface photos" aria-haspopup="dialog">'+shoreIcon('album')+'<span>Photos</span></button>');
   const box=document.createElement('dialog');
   box.id='shore-stills';box.setAttribute('aria-labelledby','shore-stills-title');
   box.innerHTML=`<header><h2 id="shore-stills-title"></h2><button class="coast-done" autofocus>Done</button></header>
@@ -31,7 +28,7 @@ export function createShoreCamera({visit,prepare,location,header}){
     <div class="coast-photos" hidden><img alt=""><div><button aria-label="Previous photo">←</button><output></output><button aria-label="Next photo">→</button><a download>Save JPEG</a></div>
     <p>Last ${rollLimit} surface photos. Save any you want to keep before reloading.</p></div>
     <p class="coast-status" role="status"></p>`;
-  document.body.append(dock,box);
+  document.body.append(box);
   const title=box.querySelector('h2'),visits=box.querySelector('.coast-visits'),photos=box.querySelector('.coast-photos');
   const image=photos.querySelector('img'),save=photos.querySelector('a'),status=box.querySelector('.coast-status');
   const [prev,next]=photos.querySelectorAll('button'),roll=[];
@@ -44,14 +41,14 @@ export function createShoreCamera({visit,prepare,location,header}){
   }
   box.querySelector('.coast-done').onclick=()=>box.close();
   dock.querySelector('#visit-shore').onclick=()=>{
-    show('Island trails');visits.hidden=false;
+    show('Islands');visits.hidden=false;
     visits.querySelectorAll('button').forEach((btn,i)=>{
       const finds=trail.filter(f=>f.isle===i);
       btn.querySelector('span').textContent=finds.filter(f=>recovered.has(f.name)).length+' of '+finds.length+' finds';
     });
   };
   visits.querySelectorAll('button').forEach((btn,index)=>{
-    btn.onclick=()=>{box.close();visit(index);};
+    btn.onclick=()=>{box.close();window.oceanCoach?.done('ashore');visit(index);};
   });
   function display(i){
     current=(i+roll.length)%roll.length;
@@ -89,7 +86,7 @@ export function createShoreCamera({visit,prepare,location,header}){
         if(roll.length>rollLimit)URL.revokeObjectURL(roll.shift().url);
         for(const root of [header,dock]){
           const button=root.querySelector('.coast-roll');
-          button.disabled=false;button.dataset.count=roll.length;button.setAttribute('aria-label','Open surface photos ('+roll.length+')');
+          button.disabled=button.hidden=false;button.dataset.count=roll.length;button.setAttribute('aria-label','Open surface photos ('+roll.length+')');
         }
         if(box.open&&visits.hidden){status.textContent='';display(roll.length-1);}
       },'image/jpeg',.92);

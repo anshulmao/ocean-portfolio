@@ -33,12 +33,18 @@ try {
   await page.waitForFunction(()=>document.body.dataset.exploring==='false');
   assert.ok(await page.locator('.surface-copy').isVisible(),'second Escape restores the hero');
   assert.ok(await page.locator('#settings-menu').isHidden(),'Escape does not open settings');
-  // Pointer-locked free look follows the same two Escape steps. Opening the card
-  // releases the lock; Escape must not request another lock without a mouse gesture.
+  // The same two Escape steps from Explore the surface, with pointer lock switched on in Settings. The surface never
+  // takes the mouse: a click on the water does nothing, the card opens from a click on the diver, and no step asks
+  // for a lock.
   await page.evaluate(()=>{oceanControls.settings.pointerLock=true;});
-  await page.mouse.click(40,700);
-  await page.waitForFunction(()=>document.pointerLockElement===document.querySelector('#world'));
-  await page.evaluate(()=>oceanProfile.open());
+  await page.mouse.click(500,640);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(()=>document.pointerLockElement),null,'a click on the water does not take the mouse');
+  assert.equal(await page.evaluate(()=>document.body.dataset.exploring),'false','a click on the water keeps the hero');
+  await page.locator('#explore-toggle').click();
+  await page.waitForFunction(()=>document.body.dataset.explore==='surface');
+  assert.equal(await page.evaluate(()=>document.pointerLockElement),null,'Explore the surface does not take the mouse');
+  await page.mouse.click(...await page.evaluate(()=>oceanProfile.screenPoint(.9)));
   await page.locator('#diver-profile').waitFor({state:'visible'});
   assert.ok(await page.locator('.hero').isHidden());
   await page.keyboard.press('Escape');

@@ -29,24 +29,6 @@
       ]
     },
     {
-      "source": "/((?!assets/models/user-sets/v-|site-[0-9a-f]{12}\\.css).*)\\.(js|css|html|json)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/assets/((?!models/user-sets/v-).*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
-        }
-      ]
-    },
-    {
       "source": "/assets/models/user-sets/v-(.*)",
       "headers": [
         {
@@ -56,11 +38,78 @@
       ]
     },
     {
-      "source": "/site-:hash([0-9a-f]{12}).css",
+      "source": "/([\\w.-]+)-([0-9A-Z]{8})\\.js",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/([\\w.-]+)-([0-9a-f]{12})\\.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/((?!models/user-sets/v-).*)-([0-9a-f]{12})\\.(woff2|webp)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/((?!models/user-sets/v-).*)\\.(js|css)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v",
+          "value": "[0-9a-f]{12}"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/((?!assets/)(?![\\w.-]+-[0-9A-Z]{8}\\.js$)(?![\\w.-]+-[0-9a-f]{12}\\.css$).*)\\.(js|css|html|json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/((?!models/user-sets/v-).*)\\.(js|css|html|json)",
+      "missing": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/((?!models/user-sets/v-)(?!.*-[0-9a-f]{12}\\.(?:woff2|webp)$)(?!.*\\.(?:js|css|html|json)$).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
         }
       ]
     }

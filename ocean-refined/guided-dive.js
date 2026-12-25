@@ -139,15 +139,16 @@ card.innerHTML = `
   <footer>
     <button type="button" data-tour="back">Back <kbd>J</kbd></button>
     <button type="button" data-tour="pause">Pause <kbd>P</kbd></button>
-    <button type="button" data-tour="read">Open it <kbd>F</kbd></button>
+    <button type="button" data-tour="read">Read more <kbd>F</kbd></button>
     <button type="button" data-tour="next">Next <kbd>N</kbd></button>
-    <button type="button" data-tour="quick">Stops only</button>
+    <button type="button" data-tour="quick">Just the stops</button>
     <button type="button" data-tour="tutorial">Try the controls again</button>
     <button type="button" data-tour="rejoin">Rejoin <kbd>G</kbd></button>
-    <button type="button" data-tour="contact">Contact</button>
+    <button type="button" data-tour="projects">See the projects</button>
+    <button type="button" data-tour="contact">Get in touch</button>
     <button type="button" data-tour="surface">Surface <kbd>N</kbd></button>
     <button type="button" data-tour="explore">Keep exploring</button>
-    <button type="button" data-tour="exit">Exit tour</button>
+    <button type="button" data-tour="exit">Exit</button>
   </footer>`;
 fade.className = 'tour-fade'; fade.setAttribute('aria-hidden', 'true');
 // A fly-by's caption: a title and a line over the water, no card. On a phone it sits under the depth chip, clear of the
@@ -306,9 +307,9 @@ function paint() {
   card.dataset.sheet = wide ? 'expanded' : 'collapsed';
   if (visible) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
   card.inert = !visible; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
-  const count = index ? `${index} / ${chapters.length}` : `${chapters.length} stops`;
-  const label = status === 'free' ? 'Guide on hold' : moving ? (paused ? 'Paused' : 'To') + ' · ' + step.chapter
-    : intro ? (instant() ? 'Stops only' : 'Guided dive') : step.chapter ?? step.place;
+  const count = index ? `${index} of ${chapters.length}` : `${chapters.length} stops · 4 min`;
+  const label = status === 'free' ? 'Guide on hold' : status === 'done' ? 'That’s the tour' : moving ? (paused ? 'Paused · ' : 'Next: ') + step.chapter
+    : intro ? 'Guided dive' : step.chapter ?? step.place;
   part('.tour-count').textContent = count;
   part('.tour-kicker').textContent = label;
   const head = part('.tour-head');
@@ -321,11 +322,11 @@ function paint() {
   }
   part('.tour-title').textContent = status === 'free' ? 'The reef is yours' : moving ? (routeIssue ? 'The way is blocked' : step.place.split(' · ')[1]) : intro && !tutorial && !instant() ? 'Welcome back to the reef' : step.title;
   const text = status === 'free' ? `Swim anywhere. ${fingers ? 'Tap Rejoin' : 'Press G'} to pick up the route.`
-    : moving ? (routeIssue ? 'Resume to try a new route, or skip to this stop.'
+    : moving ? (routeIssue ? 'Press Resume to try another route, or Next to jump to this stop.'
       : paused ? 'The swim is paused. Resume here, or choose another stop.'
         : fingers ? 'Drag to look around. Move the stick to swim on your own.' : 'Look around with the mouse or arrows. Use W A S D to take over.')
-    : intro && instant() ? 'Jump between stops without the swim. Open any chapter at your own pace.'
-    : intro && !tutorial ? 'Your guide is ready. Continue to the reef, or try the controls again.'
+    : intro && instant() ? 'Four stops, no swimming. Read each one at your own pace.'
+    : intro && !tutorial ? 'Same four stops, about four minutes. I steer, you look around.'
     : small ? step.short ?? step.line : step.line;
   const lines = part('.tour-lines');
   if (lines.textContent !== text) lines.textContent = text;
@@ -333,12 +334,13 @@ function paint() {
   const show = {
     back: index > 1 && (active || moving), pause: moving, read: readable() && !carded,
     next: touring() && !(active && carded), quick: intro && !instant(), tutorial: intro && !tutorial && !instant(), rejoin: status === 'free',
-    contact: status === 'done', surface: status === 'done' && !carded,
+    projects: status === 'done', contact: status === 'done', surface: status === 'done' && !carded,
     explore: status === 'done', exit: touring() || status === 'free'
   };
   for (const button of card.querySelectorAll('footer [data-tour]')) {
     const action = button.dataset.tour;
     const folded = ['rejoin', 'contact', 'surface', 'pause'].includes(action)
+      || action === 'projects' && !small
       || action === 'back' && carded && active
       || action === 'next' && (intro || moving || !carded)
       || action === 'read' && (!moving || !small);
@@ -346,8 +348,8 @@ function paint() {
   }
   part('[data-tour="pause"]').firstChild.textContent = paused ? 'Resume ' : 'Pause ';
   part('[data-tour="pause"]').setAttribute('aria-pressed', String(paused));
-  part('[data-tour="next"]').firstChild.textContent = moving ? 'Skip ' : intro ? (instant() ? 'Start ' : tutorial ? 'Swim the reef ' : 'Continue ') : 'Continue ';
-  part('[data-tour="read"]').firstChild.textContent = status === 'done' ? 'Résumé ' : 'Open ';
+  part('[data-tour="next"]').firstChild.textContent = intro ? 'Start the tour ' : 'Next ';
+  part('[data-tour="read"]').firstChild.textContent = status === 'done' ? 'Résumé ' : 'Read more ';
   part('.tour-pace').textContent = status === 'dwell' && !carded ? 'Open this stop to read at your pace. Close it to return here.' : '';
   setQuiet(touring() || status === 'starting');
   showProgress();
@@ -432,7 +434,7 @@ function paintControls(step, fingers) {
     if (cheer) html = cheerHTML(cheer, fingers);
     text = cheer ? `✓ ${CONTROLS[cheer].name}`
       : next ? `Try it, ${primer().length - left.length + 1} of ${primer().length}: ${CONTROLS[next].try[input]}`
-      : fingers ? 'Ready when you are. Tap Swim the reef.' : 'That’s the controls. Press N to start the tour.';
+      : fingers ? 'Ready when you are. Tap Start the tour.' : 'That’s the controls. Press N to start the tour.';
   } else {
     // A stop or the ending teaches once it is reached; a fly-by teaches in its own caption.
     const id = step.teach, here = status === 'dwell' || status === 'done';
@@ -786,7 +788,7 @@ function drift() {
   if (leg.length) { api.guide(true, true, true); api.travelPath(leg, null, DRIFT); inputs = api.nav.inputs; }
 }
 function endPrelude() { prelude = -1; delete document.body.dataset.prelude; controls()?.frameDiver?.(false); }
-function handOver() { note('tour_taken_over'); endSight(); controls()?.tether?.(null); controls()?.leash?.(null); wandering = false; status = 'free'; paused = false; cut = null; fade.dataset.on = 'false'; controls()?.guide(false); paint(); }
+function handOver() { note('tour_taken_over'); endSight(); controls()?.tether?.(null); controls()?.leash?.(null); wandering = false; status = 'free'; paused = false; cut = null; fade.dataset.on = 'false'; controls()?.guide(false); paint(); say('Guide on hold', touch() ? 'You’re swimming now. Tap Rejoin to pick the tour back up.' : 'You’re swimming now. Press G to rejoin the tour.', HOLD_SIGNAL); }
 // Rejoin takes up the step the tour was on, through the scenic waypoints still ahead of wherever the visitor swam to. It used
 // to take the nearest step left, which, with the ending beside the wreck, could skip the nautilus altogether.
 function rejoin() {
@@ -918,6 +920,7 @@ card.addEventListener('click', event => {
   if (action === 'jump') jump(Number(button.dataset.chapter));
   else if (action === 'back') back();
   else if (action === 'quick') quick();
+  else if (action === 'projects') window.oceanArchive?.open?.('projects');
   else if (action === 'contact') window.oceanArchive?.open('about', 'contact');
   else if (action === 'pause') togglePause();
   else if (action === 'next') next();
@@ -932,7 +935,7 @@ card.addEventListener('click', event => {
     cheer = null; cheerFor = 0; keysShown = ''; paint();
   }
   // The sheet's own toggles keep the focus where it is, for a keyboard; the actions hand it back to the scene.
-  if (action && !['read', 'toggle', 'contact'].includes(action)) document.querySelector('#world')?.focus({ preventScroll: true });
+  if (action && !['read', 'toggle', 'projects', 'contact'].includes(action)) document.querySelector('#world')?.focus({ preventScroll: true });
 });
 // The card on a site coming up or going changes what the sheet needs to carry at a stop (cardUp: as last painted).
 let cardUp = false, nearShown = null;

@@ -147,19 +147,30 @@ async function run(profileName) {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !oceanProfile.isOpen, null, {timeout: 5000});
   });
-  // From the crosshair (desktop): the card opens over the look around without bringing the hero back; Escape closes it and
-  // keeps the look around for the next click; a second Escape brings the hero back.
-  if (!phone) await step('surface-profile-crosshair', async () => {
-    const looking = () => page.evaluate(() => document.body.dataset.exploring === 'true');
-    await page.mouse.click(200, profile.viewport.height - 140);
-    await page.waitForFunction(() => document.pointerLockElement, null, {timeout: 5000});
+  // Looking around (Explore the surface), on every screen: the hero folds to Back to start, and the tray, the coach line
+  // and the islands' named pins come up without overlapping. A click or a tap on the water does none of that. The card
+  // opens over the look around without bringing the hero back; Escape closes it and keeps the look around; a second
+  // Escape brings the hero back. No step takes the mouse: the surface is looked around by dragging.
+  await step('surface-explore', async () => {
+    const looking = () => page.evaluate(() => document.body.dataset.explore === 'surface');
+    const taken = () => page.evaluate(() => Boolean(document.pointerLockElement));
+    const water = [Math.round(profile.viewport.width * .45), Math.round(profile.viewport.height * .8)];
+    await (phone ? page.touchscreen.tap(...water) : page.mouse.click(...water));
+    await page.waitForTimeout(500);
+    if (await taken() || await page.evaluate(() => document.body.dataset.exploring === 'true')) throw Error('a click on the water took the mouse or dismissed the hero');
+    await page.evaluate(() => window.oceanCoach.reset());
+    await press(page.locator('#explore-toggle'));
+    await page.waitForFunction(() => document.body.dataset.explore === 'surface', null, {timeout: 5000});
+    if (await page.evaluate(() => window.oceanCoach.current) !== 'look') throw Error('the first Explore did not say how to look around');
+    await state('surface-explore');
     await page.evaluate(() => oceanProfile.open());
     await page.waitForTimeout(1200);
-    if (!await looking()) throw Error('the hero came back behind the card opened from the crosshair');
+    if (!await looking()) throw Error('the hero came back behind the card opened while looking around');
     await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     if (await page.evaluate(() => oceanProfile.isOpen) || !await looking()) throw Error('Escape should close the card and keep the look around');
     await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     if (await looking()) throw Error('a second Escape should bring the hero back');
+    if (await taken()) throw Error('looking around at the surface took the mouse');
   });
   // After a dive, its summary (dive-summary.js) opens from the button on the right as a full page.
   await step('surface-summary', async () => {

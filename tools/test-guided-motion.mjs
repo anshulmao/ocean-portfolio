@@ -200,9 +200,9 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   assert.notEqual(env.state.tour.sight, 'scooter', 'and once tried, the fly-by goes on');
   // The lamp under the arch, the camera as the whale shark passes; the computer at the nautilus was tried in the welcome.
   until(() => env.state.tour.sight === 'brain-coral');
-  assert.match(env.state.tour.flyTip, /Press B/);
+  assert.equal(env.state.tour.flyTip, '', 'the guide keeps free-dive tools out of the way');
   window.dispatchEvent({ type: 'oceanbloom' });
-  assert.ok(window.oceanTour.tried.includes('pulse'));
+  assert.ok(window.oceanTour.tried.includes('pulse'), 'a light pulse tried unprompted still counts');
   until(() => env.state.tour.sight === 'compass');
   assert.match(env.state.tour.flyTip, /Collect/);
   env.tick(1);
@@ -215,9 +215,9 @@ const keyup = code => window.dispatchEvent({ type: 'keyup', code, target: { clos
   assert.ok(window.oceanTour.tried.includes('collect'));
   assert.equal(env.state.tour.flyTip, '');
   until(() => env.state.tour.sight === 'nursery');
-  assert.match(env.state.tour.flyTip, /Press I/);
+  assert.equal(env.state.tour.flyTip, '');
   until(() => env.state.tour.sight === 'tower');
-  assert.match(env.state.tour.flyTip, /Hold M/);
+  assert.equal(env.state.tour.flyTip, '');
   until(() => env.state.tour.sight === 'arch');
   assert.equal(env.state.tour.flyTip, 'It’s dark under the arch. Press H for your lamp.');
   until(() => env.state.tour.key === 'experience' && tourStatus() === 'dwell');
@@ -921,7 +921,7 @@ console.log('PASS: scripted whale-shark shot keeps priority for its full hold, t
   assert.equal(env.state.tour.tip, '', 'returning visitor is not taught controls again');
   const card = document.body.children.find(child => child.className?.includes('tour-card'));
   assert.equal(card.querySelector('.tour-title').textContent, 'Welcome back to the reef');
-  assert.equal(card.querySelector('[data-tour="next"]').firstChild.textContent, 'Continue ');
+  assert.equal(card.querySelector('[data-tour="next"]').firstChild.textContent, 'Start the tour ');
   card.dispatchEvent({type:'click',target:{closest:()=>({dataset:{tour:'tutorial'}})}});
   assert.match(env.state.tour.tip, /Try it, 1 of 4/);
   key('KeyN'); env.tick(1);

@@ -115,7 +115,6 @@ html body .reef-collection ul{display:grid;grid-template-columns:repeat(auto-fit
 .reef-collection li p{grid-column:1/-1}
 html body .reef-collection button{color:#abf8e7;background:#123e4b;border:1px solid #93e8d566;border-radius:99px;min-height:40px;font:500 13px var(--o-display);cursor:pointer;padding:0 12px}
 html body .reef-collection button[aria-pressed=true]{background:#91f2d9;color:#0c2834}
-html body .reef-collection :is(button,summary):focus-visible{outline:2px solid white;outline-offset:2px}
 .find-bearing{position:fixed;top:92px;left:50%;transform:translateX(-50%);padding:8px 15px;z-index:7;border-radius:99px;pointer-events:none;background:#042338eb;color:#ffe2a2;border:1px solid #ffce6c66;white-space:nowrap;font:500 13px/1.25 var(--o-display);font-variant-numeric:tabular-nums}
 body:not([data-submerged=true]) .find-bearing,body:is([data-clear-ui=true],[data-menu=open],[data-dialog=open],[data-safety-stop=true]) .find-bearing,body:has(dialog[open]) .find-bearing{display:none}
 @media(max-width:599px){

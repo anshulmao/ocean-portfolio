@@ -39,6 +39,12 @@ export async function checkPortfolioPages({out,content,siteURL}){
         continue;
       }
       if (file==='index.html' && script[1].includes('type="module"') && /src="\/assets\/daybreak\/faq-load\.js"/.test(script[1])) continue;
+      if (script[1].includes('type="speculationrules"')) {
+        // Fetching the next page ahead is fine; rendering it ahead would count a visit nobody made.
+        const rules=JSON.parse(script[2]);
+        assert.deepEqual(Object.keys(rules),['prefetch'],'Reading pages may prefetch, never prerender: '+file);
+        continue;
+      }
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);
@@ -90,9 +96,25 @@ export async function checkPortfolioPages({out,content,siteURL}){
   const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');
   assert.ok(homepage.includes('class="reading-page daybreak home"') && homepage.includes('data-reading-section="projects"'),'Daybreak or its analytics hook is missing');
   assert.ok(homepage.includes('property="og:url" content="'+siteURL+'/"'),'Homepage social URL is not canonical');
-  const css=await fs.readFile(path.join(out,'portfolio-reading.css'),'utf8');
-  assert.ok(css.includes('prefers-reduced-motion'),'Reading stylesheet lacks reduced-motion support');
-  for(const match of css.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g))await fs.access(path.join(out,match[1]));
+  // The sheets these pages link (the retired reading design's sheet is no longer published): reduced motion is
+  // honoured, and every file a sheet names is there.
+  const sheets=new Set();
+  for(const file of files)for(const [,attributes] of (await fs.readFile(path.join(out,file),'utf8')).matchAll(/<link\b([^>]*)>/g)){
+    const href=/\bhref="([^"]+)"/.exec(attributes)?.[1];if(!href||!/\brel="stylesheet"/.test(attributes))continue;
+    const url=new URL(decode(href),'https://build.invalid/'+file);if(url.origin==='https://build.invalid')sheets.add(decodeURIComponent(url.pathname).slice(1));
+  }
+  assert.ok(sheets.size>0,'Reading pages link no stylesheet');
+  let reducedMotion=false;
+  for(const sheet of sheets){
+    const css=await fs.readFile(path.join(out,sheet),'utf8');reducedMotion||=css.includes('prefers-reduced-motion');
+    for(const match of css.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g)){
+      // Not files: inline images, and a filter named inside one (url(%23n) is url(#n) within a data: URI).
+      if(/^(?:data:|#|%23|https?:)/.test(match[1]))continue;
+      const target=decodeURIComponent(new URL(match[1],'https://build.invalid/'+sheet).pathname).slice(1);
+      await fs.access(path.join(out,target)).catch(()=>assert.fail(`Broken url() in ${sheet}: ${match[1]}`));
+    }
+  }
+  assert.ok(reducedMotion,'Reading stylesheets lack reduced-motion support');
   return {pages:files.length,localLinks:linkCount,images:imageCount,analyticsScripts:files.length};
 }
 const escapeHTML=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

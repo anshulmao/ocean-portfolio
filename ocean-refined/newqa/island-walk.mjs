@@ -11,7 +11,12 @@ try {
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,250));});
     await page.addInitScript(()=>Object.defineProperty(document,'hidden',{get:()=>true,configurable:true}));
     const ready=()=>page.waitForFunction(()=>window.oceanDiagnostics?.ready,null,{timeout:90000});
-    const act=selector=>touch?page.tap(selector,{timeout:5000}):page.click(selector,{timeout:5000});
+    // The occasional tools sit behind More, which closes on a choice.
+    const act=async selector=>{
+      const press=target=>touch?page.tap(target,{timeout:5000}):page.click(target,{timeout:5000});
+      if(await page.evaluate(s=>{const menu=document.querySelector('#shore-menu');return Boolean(menu?.hidden&&menu.querySelector(s));},selector))await press('#shore-more');
+      return press(selector);
+    };
     const step=t=>page.evaluate(seconds=>window.oceanControls.step(seconds,1/12),t);
     const state=()=>page.evaluate(()=>window.oceanShore.state);
     const track=async i=>{
@@ -30,12 +35,11 @@ try {
     await page.goto(process.argv[2]||'http://127.0.0.1:4190/ocean-refined/');
     await ready();await step(1);
     const landing='.landing[data-island="0"]';
-    if(touch)await act(landing);
-    else{
-      assert.ok(!await page.locator(landing+' span').isVisible());
-      await page.hover(landing,{timeout:4500});
-      assert.ok(await page.locator(landing+' span').isVisible());
-    }
+    // At rest the islands carry no pins; Explore the surface brings them up with their names, and one click or one
+    // tap on a pin steps ashore (no hover to find the label, no second tap to confirm).
+    assert.ok(!await page.locator(landing).isVisible(),'no island pin on the hero');
+    await act('#explore-toggle');await step(1);
+    assert.equal((await page.innerText(landing+' span')).replace(/\s*F$/,''),'Step ashore · Palm Island');
     await act(landing);
     await step(1);assert.ok((await state()).land);
     if(!touch){

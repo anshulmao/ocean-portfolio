@@ -1,33 +1,35 @@
 /* Brushed, rounded controls shared by the Daybreak landing, case studies and utilities.
-   Ordinary text links, the FAQ send/stop control, and the bookshelf's illustrated spines stay flat. */
+   Ordinary text links, the FAQ send/stop control, and the bookshelf's illustrated spines stay flat.
+   The finish itself is the action recipe both sites share (ocean-refined/ui-tokens.css): pale by day and dark on a
+   night sky or a dark panel, with the solid, primary action the other way round. */
 .daybreak.home {
-  --button-radius: 999px;
-  --metal-base: #dae7e9;
-  --metal-surface: linear-gradient(171deg, #f9fdfc 2%, #e8f2f3 36%, #d0e0e4 53%, #e7eff0 100%);
-  --metal-ink: #17313b;
-  --metal-edge: #8ca7b0;
-  --metal-halo: #ffffffc7;
-  --metal-drop: #0b31412f;
-  --metal-solid-base: #214956;
-  --metal-solid: linear-gradient(168deg, #3b6470 0%, #244c59 44%, #163541 53%, #214552 100%);
-  --metal-solid-ink: #f4fcfd;
-  --metal-solid-edge: #173a4a;
-  --metal-focus: #143e5c;
+  --button-radius: var(--ui-radius-control);
+  --metal-base: var(--ui-action-base);
+  --metal-surface: var(--ui-action-surface);
+  --metal-ink: var(--ui-action-ink);
+  --metal-edge: var(--ui-action-edge);
+  --metal-halo: var(--ui-action-halo);
+  --metal-drop: var(--ui-action-drop);
+  --metal-solid-base: var(--ui-action-solid-base);
+  --metal-solid: var(--ui-action-solid);
+  --metal-solid-ink: var(--ui-action-solid-ink);
+  --metal-solid-edge: var(--ui-action-solid-edge);
+  --metal-focus: var(--ui-focus);
 }
 .daybreak.home[data-daybreak-sky="night"],
 .daybreak.home .daybreak-contact,
 .daybreak.home :is(.screen-lightbox, .portfolio-feedback) {
-  --metal-base: #203b49;
-  --metal-surface: linear-gradient(171deg, #365362 2%, #284451 36%, #183441 53%, #294553 100%);
-  --metal-ink: #edf9fa;
-  --metal-edge: #6b8997;
-  --metal-halo: #e4ffff5c;
-  --metal-drop: #0007;
-  --metal-solid-base: #c9e4e5;
-  --metal-solid: linear-gradient(171deg, #f2fbfa 0%, #cee7e8 44%, #a6cbd1 53%, #c9e4e5 100%);
-  --metal-solid-ink: #153541;
-  --metal-solid-edge: #a8c7ca;
-  --metal-focus: #d3f3fb;
+  --metal-base: var(--ui-action-base-deep);
+  --metal-surface: var(--ui-action-surface-deep);
+  --metal-ink: var(--ui-action-ink-deep);
+  --metal-edge: var(--ui-action-edge-deep);
+  --metal-halo: var(--ui-action-halo-deep);
+  --metal-drop: var(--ui-action-drop-deep);
+  --metal-solid-base: var(--ui-action-solid-base-deep);
+  --metal-solid: var(--ui-action-solid-deep);
+  --metal-solid-ink: var(--ui-action-solid-ink-deep);
+  --metal-solid-edge: var(--ui-action-solid-edge-deep);
+  --metal-focus: var(--ui-focus-deep);
 }
 .daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom) {
@@ -47,11 +49,8 @@
   filter: brightness(1.07);
   text-decoration: none;
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
-  .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):focus-visible {
-  outline: 2px solid var(--metal-focus);
-  outline-offset: 3px;
-}
+/* (The focus ring is the one rule in common.css; this sheet only says which colour it takes on which ground.) */
+.daybreak.home .daybreak-faq { --metal-focus: var(--ui-focus-deep); }
 .daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
 .daybreak.home .daybreak-switch::before { border-radius: var(--button-radius); }
 .daybreak.home .daybreak-switch[aria-checked="true"]::before {

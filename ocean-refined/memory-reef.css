@@ -14,7 +14,7 @@
 .ds .memory-pearl:is(:focus-visible,:hover,.selected){outline:1px solid #ffe3a5;background:#fff0c329;box-shadow:0 0 18px #ffc77877;z-index:2}
 .memory-readout{pointer-events:none}
 .memory-readout{position:absolute;inset:15px 16px auto;display:flex;align-items:center;gap:10px;font:500 12px/1.3 var(--holo-font);color:#f2f8ef;text-shadow:0 1px 5px #041823}
-.memory-readout small,.memory-time time{font:500 11px/1.2 var(--holo-mono);color:var(--holo-mint)}
+.memory-readout small,.memory-time time{font:500 11px/1.2 var(--holo-mono);font-variant-numeric:tabular-nums;color:var(--holo-mint)}
 .memory-time{display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid #84d5c82b}
 .memory-time input{flex:1;min-width:0;width:100%;height:44px;accent-color:#92ebcf;cursor:ew-resize}
 .ds .memory-time button{min-width:73px;justify-content:center}

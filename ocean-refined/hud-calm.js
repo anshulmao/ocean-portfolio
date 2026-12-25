@@ -14,7 +14,7 @@ const $ = selector => document.querySelector(selector);
 const SITES = {
   'The Helmet': 'About · how I approach the work',
   'The Nautilus': 'Experience · three roles, 2023 to now',
-  'The Wreck': 'Work · six projects across the AI product loop',
+  'The Wreck': 'Projects · seven builds across the AI product loop',
   'The Slate': 'Résumé · one page, to read or take with you'
 };
 const card = (className, label, html) => {

@@ -19,18 +19,18 @@ try {
   report.checks.push('Data Saver prevents timer, keyboard-focus and hover-triggered model downloads.');
 
   // Content and shortcuts remain keyboard-operable without requiring a dive.
-  await page.locator('#logbook-link').focus();await page.keyboard.press('Enter');
+  await page.locator('.surface-nav a[href="#finds"]').focus();await page.keyboard.press('Enter');
   await page.locator('#landmark-dialog[open]').waitFor();
   assert.equal(await page.evaluate(()=>oceanArchive.current.section),'projects');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#landmark-dialog').open);
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'logbook-link');
-  // Every way in is on screen at once (no disclosure): the guided dive and the site map are a Tab away.
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'#finds');
+  // Every way in is on screen at once (no disclosure): the guided dive and the map are in the hero, a Tab apart.
   assert.equal(await page.locator('#guided-dive').isVisible(),true);
   assert.equal(await page.locator('#plan-dive').isVisible(),true);
-  await page.keyboard.press('Tab');
-  assert.ok(['plan-dive'].includes(await page.evaluate(()=>document.activeElement.id)));
-  report.checks.push('Keyboard opens Projects, Escape returns focus, and the guided dive and site map are visible beside it.');
+  await page.locator('#guided-dive').focus();await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'plan-dive');
+  report.checks.push('Keyboard opens Projects from the masthead, Escape returns focus, and the guided dive and the map are visible in the hero.');
 
   await page.locator('#dive').click();
   await page.waitForFunction(()=>oceanDiagnostics.landmarksReady&&oceanDiagnostics.submerged&&!oceanControls.getTransition(),null,{timeout:120000});

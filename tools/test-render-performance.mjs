@@ -84,7 +84,7 @@ test('Steering rays reuse the unchanged origin without reducing obstacle probes'
   assert.ok(samples<32000,`steering re-read the same origin too often: ${samples}`);
 });
 
-test('Hidden shoreline targets do not project and visible targets update through touch', () => {
+test('Hidden shoreline targets do not project and visible targets open on one tap', () => {
   let transforms=0,offsets=0;
   const pins=[],opened=[],canvas={},events={};
   const globals={
@@ -111,13 +111,15 @@ test('Hidden shoreline targets do not project and visible targets update through
     Object.defineProperty(globalThis,'innerWidth',{value:1100,configurable:true});
     events.resize();ui.update(camera,true);
     assert.ok(transforms>first[0],'resize refreshes the positioning without a per-frame window read');
+    // One tap steps ashore: there is no arming tap first, and so nothing left armed when the pins are put away.
     const tap={detail:1,pointerType:'touch'};
-    pins[0].onclick(tap);assert.equal(pins[0].dataset.armed,'true');assert.deepEqual(opened,[]);
+    assert.ok(ui.visible>0,'a pin in view is counted');
+    pins[0].onclick(tap);assert.deepEqual(opened,[0]);assert.equal(pins[0].dataset.armed,undefined);
     ui.update(null,false);ui.update(null,false);
-    assert.equal(pins[0].hidden,true);
-    assert.equal(pins[0].dataset.armed,undefined);
+    assert.equal(pins[0].hidden,true);assert.equal(ui.visible,0);
     ui.update(camera,true);
-    pins[0].onclick(tap);pins[0].onclick(tap);assert.deepEqual(opened,[0]);
+    assert.equal(pins[0].hidden,false);
+    pins[0].onclick(tap);assert.deepEqual(opened,[0,0]);
   }finally{
     for(const [k,d] of Object.entries(previous))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];
   }

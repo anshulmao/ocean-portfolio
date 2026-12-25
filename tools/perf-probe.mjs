@@ -27,6 +27,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {launchBrowser} from './browser.mjs';
+import {headersFor} from './host-headers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), option = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : fallback; };
@@ -43,8 +44,8 @@ const TEXT = /^(?:text\/|application\/(?:json|xml)|image\/svg)/;
 const wire = new Map();
 async function wireSize(file, bytes, type) { if (!TEXT.test(type)) return bytes.length; if (!wire.has(file)) wire.set(file, zlib.gzipSync(bytes, {level: 6}).length); return wire.get(file); }
 // Headers as the host sends them (vercel.json, written by the build).
-const HOST_HEADERS = JSON.parse(await fs.readFile(path.join(dist, '..', 'vercel.json'), 'utf8')).headers.map(rule => ({match: new RegExp(`^${rule.source}$`), headers: rule.headers}));
-const hostHeaders = pathname => Object.fromEntries(HOST_HEADERS.filter(rule => rule.match.test(pathname)).flatMap(rule => rule.headers.map(header => [header.key, header.value])));
+const HOST_HEADERS = JSON.parse(await fs.readFile(path.join(dist, '..', 'vercel.json'), 'utf8')).headers;
+const hostHeaders = url => headersFor(HOST_HEADERS, url.pathname, url.search);
 let log = [];
 const server = http.createServer(async (request, response) => {
   let file = path.join(dist, decodeURIComponent(new URL(request.url, 'http://local').pathname));
@@ -54,7 +55,7 @@ const server = http.createServer(async (request, response) => {
     const bytes = await fs.readFile(file), type = TYPES[path.extname(file)] || 'application/octet-stream';
     const head = request.method === 'HEAD';
     log.push({at: Date.now(), method: request.method, path: path.relative(dist, file), raw: head ? 0 : bytes.length, wire: head ? 0 : await wireSize(file, bytes, type)});
-    response.writeHead(200, {...hostHeaders(new URL(request.url, 'http://local').pathname), 'Content-Type': type, 'Content-Length': bytes.length}); response.end(request.method === 'HEAD' ? undefined : bytes);
+    response.writeHead(200, {...hostHeaders(new URL(request.url, 'http://local')), 'Content-Type': type, 'Content-Length': bytes.length}); response.end(request.method === 'HEAD' ? undefined : bytes);
   } catch { response.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

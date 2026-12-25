@@ -1,4 +1,4 @@
-// The labels stay anchored; the prompt and disabled state describe what can happen now.
+// One key, one name. What cannot be done where the visitor stands is not on screen (island-walk.js syncDeck).
 export const shoreKeys={
   interact:'KeyF', photo:'KeyC', journal:'KeyI', check:'KeyQ', gear:'KeyG', camp:'KeyB', boat:'KeyR', cross:'KeyT'
 };
@@ -8,6 +8,8 @@ const strokes={
   check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 2.5 2.5L16 10M9 4V2m6 2V2"/>',
   journal:'<path d="M5 3h14v18H7a2 2 0 0 1-2-2Zm0 15c0-1.1.9-2 2-2h12M9 7h6m-6 4h4"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.25 9a2.8 2.8 0 0 1 5.5.6c0 1.3-.8 1.9-1.6 2.4-.8.5-1.2.9-1.2 2M12 17h.01"/>',
+  more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  sound:'<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5ZM15.5 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12"/>',
   photo:'<path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
   album:'<path d="M7 3h14v14H7zM3 8v13h13M7 14l4-4 3 3 2-2 5 4"/><circle cx="16" cy="7" r="1"/>',
   water:'<path d="M3 6h16m-4-3 4 3-4 3M21 12H5m4-3-4 3 4 3M3 18q2-2 4 0t4 0 4 0 4 0"/>',
@@ -28,16 +30,16 @@ export function shoreButton(id,icon,label,key='',attrs=''){
 export const shoreStick=`<div id="shore-stick" role="img" aria-label="Thumb-stick: move around or steer the sailboat"><div class="touch-stick-base" aria-hidden="true"><i class="touch-stick-knob"></i></div></div>`;
 export const shoreHelp=`<dialog id="shore-controls-help" aria-labelledby="shore-controls-title">
   <form method="dialog">
-    <div class="shore-help-heading"><div><p>FIELD GUIDE</p><h2 id="shore-controls-title">Controls</h2></div><button autofocus>Done</button></div>
-    <p>Move with the left stick or drag the scene to look. Actions and tools stay in the same place as you move.</p>
+    <div class="shore-help-heading"><div><h2 id="shore-controls-title">Controls</h2></div><button autofocus>Done</button></div>
+    <p>Drag to look around. On a phone, move with the stick at the bottom left.</p>
     <dl><div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Move forward or back</dd></div>
-      <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd id="shore-ad">Strafe (left and right arrows turn)</dd></div>
+      <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd id="shore-ad">Move sideways (left and right arrows turn)</dd></div>
       <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Look up or down</dd></div>
-      <div><dt><kbd>F</kbd></dt><dd>Interact. At the helm, step off.</dd></div>
-      <div><dt><kbd>C</kbd><kbd>I</kbd></dt><dd>Take a photo / open the journal</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Do what the main button says. In the boat, step off.</dd></div>
+      <div><dt><kbd>C</kbd><kbd>I</kbd></dt><dd>Take a photo / see your finds</dd></div>
       <div><dt><kbd>Space</kbd><kbd>Shift</kbd></dt><dd>Jump on land / dive when clear of shore</dd></div>
-      <div><dt><kbd>G</kbd><kbd>Q</kbd></dt><dd>Leave or retrieve gear / check equipment</dd></div>
-      <div><dt><kbd>B</kbd><kbd>R</kbd><kbd>T</kbd></dt><dd>Camp / sailboat / cross the shoreline</dd></div>
+      <div><dt><kbd>G</kbd><kbd>Q</kbd></dt><dd>Leave or get your gear / check it</dd></div>
+      <div><dt><kbd>B</kbd><kbd>R</kbd><kbd>T</kbd></dt><dd>Camp / sailboat / swim out or ashore</dd></div>
       <div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Rotate the camp while placing it</dd></div>
       <div><dt><kbd>Esc</kbd><kbd>;</kbd></dt><dd>Close or back out / release the cursor</dd></div>
     </dl>

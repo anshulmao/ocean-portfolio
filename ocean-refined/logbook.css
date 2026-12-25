@@ -82,7 +82,7 @@ html body .diver-profile .surface-ending .surface-ending-line{margin:10px 0}
 #dive-summary .ds-profile {background:linear-gradient(145deg,#133d51,#0c2a40)}
 #dive-summary .ds-profile svg {max-height:200px}
 #dive-summary :is(.ds-panel,.ds-finds) {scroll-margin-top:16px}
-html body :is(.dl-page,.reef-collection,.surface-ending,.dive-plan,.reef-map,.ds) :is(button,summary,a[data-ending]):not(.ds-pin,.ds-glyph,.plan-mark,.ds-treasure) {border-radius:var(--ui-radius)}
+html body :is(.dl-page,.reef-collection,.surface-ending,.dive-plan,.reef-map,.ds) :is(button,summary,a[data-ending]):not(.ds-pin,.ds-glyph,.plan-mark,.ds-treasure,.plan-start,.plan-tour) {border-radius:var(--ui-radius)}
 #dive-summary :is(.ds-map,.ds-place,.postcard) {border-radius:var(--ui-sheet)}
 html body :is(#dive-summary,.reef-collection) [hidden] {display:none!important}
 .log-jumps,.map-layers,.find-filters {display:flex;flex-wrap:wrap;align-items:center;gap:6px}

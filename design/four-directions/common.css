@@ -1,6 +1,8 @@
+/* One file for both sites: the ocean reads the same URL (ocean-refined/tokens.css), so the face is fetched once
+   and is already cached when a visitor dives. Every page preloads it (tools/daybreak-chrome.mjs). */
 @font-face {
   font-family: Manrope;
-  src: url(fonts/manrope.woff2) format('woff2');
+  src: url(/assets/fonts/manrope.woff2) format('woff2');
   font-weight: 200 800;
   font-display: swap;
 }
@@ -78,10 +80,11 @@ a:hover {
   text-decoration: underline;
   text-underline-offset: 0.23em;
 }
-a:focus-visible,
-button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
+/* The one focus ring, drawn from the tokens the ocean shares. --metal-focus is the ring's colour for the ground it is
+   on (daybreak-controls.css): ink on the day page, pale on the night page and the dark panels. */
+:is(a, button, summary, input, select, textarea):focus-visible {
+  outline: var(--ui-ring, 2px) solid var(--metal-focus, currentColor);
+  outline-offset: var(--ui-ring-offset, 3px);
 }
 [hidden] {
   display: none !important;
@@ -108,8 +111,7 @@ svg {
   top: 15px;
 }
 .bound,
-.top,
-.chooser main {
+.top {
   width: min(calc(100% - var(--gap) * 2), 1540px);
   margin-inline: auto;
 }
@@ -172,17 +174,14 @@ footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
   min-height: 44px;
   width: fit-content;
 }
-.text-link:hover .arrow,
-.choices a:hover .arrow {
+.text-link:hover .arrow {
   transform: translateX(5px);
 }
-.text-link .arrow,
-.choices .arrow {
-  transition: transform 0.24s;
+.text-link .arrow {
+  transition: transform var(--ui-fast, .14s) var(--ui-ease, ease);
 }
 .about,
-.experience,
-.case main > section:not(.lead) {
+.experience {
   display: grid;
   grid-template-columns: 2fr 3fr;
   gap: 7%;
@@ -202,10 +201,7 @@ footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
   margin-bottom: 0.55em;
 }
 .about p,
-.letter p,
-.essays p,
-.day-job p,
-.case section:not(.lead) p {
+.letter p {
   font-size: clamp(18px, 1.45vw, 24px);
 }
 .about p a {
@@ -213,9 +209,7 @@ footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
   text-underline-offset: 0.18em;
 }
 .about .text-link,
-.letter .text-link,
-.essays .text-link,
-.day-job .text-link {
+.letter .text-link {
   margin-top: 24px;
 }
 .experience h3 {
@@ -250,37 +244,6 @@ footer div a:where(:not([data-faq-ai] *)),
 .back {
   padding-block: 10px;
 }
-.case main {
-  max-width: 1120px;
-  padding-block: 40px 100px;
-}
-.case .lead {
-  margin: 70px 0 38px;
-}
-.case h1 {
-  font-size: clamp(56px, 10vw, 152px);
-  overflow-wrap: anywhere;
-}
-.case .lead p {
-  font-size: clamp(22px, 2.2vw, 36px);
-  max-width: 42ch;
-  line-height: 1.34;
-  margin-top: 24px;
-  letter-spacing: -0.04em;
-}
-.case ul {
-  padding: 0 0 50px 1.1em;
-}
-.case li {
-  margin: 8px 0;
-}
-.case main > section:not(.lead) {
-  padding-block: 54px;
-  grid-template-columns: 1fr 2.3fr;
-}
-.case main h2 {
-  font-size: clamp(28px, 3.4vw, 54px);
-}
 .gallery {
   display: grid;
   grid-template-columns: 1fr;
@@ -305,60 +268,6 @@ figcaption {
   border-top: 1px solid var(--line);
   padding-block: 24px 60px;
   font-weight: 700;
-}
-.chooser main {
-  max-width: 1250px;
-  padding-bottom: 70px;
-}
-.chooser header,
-.choices a > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.chooser header {
-  padding: 26px 0;
-  font-size: 15px;
-  border-bottom: 1px solid var(--line);
-}
-.chooser header span {
-  font-weight: 780;
-}
-.chooser h1 {
-  font-size: clamp(36px, 4.3vw, 74px);
-  margin: 48px 0 38px;
-}
-.choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 44px 32px;
-}
-.choices img {
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 1px #0002,
-    0 8px 25px #1817290a;
-  transition: transform 0.25s;
-}
-.choices a:hover {
-  text-decoration: none;
-}
-.choices a:hover img {
-  transform: translateY(-4px);
-}
-.choices h2 {
-  font-size: 30px;
-}
-.choices a > div {
-  margin: 21px 0 8px;
-}
-.choices span,
-.choices p {
-  font-size: 15px;
-}
-.choices p {
-  color: #565660;
 }
 @media (max-width: 760px) {
   .top {
@@ -386,8 +295,7 @@ figcaption {
     border: 0;
   }
   .about,
-  .experience,
-  .case main > section:not(.lead) {
+.experience {
     grid-template-columns: 1fr;
     gap: 32px;
   }
@@ -395,34 +303,10 @@ figcaption {
     max-width: 180px;
     justify-self: start;
   }
-  .case main {
-    padding-block: 25px 60px;
-  }
-  .case .lead {
-    margin: 42px 0 28px;
-  }
-  .case main > section:not(.lead) {
-    padding-block: 36px;
-    gap: 18px;
-  }
   .gallery.reengage,
   .gallery.wattmana {
     grid-template-columns: 1fr;
     max-width: 340px;
-  }
-  .choices {
-    grid-template-columns: 1fr;
-    gap: 34px;
-  }
-  .chooser header,
-  .choices span {
-    font-size: 13px;
-  }
-  .choices h2 {
-    font-size: 26px;
-  }
-  .chooser h1 {
-    margin: 32px 0;
   }
   footer div:where(:not([data-faq-ai], [data-faq-ai] *)) {
     gap: 6px 20px;
@@ -467,8 +351,7 @@ figcaption {
     height: 100%;
     object-fit: cover;
   }
-  .gallery.rae img[src$='rae-proposal-canvas.png'],
-  .day-job .project-rae img {
+  .gallery.rae img[src$='rae-proposal-canvas.png'] {
     object-position: right;
   }
   .gallery.rae img[src$='rae-document-chat.png'] {
@@ -483,30 +366,5 @@ figcaption {
   .project-sage figure img {
     height: 100%;
     object-fit: cover;
-  }
-}
-@media (min-width: 900px) {
-  .chooser main {
-    max-width: min(1260px, max(860px, 106svh));
-    padding-bottom: 24px;
-  }
-  .chooser h1 {
-    font-size: clamp(36px, 4.7svh, 64px);
-    margin: 2.6svh 0;
-  }
-  .chooser header {
-    padding: 1.9svh 0;
-  }
-  .choices {
-    gap: 3svh 32px;
-  }
-  .choices h2 {
-    font-size: 24px;
-  }
-  .choices a > div {
-    margin: 13px 0 0;
-  }
-  .choices p {
-    display: none;
   }
 }

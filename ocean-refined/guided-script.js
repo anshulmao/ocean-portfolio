@@ -56,8 +56,8 @@ export const STEPS = [
   // The site starts at the surface out over the deep end, west of the reef (exploration.js SURFACE_START). The welcome is
   // read as the guide drifts in toward the reef, and the controls are tried on the way.
   { key: 'welcome', kind: 'intro', at: [-22, -12, -66], place: 'Guided dive', title: 'I’m Anshul. Let’s dive.',
-    line: 'I build AI products in Kuala Lumpur. Follow me through the reef, or jump straight to a stop.',
-    short: 'Follow the reef or jump to a stop.',
+    line: 'Four stops: who I am, where I’ve worked, what I’ve built, and my résumé. I steer, you look around.',
+    short: 'Four stops in four minutes. I steer, you look around.',
     // The reef rising ahead, the barracuda wheel off to the right, the wreck down to the left.
     pan: [[-22, -18, -30], [-36, -20, -44], [18, -21, -39], [-22, -16, -36]] },
   // The scooter first, the reef being a way off. Then on past the barracuda wheel on its reef side, by the pink whipray, to the
@@ -66,7 +66,8 @@ export const STEPS = [
   // stands 7 m east of it and the swim comes in on that line.
   { key: 'about', kind: 'stop', landmark: 'about', opens: 'about', place: `About · The Helmet · ${depth(-9)}`, signal: '#7ff0cf',
     view: [-5.6, -8.6, -12.1], lead: 9,
-    chapter: 'About', title: 'The diver behind the work', line: 'I’ve been diving since I was ten. Inside the helmet: how I work with customers and the teams building for them.',
+    chapter: 'About', title: 'I turn customer problems into working AI.', line: 'I lead product for Rae at Twimbit, an AI sales platform with 350+ registered users at CelcomDigi. I’ve been diving since I was ten.',
+    short: 'I lead product for Rae: 350+ registered users at CelcomDigi.',
     via: [
       { at: [-28, -12, -56], key: 'scooter', title: 'The scooter', line: 'We’ll ride to the shallows. Look around while I steer.',
         scooter: true, teach: 'scooter', wait: 'scooter', hold: 5, slow: .7 },
@@ -78,8 +79,8 @@ export const STEPS = [
         look: { resident: 'whipray', near: [-41, -23, -16] }, hold: 7 },
       // Take the den from the side. Ease down in time to see the eye and jaw, then climb the shelf to the compass.
       [-31, -17.5, -16],
-      { at: [-32, -18.3, -10.5], key: 'brain-coral', title: 'The moray’s den', line: 'Watch the moray breathe in the opening below the coral.', teach: 'pulse',
-        look: { resident: 'moray', near: [-34.8, -20.1, -6.7] }, hold: 8, reach: 5, slow: .16, stay: true },
+      { at: [-32, -18.3, -10.5], key: 'brain-coral', title: 'The moray’s den', line: 'Watch the moray breathe in the opening below the coral.',
+        look: { resident: 'moray', near: [-34.8, -20.1, -6.7] }, hold: 6, reach: 5, slow: .16, stay: true },
       [-29.5, -16.5, -11],
       // Come within reach of the real compass (-20, -10), outside the helmet's interaction radius.
       // The diver may pick it up with the usual F/tap prompt. The guide never collects it for them.
@@ -87,8 +88,8 @@ export const STEPS = [
         look: [-20, -10.85, -10], teach: 'collect', hold: 8, slow: .055, reach: 3.8, stay: true },
       [-16, -10, -11.3],
       // A short pause: the swim all but stops while the view rests on the nursery.
-      { at: [-12, -10, -5], key: 'nursery', title: 'The coral nursery', line: 'Young corals grow on these frames before they move to the reef.', teach: 'finds',
-        look: [-2.5, -11.5, 4], hold: 7, slow: .08, reach: 6 },
+      { at: [-12, -10, -5], key: 'nursery', title: 'The coral nursery', line: 'Young corals grow on these frames before they move to the reef.',
+        look: [-2.5, -11.5, 4], hold: 5, slow: .08, reach: 6 },
       [-1, -9, -6],
     ] },
   // Off to the right across the reef shelf, by the table coral tower, down to the pillar coral cathedral's open front, out to
@@ -96,10 +97,11 @@ export const STEPS = [
   // nautilus on its ledge. Through it, past the lantern garden, and up the ledge to the nautilus: the deepest stop comes
   // first, as on a real dive. It is seen from the east, the side its spiral and the horseshoe of stone open to.
   { key: 'experience', kind: 'stop', landmark: 'experience', view: [-8.5, -44.4, -81.5], teach: 'computer', place: `Experience · The Nautilus · ${depth(-45)}`, signal: '#ffcf7a',
-    chapter: 'Experience', title: 'From research to product', line: 'At Twimbit I went from studying customer journeys to leading Rae, an AI sales platform for CelcomDigi.',
+    chapter: 'Experience', title: 'Three years at Twimbit, from research to product.', line: 'I started in customer research and now set Rae’s roadmap. I helped take monthly active users from 15 to 175.',
+    short: 'Research to product in three years. Rae’s monthly active users: 15 to 175.',
     via: [
       [4, -9, -14],
-      { at: [22, -12, -14], key: 'tower', title: 'Down the reef wall', line: 'Past the table corals, we’ll descend to the nautilus.', teach: 'chart',
+      { at: [22, -12, -14], key: 'tower', title: 'Down the reef wall', line: 'Past the table corals, we’ll descend to the nautilus.',
         look: [38, -15.5, -8], hold: 7 },
       // Down from the tower to look in at the cathedral's open side, which faces the wreck (hero-formations.js `open`): a
       // gentle descent under the barracuda's beat (9 m off it: it bolts only inside 6 m, user-creatures.js), over the rock in
@@ -128,7 +130,8 @@ export const STEPS = [
   // wreck and once round it before the stop: past its bow, along its deck side (out beyond the descent line) and round its
   // stern, and in to its west side, 10 m off, to see it whole. The barracuda patrols off the bow, well clear of the swim.
   { key: 'projects', kind: 'stop', landmark: 'projects', view: [8, -20, -37.5], approach: 9, place: `Projects · The Wreck · ${depth(-21)}`, signal: '#c9a2ff',
-    chapter: 'Projects', title: 'Inside the wreck', line: 'Explore six builds, from Rae and Sage to the ocean you’re swimming through.',
+    chapter: 'Projects', title: 'Seven builds, starting with Rae.', line: 'Rae is live with CelcomDigi’s enterprise sales team. Six more builds, from a health agent to this reef.',
+    short: 'Rae, Rae Engage, Sage, WattMana and three more.',
     via: [
       { at: [-9, -43, -86.5], key: 'whale-shark', title: 'The drop-off', line: 'Watch the open water above the ledge for a whale shark.',
         look: { visitor: 'whale-shark' }, teach: 'photo', hold: 12, slow: .12, reach: 6,
@@ -145,8 +148,8 @@ export const STEPS = [
   // DESCENT_LINE), and up the line to the résumé's slate at the safety stop. Surface from here: the ascent holds the safety
   // stop beside the line and comes up by the buoy.
   { key: 'descent-line', kind: 'end', at: [27, -9.4, -37.2], approach: 8, site: 'resume', teach: 'view', place: `The descent line · ${depth(-9.5)}`, signal: '#ff9d8a',
-    chapter: 'Résumé', title: 'Meet me at the surface', line: 'The slate holds my résumé. Head up to see your dive log, or stay to search the wreck.',
-    short: 'My résumé is on the slate. Surface to see your dive log.',
+    chapter: 'Résumé', title: 'That’s the tour. Where next?', line: 'See the projects, read my résumé on the slate, or get in touch. Your dive log waits at the surface.',
+    short: 'See the projects, read my résumé, or get in touch.',
     via: [[9, -15, -37], { at: [16, -12.5, -37.5], key: 'ascent', title: 'Back into the light',
       line: 'Follow the line to my résumé. Your dive log waits at the surface.', reach: 4, hold: 4, slow: .65, teach: 'view' }],
     // Keep the last action in view instead of panning away from the slate.

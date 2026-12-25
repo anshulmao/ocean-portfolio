@@ -42,7 +42,7 @@ try {
     await page.evaluate(() => window.oceanTour.next()); await tick(.9); await page.waitForFunction(() => ['dwell', 'done'].includes(window.oceanTour.status), null, {timeout:150000});
   };
 
-  await page.getByRole('button',{name:/Guided Dive/}).click();
+  await page.getByRole('button',{name:/Guided dive/}).click();
   await tick(5);
   await page.waitForFunction(() => window.oceanTour.status === 'intro', null, {timeout:90000});
   await tick(4);
@@ -62,13 +62,14 @@ try {
   await page.keyboard.press('p');
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.paused), false);
   assert.equal(await visible('.reef-map'), true, 'the chart comes in with the swim');
-  // Check the order and visibility of the desktop dive tools, including the reef collection controls.
+  // The desktop dive tools keep their order. While the guide leads only the camera and Clear screen are on screen;
+  // the free-dive tools come back when the visitor takes over or leaves.
   const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.finds-tool', '.bloom', '#clear-ui-toggle'];
   const tools = page.locator('.dive-tools > button');
   assert.equal(await tools.count(), toolSelectors.length);
   for (const [index, selector] of toolSelectors.entries()) {
     assert.equal(await tools.nth(index).evaluate((button, expected) => button.matches(expected), selector), true, selector);
-    assert.equal(await tools.nth(index).isVisible(), true, selector);
+    assert.equal(await tools.nth(index).isVisible(), ['#dive-photo', '#clear-ui-toggle'].includes(selector), selector);
   }
   assert.equal(await page.locator('#archive-toggle').isVisible(), false, 'no Portfolio button under water');
   await page.evaluate(() => window.oceanTour.next()); await tick(.9);
@@ -77,8 +78,8 @@ try {
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.key), 'projects');
   // The card can be marked shown before the draw callback projects it into view.
   await page.locator('.site-card[data-show="true"][data-work="true"] [data-site="read"]').waitFor({state:'visible', timeout:90000});
-  // One Open it on screen: while the site's card is up, the tour's sheet does not offer it again.
-  assert.equal(await page.locator('.tour-card [data-tour="read"]').isVisible(), false, 'the sheet leaves Open it to the site’s card');
+  // One Read more on screen: while the site's card is up, the tour's sheet does not offer it again.
+  assert.equal(await page.locator('.tour-card [data-tour="read"]').isVisible(), false, 'the sheet leaves Read more to the site’s card');
   const work = await page.evaluate(() => window.oceanSiteCard.work);
   assert.ok(work.length >= 3, 'the wreck has projects to show');
   // Tab turns to the next project while the view has the keyboard, Shift+Tab to the one before.
@@ -131,9 +132,9 @@ try {
   assert.equal(await page.locator('#diver-profile .surface-ending').count(), 1);
   // It stands over the diver, not where the diver was while the view was still coming round to the surface.
   await page.waitForFunction(() => { const r = document.querySelector('#diver-profile').getBoundingClientRect(), [x] = window.oceanProfile.screenPoint(1), left = Math.min(Math.max(12, x - r.width / 2), innerWidth - r.width - 12); return Math.abs(r.left - left) < 30; }, null, {timeout:90000});
-  // The light or dark switch on the card: a press anywhere on it turns the interface over, and again turns it back.
+  // The Night sky switch on the card, named as on the reading site: a press anywhere on it turns the interface over, and again turns it back.
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme), themeBefore = await theme();
-  const themeSwitch = page.getByRole('switch', {name:'Dark mode'});
+  const themeSwitch = page.getByRole('switch', {name:'Night sky'});
   const switchEdge = {x:4, y:20};
   await themeSwitch.click({position:switchEdge});
   assert.notEqual(await theme(), themeBefore, 'a press on one end of the switch changes the theme');

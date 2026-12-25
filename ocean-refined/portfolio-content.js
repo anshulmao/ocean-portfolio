@@ -1,6 +1,60 @@
-// Portfolio copy. Written for hiring managers of forward deployed AI roles (product and engineering): each entry says
-// what the problem was, what Anshul did himself, and what changed, with the figure where one exists. Figures for Rae
-// and Rae Engage are Twimbit and CelcomDigi product metrics, cleared by Anshul for public use.
+// Portfolio copy, and the one place it is written. The ocean (archive.js, site-cards.js, diver-profile.js) and the
+// reading site (tools/render-daybreak*.mjs, tools/render-dive.mjs) both render from this module, so a line changed
+// here changes on both. Each entry says what the problem was, what Anshul did himself, and what changed, with the
+// figure where one exists. Figures for Rae and Rae Engage are Twimbit and CelcomDigi product metrics, cleared by Anshul
+// for public use. tools/test-copy-sync.mjs fails the build when a page drifts from IDENTITY below.
+//
+// IDENTITY: the words that say who this is. Every title, hero, description and nav on either site reads these.
+export const IDENTITY = {
+  name: "Anshul Ramprasad",
+  roleLine: "AI product manager · Kuala Lumpur",
+  headline: "Between dives, I build AI products.",
+  // The proof, first. The ocean adds the second sentence after it.
+  lede: "I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi.",
+  oceanLedeDetail: " I’ve been diving since I was ten, so my portfolio is also a reef.",
+  diving: "I’ve been diving since I was ten",
+  description: "I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi, and build AI tools around how people work.",
+  // Appended to the description where a link preview can lead to either site.
+  descriptionChoice: " Read the work, or dive in.",
+  titles: {
+    home: "Anshul Ramprasad · AI product manager",
+    ocean: "Ocean portfolio · Anshul Ramprasad",
+    classic: "Classic portfolio · Anshul Ramprasad",
+    bookshelf: "Bookshelf · Anshul Ramprasad",
+    privacy: "Privacy · Anshul Ramprasad",
+    notFound: "Page not found · Anshul Ramprasad",
+  },
+  shareAlt: "Portfolio home: Between dives, I build AI products.",
+  experienceStrap: "Three roles at Twimbit, from research to owning an AI product.",
+  contactLine: "Have a customer problem that needs building? Email is the quickest way to reach me.",
+  bookshelfLine: "Books I’m reading and ones I’ve finished.",
+  // The reading site's About. The ocean archive keeps the longer one (about.entries[0].body), with the education line.
+  about: [
+    "I’m an AI product manager at Twimbit, where I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I work with account managers, study how they use it and turn what I learn into product priorities.",
+    "I do the hands-on work too. I built a 104-case evaluation in English, Malay and Chinese, and I improve prompts, routing and retrieval with Claude Code and Codex, with engineers reviewing the changes. I want AI products to fit the way people work and make it clear when to trust the result.",
+    "I’ve been diving since I was ten, which is why this portfolio is also a reef you can swim through. Away from my desk, I climb, play basketball and look for the next chance to get back underwater.",
+  ],
+  // One word per place, on both sites. The ocean masthead and the reading site's header list them in their own order.
+  nav: {
+    ocean: ["About", "Experience", "Projects", "Résumé", "Contact"],
+    reading: [["about", "About"], ["projects", "Projects"], ["experience", "Experience"], ["contact", "Contact"]],
+    bookshelf: "Bookshelf",
+  },
+  actions: { dive: "Dive in", read: "Read the work", projects: "Explore projects", nightSky: "Night sky", resume: "Download résumé" },
+};
+
+// The questions answered on the page before anyone asks the assistant. An answer may end in one link.
+export const FAQ = {
+  intro: "Ask an AI assistant about my work. It answers from my portfolio notes. I review the questions and answers, so please leave out personal details.",
+  seeds: [
+    { question: "What do you do at Twimbit?", answer: "I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I set the roadmap, work with sales teams and test how well the AI answers their questions." },
+    { question: "How hands-on are you?", answer: "I built Rae’s 104-case evaluation in English, Malay and Chinese, rewrote the system prompts, and worked on retrieval rules and automatic routing with Claude Code and Codex, with engineers reviewing the changes. Sage and WattMana are solo builds." },
+    { question: "Where are you based, and are you open to relocation?", answer: "I'm based in Malaysia and open to relocating anywhere. I love exploring new places and getting to know different cultures." },
+    { question: "What are your hobbies?", answer: "I play basketball, draw, vibe code for fun, and love reading and learning. You can see what I've been reading lately on my ", link: { href: "/bookshelf/", label: "bookshelf" } },
+    { question: "What inspired the ocean-themed portfolio?", answer: "I've been diving since I was ten. The ocean is where I feel most at home, and I wanted to bring that part of my life into my portfolio." },
+  ],
+};
+
 export const PORTFOLIO_CONTENT = {
   about: {
     title: "About",
@@ -13,12 +67,12 @@ export const PORTFOLIO_CONTENT = {
         base: "Kuala Lumpur",
         role: "AI product manager and hands-on builder",
         title: "I turn customer problems into working AI.",
-        tag: "Forward deployed AI",
+        tag: "AI product manager",
         summary: "I lead product at Twimbit and build AI tools around how people actually work.",
         body: [
           "At Twimbit, I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi. I work with account managers, study usage, and turn what I learn into product priorities. I also build evaluations and improve prompts, routing, and retrieval with Claude Code and Codex, working with engineers on review and validation.",
           "I studied computer science, specialising in data science and AI, at Taylor’s University. I spent a year in consulting research before moving into product.",
-          "I became a certified diver at ten, which is why this portfolio is also a reef you can swim through."
+          "I’ve been diving since I was ten, which is why this portfolio is also a reef you can swim through."
         ],
         facts: ["Based in Kuala Lumpur", "Customer discovery, evaluation and rollout", "RAG, routing, prompts and agent workflows"],
         links: [
@@ -34,7 +88,7 @@ export const PORTFOLIO_CONTENT = {
         summary: "Four habits I keep on every project.",
         // Each fact is the heading of the paragraph at the same position in body.
         body: [
-          "Discovery sessions with account managers show me where the workflow breaks. Thirty months of usage data help me check how widespread those problems are. I use both to set priorities.",
+          "Discovery sessions with account managers show me where the workflow breaks. 30 months of usage data help me check how widespread those problems are. I use both to set priorities.",
           "Rae’s evaluation is 104 cases in English, Malay and Chinese, picked from logged conversations by how often each kind of question came up. A model scores the answers and a person reviews the scores.",
           "Features we released quietly did not keep their users. Each launch now ships with training and follow-up, and I check who came back.",
           "Assistants support research, drafting, and verification. An analyst reviews the content before publication."
@@ -46,7 +100,7 @@ export const PORTFOLIO_CONTENT = {
   },
   experience: {
     title: "Experience",
-    subtitle: "Three years at Twimbit, from research to owning an AI product.",
+    subtitle: IDENTITY.experienceStrap,
     entries: [
       {
         id: "product-manager",
@@ -54,13 +108,14 @@ export const PORTFOLIO_CONTENT = {
         tag: "Twimbit · Jan 2025 — present",
         // org / start / end restate the tag above for the dive log (end: null means present).
         org: "Twimbit", start: "2025-01", end: null,
-        summary: "I set Rae’s roadmap, work with sales teams and test how well the AI answers their questions.",
+        summary: "I own Rae’s roadmap, work with CelcomDigi’s sales teams and test how well the AI answers their questions.",
         body: [
           "Rae has 350+ registered users at CelcomDigi and 13 live features. I helped recover monthly active usage from 15 to 175 through product improvements, launch activity, and enablement.",
           "I built a 104-case evaluation in three languages, rewrote the system prompts, and worked on retrieval rules and automatic routing in the FastAPI and Weaviate codebase.",
           "I owned delivery of Rae Engage across requirements, conversation design, testing, and iteration. The pilot recorded 219 leads from 18 August to 30 October 2026. I also led frontline discovery sessions and co-led or supported three AI training cohorts reaching 150+ participants."
         ],
-        facts: ["350+ registered users, 13 live features", "Monthly active users 15 → 175", "104-case evaluation in three languages", "Three training cohorts, 150+ people"],
+        // Outcome first: the reading site prints the first two.
+        facts: ["Monthly active users 15 → 175", "350+ registered users, 13 live features", "104-case evaluation in three languages", "Three training cohorts, 150+ people"],
         links: []
       },
       {
@@ -102,7 +157,7 @@ export const PORTFOLIO_CONTENT = {
         id: "rae",
         title: "Rae",
         tag: "Enterprise AI · Live product",
-        summary: "Enterprise AI sales enablement for 350+ registered users at CelcomDigi.",
+        summary: "An enterprise AI sales platform for 350+ registered users at CelcomDigi.",
         body: [
           "Rae helps CelcomDigi’s enterprise account managers, pre-sales and business development staff answer product questions, research accounts and competitors, and draft proposals.",
           "I lead product and contribute directly to response quality, evaluations, launch planning, and adoption."
@@ -112,12 +167,12 @@ export const PORTFOLIO_CONTENT = {
       },
       {
         id: "reengage", title: "Rae Engage", tag: "Customer-facing AI · Live pilot",
-        summary: "A customer-facing agent that finds the right business mobile plan and qualifies leads.",
+        summary: "An assistant on CelcomDigi’s business website that helps visitors choose a mobile plan and passes qualified leads to sales.",
         body: [
           "My Head of Product set the concept and the overall scope. I owned requirements, success measures, stakeholder alignment, acceptance testing and the conversation design, and I contributed to the build.",
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
         ],
-        facts: ["16,854 sessions and 219 leads, 18 Aug – 30 Oct 2026", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
+        facts: ["400+ leads in under four months", "219 leads from 16,854 sessions in the 18 Aug – 30 Oct 2026 pilot", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
         links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone?utm_source=portfolio&utm_medium=portfolio&utm_campaign=rae-engage" }]
       },
       {
@@ -136,7 +191,7 @@ export const PORTFOLIO_CONTENT = {
         id: "sage",
         title: "Sage",
         tag: "Health AI · Hackathon finalist",
-        summary: "A personal health agent for keeping up with care and recovery between appointments.",
+        summary: "A voice-first prototype for logging health updates, keeping documents and preparing for appointments. Lovable Vibeathon finalist.",
         body: [
           "Friends of mine were managing chronic conditions or recovering from surgery. I had been asking general chatbots health questions that needed my history to answer well.",
           "I entered the Patient Journey Automation track alone, representing Twimbit, and reached the final."
@@ -159,14 +214,14 @@ export const PORTFOLIO_CONTENT = {
     ]
   },
   resume: {
-    title: "Resume",
+    title: "Résumé",
     subtitle: "The work on one page.",
     entries: [{
-      id: "portfolio-resume", title: "The work on one page.", tag: "Résumé · AI Product Manager",
-      format: "PDF", issued: "November 28, 2026",
+      id: "portfolio-resume", title: "Résumé, one page", tag: "Résumé · AI Product Manager",
+      format: "PDF", issued: "28 November 2026",
       summary: "Product strategy, applied AI and hands-on delivery.",
       body: ["I work with sales teams to understand where they lose time. At Twimbit, I turn those conversations into product changes and test them against real customer questions."],
-      facts: ["AI Product Manager", "PDF · November 28, 2026"],
+      facts: ["AI Product Manager", "PDF · 28 November 2026"],
       links: [{label:"Download résumé",url:"./assets/portfolio/portfolio-resume.pdf",download:true},{label:"Open PDF",url:"./assets/portfolio/portfolio-resume.pdf"}]
     }]
   }
@@ -204,7 +259,7 @@ const PROJECT_STORIES = {
     "work": [
       "Worked with sales, customer experience, product, brand, and marketing teams to define an actionable lead and scope the mobile-plan pilot.",
       "Designed qualification, plan recommendations, consent, and structured lead capture. The demo build uses FastAPI, streamed responses, plan cards, and background lead scoring.",
-      "Led weekly experiments after launch, using customer behavior, funnel data and sales feedback. We shortened qualification, added “Recommend for me”, and reduced the form from seven fields to three.",
+      "Led weekly experiments after launch, using customer behaviour, funnel data and sales feedback. We shortened qualification, added “Recommend for me”, and reduced the form from seven fields to three.",
       "Checked lead handoff: all 31 verified leads in the 10 September check had reached Salesforce."
     ],
     "outcome": [
@@ -251,7 +306,7 @@ const PROJECT_STORIES = {
     "work": [
       "Made squad picks matter: ten players have different ratings and signature powers.",
       "Added passing, alley-oops and skill moves, plus separate offensive and defensive tactics for your teammate and the opponent.",
-      "Added difficulty settings and adaptive solo defense, plus invite-link matches for friends."
+      "Added difficulty settings and adaptive solo defence, plus invite-link matches for friends."
     ]
   },
   "ocean-world": {
@@ -265,7 +320,7 @@ const PROJECT_STORIES = {
   }
 };
 PORTFOLIO_CONTENT.projects.entries.push({
-  id: "ocean-world", title: "A world to explore", tag: "Creative web · This portfolio",
+  id: "ocean-world", title: "Ocean portfolio", tag: "Creative web · This portfolio",
   summary: "A 3D reef you can swim through to find my projects, on a guided dive or at your own pace.",
   body: ["A Three.js reef with diver controls, a guided route, a map, dive instruments and a reading page.", "I directed and iterated on the build with Claude Code and Codex."],
   gallery: ['ocean-world-reef'],
@@ -286,12 +341,64 @@ PORTFOLIO_CONTENT.projects.entries.push({
   galleryLayout: "wide",
   links: [{ label: "Play Rim Rush", url: "https://anshulmao.github.io/rim-rush/" }, { label: "View source on GitHub", url: "https://github.com/anshulmao/rim-rush" }]
 });
-// Keep the user's priority stories first in both the archive and reading path.
-const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'openclaw', 'rim-rush'];
+// One order for the archive, the wreck's card and the reading site: the priority stories first.
+const projectOrder = ['rae', 'reengage', 'sage', 'wattmana', 'ocean-world', 'rim-rush', 'openclaw'];
+// The short form of each project, for the reading site's cards and case pages (the archive tells the long form from
+// PROJECT_STORIES). line: one line under the name. proof: the one result worth a card's second line, where there is
+// one. product and contribution: the two paragraphs every case page opens with. outcome: what changed, with its caveat.
+const PROJECT_BRIEFS = {
+  "rae": {
+    line: "Enterprise AI for sales teams",
+    proof: "Monthly active users 15 → 175",
+    product: "Rae helps CelcomDigi’s enterprise sales teams answer product questions, research accounts and competitors, and draft proposals.",
+    contribution: "I lead Rae’s roadmap, from watching how account managers work to prototyping with engineers, running user acceptance tests and training teams after launch. I also built a 104-case evaluation in English, Malay and Chinese to check whether answers improved.",
+    outcome: "Monthly active users rose from 15 to 175 among 350+ registered users. That reflects the wider product and adoption effort, not routing alone.",
+    // The classic page's hero strip.
+    evidence: { label: "Enterprise AI", metric: "15 to 175", note: "Monthly active users recovered across product and rollout." },
+  },
+  "reengage": {
+    line: "Plan advice for customers, qualified leads for sales",
+    proof: "400+ leads in under four months",
+    product: "Rae Engage helps visitors to CelcomDigi’s business website find a mobile plan and passes qualified leads to sales for follow-up.",
+    contribution: "My Head of Product set the concept and scope. I owned delivery from discovery and conversation design through staging tests, launch and weekly experiments, and contributed to the build with Claude Code and Codex.",
+    outcome: "Rae Engage captured 400+ leads in under four months. In the 18 August to 30 October 2026 pilot it recorded 219 leads from 1,865 engaged conversations, lead rate among engaged visitors rose from 7.0% to 18.1%, and form completion rose from 25% to 46% after we cut the form from seven fields to three. These are pilot figures, not completed purchases.",
+    evidence: { label: "Lead qualification", metric: "219 leads", note: "In the Aug–Oct 2026 live pilot." },
+  },
+  "sage": {
+    line: "A voice-first health log for between appointments",
+    proof: "Lovable Vibeathon finalist",
+    product: "Sage brings voice notes, check-ins and reminders together so people can keep track of their care and recovery between appointments.",
+    contribution: "I designed and built Sage solo in one day at the Lovable Vibeathon, where it reached the final. It started with a workflow I used myself, and I talked with physiotherapists about where it could help their patients. It is a prototype, not a clinical tool.",
+  },
+  "wattmana": {
+    line: "A clearer Malaysian electricity bill",
+    product: "WattMana uses your bill, devices and routines to show what might be driving your electricity costs, without adding a meter.",
+    contribution: "I built the web and mobile prototypes on my own, starting at the Codex Community Hackathon in Kuala Lumpur in July 2026, after my own bill left me wondering what had changed. The app keeps estimates separate from billed usage, so it’s clear what the devices explain and what’s still unknown. The hosted demo uses sample household data.",
+  },
+  "ocean-world": {
+    line: "A 3D reef you can swim through to find my work",
+    product: "Swim through a Three.js reef to find my work, either on your own or along a guided dive. The reading site is a quicker way to see the same projects.",
+    contribution: "I designed the reef, route and controls. I used Claude Code and Codex to build the world, reviewed their code and tested whether getting around felt natural on a keyboard or a touch screen.",
+  },
+  "rim-rush": {
+    line: "Arcade basketball with opponents that adapt",
+    proof: "Playable in the browser",
+    product: "A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each player has distinct ratings and a signature move.",
+    contribution: "I designed Rim Rush and built it with Astra. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defences adapt to repeated shots. The idea came from playing Basketball Legends at school: once my friends and I knew the basic moves, even the hardest setting felt predictable.",
+  },
+  "openclaw": {
+    line: "Three weeks with an always-on agent",
+    proof: "At least seven reinstalls, about RM200 in API spend",
+    product: "An experiment in what a personal agent could do outside a chat tab: save things I wanted to read, find them again and run jobs on a schedule.",
+    contribution: "I set up OpenClaw, wrote its workspace rules and tracked where it broke or got expensive. I wrote up what persistence was useful for, and what I’d still want to verify before relying on it.",
+    outcome: "The knowledge base worked, but one short status request carried about 20,000 extra input tokens. I reinstalled or reconfigured the environment at least seven times and spent about RM200 on API calls.",
+  },
+};
 PORTFOLIO_CONTENT.projects.entries.sort((a, b) => projectOrder.indexOf(a.id) - projectOrder.indexOf(b.id));
 for (const entry of PORTFOLIO_CONTENT.projects.entries) {
   entry.caseStudy = PROJECT_STORIES[entry.id];
   entry.role = entry.caseStudy.role ?? 'Solo: product, design and build';
+  Object.assign(entry, PROJECT_BRIEFS[entry.id]);
 }
 Object.assign(PORTFOLIO_CONTENT.projects.entries.find(entry => entry.id === 'wattmana'), {
   gallery: ['wattmana-home', 'wattmana-story', 'wattmana-bills', 'wattmana-my-use'],
@@ -345,7 +452,7 @@ export const PORTFOLIO_MEDIA = {
   'rim-rush-dribble': { src: './assets/portfolio/rim-rush-dribble.jpg', alt: 'Dribble Rush mode showing its twelve waves and choice of ball handlers', caption: 'The Dribble Rush challenge', kind: 'product', width: 1400, height: 900 },
   'rim-rush-tactics': { src: './assets/portfolio/rim-rush-tactics.jpg', alt: 'Rim Rush tactics menu showing choices for teammate and opponent offense', caption: 'Choose how each side plays', kind: 'product', width: 1400, height: 900 },
   'rim-rush-gameplay': { src: './assets/portfolio/rim-rush-gameplay.jpg', alt: 'A two-on-two Rim Rush game on the rooftop court', caption: 'Play a 2v2 match', kind: 'product', width: 1400, height: 900 },
-  'portfolio-resume': { src: './assets/portfolio/resume.png', alt: 'Preview of the November 28, 2026 AI Product Manager resume', caption: 'AI Product Manager · November 28, 2026', kind: 'document', width: 850, height: 1100 },
+  'portfolio-resume': { src: './assets/portfolio/resume.png', alt: 'Preview of the 28 November 2026 AI Product Manager résumé', caption: 'AI Product Manager · 28 November 2026', kind: 'document', width: 850, height: 1100 },
 };
 
 // Alternative section introductions for the editor's reading-style selector (not shipped: the build removes the selector).
@@ -354,7 +461,7 @@ export const COPY_VARIANTS = {
     label: "Concise",
     about: "AI product manager who finds the cause and builds the fix.",
     experience: "Research, then content operations, then owning an AI product.",
-    projects: "Two live products at work and four independent builds.",
+    projects: "Two live products at work and five independent builds.",
     resume: "Two versions: product manager and engineer."
   },
   story: {

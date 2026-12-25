@@ -44,7 +44,7 @@ try {
     await page.waitForFunction(() => window.oceanArchive && window.oceanLandmarks, null, {timeout: 20000})
       .catch(() => { throw Error(`portfolio modules never loaded (oceanArchive/oceanLandmarks missing)${problems.length ? '; ' + problems.join('; ') : ''}`); });
     const dialog = page.locator('#landmark-dialog');
-    for (const [name, section] of [['Work', 'projects'], ['About', 'about'], ['Experience', 'experience'], ['Résumé', 'resume']]) {
+    for (const [name, section] of [['About', 'about'], ['Experience', 'experience'], ['Projects', 'projects'], ['Résumé', 'resume']]) {
       await page.locator('.surface-nav a', {hasText: name}).click();
       await dialog.and(page.locator('[open]')).waitFor({timeout: 5000}).catch(() => { throw Error(`surface nav "${name}" did not open the portfolio`); });
       assert.equal(await page.evaluate(() => window.oceanArchive.current?.section), section, `"${name}" opened the wrong section`);

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#b9dfea">
-  <meta name="description" content="Explore Anshul Ramprasad’s AI product work, experience, and projects. Take a guided dive or read the portfolio.">
-  <title>Anshul Ramprasad · Explore my work</title>
+  <meta name="description" content="I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi, and build AI tools around how people work. Read the work, or dive in.">
+  <title>Ocean portfolio · Anshul Ramprasad</title>
   <!-- A retired short-route bookmark opens the regular guide. Keep its query and browser navigation intact. -->
   <script>
     (() => {
@@ -21,6 +21,8 @@
   </script>
   <script>document.documentElement.classList.add('js');if (!matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches) try{window.oceanGpuProbe=new Promise(function(done){var worker=new Worker(URL.createObjectURL(new Blob(["try{var gl=new OffscreenCanvas(1,1).getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');postMessage(String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||''));var lose=gl.getExtension('WEBGL_lose_context');lose&&lose.loseContext()}catch(error){postMessage(null)}close()"],{type:'text/javascript'})));worker.onmessage=function(event){done(event.data)};worker.onerror=function(){done(null)};setTimeout(function(){done(null)},2000)})}catch(error){}</script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <!-- The tokens both sites share come first: every sheet below reads them. -->
+  <link rel="stylesheet" href="./ui-tokens.css">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./dive-hud.css">
@@ -38,18 +40,13 @@
   <link rel="stylesheet" href="./ambient-audio.css">
   <link rel="stylesheet" href="./controls.css">
   <link rel="stylesheet" href="./quiet-ui.css">
-  <link rel="stylesheet" href="./portfolio-entry.css">
   <link rel="stylesheet" href="./surface.css">
   <link rel="stylesheet" href="./diver-profile.css">
   <link rel="stylesheet" href="./dive-calm.css">
   <link rel="stylesheet" media="screen" href="./ui-system.css">
   <link rel="stylesheet" media="screen" href="./guided-dive.css">
-  <!-- The four faces the first view is set in: requested with the stylesheets, not after the first layout. -->
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-500.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-300.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/montserrat-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/montserrat-500.woff2">
+  <!-- The two faces the first view is set in: requested with the stylesheets, not after the first layout. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/manrope.woff2">
   <!-- Every module the scripts below import statically, so they download side by side instead of being discovered
        one level of imports at a time. Deepest and largest first. Keep in step with the import statements; a module
        missing from this list still loads, only later. -->
@@ -95,23 +92,23 @@
   <link rel="modulepreload" href="./dive-log-page.js">
   <link rel="modulepreload" href="./health-summary.js">
   <link rel="stylesheet" href="./settings-controls.css">
-  <link rel="stylesheet" href="./mobile-surface.css">
   <link rel="stylesheet" href="./dive-focus.css">
   <link rel="stylesheet" href="./wildlife.css">
   <link rel="stylesheet" href="./island.css">
+  <link rel="stylesheet" href="./coach.css">
   <link rel="stylesheet" href="./logbook.css">
 </head>
 <body>
-  <canvas id="world" tabindex="0" aria-label="Explore the ocean. Click the ocean to capture the mouse and look around; Escape or semicolon releases it. W and S swim, A and D strafe or turn according to the selected control mode, Space ascends, Shift descends, hold E while swimming for a scooter boost, H toggles the flashlight, V switches first and third person, U clears or restores the interface and F interacts. The arrow keys also look around. On a touch screen a thumb-stick swims and a drag on the water looks; a gamepad works too."></canvas>
+  <canvas id="world" tabindex="0" aria-label="The ocean. At the surface, drag to look around, or choose Explore the surface and use the arrow keys; Dive in starts a dive. Under water, click the ocean so the mouse looks, swim with W, A, S and D, and press Escape to free the mouse. On a touch screen a drag on the water looks and a thumb-stick swims."></canvas>
   <div class="scene-shade" aria-hidden="true"></div>
   <div class="underwater-tint" aria-hidden="true"></div>
   <div class="mask-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
   <header class="masthead">
     <div class="masthead-start">
-      <div class="wordmark">Anshul Ramprasad<span>Forward deployed AI</span></div>
+      <div class="wordmark">Anshul Ramprasad<span>AI product manager · Kuala Lumpur</span></div>
     </div>
     <div class="masthead-end">
-      <nav class="surface-nav" aria-label="Portfolio"><a href="#finds">Work</a><a href="#profile">About</a><a href="#log">Experience</a><a href="#resume">Résumé</a><a href="mailto:anshulramprasad@gmail.com">Contact</a></nav>
+      <nav class="surface-nav" aria-label="Portfolio"><a href="#profile">About</a><a href="#log">Experience</a><a href="#finds">Projects</a><a href="#resume">Résumé</a><a href="mailto:anshulramprasad@gmail.com">Contact</a></nav>
       <button id="menu-toggle" class="menu-toggle settings-toggle" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="Open settings menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
   </header>
@@ -186,33 +183,28 @@
   <div class="heading-indicator" role="group" aria-label="Viewing direction"><div class="heading-window" aria-hidden="true"><div class="heading-tape" id="heading-tape"></div></div><i class="heading-lubber" aria-hidden="true"></i><i class="heading-caret" aria-hidden="true"></i><i class="heading-turn" aria-hidden="true"></i><div class="heading-readout"><span>HDG</span><strong id="heading-cardinal">E</strong><strong id="heading-value">090°</strong></div></div>
   <main class="hero" id="main">
     <div class="surface-copy">
-      <h1>I build AI with the <span>people who use it.</span></h1>
-      <p class="lede">I’m Anshul, a product manager in Kuala Lumpur.<span class="surface-detail"> I learned to dive at ten, so I put my portfolio on a reef.</span></p>
+      <h1>Between dives, <span>I build AI products.</span></h1>
+      <p class="lede">I lead product for Rae, an enterprise AI sales platform with 350+ registered users at CelcomDigi.<span class="surface-detail"> I’ve been diving since I was ten, so my portfolio is also a reef.</span></p>
     </div>
-    <div class="deep-copy" aria-hidden="true">
-      <p class="eyebrow"><span></span>A DIFFERENT PERSPECTIVE</p>
-      <h2>A little<br><em>closer to calm.</em></h2>
-      <p class="lede">Follow the markers to my projects, experience and résumé.</p>
-    </div>
+    <!-- Two ways into the water, then one quiet row of links. Looking around folds all of it down to Back to start. -->
     <div class="portfolio-actions">
       <button class="dive-button" id="dive" type="button" disabled><i class="dive-flag" aria-hidden="true"></i><span id="dive-label">Loading…</span></button>
-      <div class="surface-plan">
-        <button class="mobile-surface-button" id="surface-choices" disabled type="button" aria-expanded="false" aria-controls="surface-plan-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Plan a Dive</span></button>
-        <div class="surface-plan-options" id="surface-plan-options">
-          <button class="guided-button" id="guided-dive" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Guided Dive</span><small>4 min</small></button>
-          <button class="mobile-surface-button" id="surface-map" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg><span>Open Map</span></button>
-        </div>
-      </div>
-      <a class="mobile-surface-button surface-read" href="./profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg><span>Read the Work</span></a>
-      <button class="explore-back" id="explore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Back</button>
+      <button class="guided-button" id="guided-dive" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Guided dive</span><small>4 min</small></button>
+      <button class="explore-back" id="explore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Back to start</button>
     </div>
-    <nav id="surface-links" class="portfolio-links" aria-label="Explore the portfolio"><button id="logbook-link" class="hero-link" type="button">Projects</button><button id="plan-dive" class="hero-link" type="button" aria-haspopup="dialog">Dive map</button><a class="hero-link" href="./profile.html">Read without diving</a></nav>
+    <nav id="surface-links" class="portfolio-links" aria-label="More ways in"><button id="plan-dive" class="hero-link" type="button" aria-haspopup="dialog">Map</button><a class="hero-link" href="./profile.html">Read the work</a></nav>
   </main>
-  <div class="mobile-surface-hints" aria-hidden="true">
-    <span>Swipe to look · Tap a beach marker to swim</span>
-    <span>Tap the diver to learn more</span>
-    <span>Tap Dive In to explore the reef</span>
-  </div>
+  <!-- The surface's one extra control (island.css, shore-camera.js, world.js). At rest it is a single key; looking
+       around swaps it for the tray, and the islands' pins appear with their names. Static, so it is there before the
+       island code is. -->
+  <nav id="coast-tools" aria-label="Explore the surface">
+    <button id="explore-toggle" type="button" aria-expanded="false" aria-controls="coast-tray"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Explore the surface</span></button>
+    <div id="coast-tray" role="group" aria-label="Surface tools">
+      <button id="visit-shore" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20q10-4 20 0M9 17q3-4 3-10M4 10q2-6 8-3Q9 3 6 3m6 4q3-5 7-4m-7 4q6-2 9 3m-9-3q5 1 5 6M7 13q1-4 5-6"/></svg><span>Islands</span></button>
+      <button class="coast-snap shore-key" type="button" title="Take a photo (C)" aria-label="Take a photo" aria-keyshortcuts="C" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg><span>Photo</span><kbd aria-hidden="true">C</kbd></button>
+      <button class="coast-roll shore-key" type="button" aria-label="Open surface photos" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h14v14H7zM3 8v13h13M7 14l4-4 3 3 2-2 5 4"/><circle cx="16" cy="7" r="1"/></svg><span>Photos</span></button>
+    </div>
+  </nav>
   <div id="sky-labels" aria-hidden="true"></div>
   <div id="reef-labels"></div>
   <aside class="reef-map" aria-label="Reef exploration map" data-view="round" hidden>
@@ -243,7 +235,6 @@
       <button type="button" class="touch-key touch-key--hold" data-swim="ShiftLeft" aria-label="Sink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
     </div>
   </div>
-  <div class="view-controls holo-deep" aria-label="Sky viewing controls"><button data-swim="ArrowLeft" aria-label="Look left">←</button><button data-swim="ArrowUp" aria-label="Look up at the sky">↑</button><button data-swim="ArrowDown" aria-label="Look down toward the ocean">↓</button><button data-swim="ArrowRight" aria-label="Look right">→</button></div>
   <aside class="depth" aria-label="Depth below the surface">
     <span class="depth-title">DEPTH</span>
     <div class="depth-track"><i id="depth-marker"></i><i id="depth-max" class="depth-max" aria-hidden="true"><b>MAX</b></i><i class="depth-stop" aria-hidden="true"><b>STOP</b></i><span style="--tick:0%">0</span><span style="--tick:25%">10</span><span style="--tick:50%">20</span><span style="--tick:75%">30</span><span style="--tick:100%">40</span></div>
@@ -255,10 +246,10 @@
   </div>
   <footer class="scene-footer holo-deep">
     <div class="location"><span class="location-dot"></span><span id="scene-location">AT THE SURFACE</span><span class="separator">/</span><span id="depth-value">00 M</span></div>
-    <p class="look-hint" id="look-hint">Click to swim · W/S swim · A/D strafe or turn as configured · Space / Shift · E scooter · Q light</p>
+    <p class="look-hint" id="look-hint"></p>
   </footer>
   <!-- The fish leaps while the ocean or the reef is being prepared (motion.css); the line beside it says which. -->
-  <p id="status" class="status holo holo-deep" role="status" aria-live="polite"><span class="fish-loader" aria-hidden="true"><span class="fish-air"><span class="fish-across"><span class="fish-up"><svg class="fish" viewBox="0 0 24 12"><path d="M23 6c-3-4.2-8.5-5.6-13-3.6C8.2 3.2 6.6 4.3 5.2 5.6L1 2.2v7.6l4.2-3.4c1.4 1.3 3 2.4 4.8 3.2 4.5 2 10 .6 13-3.6Z"/><circle cx="18.4" cy="5" r="1"/></svg></span></span></span><svg class="fish-water" viewBox="0 0 144 6" preserveAspectRatio="none"><path d="M0 3q6-3 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0"/></svg><i class="fish-ring fish-ring-out"></i><i class="fish-ring fish-ring-in"></i><i class="fish-drops fish-drops-out"></i><i class="fish-drops fish-drops-in"></i></span><span id="status-text">Loading the ocean… You can read the portfolio while you wait.</span></p>
+  <p id="status" class="status holo holo-deep" role="status" aria-live="polite"><span class="fish-loader" aria-hidden="true"><span class="fish-air"><span class="fish-across"><span class="fish-up"><svg class="fish" viewBox="0 0 24 12"><path d="M23 6c-3-4.2-8.5-5.6-13-3.6C8.2 3.2 6.6 4.3 5.2 5.6L1 2.2v7.6l4.2-3.4c1.4 1.3 3 2.4 4.8 3.2 4.5 2 10 .6 13-3.6Z"/><circle cx="18.4" cy="5" r="1"/></svg></span></span></span><svg class="fish-water" viewBox="0 0 144 6" preserveAspectRatio="none"><path d="M0 3q6-3 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0"/></svg><i class="fish-ring fish-ring-out"></i><i class="fish-ring fish-ring-in"></i><i class="fish-drops fish-drops-out"></i><i class="fish-drops fish-drops-in"></i></span><span id="status-text">Loading the ocean… You can read the work while you wait.</span></p>
   <button id="archive-toggle" class="archive-toggle" type="button" hidden>Portfolio <span>↗</span></button>
   <button id="dive-computer-toggle" class="dive-computer-toggle" type="button" aria-expanded="false" aria-controls="dive-computer" hidden><span aria-hidden="true">▦</span> Dive computer <kbd>Q</kbd></button>
   <aside id="dive-computer" class="dive-computer holo" aria-label="Dive computer" hidden>
@@ -288,7 +279,6 @@
   <script type="module" src="./hud.js"></script>
   <script type="module" src="./quiet-ui.js"></script>
   <script type="module" src="./journey.js"></script>
-  <script type="module" src="./mobile-surface.js"></script>
   <script type="module" src="./guided-dive.js"></script>
   <script type="module" src="./big-life.js"></script>
   <script type="module" src="./site-cards.js"></script>

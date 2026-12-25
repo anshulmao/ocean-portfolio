@@ -39,7 +39,15 @@
 .case-notes { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.28fr); gap: 24px clamp(24px,5vw,58px); border-top:1px solid var(--line); padding-top:clamp(20px,3vw,32px); }
 .dv-case h2 { font-size: clamp(21px,2.25vw,25px); letter-spacing: -.04em; margin-bottom: 9px; }
 .case-notes p { font-size: 16px; line-height: 1.65; color:var(--soft); max-width:53ch; }
-.case-notes .case-outcome { color:var(--ink); margin-top:10px; }
+/* What changed, then the figures behind it: the same evidence the ocean's archive shows. */
+.case-notes .case-result { grid-column:1 / -1; border-top:1px solid var(--line); padding-top:clamp(18px,2.6vw,28px); }
+.case-notes .case-outcome { color:var(--ink); max-width:74ch; }
+.case-facts { display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; margin:0; }
+.case-outcome + .case-facts { margin-top:16px; }
+.case-facts li {
+  padding:7px 12px; border:1px solid var(--line); border-radius:var(--ui-radius); background:var(--panel);
+  color:var(--ink); font-size:14px; font-weight:650; line-height:1.35; font-variant-numeric:tabular-nums;
+}
 .case-gallery {
   --screen-padding: clamp(12px,2vw,22px);
   margin-top:clamp(34px,5vw,59px); background:var(--panel); border:1px solid var(--line);
@@ -102,6 +110,8 @@
 }
 .screen-lightbox-bar button { background:#eaf6f5; color:#132733; cursor:pointer; }
 .screen-lightbox-content { display:grid; place-items:center; min-height:0; }
+/* The image sits in a <picture> so it can read the slide's WebP renditions; the box that sizes it is still this one. */
+.screen-lightbox-content picture { display:contents; }
 .screen-lightbox-content img { width:auto; height:auto; max-height:100%; max-width:100%; object-fit:contain; }
 #screen-lightbox-caption { font-size:14px; text-align:center; }
 .dv-project-links { margin-top:clamp(28px,5vw,52px); }

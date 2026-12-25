@@ -10,7 +10,7 @@
 .star-options .rated>span{border-color:#b9eee85c;background:#b9eee81a}
 .star-options .rated svg{fill:#d4f3eb;stroke:#f0fff8}
 .star-options label:hover>span{transform:translateY(-3px);border-color:#dcfff2}
-.star-options input:focus-visible+span{outline:2px solid #e6fff9;outline-offset:3px}
+.star-options input:focus-visible+span{outline:var(--ui-ring) solid var(--holo-focus);outline-offset:var(--ui-ring-offset)}
 .rating-caption{display:block;min-height:18px;margin:11px 0 0;font-size:11px;color:#b7dce1}
 @media(max-width:650px){.star-rating legend{font-size:19px}.star-rating p{margin-bottom:12px}.star-options{gap:7px}.star-options label>span{min-height:58px;padding:7px 3px 4px}.star-options svg{width:30px;height:30px}}
 @media(max-height:500px) and (min-width:651px){.star-options label>span{min-height:52px}.star-options svg{height:28px}}

@@ -175,7 +175,7 @@ function hullTexture({ economy = false, zones }) {
       const ux = u => side < 0 ? (1 - u) * W : u * W;
       g.fillStyle = 'rgba(240,238,228,.85)'; g.font = `700 ${11 * sy}px system-ui, sans-serif`; g.textAlign = 'center';
       for (const u of [.035, .96]) for (const [n, share] of [['2', .08], ['4', .17], ['6', .26]]) g.fillText(n, ux(u), row(share));
-      g.font = `800 ${30 * sy}px Outfit, Montserrat, system-ui, sans-serif`; g.fillStyle = 'rgba(236,234,224,.92)';
+      g.font = `800 ${30 * sy}px Manrope, system-ui, sans-serif`; g.fillStyle = 'rgba(236,234,224,.92)';
       g.fillText('SEA WREN', ux(.83), row(zones.porthole + .045));
       g.font = `700 ${14 * sy}px system-ui, sans-serif`; g.fillText('PORT KLANG  ·  KL 2617', ux(.12), row(zones.stripe[1] + .07));
       g.restore();
@@ -812,7 +812,7 @@ function slateTextures(lines) {
     if (ink !== '#000000') { g.strokeStyle = 'rgba(60,80,90,.12)'; g.lineWidth = 2; for (let y = 120; y < 370; y += 44) { g.beginPath(); g.moveTo(28, y); g.lineTo(484, y); g.stroke(); } }
     g.fillStyle = ink; g.textAlign = 'center';
     // Each line at its size, or smaller where it would run off the slate.
-    const write = (text, weight, size, y) => { let px = size; do g.font = `${weight} ${px}px Outfit, Montserrat, system-ui, sans-serif`; while (g.measureText(text).width > 464 && --px > 12); g.fillText(text, 256, y); };
+    const write = (text, weight, size, y) => { let px = size; do g.font = `${weight} ${px}px Manrope, system-ui, sans-serif`; while (g.measureText(text).width > 464 && --px > 12); g.fillText(text, 256, y); };
     write(lines[0], 700, 72, 98); write(lines[1], 600, 32, 168); write(lines[2], 500, 28, 222); write(lines[3], 500, 26, 300);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
     return texture;

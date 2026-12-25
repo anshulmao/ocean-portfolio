@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { launchBrowser } from './browser.mjs';
+import { PORTFOLIO_CONTENT } from '../ocean-refined/portfolio-content.js';
 
 const types = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webm':'video/webm','.mp4':'video/mp4'};
 async function serve(directory) {
@@ -40,7 +41,7 @@ try {
       assert.deepEqual(await links(page).evaluateAll(items => items.slice(0,4).map(el => el.getAttribute('href'))),
         ['/projects/rae/','/projects/reengage/','/projects/sage/','/projects/wattmana/']);
       assert.deepEqual(await page.locator('#main > .daybreak-reading section[id], footer#contact').evaluateAll(items => items.map(el => el.id)), ['about','projects','experience','contact']);
-      assert.equal(await page.locator('#projects .dv-find-line').count(), 6);
+      assert.equal(await page.locator('#projects .dv-find-line').count(), PORTFOLIO_CONTENT.projects.entries.length);
       assert.ok(await fit(page));
       assert.equal(await page.getByRole('link',{name:'Dive in',exact:true}).getAttribute('href'),'/ocean.html');
       assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);

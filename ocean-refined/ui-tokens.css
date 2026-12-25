@@ -1,0 +1,38 @@
+/* One set of design tokens for both sites. The ocean links this sheet first (index.html); the reading site inlines it
+   into every page (tools/daybreak-chrome.mjs), so it costs neither site a request of its own. Values only: no
+   @font-face and no url(), because the two sites are served from different paths. Each site's older names (--o-*,
+   --holo-*, --ink, --soft, --panel, --curve, --metal-*) stay defined as aliases of these in its own sheets.
+   A name ending in -deep is the same role on a dark ground: under water, in a night sky, on a dark sheet. */
+:root{
+  /* Type: one family. Display is heavy and tight, text is medium; live readings use tabular numerals. */
+  --ui-font:Manrope,system-ui,sans-serif;
+  --ui-weight-text:500;--ui-weight-strong:700;--ui-weight-display:760;
+  --ui-track-text:-.02em;--ui-track-display:-.055em;
+  --ui-text-xs:13px;--ui-text-s:14px;--ui-text-m:16px;--ui-text-l:clamp(18px,1.45vw,24px);
+  /* Ink and grounds in daylight. */
+  --ui-ink:#142e3a;--ui-secondary:#355764;--ui-muted:#526e73;--ui-accent:#176c70;
+  --ui-ground:#f3f8f7;--ui-surface:#eaf5f6;--ui-raised:#fff;--ui-line:#1739382b;
+  /* Ink and grounds at depth. Glass is only for cards that float over live water. */
+  --ui-deep:#102b34;--ui-deep-raised:#193b45;--ui-foam:#eef6f5;--ui-foam-muted:#b9cecf;--ui-line-deep:#d6f2f02b;
+  --ui-glass-deep:color-mix(in srgb,#061c25 50%,transparent);
+  /* One focus ring. */
+  --ui-focus:#143e5c;--ui-focus-deep:#d3f3fb;--ui-ring:2px;--ui-ring-offset:3px;
+  /* Two control shapes, bound to meaning. An action takes you somewhere (hero buttons, sheet and dialog actions): a
+     pill. A key operates the world (HUD tools, touch keys, settings rows, tabs): the small corner. */
+  --ui-radius-control:999px;--ui-radius:10px;--ui-sheet:16px;--ui-tap:44px;--ui-control-h:48px;--ui-icon-stroke:1.6;
+  /* Motion. */
+  --ui-fast:140ms;--ui-normal:320ms;--ui-slow:520ms;--ui-ease:cubic-bezier(.2,.7,.2,1);--ui-exit:cubic-bezier(.4,0,1,1);
+  /* The action's finish: a brushed pill, pale for a secondary action and solid for the primary one. */
+  --ui-action-base:#dae7e9;--ui-action-surface:linear-gradient(171deg,#f9fdfc 2%,#e8f2f3 36%,#d0e0e4 53%,#e7eff0 100%);
+  --ui-action-ink:#142e3a;--ui-action-edge:#8ca7b0;--ui-action-halo:#ffffffc7;--ui-action-drop:#0b31412f;
+  --ui-action-solid-base:#214956;--ui-action-solid:linear-gradient(168deg,#3b6470 0%,#244c59 44%,#163541 53%,#214552 100%);
+  --ui-action-solid-ink:#f4fcfd;--ui-action-solid-edge:#173a4a;
+  --ui-action-base-deep:#203b49;--ui-action-surface-deep:linear-gradient(171deg,#365362 2%,#284451 36%,#183441 53%,#294553 100%);
+  --ui-action-ink-deep:#edf9fa;--ui-action-edge-deep:#6b8997;--ui-action-halo-deep:#e4ffff5c;--ui-action-drop-deep:#0007;
+  --ui-action-solid-base-deep:#c9e4e5;--ui-action-solid-deep:linear-gradient(171deg,#f2fbfa 0%,#cee7e8 44%,#a6cbd1 53%,#c9e4e5 100%);
+  --ui-action-solid-ink-deep:#153541;--ui-action-solid-edge-deep:#a8c7ca;
+  /* One hue per project on both sites: the first reads on a light page, -deep on a dark one. */
+  --accent-rae:#315995;--accent-rae-deep:#a6c4ff;--accent-engage:#0b665e;--accent-engage-deep:#74e1d5;
+  --accent-sage:#744280;--accent-sage-deep:#e1addf;--accent-watt:#7c4f1a;--accent-watt-deep:#ffce82;
+  --accent-world:#255d6e;--accent-world-deep:#90d6e3;--accent-claw:#784b35;--accent-claw-deep:#ffc6a9;
+}

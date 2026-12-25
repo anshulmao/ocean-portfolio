@@ -7,10 +7,10 @@
   --holo-tint:#06283a38;--holo-tint-solid:#082b3de8;
   --holo-mint:#8af2db;--holo-amber:#ffe2a4;--holo-violet:#c9a2ff;--holo-coral:#ff9d8a;
   --holo-glow:0 0 14px #61e3cd33;--holo-text-glow:0 0 2px #021d2ab8,0 0 9px #61e3cd70;
-  --holo-font:Outfit,system-ui,sans-serif;--holo-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --holo-font:var(--ui-font);--holo-mono:var(--ui-font);
   /* Shared by the HUD controls: a dark halo that keeps thin light readable over bright water, the fill of a
      control at rest, under the pointer and switched on, and the focus ring. */
-  --holo-halo:drop-shadow(0 0 1.5px #021d2ad9);--holo-fill:#06283a52;--holo-fill-hover:#8af2db26;--holo-fill-on:#8af2db38;--holo-focus:#f2feff;
+  --holo-halo:drop-shadow(0 0 1.5px #021d2ad9);--holo-fill:#06283a52;--holo-fill-hover:#8af2db26;--holo-fill-on:#8af2db38;--holo-focus:var(--ui-focus-deep);
 }
 /* Daylight above the water: the same instruments drawn in ink, so thin lines stay legible against a pale sky.
    Reading panels, dialogs and anything marked .holo-deep (the instruments that sit over the water at the bottom
@@ -18,7 +18,7 @@
 html[data-sky-preset="day"] body:not([data-submerged="true"]),html:not([data-sky-preset])[data-theme="day"] body:not([data-submerged="true"]){
   --holo:#0e4a5d;--holo-strong:#0a3a4b;--holo-dim:#0e4a5d80;--holo-faint:#0e4a5d2e;--holo-ink:#0a3041;
   --holo-tint:#f4fcff3d;--holo-glow:0 0 14px #ffffff3d;--holo-text-glow:0 0 8px #ffffff8c;
-  --holo-halo:drop-shadow(0 0 2px #ffffff99);--holo-fill:#f4fcff47;--holo-fill-hover:#f4fcff8c;--holo-fill-on:#0e4a5d2e;--holo-focus:#0a3041;
+  --holo-halo:drop-shadow(0 0 2px #ffffff99);--holo-fill:#f4fcff47;--holo-fill-hover:#f4fcff8c;--holo-fill-on:#0e4a5d2e;--holo-focus:var(--ui-focus);
   /* The signal colours in ink: light amber and coral vanish against a pale sky. */
   --holo-mint:#0b6a56;--holo-amber:#8a5200;--holo-coral:#a3341f;
 }
@@ -36,11 +36,10 @@ html[data-sky-preset="day"] body:not([data-submerged="true"]),html:not([data-sky
 .holo-value{font:500 15px/1 var(--holo-mono);letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--holo-ink)}
 /* The slate recipe, for notes and captions (the tour card, toasts, the surface board): a
    diver's writing slate in the same projected light. Rounded corners, a lanyard hole in the corner, faint ruled
-   lines and a pencil tucked under the lower edge. Headings on a slate are written by hand: .slate-hand gives a
-   short heading a slight slant and a pencil underline in the bundled face. Body text stays upright and plain. */
-.slate{position:relative}
+   lines and a pencil tucked under the lower edge. Headings on a slate are written by hand: a short heading
+   takes a slight slant and a pencil underline in the bundled face. Body text stays upright and plain. */
 /* The notes other modules build (guided-dive.js, journey.js, dive-plan.js) take the recipe by name. */
-:is(.slate,section.tour-card,div.journey-toast,dialog.dive-prompt){border:1px solid var(--holo-dim);border-radius:10px 10px 10px 4px;background:repeating-linear-gradient(0deg,#0000 0 21px,#8af2db12 21px 22px),linear-gradient(var(--holo-tint-solid),var(--holo-tint-solid));box-shadow:inset 0 0 22px #61e3cd12,var(--holo-glow);color:var(--holo-ink);font-family:var(--holo-font)}
-:is(.slate,section.tour-card,div.journey-toast,dialog.dive-prompt)::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--holo-dim);border-radius:50%;pointer-events:none}
-:is(.slate,section.tour-card,dialog.dive-prompt)::after{content:"";position:absolute;left:auto;top:auto;right:16px;bottom:-3px;width:36px;height:5px;box-sizing:border-box;border:1px solid var(--holo-dim);border-radius:1px 3px 3px 1px;background:linear-gradient(90deg,var(--holo-strong) 0 6px,#04202f 6px);rotate:-4deg;pointer-events:none}
-:is(.slate-hand,.tour-title,.dive-prompt h2){font-family:var(--holo-font);font-weight:500;letter-spacing:.005em;text-transform:none;text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:var(--holo-dim);text-decoration-thickness:1px;text-underline-offset:.32em;rotate:-1.2deg;transform-origin:0 100%}
+:is(section.tour-card,div.journey-toast,dialog.dive-prompt){border:1px solid var(--holo-dim);border-radius:10px 10px 10px 4px;background:repeating-linear-gradient(0deg,#0000 0 21px,#8af2db12 21px 22px),linear-gradient(var(--holo-tint-solid),var(--holo-tint-solid));box-shadow:inset 0 0 22px #61e3cd12,var(--holo-glow);color:var(--holo-ink);font-family:var(--holo-font)}
+:is(section.tour-card,div.journey-toast,dialog.dive-prompt)::before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--holo-dim);border-radius:50%;pointer-events:none}
+:is(section.tour-card,dialog.dive-prompt)::after{content:"";position:absolute;left:auto;top:auto;right:16px;bottom:-3px;width:36px;height:5px;box-sizing:border-box;border:1px solid var(--holo-dim);border-radius:1px 3px 3px 1px;background:linear-gradient(90deg,var(--holo-strong) 0 6px,#04202f 6px);rotate:-4deg;pointer-events:none}
+:is(.tour-title,.dive-prompt h2){font-family:var(--holo-font);font-weight:500;letter-spacing:.005em;text-transform:none;text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:var(--holo-dim);text-decoration-thickness:1px;text-underline-offset:.32em;rotate:-1.2deg;transform-origin:0 100%}
