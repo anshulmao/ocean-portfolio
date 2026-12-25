@@ -177,6 +177,8 @@ guideMenu.addEventListener('click', () => {
 // site; waits for Continue) · free (visitor has the controls) · done (the ending)
 let status = 'off', index = 0, arrived = -1, legTime = 0, paused = false, inputs = 0;
 let legLength = 0, legProgress = 0, legBase = 0;
+// How many courses the tour has set (a leg, a detour, Resume, the welcome's drift), so what follows its path knows a new one.
+let course = 0;
 let best = Infinity, stall = 0, settle = 0, waited = 0, cut = null, cutTime = 0, barShown = -1;
 let detours = 0, routeIssue = false, panIndex = 0, panTime = 0, prelude = -1, reveal = 0;
 // Seconds since the tour's title card went up, or -1: it goes up as the camera goes under, not once the dive settles.
@@ -711,7 +713,7 @@ function launch() {
   inputs = api.nav.inputs; best = Infinity; stall = 0; legTime = 0; settle = 2; calmFor = 0; hasLast = false; turnedAt = tourTime;
   if (!api.travelPath(leg, look, STEPS[index].speed ?? SPEED, STEPS[index].lead ?? LEAD)) blockRoute();
   else {
-    lineUp(window.oceanDiagnostics.playerPosition);
+    course++; lineUp(window.oceanDiagnostics.playerPosition);
     // A resumed swim or detour covers only the untravelled part of this leg.
     legLength = 0; legBase = legProgress;
   }
@@ -783,7 +785,7 @@ function drift() {
   const api = controls(), step = STEPS[0]; if (!step.at || instant()) return;
   resolve(step); here.fromArray(window.oceanDiagnostics.playerPosition);
   leg.length = 0; leg.push(...planGuidedRoute(here.toArray(), goal, { floor: terrainHeightAt, clear, clearance: Math.max(1.5, api.settings?.floorClearance ?? 1.5) }));
-  if (leg.length) { api.guide(true, true, true); api.travelPath(leg, null, DRIFT); inputs = api.nav.inputs; }
+  if (leg.length) { api.guide(true, true, true); api.travelPath(leg, null, DRIFT); course++; inputs = api.nav.inputs; }
 }
 function endPrelude() { prelude = -1; delete document.body.dataset.prelude; controls()?.frameDiver?.(false); }
 function handOver() { note('tour_taken_over'); endSight(); controls()?.tether?.(null); controls()?.leash?.(null); wandering = false; status = 'free'; paused = false; cut = null; fade.dataset.on = 'false'; controls()?.guide(false); paint(); }
@@ -1003,7 +1005,15 @@ addEventListener('keydown', event => {
 // An animal a fly-by ahead is about to show (the whale shark, called in early so it is there): big-life.js leaves it to the
 // tour, so the look-there marker does not point it out before the caption says to look.
 const reserved = id => status === 'travel' && sights.some(item => item.look?.visitor === id) && sight?.look?.visitor !== id;
-window.oceanTour = { start: startTour, stop, rejoin, next, back, jump, quick, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, get STEPS() { return STEPS; }, STOPS, get tried() { return [...used]; },
+// What the turtle that swims ahead goes by (guided-turtle.js, through living-world.js), read every frame: the waypoints
+// being swum and how many courses have been set, what the tour is doing, and what is being shown, or is shown next.
+const lead = {
+  path: leg, goal, look, get course() { return course; }, get status() { return status; }, get paused() { return paused || Boolean(cut); }, get index() { return index; },
+  // Whether this leg ends at something to read, where the turtle goes on ahead and waits, and which side of it, if the step says (1 right, -1 left).
+  get stop() { return index > 0; }, get waits() { return STEPS[index].waits ?? 0; },
+  get showing() { return status === 'travel' ? sight ? subjectOf(sight.look) : Array.isArray(sights[0]?.look) ? sights[0].look : null : null; }
+};
+window.oceanTour = { lead, start: startTour, stop, rejoin, next, back, jump, quick, surface: () => { if (status === 'done') surface(); }, plan: tourPlan, reserved, get status() { return status; }, get STEPS() { return STEPS; }, STOPS, get tried() { return [...used]; },
   // The archive asks: At a glance carries the welcome only on the tour (SPEC D6), and a site opens the page its step names.
   get welcome() { return status === 'off' ? null : WELCOME; },
   opens(id) { const step = STEPS[index]; return status !== 'off' && step.landmark === id ? step.opens ?? null : null; },
