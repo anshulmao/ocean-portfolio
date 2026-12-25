@@ -42,12 +42,31 @@ export function captureReadingInteractions(track, enabled, project_id) {
   addEventListener('resize', schedule);
   schedule();
 
-  const reportTiming = () => {
-    const entry = performance.getEntriesByType('navigation')[0];
-    if (entry?.domInteractive) track('reading_performance', {ready_ms: Math.round(entry.domInteractive)});
+  // How the page loaded for this visitor, sent once when they leave it or put it in the background, which is when the
+  // largest paint and the layout shifts are final. lcp_el says whether that paint was the hero image or text. Coarse
+  // numbers only; the browsers that do not report a measure leave it out.
+  const vitals = {lcp_ms: undefined, lcp_el: undefined, cls: 0, inp_ms: undefined};
+  const observe = (type, read, options = {}) => {
+    try { new PerformanceObserver(list => list.getEntries().forEach(read)).observe({type, buffered: true, ...options}); }
+    catch { /* This browser does not report the measure. */ }
   };
-  if (document.readyState === 'complete') reportTiming();
-  else addEventListener('load', reportTiming, {once: true});
+  observe('largest-contentful-paint', entry => {
+    vitals.lcp_ms = Math.round(entry.startTime);
+    vitals.lcp_el = entry.element?.tagName === 'IMG' || entry.url ? 'img' : 'text';
+  });
+  observe('layout-shift', entry => { if (!entry.hadRecentInput) vitals.cls += entry.value; });
+  // The slowest response to a tap, click or key press stands in for INP on a page with this few interactions.
+  observe('event', entry => { if (entry.interactionId) vitals.inp_ms = Math.max(vitals.inp_ms ?? 0, Math.round(entry.duration)); }, {durationThreshold: 40});
+  let reported = false;
+  const reportTiming = () => {
+    if (reported || !enabled()) return;
+    const entry = performance.getEntriesByType('navigation')[0];
+    if (!entry?.domInteractive) return;
+    reported = true;
+    track('reading_performance', {ready_ms: Math.round(entry.domInteractive), ...vitals, cls: Math.round(vitals.cls * 1000) / 1000});
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reportTiming(); });
+  addEventListener('pagehide', reportTiming);
 
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');

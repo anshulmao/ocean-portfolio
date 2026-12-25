@@ -19,7 +19,7 @@ const statusLabel = book => statuses.find(status => status.id === book.status).l
 const bookStyle = book => `--book-color:${book.color};--book-ink:${book.ink};--book-accent:${book.accent}`;
 const selectedBook = books.find(book => book.status === 'reading') ?? books[0];
 
-export function renderBookshelf(escape) {
+export function renderBookshelf(escape, line) {
   const spine = book => `<button type="button" class="daybreak-book"
       data-book="${escape(book.id)}" data-title="${escape(book.title)}" data-author="${escape(book.author)}"
       data-status="${escape(statusLabel(book))}" data-color="${book.color}" data-ink="${book.ink}" data-accent="${book.accent}"
@@ -36,7 +36,7 @@ export function renderBookshelf(escape) {
   }).join('');
   return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title">
     <header class="daybreak-bookshelf-heading">
-      <div><h1 id="bookshelf-title">Bookshelf</h1><p>What I'm reading and what I've finished.</p></div>
+      <div><h1 id="bookshelf-title">Bookshelf</h1><p>${escape(line)}</p></div>
       <span class="daybreak-library-count">${books.length} books</span>
     </header>
     <div class="daybreak-library" data-bookshelf>

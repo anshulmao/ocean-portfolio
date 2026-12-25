@@ -21,10 +21,12 @@
 }
 
 :root {
-  --faq-deep: #102b30;
-  --faq-panel: #1a383e;
-  --faq-text: #edf8f6;
-  --faq-soft: #bbd7d6;
+  /* The island's dark grounds, its ink and its focus ring are the site's own (ocean-refined/ui-tokens.css, which every
+     reading page carries inline). The literals are what it falls back to if it is ever mounted without them. */
+  --faq-deep: var(--ui-deep, #102b30);
+  --faq-panel: var(--ui-deep-raised, #1a383e);
+  --faq-text: var(--ui-foam, #edf8f6);
+  --faq-soft: var(--ui-foam-muted, #bbd7d6);
   --faq-muted: #284b50;
   --faq-border: #badbd849;
   --faq-accent: #9bd9cc;
@@ -66,7 +68,7 @@
 .faq-ai-row form button:disabled { background: transparent; color: var(--faq-soft); opacity: .65; }
 .faq-ai-row form button svg { width: 16px; height: 16px; }
 .faq-ai-row form button svg.lucide-square { width: 12px; height: 12px; }
-.faq-ai button:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
+.faq-ai button:focus-visible { outline: var(--ui-ring, 2px) solid var(--ui-focus-deep, var(--faq-accent)); outline-offset: var(--ui-ring-offset, 2px); }
 .faq-ai-turns { padding: 16px 0 0; font-size: 14px; line-height: 1.65; }
 .faq-ai-turn { min-width: 0; overflow-wrap: anywhere; }
 .faq-ai .faq-ai-error { color: #ffd8be; margin-top: 8px; }
