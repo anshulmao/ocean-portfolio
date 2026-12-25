@@ -11,7 +11,7 @@ html body .archive-toggle{display:none}
 @media (min-width:600px) and (min-height:500px),(min-width:600px) and (pointer:fine){
   html body .dive-tools{position:fixed;left:var(--pad);bottom:22px;z-index:8;display:flex;gap:6px}
   html body:not([data-submerged="true"]) .dive-tools{display:none}
-  html body .dive-tools>button{position:static;display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0;padding:0 12px;border:0;border-radius:var(--w-corner);
+  html body .dive-tools>button{position:static;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin:0;padding:0 12px;border:0;border-radius:var(--w-corner);
     background:var(--w-ground);box-shadow:var(--w-drop);color:var(--w-ink);font:var(--ui-strong) 14px/1 var(--o-display);letter-spacing:0;text-transform:none;white-space:nowrap;transform:none;translate:none;animation:none;cursor:pointer}
   html body .dive-tools>button[hidden]{display:none}
   html body .dive-tools>button:hover{background:var(--w-lift);transform:none}
@@ -22,7 +22,7 @@ html body .archive-toggle{display:none}
   html body .dive-tools kbd{min-width:0;height:auto;padding:0;border:0;background:none;color:inherit;font:640 12px/1 var(--o-display);opacity:.7}
   html body:is([data-clear-ui="true"],[data-safety-stop="true"],[data-dialog="open"],[data-menu="open"],[data-movement-panel="open"],[data-summary="true"]) .dive-tools,html body:has(dialog[open]) .dive-tools{visibility:hidden}
   /* The depth card stands on the row, and the notices (a photo saved, a find) over the depth card. */
-  html body .calm-depth{bottom:68px}
+  html body .calm-depth{bottom:72px}
   html body .expedition-notice{bottom:196px}
   /* With Instruments open (Q) the depth is on the scale and the wrist computer; the old line of it along the bottom
      edge would sit under the row. */

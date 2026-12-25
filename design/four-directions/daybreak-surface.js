@@ -671,19 +671,42 @@ if (sectionNav) {
     place();
     if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
     current?.setAttribute('aria-current', 'location');
+    sectionNav.dataset.bead = current ? 'on' : 'off';
   };
   place();
-  sectionNav.dataset.bead = '';
+  sectionNav.dataset.bead = current ? 'on' : 'off';
   if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
   else window.addEventListener('resize', place);
   const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
     .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
   if (targets.size && typeof IntersectionObserver === 'function') {
+    const last = [...targets.keys()].pop();
     if (shore) targets.set(shore, undefined);
-    // One line across the page, a little above its middle: whatever lies on it is being read.
-    const reading = new IntersectionObserver((entries) => {
-      for (const entry of entries) if (entry.isIntersecting) mark(targets.get(entry.target));
-    }, { rootMargin: '-38% 0px -61% 0px' });
-    for (const section of targets.keys()) reading.observe(section);
+    const order = [...targets.keys()].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    const held = new Set();
+    let ended = false, reading, asked = 0;
+    const settle = () => {
+      const section = ended ? last : order.filter((each) => held.has(each)).pop();
+      if (section) mark(targets.get(section));
+    };
+    // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
+    // its link is pressed: on a tall window, any lower and it would already lie on the next one.
+    const watch = () => {
+      reading?.disconnect();
+      held.clear();
+      const line = Math.round(Math.min(innerHeight * .38, sectionNav.getBoundingClientRect().bottom + 160));
+      reading = new IntersectionObserver((entries) => {
+        for (const entry of entries) held[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+        settle();
+      }, { rootMargin: `${-line}px 0px ${line + 1 - innerHeight}px 0px` });
+      for (const section of order) reading.observe(section);
+    };
+    watch();
+    window.addEventListener('resize', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(watch); });
+    // At the end of the page the last section may be too short to reach the line.
+    new IntersectionObserver((entries) => {
+      ended = entries.pop().intersectionRatio >= .99;
+      settle();
+    }, { threshold: .99 }).observe(last);
   }
 }
