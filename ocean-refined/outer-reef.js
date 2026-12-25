@@ -118,16 +118,18 @@ function cathedral(root,boxes,low,{plates,carpets,seaFan,whips,glow,staghorn}) {
   g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const limestone=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
   limestone.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 caveP;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncaveP=position;');
-    shader.fragmentShader='varying vec3 caveP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    // The broad patches are four metres across, several of the vault's faces: one value a vertex carries them.
+    shader.vertexShader='uniform sampler2D uLookGrain;varying vec4 caveP;\n'+shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 lobeWeights=normal*normal,macro=position*.0021;
+      caveP=vec4(position,dot(lobeWeights/(lobeWeights.x+lobeWeights.y+lobeWeights.z),vec3(textureLod(uLookGrain,macro.yz,0.).r,
+        textureLod(uLookGrain,macro.xz,0.).r,textureLod(uLookGrain,macro.xy,0.).r)));`);
+    shader.fragmentShader='uniform sampler2D uLookGrain;varying vec4 caveP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // Project on three planes so vertical walls and the crest both
       // retain detail. Broken calcite seams run through lichen patches.
-      vec3 weights=abs(normalize(cross(dFdx(caveP),dFdy(caveP))));
+      vec3 weights=abs(normalize(cross(dFdx(caveP.xyz),dFdy(caveP.xyz))));
       weights*=weights;
-      vec3 macro=caveP*.0021;
-      float lobe=dot(weights,vec3(texture2D(uLookGrain,macro.yz).r,
-        texture2D(uLookGrain,macro.xz).r,texture2D(uLookGrain,macro.xy).r));
-      vec3 q=caveP*.009+lobe*.017;
+      float lobe=caveP.w;
+      vec3 q=caveP.xyz*.009+lobe*.017;
       float seam=dot(weights,vec3(texture2D(uLookGrain,q.yz).r,
         texture2D(uLookGrain,q.xz).r,texture2D(uLookGrain,q.xy).r));
       vec2 uv=weights.y>max(weights.x,weights.z)?caveP.xz:(weights.x>weights.z?caveP.yz:caveP.xy);
@@ -140,7 +142,7 @@ function cathedral(root,boxes,low,{plates,carpets,seaFan,whips,glow,staghorn}) {
       diffuseColor.rgb+=vec3(.092,.072,.046)*smoothstep(.78,.93,chips)*limestone;
     `);
   };
-  limestone.customProgramCacheKey=()=>'cave-reef-v2';
+  limestone.customProgramCacheKey=()=>'cave-reef-v3';
   stylize(limestone,{toon:.08,rim:.06,caustics:.45});
   const mesh=new T.Mesh(g,limestone);
   mesh.name='Cathedral cave · limestone vault';root.add(mesh);

@@ -22,12 +22,14 @@ export const look = {
 // Caustics are baked once into a small tiling texture. Two scrolling
 // samples, combined with min(), read as moving light for two texture reads
 // per pixel; the analytic version cost about 20 ms a frame on a laptop GPU.
+// The second channel holds soft pools of light a metre across, so the same
+// two reads also give the light that swells gather and spread.
 // The daytime surface cannot show caustics. Generate these same pixels
 // in the reef's build queue, not while both the main page and shore worker
 // are trying to produce the first visible frame.
 export function* prepareWaterLookIfNeeded(size = 256) {
   if(look.uLookCausticMap.value)return;
-  const data = new Uint8Array(size * size), TAU = Math.PI * 2, time = 1.7;
+  const data = new Uint8Array(size * size * 2), TAU = Math.PI * 2, time = 1.7, pools = noiseCells(10, 517);
   for (let y = 0; y < size; y++) {
     if (y && y % 4 === 0) yield 2;
     for (let x = 0; x < size; x++) {
@@ -40,42 +42,54 @@ export function* prepareWaterLookIfNeeded(size = 256) {
       c += 1 / Math.hypot(px / (Math.sin(ix + s) * 200), py / (Math.cos(iy + s) * 200));
     }
     c = 1.17 - Math.pow(c / 3, 1.4);
-    data[y * size + x] = Math.min(255, Math.sqrt(Math.pow(Math.abs(c), 8)) * 255);
+    data[(y * size + x) * 2] = Math.min(255, Math.sqrt(Math.pow(Math.abs(c), 8)) * 255);
+    data[(y * size + x) * 2 + 1] = pools(x / size, y / size);
     }
   }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat, THREE.UnsignedByteType);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true; texture.needsUpdate = true;
-  look.uLookCausticMap.value=texture;
+  look.uLookCausticMap.value=tiled(data, size, THREE.RGFormat);
 }
 look.uLookCausticMap = { value: null };
 
-// Tileable pigment grain in bind space stays attached to swimming and skinned meshes.
-function pigmentTexture() {
-  const size = 128, data = new Uint8Array(size * size);
-  let seed = 91;
-  for (let i = 0; i < data.length; i++) {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    data[i] = seed >>> 24;
-  }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+function tiled(data, size, format) {
+  const texture = new THREE.DataTexture(data, size, size, format, THREE.UnsignedByteType);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
 }
-look.uLookGrain = { value: pigmentTexture() };
+function* noiseBytes(seed) { while (true) { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; yield seed >>> 24; } }
+// A tile of cells x cells random values, blended between them: 0..255 at (u, v) in 0..1.
+function noiseCells(cells, seed) {
+  const bytes = noiseBytes(seed), lattice = Array.from({ length: cells * cells }, () => bytes.next().value);
+  return (u, v) => {
+    const x = u * cells, y = v * cells, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+    const a = j % cells * cells, b = (j + 1) % cells * cells, c = i % cells, d = (i + 1) % cells;
+    return (lattice[a + c] * (1 - fx) + lattice[a + d] * fx) * (1 - fy) + (lattice[b + c] * (1 - fx) + lattice[b + d] * fx) * fy;
+  };
+}
+// Tileable pigment in bind space stays attached to swimming and skinned meshes: soft patches a quarter of a metre
+// across (r) and two-centimetre pores (g), in one read.
+const PIGMENT_TILE = 5.5;
+function pigmentTexture(size = 256) {
+  const data = new Uint8Array(size * size * 2), pores = noiseBytes(91), patches = noiseCells(22, 3607);
+  for (let i = 0; i < size * size; i++) {
+    data[i * 2] = patches(i % size / size, Math.floor(i / size) / size);
+    data[i * 2 + 1] = pores.next().value;
+  }
+  return tiled(data, size, THREE.RGFormat);
+}
+look.uLookPigment = { value: pigmentTexture() };
+// The same grain at a scale of the reader's choosing: the cave's limestone and the seabed's maps.
+look.uLookGrain = { value: tiled(Uint8Array.from({ length: 128 * 128 }, (bytes => () => bytes.next().value)(noiseBytes(91))), 128, THREE.RedFormat) };
 
 const causticGLSL = /* glsl */ `
-uniform sampler2D uLookCausticMap; uniform sampler2D uLookGrain;
-float lookCaustic(vec2 uv, float t) {
-  float a = texture2D(uLookCausticMap, uv + vec2(t * .021, t * .013)).r;
-  float b = texture2D(uLookCausticMap, uv * 1.31 + vec2(-t * .017, t * .019) + .37).r;
-  float focus = .55 * a + .45 * b;
-  return focus * focus * 1.85 + a * b * 1.1;
+uniform sampler2D uLookCausticMap; uniform sampler2D uLookPigment;
+// x: the narrow caustic lines. y: how far the swells gather (+) or spread (-) the light here.
+vec2 lookCaustic(vec2 uv, float t) {
+  vec2 a = texture2D(uLookCausticMap, uv + vec2(t * .021, t * .013)).rg;
+  vec2 b = texture2D(uLookCausticMap, uv * 1.31 + vec2(-t * .017, t * .019) + .37).rg;
+  float focus = .55 * a.r + .45 * b.r;
+  return vec2(focus * focus * 1.85 + a.r * b.r * 1.1, (a.g + b.g - 1.) * .34);
 }
 `;
 
@@ -117,7 +131,8 @@ export function lookGlowAt(point, target) {
 
 const lookShared = glow => /* glsl */ `
 uniform float uLookTime; uniform float uLookNight; uniform float uLookUnder; uniform float uLookLight; uniform float uLookDepth; uniform float uLookBrightness; uniform float uLookClarity; uniform vec3 uLookSun;
-varying vec3 vLookLocal; varying vec4 vLookAbsorb; varying vec3 vLookHaze; varying vec3 vLookCausticUv;${glow === 'vertex' ? ' varying vec3 vLookGlow;' : ''}`;
+// Haze: rgb, and how wet the point is. Uv: the caustics' (xy) and the pigment's (zw).
+varying vec4 vLookAbsorb; varying vec4 vLookHaze; varying vec4 vLookUv;${glow === 'vertex' ? ' varying vec3 vLookGlow;' : ''}`;
 
 // Water colour changes slowly across a surface, so absorption, haze and the
 // backdrop are evaluated per vertex and interpolated; the fragment stage only
@@ -126,7 +141,6 @@ varying vec3 vLookLocal; varying vec4 vLookAbsorb; varying vec3 vLookHaze; varyi
 // lit and the lamp's cone, it added twice to the vertex stage what it took
 // off the pixels.)
 const vertexWorld = glow => /* glsl */ `#include <project_vertex>
-vLookLocal = position;
 vec4 lookWorldPosition = vec4(transformed, 1.0);
 #ifdef USE_BATCHING
 lookWorldPosition = batchingMatrix * lookWorldPosition;
@@ -136,10 +150,11 @@ lookWorldPosition = instanceMatrix * lookWorldPosition;
 #endif
 vec3 lookWorld = (modelMatrix * lookWorldPosition).xyz;
 vec3 lookRay = lookWorld - cameraPosition;
-waterColumn(lookWorld, lookRay, vLookAbsorb.rgb, vLookHaze);
+waterColumn(lookWorld, lookRay, vLookAbsorb.rgb, vLookHaze.rgb);
 vLookAbsorb.w = exp(min(lookWorld.y, 0.0) * .04);
-// z: how wet the point is; the underwater look fades in across the surface.
-vLookCausticUv = vec3((lookWorld.xz - uLookSun.xz * (lookWorld.y / max(uLookSun.y, .35))) * .11, uLookUnder * (1.0 - smoothstep(-.2, .6, lookWorld.y)));${glow === 'vertex' ? `
+// The underwater look fades in across the surface.
+vLookHaze.w = uLookUnder * (1.0 - smoothstep(-.2, .6, lookWorld.y));
+vLookUv = vec4((lookWorld.xz - uLookSun.xz * (lookWorld.y / max(uLookSun.y, .35))) * .11, (position.xz + vec2(.63, -.81) * position.y) / ${PIGMENT_TILE.toFixed(2)});${glow === 'vertex' ? `
 vec3 lookGlowN = inverseTransformDirection(transformedNormal, viewMatrix);
 #ifdef DOUBLE_SIDED
 // A two-sided sheet is lit on the side the eye sees, as a real light treats it.
@@ -158,7 +173,7 @@ for (int i = 0; i < ${GLOWS}; i++) {
 // normal and the view ray into world space for every pixel.
 const fragmentShade = (matte, glow, coral, characterFill) => /* glsl */ `
 float lookUp = dot(normal, viewMatrix[1].xyz);
-float lookWet = vLookCausticUv.z;
+float lookWet = vLookHaze.w;
 float lookEdge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
 ${matte ? `float lookEdge2 = lookEdge * lookEdge;
 outgoingLight += lookDirect * (${SHEEN} * (.04 + .96 * lookEdge2 * lookEdge2 * lookEdge));` : ''}
@@ -181,12 +196,12 @@ if (lookWet > .001) {
   // Scattered light from the water itself lifts shadows toward its blue, bluer still with depth.
   outgoingLight += diffuseColor.rgb * mix(vec3(.20, .31, .37), vec3(.16, .29, .43), uLookDepth) * (.59 + .41 * lookUp) * min(uLookLight, 1.0) * lookWet;
   // Filter direct light through swells before adding the narrow caustic lines.
-  float pool = texture2D(uLookGrain, vLookCausticUv.xy * .082 + uLookTime * vec2(.003,-.002)).r;
-  outgoingLight *= 1. + (pool - .5) * .48 * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
-  float lookMask = smoothstep(-.12, .62, lookUp) * vLookAbsorb.w * min(uLookLight, 1.2) * uLookCaustic * lookWet;
-  vec2 causticUV=vLookCausticUv.xy;
+  vec2 causticUV=vLookUv.xy;
   causticUV+=.044*vec2(sin(causticUV.y*3.7+uLookTime*.45),cos(causticUV.x*2.7-uLookTime*.29));
-  outgoingLight += (diffuseColor.rgb * .79 + .028) * vec3(.82,.98,1.) * lookCaustic(causticUV, uLookTime) * lookMask * 1.78;
+  vec2 lookSwell = lookCaustic(causticUV, uLookTime);
+  outgoingLight *= 1. + lookSwell.y * lookWet * vLookAbsorb.w * min(uLookLight, 1.);
+  float lookMask = smoothstep(-.12, .62, lookUp) * vLookAbsorb.w * min(uLookLight, 1.2) * uLookCaustic * lookWet;
+  outgoingLight += (diffuseColor.rgb * .79 + .028) * vec3(.82,.98,1.) * lookSwell.x * lookMask * 1.78;
   ${coral ? `
   // Fluorescent pigments pick up blue light even in shadow. Neutral sand
   // and limestone share these batches, so gate emission on chroma.
@@ -195,17 +210,13 @@ if (lookWet > .001) {
   float violet = smoothstep(.08,.42,diffuseColor.b - diffuseColor.g);
   float tips = .18 + .50 * max(0., lookUp) + .68 * lookEdge * lookEdge;
   vec3 pigment = warmth * vec3(.91,.119,.074) + mint * vec3(.02,.6,.53) + violet * vec3(.34,.14,.95);
-  float plankton = texture2D(uLookGrain, vLookCausticUv.xy * .32).r;
-  float polyps = smoothstep(.51,.75,plankton);
-  float pulse = .5+.5*sin(uLookTime*1.32 + vLookCausticUv.x*4. + vLookCausticUv.y*6.);
+  float polyps = smoothstep(.51,.75,lookPigment.r);
+  float pulse = .5+.5*sin(uLookTime*1.32 + vLookUv.x*4. + vLookUv.y*6.);
   float living = max(warmth,max(mint,violet));
   outgoingLight += living * (vec3(.13,1.,.89)*vReefBloom + pigment*polyps*(.3+.64*pulse)) * tips;
   outgoingLight += pigment * tips * (.42 + .33*uLookDepth + .19*(1.-uLookLight));
-  // Nearby colonies pulse out of sync, with the strongest emission on the polyps.
-  float colony = smoothstep(.30,.66,texture2D(uLookGrain,vLookLocal.xz*.065).g);
-  outgoingLight += pigment * tips * uLookNight * colony * (.27 + polyps*(1.1 + .62*pulse));
   ` : ''}
-  outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze, lookWet);
+  outgoingLight = mix(outgoingLight, outgoingLight * vLookAbsorb.rgb + vLookHaze.rgb, lookWet);
 }
 #include <opaque_fragment>`;
 
@@ -236,9 +247,12 @@ for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
 IncidentLight lookBeam;
 #pragma unroll_loop_start
 for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
-  getSpotLightInfo( spotLights[ i ], - vViewPosition, lookBeam );
-  lookIrradiance += lookBeam.color * saturate( dot( normal, lookBeam.direction ) );
-  lookDirect += lookBeam.color * saturate( dot( normal, lookBeam.direction ) * 4.0 );
+  // The dive lamp stays in the scene when it is off: taking it out would rebuild every program.
+  if ( spotLights[ i ].color.g > 0.0 ) {
+    getSpotLightInfo( spotLights[ i ], - vViewPosition, lookBeam );
+    lookIrradiance += lookBeam.color * saturate( dot( normal, lookBeam.direction ) );
+    lookDirect += lookBeam.color * saturate( dot( normal, lookBeam.direction ) * 4.0 );
+  }
 }
 #pragma unroll_loop_end
 #endif
@@ -259,12 +273,10 @@ reflectedLight.directDiffuse = lookIrradiance * diffuseColor.rgb * ( RECIPROCAL_
 // the two now differ by under one grey level in 255 on average.
 const SHEEN = '.07';
 
-const fragmentTint = /* glsl */ `#include <color_fragment>
-diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uLookSaturation) * uLookTint;
-vec2 lookUV = vLookLocal.xz + vec2(.63,-.81) * vLookLocal.y;
-float patina = texture2D(uLookGrain, lookUV * .029).r - .5;
-float pores = texture2D(uLookGrain, lookUV * .36).r - .5;
-diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
+const fragmentTint = grain => /* glsl */ `#include <color_fragment>
+diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uLookSaturation) * uLookTint;${grain ? `
+vec2 lookPigment = texture2D(uLookPigment, vLookUv.zw).rg;
+diffuseColor.rgb *= 1. + (.19 * (lookPigment.r - .5) + .15 * (lookPigment.g - .5)) * (1. - metalness);` : ''}`;
 
 /**
  * Patch one MeshStandardMaterial. Existing onBeforeCompile hooks are kept.
@@ -272,8 +284,9 @@ diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
  * tint/saturation harmonise imported textures with the reef palette.
  * glow: how the local glows reach it. false: not at all (most of the reef is out of their reach); 'vertex' (or true):
  * per vertex; 'flat': one colour for the whole surface, kept current in glowColor by the caller (see lookGlowAt).
+ * grain: the pigment's patches and pores; false for a surface that brings its own (coral needs them for its polyps).
  */
-export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false, characterFill = null } = {}) {
+export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false, characterFill = null, grain = true } = {}) {
   if (!material?.isMeshStandardMaterial || material.userData.oceanLook) return material;
   material.userData.oceanLook = true;
   // Under water the look paints its own haze and the scene fog is switched off (density 0), yet every pixel still
@@ -304,13 +317,13 @@ ${coral ? 'varying float vReefBloom;' : ''}
 uniform float uLookToon; uniform float uLookRim; uniform float uLookCaustic; uniform vec3 uLookTint; uniform float uLookSaturation;${glows === 'flat' ? ' uniform vec3 uLookGlowFlat;' : ''}
 ${characterFill ? 'uniform vec3 uLookCharacterFill;' : ''}
 ${causticGLSL}`)
-      .replace('#include <color_fragment>', fragmentTint)
+      .replace('#include <color_fragment>', fragmentTint(grain))
       .replace('#include <opaque_fragment>', fragmentShade(matte, glows, coral, characterFill));
     if (matte) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}${characterFill ? 'f' : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v15${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}${characterFill ? 'f' : ''}${grain ? '' : 'p'}`;
   material.needsUpdate = true;
   return material;
 }

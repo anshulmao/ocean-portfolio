@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { createKit, createParticles, Mesher, tone } from './living-world-shaders.js';
 import { createSurfaceLife } from './living-world-surface.js';
+import { guideTurtle, TURTLE } from './guided-turtle.js';
 
 // Behaviour and small-scale life for the reef: animals that notice the diver, animals busy with something,
 // and a slow director that makes sure there is a moment worth stopping for every half minute or so.
@@ -913,6 +914,7 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
     shared.uLifeTime.value = time; shared.uLifeNight.value = night;
     // Under water, or in the orbit viewer (no view), the reef's residents; nothing while the camera is in the air.
     if (underwater > .01 || !view) { if (!under.visible) under.visible = true; updateUnder(dt); } else if (under.visible) under.visible = false;
+    leadOn(dt, camera);
     // The surface cast costs nothing once the camera is deep and no event is running.
     if (eye.y > -18 || surface.active || !view) {
       const fl = Math.hypot(fwd.x, fwd.z);
@@ -926,6 +928,22 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
       surface.update(dt, time, env);
     } else if (surface.root.visible) surface.rest();
     direct(dt);
+  }
+
+  // --- The turtle that leads the guided dive ------------------------------------------------------
+  // Drawn only from the creature set's model, so it joins once that has loaded. guided-turtle.js says how it swims.
+  const leader = puppet('green-turtle', { scale: TURTLE.scale }), guide = guideTurtle({ floor, cover: coverAt });
+  const led = { me, eye, fwd, wide: 1, pace: 0, lead: null, ball: null }, ballSpot = new THREE.Vector4(), ballAt4 = [0, 0, 0, 0];
+  function leadOn(dt, camera) {
+    const lead = leader.adopted && underwater > .5 ? globalThis.window?.oceanTour?.lead ?? null : null;
+    if (!lead && !guide.state.on) { leader.on = false; return; }
+    if (dt > 0) {
+      led.wide = camera ? 1 / camera.projectionMatrix.elements[0] : 1; led.pace = speed; led.lead = lead;
+      led.ball = bait.at ? bait.at(ballSpot).toArray(ballAt4) : null;
+      guide.update(dt, led);
+    }
+    const t = guide.state;
+    if (t.on) { posePuppet(leader, t.x, t.y, t.z, t.yaw, t.pitch, t.roll, t.action); leader.rate = t.rate; } else leader.on = false;
   }
 
   // --- Reporting and test hooks -------------------------------------------------------------------
@@ -948,7 +966,7 @@ export function* livingWorldSteps({ terrainHeightAt = () => -30, collisions = nu
     /** Start a moment now, whatever the director thinks: any moment type, or one of the reactions above. */
     trigger(type, options) { const moment = moments.find(m => m.type === type); return forced[type] ? forced[type]() : moment ? Boolean(moment.run(options)) : surface.trigger(type, env, options); },
     get moments() { return moments.map(m => m.type).concat(Object.keys(forced)); },
-    beat, groups, log, octopus, ray, bait, batfish, puffers, flounders, eelGardens, morayStates, crabList, surface, motes, kit, under, props,
+    beat, groups, log, guide: guide.state, octopus, ray, bait, batfish, puffers, flounders, eelGardens, morayStates, crabList, surface, motes, kit, under, props,
     /** Every mover's position, for bounds checks. */
     positions() {
       const list = [];

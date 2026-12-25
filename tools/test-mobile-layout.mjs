@@ -50,7 +50,8 @@ function measure({phone, dive}) {
   const W = innerWidth, H = innerHeight, modal = document.querySelector(':modal');
   const opacity = el => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || s.contentVisibility === 'hidden') return 0; o *= +s.opacity; } return o; };
   const name = el => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}`;
-  const component = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'DIALOG' && n.open) return n; const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky' || (p === 'absolute' && n.offsetParent === document.body)) return n; } return document.body; };
+  // On an island the buttons, the tag, the note and the cards share one full-screen section, so each part of it counts on its own.
+  const component = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'DIALOG' && n.open || n.parentElement?.id === 'island-walk') return n; const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky' || (p === 'absolute' && n.offsetParent === document.body)) return n; } return document.body; };
   const ownText = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
   // What of a box is on screen: cut by every ancestor that clips its overflow (a scrolling panel, a round lens).
   const seen = (el, r) => { let left = r.left, top = r.top, right = r.right, bottom = r.bottom; for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const b = n.getBoundingClientRect(); left = Math.max(left, b.left); top = Math.max(top, b.top); right = Math.min(right, b.right); bottom = Math.min(bottom, b.bottom); } return {left, top, right, bottom, width: right - left, height: bottom - top}; };
@@ -177,6 +178,29 @@ async function run(profileName) {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('#dive-summary').open && !document.body.dataset.menu, null, {timeout: 5000});
   });
+  // Ashore: arriving, a find on its tag, the menu, the journal, a camp being placed, its fire, the helm and deep water.
+  // A tag rides on its thing, and a find bobs, so a click that waits for it to stand still never comes: F acts here.
+  await step('island', async () => { try {
+    const stand = spot => page.evaluate(spot => {
+      const {finds, clearing, fire, boat} = window.oceanShore.things, near = (p, d, k) => { const x = p.x + d * Math.sin(k), z = p.z + d * Math.cos(k); window.oceanShore.place(x, z, Math.atan2(p.x - x, p.z - z), -.18); };
+      if (spot === 'find') near(finds[0], 2.3, 3.6); if (spot === 'shelf') near(clearing, 5, 3.3); if (spot === 'fire') near(fire, 2.8, 3.3);
+      if (spot === 'boat') window.oceanShore.place(boat.x - 6.4, boat.z + .35, 1.4, -.1); if (spot === 'sea') window.oceanShore.place(-60, 12, 2.6, -.05);
+    }, spot);
+    const offered = verb => page.waitForFunction(verb => window.oceanShore.state.offer === verb, verb, {timeout: 20000}), act = () => phone ? press(page.locator('#shore-act')) : page.keyboard.press('f');
+    await press(page.locator('#visit-shore')); await state('island-picker'); await press(page.locator('[data-visit="0"]'));
+    await page.waitForFunction(() => window.oceanShore.state.land, null, {timeout: 20000}); await state('island-arrival');
+    await stand('find'); await offered('Pick up Sun shell'); await state('island-find'); await act(); await state('island-found');
+    await press(page.locator('#shore-more')); await state('island-menu'); await press(page.locator('[data-row]', {hasText: 'Journal'})); await state('island-journal'); await press(page.locator('#shore-journal-close'));
+    await stand('shelf'); await press(page.locator('#shore-more')); await press(page.locator('[data-row]', {hasText: 'Set up camp'})); await offered('Place the camp'); await state('island-placing');
+    await act(); await stand('fire'); await offered('Light the fire'); await act(); await state('island-camp');
+    await press(page.locator('#shore-more')); await press(page.locator('[data-row]', {hasText: 'Controls'})); await state('island-controls'); await page.keyboard.press('Escape');
+    await stand('boat'); await offered('Board the sailboat'); await state('island-boat'); await act(); await offered('Step ashore'); await state('island-helm'); await press(page.locator('#leave-shore'));
+    await stand('sea'); await offered('Dive'); await state('island-water');
+    await press(page.locator('#leave-shore')); await page.waitForFunction(() => !window.oceanShore.active, null, {timeout: 10000});
+  } finally {
+    // The states after this one start from the surface, whatever happened ashore.
+    await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (window.oceanShore.active) window.oceanShore.close(); });
+  } });
   await step('reading-glance', async () => { await page.evaluate(() => oceanArchive.open('glance')); await state('reading-glance'); });
   await step('reading-project', async () => { await page.evaluate(() => oceanArchive.open('projects', 'rae')); await state('reading-project'); await page.evaluate(() => oceanArchive.close()); });
   await step('dive', async () => {

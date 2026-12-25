@@ -613,3 +613,7 @@ stops.
   - **The wreck's aura is fitted to her hull** once she is built (set-pieces.js fitHull): the middle, heading and length of
     her collision slabs, the ring 0.9 m outside them. Laid out from her charted spot and a guessed heading, it stood about
     3 m off to one side of her.
+- **Round 19: the guide has a body.** A green turtle leads the dive (guided-turtle.js). It passes the diver at the welcome,
+  swims about 10 m ahead (13 m on a phone) low and to one side, waits in slow circles at a stop or a pause, goes up for a
+  breath at the end and swims off when the tour does. It keeps off the line to whatever is being shown, and never moves
+  the camera or the swim.

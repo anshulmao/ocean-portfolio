@@ -18,6 +18,9 @@ try {
     await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',bubbles:true})));
     await page.waitForFunction(()=>oceanControls.nav.pitch>.1);
   };
+  console.log('Checking the surface corner');
+  const corner=await page.$$eval('#coast-tools button',all=>all.filter(b=>b.checkVisibility()).map(b=>b.getAttribute('aria-label')||b.innerText.trim()));
+  assert.deepEqual(corner,['Go ashore','Take a photo'],'one way ashore and a camera; the photos come with the first one');
   console.log('Checking surface look and return');
   await lookUp();
   await page.locator('#explore').click();

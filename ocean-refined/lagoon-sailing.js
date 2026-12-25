@@ -25,3 +25,16 @@ export function tickSailing(s,dt,throttle,rudder,clear=sailablePoint){
   return s;
 }
 export const boatRange=(s,x,z)=>hypot(x-s.x,z-s.z);
+
+// The landing most nearly over the bow, and how far off it is; null when neither is ahead. From twenty metres out the
+// distance goes by tens, so it can be read at a glance.
+export function overTheBow(boat,places){
+  let best=null,least=.72;
+  places.forEach((place,index)=>{
+    const turn=Math.atan2(place.x-boat.x,place.z-boat.z)-boat.yaw,off=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));
+    if(off>=least)return;
+    const range=boatRange(boat,place.x,place.z);
+    least=off;best={index,metres:range<20?Math.round(range):Math.round(range/10)*10};
+  });
+  return best;
+}

@@ -137,7 +137,7 @@ export function campPlacement({x,z,yaw},floor,clear){
     min=Math.min(min,y);max=Math.max(max,y);
   }
   if(max-min>.68)return {valid:false,height:low,reason:'Look for flatter ground'};
-  return {valid:true,height:low,reason:'Good spot · Place camp'};
+  return {valid:true,height:low,reason:'Level and dry. It fits here.'};
 }
 
 export function createBeachCamp(parent,shore,index){
@@ -146,17 +146,17 @@ export function createBeachCamp(parent,shore,index){
   const origin=shore.localToWorld(new T.Vector3(x,groundAt(shore.geometry,x,z),z));
   const facing=shore.rotation.y;
   site.position.copy(origin);site.rotation.y=facing;parent.add(site);site.visible=false;
-  const point=new T.Vector3(),tent=new T.Vector3(),firePoint=new T.Vector3();
+  const tent=new T.Vector3(),firePoint=new T.Vector3(),seat=new T.Vector3();
   function landmarks(){
     site.updateWorldMatrix(true,false);
-    site.localToWorld(point.set(0,0,3.92));
     site.localToWorld(tent.set(1.36,0,-1.1));
     site.localToWorld(firePoint.set(-.54,0,.38));
+    site.localToWorld(seat.set(-1.69,0,-.7));
   }
   landmarks();
   let model=null,ghost=null,lit=false,placed=false,editing=false;
   const hologram=new T.MeshBasicMaterial({
-    color:'#72ffe6',transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide,toneMapped:false
+    color:'#fff1d0',transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide,toneMapped:false
   });
   function preview(candidate,result){
     model??=buildCamp(site);
@@ -170,12 +170,12 @@ export function createBeachCamp(parent,shore,index){
     site.position.set(candidate.x,Math.max(.35,result.height??origin.y)+.075,candidate.z);
     site.rotation.y=candidate.yaw;site.visible=true;
     model.tent.visible=false;ghost.visible=true;
-    hologram.color.set(result.valid?'#72ffe6':'#ff947c');
+    hologram.color.set(result.valid?'#fff1d0':'#d9694c');
+    hologram.opacity=document.documentElement.dataset.theme==='night' ? .26 : .62;
     model.tick(0,false,true);landmarks();
   }
   return {
-    item:{name:islands[index]+' camp',isle:index},point,tent,firePoint,
-    get yaw(){return site.rotation.y+Math.PI;},
+    tent,firePoint,seat,
     get home(){return {x:origin.x,z:origin.z,yaw:facing};},
     get pitched(){return placed;},get lit(){return lit;},preview,
     place(candidate,height){
