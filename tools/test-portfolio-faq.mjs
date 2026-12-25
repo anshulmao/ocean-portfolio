@@ -28,14 +28,19 @@ function setup(t, {allowed = true, upstreamError = false, longAnswer = false, re
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
     assert.equal(body.stream, true);
     assert.match(body.messages[0].content, /Example portfolio fact for a streaming test\./);
-    assert.equal(body.model, 'prime-intellect/intellect-4:free');
-    assert.deepEqual(body.provider, {data_collection: 'deny', max_price: {prompt: 0, completion: 0, request: 0}});
+    assert.equal(body.model, 'z-ai/glm-5.3:free');
+    assert.deepEqual(body.provider, {only: ['decart/fp4'], allow_fallbacks: false, data_collection: 'deny', zdr: true,
+      max_price: {prompt: 0, completion: 0, request: 0}});
+    assert.equal(body.models, undefined);
+    assert.deepEqual(body.reasoning, {effort: 'low', exclude: true});
     const rejection = rejections[attempts++];
     if (rejection) return new Response('Untrusted upstream body must never escape', rejection);
     const chunk = (content, finish_reason = null) => ({choices: [{delta: {content}, finish_reason}]});
     const lines = empty ? [] : longAnswer ? [chunk('word '.repeat(99) + 'hun'), chunk('dred another word')] : [chunk('Read the '), upstreamError ? chunk('', 'error') : chunk('[Rae case study](/projects/rae/).'),
       {choices: [], usage: {prompt_tokens: 1400, completion_tokens: 12, cost: 0}}];
-    const payload = ': processing\r\n\r\n' + lines.map(value => 'data: ' + JSON.stringify(value) + '\r\n\r\n').join('') + 'data: [DONE]\r\n\r\n';
+    // GLM emits reasoning separately from answer text; even reasoning-only streams must not publish it.
+    const payload = ': processing\r\n\r\n' + [{choices: [{delta: {reasoning: 'Internal reasoning must not reach the visitor.'}}]}, ...lines]
+      .map(value => 'data: ' + JSON.stringify(value) + '\r\n\r\n').join('') + 'data: [DONE]\r\n\r\n';
     const bytes = new TextEncoder().encode(payload);
     return new Response(new ReadableStream({start(controller) {
       for (let i = 0; i < bytes.length; i += 13) controller.enqueue(bytes.slice(i, i + 13));
@@ -58,7 +63,7 @@ test('streams real deltas, logs the answer and usage, and accepts feedback for t
   assert.equal(complete.sources[0].url, '/projects/rae/');
   assert.equal(calls[2].body.question, 'What did Anshul do on Rae?');
   assert.equal(calls[2].body.id, complete.id);
-  assert.equal(calls[2].body.model, 'prime-intellect/intellect-4:free');
+  assert.equal(calls[2].body.model, 'z-ai/glm-5.3:free');
   assert.equal(calls[3].body.model, calls[2].body.model);
   assert.deepEqual(calls[3].body.provider.max_price, {prompt: 0, completion: 0, request: 0});
   assert.equal(calls[3].body.models, undefined);
