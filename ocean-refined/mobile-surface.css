@@ -15,12 +15,13 @@
     margin: 10px 0 0;
     font-size: 15px;
     line-height: 1.35;
-    max-width: 33ch;
+    max-width: none;
   }
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .portfolio-actions {
-    --surface-action-gap: 12px;
+    /* Three actions share one short row, each as wide as its words need. */
+    --surface-action-gap: 8px;
     display: grid;
-    grid-template-columns: minmax(0, .95fr) minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.2fr);
     gap: var(--surface-action-gap);
     align-items: stretch;
     max-width: 420px;
@@ -32,20 +33,15 @@
     justify-content: center;
     width: 100%;
     min-height: 44px;
-    padding: 4px;
+    padding: 4px 6px;
     gap: 4px;
-    border: 1px solid transparent;
-    border-radius: var(--ui-radius);
-    font: 500 clamp(11.5px, 3.3vw, 14px)/1.2 var(--o-display);
+    font-size: clamp(11.5px, 3.3vw, 13px);
+    line-height: 1.2;
     white-space: normal;
     text-align: center;
     text-decoration: none;
   }
-  .mobile-surface-button {
-    background: var(--ui-ground);
-    color: var(--ui-ink);
-    cursor: pointer;
-  }
+  .mobile-surface-button { cursor: pointer; }
   .hero .portfolio-actions :is(#guided-dive, .mobile-surface-button) > svg {
     flex: none;
     width: 13px;
@@ -76,7 +72,6 @@
   }
   #surface-choices > svg { transition: rotate 220ms var(--ui-ease, ease); }
   #surface-choices[aria-expanded="true"] > svg { rotate: 180deg; }
-  .hero .portfolio-actions .surface-read { background: #fff; }
   .hero:not([data-choices-open]) .surface-plan-options { display: none; }
   .hero[data-choices-open] .portfolio-actions > :is(#dive, .surface-read):not(:focus-visible) {
     filter: brightness(.84);
@@ -98,8 +93,6 @@
     animation: surface-plan-reveal 240ms var(--ui-ease, ease) both;
   }
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero .surface-plan-options :is(#guided-dive, #surface-map) {
-    background: #fff;
-    color: var(--ui-ink);
     animation: none;
     translate: none;
   }
@@ -111,10 +104,6 @@
     .hero[data-choices-open] .surface-plan-options { animation: none; }
     .hero .portfolio-actions > :is(#dive, .surface-read),
     #surface-choices > svg { transition: none; }
-  }
-  .mobile-surface-button:focus-visible {
-    outline: 2px solid var(--o-ink);
-    outline-offset: 3px;
   }
   .hero .portfolio-actions #dive > svg,
   .hero .portfolio-actions #guided-dive small { display: none; }

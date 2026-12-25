@@ -5,7 +5,6 @@
 .quiet-ui-toggle kbd{font-size:10px;opacity:.65}
 .quiet-ui-restore,.quiet-ui-computer{bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:var(--o-z-controls)}
 .quiet-ui-computer{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 52px)}
-:is(.quiet-ui-toggle,.quiet-ui-restore,.quiet-ui-computer):focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 :is(.quiet-ui-toggle,.quiet-ui-restore,.quiet-ui-computer)[hidden]{display:none!important}
 body[data-clear-ui="true"] :is(.masthead,.settings-menu,.hero,.heading-indicator,.reef-map,.depth,.air-gauge,.scene-footer,.view-controls,.capture-hint,.ascent-status,.interact-prompt,.dive-computer-toggle,.archive-toggle,.status,.crosshair,.journey-toast,.zone-card,.waypoint,.journey-progress,.tour-card,.expedition-tools,.expedition-notice,.artifact-prompt,.lamp-notice,.quiet-ui-toggle,.mask-frame,#reef-labels,#sky-labels){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
 body[data-clear-ui="true"] .touch-deck .touch-actions{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}

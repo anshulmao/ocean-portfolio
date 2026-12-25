@@ -133,11 +133,9 @@ body[data-movement-panel="open"] :is(.capture-hint,.swim-controls){--m-dur:var(-
 .settings-menu>*{transition:opacity var(--journey-standard) var(--journey-ease) var(--follow,60ms),translate var(--journey-standard) var(--journey-in) var(--follow,60ms)}
 .settings-menu>.settings-body{--follow:120ms}
 @starting-style{.settings-menu:not([hidden])>*{opacity:0;translate:0 -6px}}
-/* The dive control: fast lift, firm press, and a slow sonar ring with a nodding arrow while it waits at the surface. */
-.dive-button{position:relative;transition:background 1.3s,color 1.3s,box-shadow .3s,transform var(--motion-settle) var(--journey-ease)}
-.dive-button:hover{transition-duration:1.3s,1.3s,.3s,var(--motion-hover)}.dive-button:active{transition-duration:1.3s,1.3s,.3s,var(--motion-press)}
-.dive-button:focus-visible{transform:translateY(-3px)}
-.dive-button::after{content:'';position:absolute;inset:-1px;border:1px solid var(--button);border-radius:inherit;opacity:0;pointer-events:none}
+/* The dive control lifts and presses like every action (ui-system.css); while it waits at the surface it adds a slow sonar ring and a nodding arrow. */
+.dive-button{position:relative}
+.dive-button::after{content:'';position:absolute;inset:-1px;border:1px solid var(--action-solid-base);border-radius:inherit;opacity:0;pointer-events:none}
 body[data-ready="true"]:not([data-submerged="true"],[data-exploring="true"]) .dive-button:not(:disabled)::after{--ring:1.08 1.34;animation:motion-ring 3.2s var(--motion-sine) 1.4s infinite}
 body[data-ready="true"]:not([data-submerged="true"],[data-exploring="true"]) .dive-button:not(:disabled) svg{animation:motion-bob 3.2s var(--motion-sine) 1.4s infinite}
 

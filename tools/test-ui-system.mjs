@@ -69,6 +69,65 @@ try {
       await page.locator('body.reading-page').waitFor();
     } finally { await page.close(); }
   });
+  await check('the sky chosen on the reading page is the sky the ocean opens under', async () => {
+    const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
+    try {
+      await page.goto(base);
+      await page.getByRole('switch', {name:'Night sky'}).click();
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+      await page.getByRole('link',{name:'Dive in',exact:true}).first().click();
+      // The page is written for day; the ocean turns it to night itself, before the scene is ready.
+      await page.waitForFunction(() => /\/ocean\.html$/.test(location.pathname) && document.documentElement.dataset.theme === 'night' && document.documentElement.dataset.skyPreset === 'night', null, {timeout:30000});
+      assert.equal(await page.evaluate(() => localStorage.getItem('ocean-theme')), null, 'a carried sky is not stored as the ocean’s own choice');
+      // A sky chosen in the ocean itself comes first: the reading site's switch no longer decides.
+      await page.evaluate(() => localStorage.setItem('ocean-theme', 'day'));
+      await page.reload();
+      await page.waitForFunction(() => window.oceanArchive && window.oceanProfile, null, {timeout:30000});
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'day');
+    } finally { await page.close(); }
+  });
+  await check('the reading site and the ocean share one typeface file, one action shape, one focus ring and one brand line', async () => {
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    const fonts = new Set();
+    page.on('request', request => { const file = new URL(request.url()).pathname; if (file.endsWith('.woff2')) fonts.add(file); });
+    // What one site shows: its brand line, its headline's face, its primary and secondary action, and its focus ring.
+    const look = selectors => page.evaluate(async ({brand, role, headline, primary, secondary, link}) => {
+      await document.fonts.ready;
+      const get = selector => document.querySelector(selector), style = selector => getComputedStyle(get(selector));
+      const action = selector => { const s = style(selector); return {radius:s.borderRadius, fill:s.backgroundImage, ink:s.color, weight:s.fontWeight, size:s.fontSize}; };
+      get(link).focus();
+      const ring = style(link);
+      return {
+        name: get(brand).firstChild.textContent.trim(), role: get(role).textContent.trim(),
+        brandFace: style(brand).fontFamily, brandWeight: style(brand).fontWeight, headlineFace: style(headline).fontFamily, headlineWeight: style(headline).fontWeight,
+        primary: action(primary), secondary: action(secondary), ring: [ring.outlineStyle, ring.outlineWidth, ring.outlineOffset].join(' ')
+      };
+    }, selectors);
+    try {
+      await page.goto(base);
+      const reading = await look({brand:'.top .brand', role:'.shore-copy > p, .shore p', headline:'.shore h1', primary:'.daybreak-action--solid', secondary:'.daybreak-action.work-link', link:'.top nav a'});
+      assert.deepEqual(await page.locator('.top nav a').allTextContents(), ['About','Projects','Experience','Contact','Bookshelf']);
+      await page.goto(new URL('ocean.html', base).href, {waitUntil:'domcontentloaded'});
+      await page.locator('#dive').waitFor({state:'visible', timeout:30000});
+      const ocean = await look({brand:'.wordmark', role:'.wordmark span', headline:'.hero .surface-copy h1', primary:'#dive', secondary:'#guided-dive', link:'.surface-nav a'});
+      assert.deepEqual(await page.locator('.surface-nav a').allTextContents(), ['About','Experience','Projects','Résumé','Contact']);
+      assert.equal(ocean.name, reading.name);
+      assert.equal(ocean.role, reading.role);
+      assert.equal(reading.role, 'AI product manager · Kuala Lumpur');
+      for (const face of [reading.brandFace, reading.headlineFace, ocean.brandFace, ocean.headlineFace]) assert.match(face, /^Manrope/);
+      assert.equal(ocean.brandWeight, reading.brandWeight);
+      assert.ok(Number(ocean.headlineWeight) >= 700 && Number(reading.headlineWeight) >= 700, 'both headlines are set in the display weight');
+      // One action recipe: the same pill, brushed fill, ink and type on both sites, solid for the primary action.
+      assert.equal(reading.primary.radius, '999px');
+      assert.deepEqual(ocean.primary, reading.primary);
+      assert.deepEqual(ocean.secondary, reading.secondary);
+      assert.notEqual(ocean.primary.fill, ocean.secondary.fill);
+      assert.equal(ocean.ring, reading.ring);
+      assert.equal(ocean.ring, 'solid 2px 3px');
+      // One file for both sites, so the dive finds the face already in the cache.
+      assert.deepEqual([...fonts], ['/assets/fonts/manrope.woff2']);
+    } finally { await page.close(); }
+  });
   for (const width of [320,390,768,1440]) {
     await check(`reading page ${width}px, both colour schemes`, async () => {
       for (const colorScheme of ['light','dark']) {

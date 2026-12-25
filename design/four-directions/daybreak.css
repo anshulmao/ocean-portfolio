@@ -1,30 +1,32 @@
-/* Daybreak's reading page, made from the dive portfolio's own component language. */
+/* Daybreak's reading page, made from the dive portfolio's own component language. Ink, panels, corners and the
+   project accents are the tokens it shares with the ocean (ocean-refined/ui-tokens.css, inlined into each page);
+   only the sea colour behind the page is Daybreak's own. */
 .daybreak.home {
-  --ink: #142e3a;
+  --ink: var(--ui-ink);
   --bg: #c9e4e9;
   --headline: Manrope, Arial, sans-serif;
   --weight: 790;
   --tracking: -.071em;
   --nav-ink: #172e31;
   --control: #fbf7ede9;
-  --control-line: #1739382b;
-  --curve: 10px;
-  --panel: #eaf5f6;
-  --soft: #355764;
-  --o-rae: #315995; --o-engage: #0b665e; --o-sage: #744280;
-  --o-watt: #7c4f1a; --o-world: #255d6e; --o-claw: #784b35;
+  --control-line: var(--ui-line);
+  --curve: var(--ui-radius);
+  --panel: var(--ui-surface);
+  --soft: var(--ui-secondary);
+  --o-rae: var(--accent-rae); --o-engage: var(--accent-engage); --o-sage: var(--accent-sage);
+  --o-watt: var(--accent-watt); --o-world: var(--accent-world); --o-claw: var(--accent-claw);
   background: var(--bg);
 }
 .daybreak.home[data-daybreak-sky="night"] {
-  --ink: #eaf6f5;
+  --ink: var(--ui-foam);
   --bg: #0a1722;
   --nav-ink: #f5f4eb;
   --control: #0c2536e8;
   --control-line: #dcf6ff42;
-  --panel: #102331;
-  --soft: #b4cbcc;
-  --o-rae: #a6c4ff; --o-engage: #74e1d5; --o-sage: #e1addf;
-  --o-watt: #ffce82; --o-world: #90d6e3; --o-claw: #ffc6a9;
+  --panel: var(--ui-deep);
+  --soft: var(--ui-foam-muted);
+  --o-rae: var(--accent-rae-deep); --o-engage: var(--accent-engage-deep); --o-sage: var(--accent-sage-deep);
+  --o-watt: var(--accent-watt-deep); --o-world: var(--accent-world-deep); --o-claw: var(--accent-claw-deep);
 }
 .daybreak.home .top {
   position: absolute;
@@ -140,8 +142,9 @@
   text-wrap: pretty;
 }
 .shore-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 34px; }
+/* An action: the ocean's buttons are this same pill, from the same tokens (ocean-refined/ui-system.css). */
 .daybreak-action {
-  min-height: 46px;
+  min-height: var(--ui-control-h);
   border-radius: var(--curve);
   border: 1px solid var(--control-line);
   display: inline-flex;
@@ -149,13 +152,14 @@
   justify-content: center;
   width: fit-content;
   gap: 8px;
-  padding: 0 15px;
+  padding: 0 18px;
   background: var(--control);
   color: inherit;
   white-space: nowrap;
   font-size: 15px;
-  font-weight: 760;
-  transition: background-color .24s, transform .24s;
+  font-weight: var(--ui-weight-strong);
+  letter-spacing: var(--ui-track-text);
+  transition: background-color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
 }
 .daybreak-action--solid { color: #fff9eb; background: #23474c; border-color: #274b43; }
 [data-daybreak-sky="night"] .daybreak-action--solid { background: #c9ecdf; color: #143137; }
@@ -219,15 +223,11 @@
   background: linear-gradient(155deg,color-mix(in srgb,var(--accent),var(--panel) 91%),var(--panel) 70%);
   border: 1px solid color-mix(in srgb,var(--accent),transparent 75%);
   overflow: hidden;
-  transition: transform .24s, border-color .24s, box-shadow .24s;
+  transition: transform var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
 }
 .daybreak-reading .dv-find:hover {
   text-decoration:none; transform: translateY(-3px); border-color: var(--accent);
   box-shadow: 0 12px 28px #102b391b;
-}
-.daybreak-reading .dv-find:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
 }
 .daybreak-reading .dv-find-art {
   display: grid;
@@ -352,7 +352,7 @@
   max-width: 1160px;
   border-radius: 16px;
   border: 1px solid #c4f6e542;
-  background: #0b2630ed;
+  background: #102b34ed; /* --ui-deep, with a little of the sea behind it showing through */
   padding: clamp(22px,4.5vw,55px);
 }
 .daybreak-contact h2 { margin: 0 0 12px; }
@@ -378,7 +378,7 @@
   border: 1px solid #b1dfe52b;
   border-radius: 9px;
   background: #133742;
-  transition: background-color .18s ease, border-color .18s ease;
+  transition: background-color var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
 }
 .daybreak-contact .daybreak-contact-link:hover {
   background: #1b4751;
@@ -429,7 +429,6 @@
   background: #e0f4ea;
   text-decoration: none;
 }
-.daybreak-contact .daybreak-resume-download:focus-visible { outline-color: #e0f4ea; }
 .daybreak-contact .daybreak-resume-download svg { width: 16px; height: 16px; flex: 0 0 16px; }
 .daybreak-contact .daybreak-resume-format {
   padding-inline-start: 7px;
@@ -477,6 +476,7 @@
   .shore-copy > p { margin-left:0; margin-bottom:13px; }
   .shore h1 { font-size: clamp(39px,10.45vw,66px); }
   .shore-actions { margin-top:25px; }
+  .daybreak-action { min-height: var(--ui-tap); }
   .shore-image,.shore-motion { object-position:63% 50%; }
   .daybreak-reading .daybreak-section-head,.daybreak-reading .letter,.daybreak-contact .daybreak-contact-inner { grid-template-columns:minmax(0,1fr); }
   .daybreak-reading .letter { gap:28px; }
@@ -957,7 +957,6 @@
 }
 .daybreak-accordion summary::-webkit-details-marker { display: none; }
 .daybreak-accordion summary:hover { text-decoration: underline; text-underline-offset: 3px; }
-.daybreak-accordion summary:focus-visible { outline: 3px solid #82c8c3; outline-offset: 4px; }
 .daybreak-accordion summary svg { width: var(--faq-icon-size); height: var(--faq-icon-size); margin-top: 4px; flex: none; color: #b8d2d2; transition: transform .2s ease; }
 .daybreak-accordion details[open] summary { padding-bottom: 4px; min-height: 44px; }
 .daybreak-accordion details[open] summary svg { transform: rotate(180deg); }

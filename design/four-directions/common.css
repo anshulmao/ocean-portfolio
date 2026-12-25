@@ -1,6 +1,8 @@
+/* One file for both sites: the ocean reads the same URL (ocean-refined/tokens.css), so the face is fetched once
+   and is already cached when a visitor dives. Every page preloads it (tools/daybreak-chrome.mjs). */
 @font-face {
   font-family: Manrope;
-  src: url(fonts/manrope.woff2) format('woff2');
+  src: url(/assets/fonts/manrope.woff2) format('woff2');
   font-weight: 200 800;
   font-display: swap;
 }
@@ -78,10 +80,11 @@ a:hover {
   text-decoration: underline;
   text-underline-offset: 0.23em;
 }
-a:focus-visible,
-button:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
+/* The one focus ring, drawn from the tokens the ocean shares. --metal-focus is the ring's colour for the ground it is
+   on (daybreak-controls.css): ink on the day page, pale on the night page and the dark panels. */
+:is(a, button, summary, input, select, textarea):focus-visible {
+  outline: var(--ui-ring, 2px) solid var(--metal-focus, currentColor);
+  outline-offset: var(--ui-ring-offset, 3px);
 }
 [hidden] {
   display: none !important;
@@ -175,7 +178,7 @@ footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
   transform: translateX(5px);
 }
 .text-link .arrow {
-  transition: transform 0.24s;
+  transition: transform var(--ui-fast, .14s) var(--ui-ease, ease);
 }
 .about,
 .experience {

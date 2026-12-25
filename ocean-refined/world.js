@@ -48,7 +48,11 @@ const intoFloats=(array,offset,e)=>{for(let i=0;i<16;i++)array[offset+i]=e[i];re
 THREE.Matrix4.prototype.toArray=function(array=[],offset=0){return array instanceof Float32Array?intoFloats(array,offset,this.elements):matrixToArray.call(this,array,offset);};
 const $=s=>document.querySelector(s), canvas=$('#world'), status=$('#status-text');
 const themeMedia=matchMedia('(prefers-color-scheme: dark)'), motionMedia=matchMedia('(prefers-reduced-motion: reduce)');
-let selectedNight=false;
+// A visitor arriving from the reading site keeps the sky they chose there (its Day and Night switch, kept for the tab in
+// sessionStorage as 'dawn' or 'night'): the water they left is the water they arrive in. Only when no sky has been chosen
+// here, and nothing is stored, so a choice made in the ocean's own settings still comes first.
+const carriedSky=(()=>{try{if(localStorage.getItem('ocean-theme'))return null;const sky=sessionStorage.getItem('daybreak:sky');return sky==='night'||sky==='dawn'?sky:null;}catch{return null;}})();
+let selectedNight=carriedSky==='night';
 // Respect the system by default, but let a visitor explicitly resume the ocean.
 let motionPreference=null;
 try{const saved=localStorage.getItem('ocean-motion');if(saved==='full'||saved==='reduced')motionPreference=saved;}catch{}
@@ -1512,7 +1516,7 @@ async function boot(){
     setPhase:value=>{phase=skySystem.onCurrentDay(value,phase);phaseTarget=null;wake();},
     frameSurface:()=>returnSurfaceView(phase)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
-  phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
+  phase=carriedSky?skySystem.presets[carriedSky]:skySystem.openingPhase;paintTheme(carriedSky==='night',carriedSky||'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}
   early(skySystem.root);for(const material of skySystem.prepare(renderer))linking.add(material);
   await stage('sky');

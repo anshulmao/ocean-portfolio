@@ -37,7 +37,6 @@ html[data-input="touch"] .swim-controls.touch-deck:not([hidden]){display:block}
 .touch-key:active,.touch-key[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
 .touch-key[aria-disabled="true"]{opacity:.42}
 .touch-key[data-ready="true"]{border-color:var(--holo-mint);color:var(--holo-mint)}
-.touch-key:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 
 /* Wide touch screens (tablets, phones on their side) keep the desktop console in the bottom right corner: the keys stand above it. */
 @media(min-width:601px){:root{--deck-bottom:calc(28px + var(--o-safe-b));--key:48px;--keys-bottom:calc(132px + var(--o-safe-b))}}
@@ -73,7 +72,6 @@ html[data-input="touch"] #world{touch-action:none}
 .movement-preset-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .movement-preset-row>button{min-height:36px;padding:7px 6px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14;cursor:pointer}
 .movement-preset-row>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-.movement-preset-row>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 @media(hover:hover){.movement-preset-row>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}}
 .movement-preset-note{margin:9px 0 0;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
 @media(max-width:600px){.movement-preset-row>button{min-height:42px}}

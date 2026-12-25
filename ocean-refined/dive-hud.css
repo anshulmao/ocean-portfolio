@@ -5,7 +5,6 @@
 
 .dive-explorer h2{font:500 clamp(28px,3.5vw,42px)/1.1 var(--o-display);letter-spacing:-.045em;margin:0;overflow-wrap:anywhere}
 
-.dive-explorer button:focus-visible,.dive-explorer select:focus-visible,.dive-explorer a:focus-visible{outline:2px solid #d1ffe4;outline-offset:4px}
 
 @media(max-width:600px){.dive-explorer{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:14px}.dive-explorer h2{font-size:29px}}
 @media(max-height:560px){.dive-explorer{max-height:calc(100dvh - 24px)}}

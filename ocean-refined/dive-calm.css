@@ -19,7 +19,7 @@ body:is([data-clear-ui="true"],[data-safety-stop="true"],[data-dialog="open"],[d
 .calm-depth-zone b{font-weight:400;opacity:.7}
 .calm-depth-gauge{position:relative;height:2px;margin:9px 0 7px;background:var(--holo-faint)}
 .calm-depth-gauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--holo);box-shadow:0 0 6px var(--holo);transition:width 400ms var(--ease)}
-.calm-depth-vitals{font:500 10px/1.4 var(--holo-mono);letter-spacing:.1em;color:var(--holo)}
+.calm-depth-vitals{font:500 10px/1.4 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;color:var(--holo)}
 .calm-depth[data-alert="true"]{border-color:var(--holo-coral)}
 .calm-depth[data-alert="true"] .calm-depth-vitals{color:var(--holo-coral)}
 .calm-depth[data-alert="true"] .calm-depth-vitals::before{content:"! ";font-weight:600}
@@ -30,7 +30,7 @@ body:is([data-clear-ui="true"],[data-safety-stop="true"],[data-dialog="open"],[d
 .calm-ahead-kicker{font:500 10px/1.3 var(--holo-font);letter-spacing:.18em;text-transform:uppercase;color:var(--signal)}
 .calm-ahead-title{margin-top:5px!important;font:500 17px/1.2 var(--holo-font);letter-spacing:.01em;color:var(--holo-ink)}
 .calm-ahead-note{margin-top:3px!important;font:400 12px/1.4 var(--holo-font);opacity:.82}
-.calm-ahead-action{margin-top:8px!important;padding-top:7px;border-top:1px solid var(--holo-faint);font:500 10px/1.3 var(--holo-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--holo)}
+.calm-ahead-action{margin-top:8px!important;padding-top:7px;border-top:1px solid var(--holo-faint);font:500 10px/1.3 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;text-transform:uppercase;color:var(--holo)}
 .calm-ahead[data-near="true"] .calm-ahead-action{color:var(--signal)}
 
 /* Calm hides the second set of instruments; Instruments (C) brings them back */

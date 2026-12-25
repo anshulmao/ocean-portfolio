@@ -121,7 +121,7 @@ function paintBase(pieces) {
     for (const segment of segments) { const [[a0, a1], [b0, b1]] = segment, my = (a1 + b1) / 2 * scale, mx = (a0 + b0) / 2 * scale, s = Math.abs(my - H * .5) + Math.abs(mx - W * .5) * .15 + (Math.abs(b1 - a1) > Math.abs(b0 - a0) ? 40 : 0); if (s < score) { score = s; best = segment; } }
     const [[a0, a1], [b0, b1]] = best; let angle = Math.atan2(b1 - a1, b0 - a0); if (angle > Math.PI / 2) angle -= Math.PI; if (angle < -Math.PI / 2) angle += Math.PI;
     context.save(); context.translate((a0 + b0) / 2 * scale, (a1 + b1) / 2 * scale); context.rotate(angle);
-    context.font = '600 13px Outfit, system-ui, sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
+    context.font = '600 13px Manrope, system-ui, sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
     context.lineWidth = 4; context.strokeStyle = 'rgba(12,52,86,.85)'; context.strokeText(`${level} m`, 0, 0); context.fillStyle = '#eafcff'; context.fillText(`${level} m`, 0, 0);
     context.restore();
   }

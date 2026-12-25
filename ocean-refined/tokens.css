@@ -1,9 +1,11 @@
 /* Ocean design tokens, shared by the world UI and the reading pages.
    Depth sets the colour; night swaps the whole set (world: html[data-theme="night"],
-   set by the sky). Surfaces are glass only: tiers differ by hue and opacity, never by
-   solid fills. Source of truth: design/ui-overhaul/depth.html. Prefix --o- keeps these
+   set by the sky). Source of truth: design/ui-overhaul/depth.html. Prefix --o- keeps these
    apart from the older per-file variables while they migrate. */
-/* Faces added by the overhaul; Outfit 400/500 are declared in styles.css. OFL licences sit beside the files. */
+/* One face for everything a visitor reads: Manrope, one variable file (weights 200 to 800) that the reading site
+   serves from the same URL, so it is fetched once for both. OFL licences sit beside the files.
+   Outfit 300 and Martian Mono are kept for the page without 3D (classic.html), which still sets its text in them. */
+@font-face{font-family:Manrope;src:url('./assets/fonts/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:Outfit;src:url('./assets/fonts/outfit-300.woff2') format('woff2');font-weight:300;font-display:swap}
 @font-face{font-family:"Martian Mono";src:url('./assets/fonts/martian-mono-400.woff2') format('woff2');font-weight:400;font-display:swap}
 :root{
@@ -15,7 +17,10 @@
   --o-foam:#fff;--o-foam-2:rgba(255,255,255,.8);--o-foam-3:rgba(255,255,255,.56);--o-line-deep:rgba(255,255,255,.17);
   /* accents: the UI accent is sunlight by day, bioluminescence at night */
   --o-accent:#ffc271;
-  --o-rae:#ff9b73;--o-engage:#4fe3cd;--o-watt:#ffd84f;--o-watt-ink:#946f00;--o-sage:#aee37f;--o-claw:#b4c2ff;--o-world:#78d4ff;
+  /* One hue per project, the same on the reading site (ui-tokens.css). The sheets that show them here are always
+     dark, so these are the -deep values; the fallbacks are for classic.html, which loads this sheet alone. */
+  --o-rae:var(--accent-rae-deep,#a6c4ff);--o-engage:var(--accent-engage-deep,#74e1d5);--o-watt:var(--accent-watt-deep,#ffce82);--o-watt-ink:#946f00;
+  --o-sage:var(--accent-sage-deep,#e1addf);--o-claw:var(--accent-claw-deep,#ffc6a9);--o-world:var(--accent-world-deep,#90d6e3);
   /* glass tiers: g1 chips and nav, g2 cards, g3 over water, g4 the logbook sheet */
   --o-g1:hsla(185,80%,97%,.24);--o-g2:hsla(186,70%,90%,.32);--o-g3:hsla(192,75%,14%,.36);--o-g4:hsla(194,78%,11%,.58);
   --o-g-line:rgba(255,255,255,.55);--o-g-line-deep:rgba(255,255,255,.18);
@@ -27,7 +32,7 @@
   /* the wash that keeps headline copy readable over the sky */
   --o-wash:linear-gradient(90deg,rgba(243,251,250,.42),rgba(243,251,250,0) 52%);
   /* type and shape */
-  --o-display:Outfit,system-ui,sans-serif;--o-mono:"Martian Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --o-display:var(--ui-font,Manrope,system-ui,sans-serif);--o-mono:"Martian Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
   --o-weight-display:300;
   --o-r-s:10px;--o-r-m:16px;--o-r-l:24px;--o-r-pill:999px;
   /* Layout contract for the world interface (release/MOBILE_OVERHAUL.md). Every piece of interface sits in one

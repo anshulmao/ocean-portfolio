@@ -24,7 +24,7 @@ body[data-camera="first"][data-submerged="true"] .mask-frame>*{opacity:1;visibil
 body[data-submerged="true"] .dive-flag{display:none}
 
 /* The planner's own conditions line (hud.js adds it under the planner's title). */
-.plan-conditions{margin:8px 0 0!important;font:500 10px/1.3 var(--holo-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--holo-strong)}
+.plan-conditions{margin:8px 0 0!important;font:500 10px/1.3 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;text-transform:uppercase;color:var(--holo-strong)}
 
 /* 4. Entry chips and notes from dive-plan.js, dressed here. Plan your dive is the checklist; the guided dive is
    the buddy pair. The glyphs are masks, so they take the chip's own colour by day and by night. */

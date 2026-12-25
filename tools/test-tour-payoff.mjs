@@ -131,9 +131,9 @@ try {
   assert.equal(await page.locator('#diver-profile .surface-ending').count(), 1);
   // It stands over the diver, not where the diver was while the view was still coming round to the surface.
   await page.waitForFunction(() => { const r = document.querySelector('#diver-profile').getBoundingClientRect(), [x] = window.oceanProfile.screenPoint(1), left = Math.min(Math.max(12, x - r.width / 2), innerWidth - r.width - 12); return Math.abs(r.left - left) < 30; }, null, {timeout:90000});
-  // The light or dark switch on the card: a press anywhere on it turns the interface over, and again turns it back.
+  // The Night sky switch on the card, named as on the reading site: a press anywhere on it turns the interface over, and again turns it back.
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme), themeBefore = await theme();
-  const themeSwitch = page.getByRole('switch', {name:'Dark mode'});
+  const themeSwitch = page.getByRole('switch', {name:'Night sky'});
   const switchEdge = {x:4, y:20};
   await themeSwitch.click({position:switchEdge});
   assert.notEqual(await theme(), themeBefore, 'a press on one end of the switch changes the theme');

@@ -1,12 +1,8 @@
 /* The shared finish for the ocean and its logbook. Loaded after the legacy component sheets. Geometry and state
    contracts stay with their owners; this file owns surfaces, type, controls and motion. */
+/* The --ui-* tokens themselves live in ui-tokens.css, shared with the reading site; the ocean's older names follow them. */
 :root{
-  --ui-ground:#f3f8f7;--ui-surface:#e4eeec;--ui-raised:#fff;
-  --ui-ink:#143d46;--ui-secondary:#385c63;--ui-muted:#526e73;--ui-accent:#176c70;
-  --ui-deep:#102b34;--ui-deep-raised:#193b45;--ui-foam:#eef6f5;--ui-foam-muted:#b9cecf;
-  --ui-radius:10px;--ui-sheet:16px;--ui-fast:140ms;--ui-normal:320ms;--ui-slow:520ms;
-  --ui-ease:cubic-bezier(.2,.7,.2,1);--ui-exit:cubic-bezier(.4,0,1,1);
-  --o-display:Outfit,system-ui,sans-serif;--o-weight-display:400;
+  --o-weight-display:var(--ui-weight-display);
   --o-surface-0:var(--ui-ground);--o-surface-1:var(--ui-surface);--o-surface-2:#d4e5e2;
   --o-ink:var(--ui-ink);--o-ink-2:var(--ui-secondary);--o-muted:var(--ui-muted);--o-accent-ink:var(--ui-accent);
   --motion-hover:var(--ui-fast);--motion-standard:var(--ui-normal);--motion-slow:var(--ui-slow);
@@ -17,11 +13,18 @@ html[data-theme="night"]{--o-ink:var(--ui-foam);--o-ink-2:var(--ui-foam-muted);-
 html body{font-family:var(--o-display)}
 html body *{text-shadow:none!important}
 html body :is(button,input,select,textarea,kbd){font-family:var(--o-display)}
-html body :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid var(--holo-focus,var(--ui-accent));outline-offset:4px}
+/* Text: one face at the reading site's weight and tracking. Live readings keep their digits in columns: wherever a
+   sheet once asked for a monospace face it now asks this one for tabular figures. */
+html body{font-weight:var(--ui-weight-text);letter-spacing:var(--ui-track-text)}
+/* One focus ring. --holo-focus is the ring's colour for the ground it is on (hologram.css): ink above a daylit sea, pale at depth. */
+html body :is(button,a,summary,input,select,textarea):focus-visible{outline:var(--ui-ring) solid var(--holo-focus,var(--ui-focus));outline-offset:var(--ui-ring-offset)}
+/* A surface with its own ground names its ring: pale on the dark ones, the card's own ink on the profile card and the surfacing card. */
+html body :is(.settings-menu,.expedition-dialog,.expedition-tools,.dive-plan,.site-card,.reef-collection,#coast-tools,#shore-stills,#island-walk,#gear-check){--holo-focus:var(--ui-focus-deep)}
+html body :is(.diver-profile,.surface-ending){--holo-focus:var(--o-ink)}
 html body :is(.holo,.holo--reading,.holo-deep,.ocean-dialog,dialog.ds,.dive-prompt,.tour-card,.journey-toast){
   --holo:#9adbd5;--holo-strong:var(--ui-foam);--holo-ink:var(--ui-foam);--holo-dim:#91b5b66b;--holo-faint:#91b5b62b;
   --holo-tint:var(--ui-deep-raised);--holo-tint-solid:var(--ui-deep);--holo-fill:var(--ui-deep-raised);
-  --holo-fill-hover:#264d57;--holo-fill-on:#32616a;--holo-focus:#c2eeea;
+  --holo-fill-hover:#264d57;--holo-fill-on:#32616a;--holo-focus:var(--ui-focus-deep);
   --holo-font:var(--o-display);--holo-mono:var(--o-display);--holo-glow:none;--holo-text-glow:none;--holo-halo:none;
   color:var(--holo-ink);background:var(--ui-deep);background-image:none;border:0;border-radius:var(--ui-sheet);
   box-shadow:none;text-shadow:none;backdrop-filter:none; /* taste-skill-ignore: removes inherited blur */
@@ -34,25 +37,22 @@ html body :is(.holo-label,.holo-value){font-size:13px;line-height:1.4}
 html body :is(.holo,.ocean-dialog,dialog.ds) *{text-shadow:none}
 
 /* Surface: the ocean is the image; the interface is quiet, legible ink. */
-html body .wordmark{font-size:17px;letter-spacing:-.02em;font-weight:500;text-transform:none}
-html body .wordmark span{font-size:13px;letter-spacing:0;opacity:1;font-weight:400}
+/* The name and the role line are the reading site's brand line: same face, weight and words. */
+html body .wordmark{font:var(--ui-weight-display) clamp(17px,1.55vw,23px)/1.12 var(--o-display);letter-spacing:var(--ui-track-display);text-transform:none}
+html body .wordmark span{margin-top:4px;font-size:13px;font-weight:var(--ui-weight-text);letter-spacing:var(--ui-track-text);opacity:1}
 html body .surface-nav{gap:4px;padding:0;border:0;background:none;box-shadow:none;text-shadow:none}
-html body .surface-nav a{font:400 14px/1.2 var(--o-display);letter-spacing:0;text-transform:none;min-height:44px;display:inline-flex;align-items:center;border-radius:var(--ui-radius)}
+html body .surface-nav a{font:var(--ui-weight-text) 15px/1.2 var(--o-display);letter-spacing:var(--ui-track-text);text-transform:none;min-height:44px;display:inline-flex;align-items:center;border-radius:var(--ui-radius)}
 html body .surface-nav a:hover{background:var(--ui-ground);color:var(--ui-ink)}
 html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{width:min(780px,65vw)}
-html body .hero .surface-copy h1{font-size:clamp(38px,5.1vw,74px);font-weight:400;line-height:1.04;color:var(--o-ink);text-shadow:none}
+html body .hero .surface-copy h1{font-size:clamp(38px,5.1vw,74px);font-weight:var(--o-weight-display);letter-spacing:var(--ui-track-display);line-height:1.04;color:var(--o-ink);text-shadow:none}
 html body .hero .surface-copy h1 span{display:block;font:inherit;color:inherit}
 html body:not([data-submerged="true"]) .hero .surface-copy .lede{margin-top:28px;max-width:43ch;color:var(--o-ink);font-size:clamp(17px,1.5vw,21px);line-height:1.5}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button,.ds-open){min-height:52px;border:0;border-radius:var(--ui-radius);box-shadow:none;text-shadow:none;backdrop-filter:none;font-size:16px;letter-spacing:0} /* taste-skill-ignore: removes inherited blur */
-html body:not([data-submerged="true"]) .portfolio-actions .dive-button{background:var(--ui-ink);color:var(--ui-foam)}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.guided-button,.ds-open){background:var(--ui-ground);color:var(--ui-ink)}
-html body .guided-button small{background:var(--ui-surface);color:var(--ui-secondary);font-size:13px;border-radius:4px}
 html body .portfolio-links .hero-link{border:0;font-size:14px;text-decoration:none;min-height:44px;color:var(--o-ink)}
 html body .portfolio-links .hero-link:hover{text-decoration:underline;text-underline-offset:5px}
 html body .portfolio-links .hero-link+.hero-link{border:0}
 html body :is(.surface-copy,.portfolio-actions,.portfolio-links){text-shadow:none}
 html body .surface-copy{pointer-events:auto}
-html body .constellation-label{font:400 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
+html body .constellation-label{font:var(--ui-weight-text) 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
 html body:not([data-submerged="true"]) :is(.heading-indicator,.depth){display:none}
 html body .settings-menu{padding:20px;border-radius:var(--ui-sheet);background:var(--ui-deep);box-shadow:0 20px 60px #00182040} /* taste-skill-ignore: real floating settings menu */
 html body .settings-menu :is(.holo-label,summary){font-size:15px;letter-spacing:0;text-transform:none}
@@ -65,10 +65,10 @@ html body .settings-menu :is(.settings-head,.settings-folder,.settings-subgroup)
 html body .settings-menu input[type="range"]::-webkit-slider-thumb{box-shadow:none}
 html body .diver-profile{background:var(--o-surface-0);border:0;border-radius:var(--ui-sheet);box-shadow:0 16px 48px #00182030} /* taste-skill-ignore: real floating profile dialog */
 html body .diver-profile-head img{box-shadow:none}
-html body .diver-profile :is(button,a){border:0;border-radius:var(--ui-radius);min-height:44px;font-size:14px}
+html body .diver-profile :is(button,a):not(.diver-profile-more,.diver-profile-resume){border:0;border-radius:var(--ui-radius);min-height:44px;font-size:14px}
 html body .diver-profile-close{width:44px;height:44px}
 html body .diver-profile :is(.diver-profile-role,.diver-profile-base,.diver-profile-kicker){font-size:13px}
-html body :is(.holo-chip,.tour-card button,.dive-prompt button){border:0;border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam);font:400 14px/1.3 var(--o-display);letter-spacing:0;text-transform:none;min-height:44px;box-shadow:none}
+html body :is(.holo-chip:not(.plan-start,.plan-tour),.tour-card button,.dive-prompt button){border:0;border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam);font:var(--ui-weight-text) 14px/1.3 var(--o-display);letter-spacing:0;text-transform:none;min-height:44px;box-shadow:none}
 html body :is(.plan-board,.plan-board-head,.plan-site,.plan-info,.tour-card,.dive-prompt){background-image:none;box-shadow:none}
 html body .plan-board{background:var(--ui-deep);border:0;border-radius:var(--ui-sheet)}
 html body .tour-fade{visibility:hidden;transition:opacity var(--ui-normal) var(--ui-ease),visibility 0s var(--ui-normal)}
@@ -76,7 +76,7 @@ html body .tour-fade[data-on="true"]{visibility:visible;transition:opacity 200ms
 html body section.tour-card[data-show="false"]{display:none}
 html body :is(.journey-toast,.zone-card){visibility:hidden;transition:opacity var(--ui-normal) var(--ui-ease),translate var(--ui-normal) var(--ui-ease),visibility 0s var(--ui-normal)}
 html body :is(.journey-toast,.zone-card)[data-show="true"]{visibility:visible;transition:opacity var(--ui-normal) var(--ui-ease),translate var(--ui-normal) var(--ui-ease),visibility 0s}
-html body .reef-label span{font:400 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
+html body .reef-label span{font:var(--ui-weight-text) 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
 
 /* Shared underwater controls. Physical gauges/charts keep their functional marks. */
 html body :is(.expedition-tools button,.view-controls button,.archive-toggle,.dive-computer-toggle,.quiet-ui-toggle,.quiet-ui-restore,.quiet-ui-computer,.interact-prompt){
@@ -97,7 +97,7 @@ html body dialog.ds .ds-detail>:not(.art){background:none}
 html body dialog.ds :is(.ds-card,.ds-stat,.ds-visit,.ds-metric,.ds-highlight,.ds-rate,.ds-chart-wrap){background:var(--ui-deep-raised);border:0;border-radius:var(--ui-radius);box-shadow:none}
 html body dialog.ds :is(.ds-head,.ds-section,.ds-foot){border-color:transparent}
 html body dialog.ds :is(h2,h3,button,summary){text-transform:none;letter-spacing:0;text-shadow:none}
-html body dialog.ds .ds-head h2{font-size:32px;font-weight:400}
+html body dialog.ds .ds-head h2{font-size:32px;font-weight:var(--o-weight-display);letter-spacing:var(--ui-track-display)}
 html body dialog.ds :is(.ds-panel,.ds-map,.ds-more-list){background:var(--ui-deep-raised);border:0;border-radius:var(--ui-radius);box-shadow:none}
 html body dialog.ds :is(.ds-pin,.ds-dot){box-shadow:none}
 html body dialog.ds :is(.holo-label,.ds-sub,.ds-tiles dt,.ds-tiles span,.ds-panel h3){font-size:13px;line-height:1.5;text-transform:none;letter-spacing:0}
@@ -138,20 +138,47 @@ html body dialog.ds :is(.holo-label,.ds-sub,.ds-tiles dt,.ds-tiles span,.ds-pane
 }
 @media print{html body #landmark-dialog{background:white;color:black}}
 
-/* One radius for actions on the surface, at depth and back on shore.
-   Keep the geometry of physical controls (compasses, sticks and chart marks). */
-html body :is(.dive-button,.guided-button,.ds-open,.holo-chip,.expedition-primary,.plan-start,.plan-tour,
-  .diver-profile-resume,.diver-profile-more,.dialog-return,.archive-toggle,.dive-computer-toggle,
-  .interact-prompt,.movement-reset,.movement-export,.explore-back,.settings-quick>button,
-  .touch-key,.settings-toggle,.settings-close,.movement-preset-row>button,.photo-zoom button){
+/* Two control shapes, bound to meaning (ui-tokens.css). Physical controls (compasses, sticks and chart marks) keep
+   their own geometry.
+   A KEY operates the world: HUD tools, the guided card's keys, settings rows, touch keys, tabs. Flat, the small corner. */
+html body :is(.holo-chip,.archive-toggle,.dive-computer-toggle,.interact-prompt,.movement-reset,.movement-export,
+  .settings-quick>button,.touch-key,.settings-toggle,.settings-close,.movement-preset-row>button,.photo-zoom button){
   border-radius:var(--ui-radius)
 }
-html body :is(.settings-menu,.diver-profile,.expedition-dialog,.dive-plan,.site-card) :is(button,summary,a):focus-visible{
-  outline:2px solid currentColor;outline-offset:2px
+/* An ACTION takes the visitor somewhere: the hero's ways in, a sheet's or a dialog's buttons, a way back. It is the
+   reading site's brushed pill, written here once: pale for a secondary action and solid for the primary one, and the
+   other way round on a dark ground (a night sky, under water, a dark sheet), where --action-* point at the -deep set.
+   Each owner's sheet keeps only its layout and, where a row is tight, its size. */
+html body{
+  --action-base:var(--ui-action-base);--action-surface:var(--ui-action-surface);--action-ink:var(--ui-action-ink);
+  --action-edge:var(--ui-action-edge);--action-halo:var(--ui-action-halo);--action-drop:var(--ui-action-drop);
+  --action-solid-base:var(--ui-action-solid-base);--action-solid:var(--ui-action-solid);--action-solid-ink:var(--ui-action-solid-ink);--action-solid-edge:var(--ui-action-solid-edge);
 }
-
-/* The dive log button is light in every theme, so its New tag keeps dark ink (the page's ink turns white at night). */
-html body .portfolio-actions .ds-open small,html body .portfolio-actions .ds-open[data-seen] small{color:var(--ui-ink)}
+html[data-theme="night"] body,html body[data-submerged="true"],html body :is(#landmark-dialog,.ocean-dialog,.expedition-dialog,.dive-plan){
+  --action-base:var(--ui-action-base-deep);--action-surface:var(--ui-action-surface-deep);--action-ink:var(--ui-action-ink-deep);
+  --action-edge:var(--ui-action-edge-deep);--action-halo:var(--ui-action-halo-deep);--action-drop:var(--ui-action-drop-deep);
+  --action-solid-base:var(--ui-action-solid-base-deep);--action-solid:var(--ui-action-solid-deep);--action-solid-ink:var(--ui-action-solid-ink-deep);--action-solid-edge:var(--ui-action-solid-edge-deep);
+}
+html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){
+  min-height:var(--ui-control-h);padding:0 18px;border:1px solid var(--action-edge);border-radius:var(--ui-radius-control);
+  background:var(--action-surface) var(--action-base);color:var(--action-ink);box-shadow:inset 0 1px 0 var(--action-halo),0 2px 5px var(--action-drop);
+  font:var(--ui-weight-strong) 15px/1 var(--o-display);letter-spacing:var(--ui-track-text);text-transform:none;text-decoration:none;text-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none; /* taste-skill-ignore: removes inherited blur */
+  transition:translate var(--ui-fast) var(--ui-ease),scale var(--ui-fast) var(--ui-ease),filter var(--ui-fast) var(--ui-ease);
+}
+html body :is(.dive-button,.diver-profile-more,.dialog-return,.plan-start,.expedition-primary,.arc-pill--primary){
+  border-color:var(--action-solid-edge);background:var(--action-solid) var(--action-solid-base);color:var(--action-solid-ink)
+}
+html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{filter:brightness(1.07);text-decoration:none}
+html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):disabled{opacity:.78;cursor:default}
+@media(prefers-reduced-motion:no-preference){
+  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{translate:0 -2px}
+  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):active{translate:0 0;scale:.98}
+}
+/* A phone's actions are a finger tall, not taller: the row above the water is short. */
+@media(max-width:600px),(pointer:coarse) and (max-height:499px){
+  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){min-height:var(--ui-tap)}
+}
 
 /* The guided dive's card (the owner's notes, Nov 2026): glass over the water rather than a solid slab, so the reef shows
    through it, with square-cornered keys rather than pills. A dark tint under a blur keeps the words legible over the
@@ -243,7 +270,6 @@ html body .site-card kbd{padding:2px 5px;border:1px solid var(--tour-line);borde
 html body .site-card-close{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:var(--ui-radius);background:#061c25a6;color:var(--ui-foam);cursor:pointer}
 html body .site-card-close svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 html body .site-card-tail{position:absolute;left:50%;bottom:-8px;width:14px;height:14px;margin-left:-7px;rotate:45deg;background:inherit;border:inherit;border-top-color:transparent;border-left-color:transparent;border-radius:0 0 3px 0;-webkit-backdrop-filter:none;backdrop-filter:none}
-html body .site-card :is(button):focus-visible{outline:2px solid var(--ui-foam);outline-offset:2px}
 /* While a site's card is up it carries that site's action: the prompt at the bottom and the Here card stand down. */
 html body[data-site-card] :is(#interact-prompt,.calm-ahead,#reef-labels){visibility:hidden!important}
 html body:is([data-clear-ui="true"],[data-safety-stop="true"]) .site-card{visibility:hidden!important}

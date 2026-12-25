@@ -11,7 +11,6 @@
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt){border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
 :is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle):is([aria-pressed="true"],[aria-expanded="true"]),:is(.weather-picker,.theme-control)>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on);box-shadow:inset 0 0 14px #5fe9ff38,var(--holo-glow)}
-:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt,.dialog-close):focus-visible,:is(.view-controls,.swim-controls,.map-heading,.map-legend,.map-chart,.movement-actions,.weather-picker,.theme-control)>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 @media(hover:hover){
   :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt):hover{border-color:var(--holo);background:var(--holo-fill-hover)}
   :is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
@@ -66,9 +65,8 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 .settings-group:last-child{padding-bottom:4px;border-bottom:0}
 .settings-folder>summary{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:24px;padding:0 22px 0 0;color:var(--holo);font:500 11px/1.3 var(--holo-font);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;list-style:none}
 .settings-folder>summary::-webkit-details-marker{display:none}
-.settings-folder>summary::after{content:'+';position:absolute;right:2px;font:400 16px/1 var(--holo-mono);color:var(--holo)}
+.settings-folder>summary::after{content:'+';position:absolute;right:2px;font:400 16px/1 var(--holo-mono);font-variant-numeric:tabular-nums;color:var(--holo)}
 .settings-folder[open]>summary::after{content:'−'}
-.settings-folder>summary:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 .settings-group-body{padding-top:var(--settings-gap)}
 .settings-group h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:var(--holo)}
 .settings-subgroup{padding:12px 0 0;border-top:1px solid var(--holo-faint)}
@@ -78,7 +76,7 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 .theme-control{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-width:0;margin:0;padding:0;border:0}
 .time-scrubber{grid-column:1/-1}
 .time-title{display:flex;justify-content:space-between;align-items:baseline;font:500 10px/1 var(--holo-font);letter-spacing:.14em;color:var(--holo-strong)}
-#time-reading{font:500 16px/1 var(--holo-mono);letter-spacing:.06em;color:var(--holo-ink);text-shadow:var(--holo-text-glow)}
+#time-reading{font:500 16px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--holo-ink);text-shadow:var(--holo-text-glow)}
 .time-track{position:relative;margin:3px 6px 0;padding-top:15px}
 #time-orb{position:absolute;top:0;width:11px;height:11px;border-radius:50%;background:var(--holo-amber);box-shadow:0 0 10px #ffcf7aa6;transform:translate(-50%,var(--rise,0px));pointer-events:none}
 #time-orb[data-kind="moon"]{background:none;box-shadow:inset -3px -1px 0 0 var(--holo-strong)}
@@ -87,18 +85,17 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 :is(#time-slider,.movement-field input[type="range"])::-webkit-slider-thumb{appearance:none;width:8px;height:18px;margin-top:-8px;border:1px solid var(--holo-strong);border-radius:1px;background:#0a3a4f;box-shadow:0 0 8px #5fe9ff80}
 :is(#time-slider,.movement-field input[type="range"])::-moz-range-track{height:2px;background:var(--holo-dim)}
 :is(#time-slider,.movement-field input[type="range"])::-moz-range-thumb{width:7px;height:17px;border:1px solid var(--holo-strong);border-radius:1px;background:#0a3a4f}
-:is(#time-slider,.movement-field input[type="range"]):focus-visible{outline:2px solid var(--holo-focus);outline-offset:2px}
-.time-labels{display:flex;justify-content:space-between;margin:1px 0 9px;font:400 9px/1 var(--holo-mono);letter-spacing:.06em;color:var(--holo)}
+.time-labels{display:flex;justify-content:space-between;margin:1px 0 9px;font:400 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--holo)}
 .theme-control>button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:6px 4px;font-size:10px;letter-spacing:.01em;white-space:nowrap}
 .theme-control>button svg{width:14px;height:14px;flex:none}
-.sky-clock{margin-top:10px;font:400 10px/1 var(--holo-mono);letter-spacing:.1em;color:var(--holo)}
+.sky-clock{margin-top:10px;font:400 10px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;color:var(--holo)}
 .holo-switch{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 12px;margin-top:12px;cursor:pointer}
 .holo-switch input{position:absolute;left:0;top:50%;width:38px;height:22px;margin:-11px 0 0;opacity:0;cursor:pointer}
 .holo-switch i{grid-row:1/3;position:relative;width:38px;height:20px;border:1px solid var(--holo-dim);border-radius:10px;background:var(--holo-fill)}
 .holo-switch i::before{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--holo)}
 .holo-switch input:checked+i{border-color:var(--holo-strong);background:var(--holo-fill-on)}
 .holo-switch input:checked+i::before{translate:18px 0;background:var(--holo-ink);box-shadow:0 0 8px var(--holo)}
-.holo-switch input:focus-visible+i{outline:2px solid var(--holo-focus);outline-offset:3px}
+.holo-switch input:focus-visible+i{outline:var(--ui-ring) solid var(--holo-focus);outline-offset:var(--ui-ring-offset)}
 .holo-switch span{font:500 13px/1.2 var(--holo-font);color:var(--holo-ink)}
 .holo-switch small{grid-column:2;font:400 11px/1.3 var(--holo-font);color:var(--holo)}
 .weather-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -142,7 +139,6 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 .settings-surface[hidden]{display:none}
 .settings-surface svg{width:15px;height:15px}
 .settings-surface:hover{border-color:var(--holo-strong);background:var(--holo-fill-hover)}
-.settings-surface:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 .brightness-quick{position:fixed;top:var(--hud-top);right:var(--pad);z-index:7;width:155px;padding:10px 12px;background:#092835e8}
 .brightness-quick>div{display:flex;align-items:center;justify-content:space-between;font:500 11px/1.4 var(--holo-font)}
 .brightness-quick output{font-variant-numeric:tabular-nums;color:var(--holo-strong)}
@@ -158,7 +154,7 @@ body:is([data-menu="open"],[data-clear-ui="true"],[data-safety-stop="true"],[dat
 .key-reference div{display:flex;align-items:center;gap:9px;min-width:0}
 .key-reference dt{display:flex;flex:none;gap:3px;min-width:51px}
 .key-reference dd{margin:0;font:400 12px/1.25 var(--holo-font);color:var(--holo-ink)}
-:is(.settings-menu,.interact-prompt,.dive-computer-toggle) kbd{min-width:23px;height:22px;padding:0 5px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-strong);font:500 10px/1 var(--holo-mono);opacity:1}
+:is(.settings-menu,.interact-prompt,.dive-computer-toggle) kbd{min-width:23px;height:22px;padding:0 5px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-strong);font:500 10px/1 var(--holo-mono);font-variant-numeric:tabular-nums;opacity:1}
 
 /* 3. Compass. A dive compass card read edge-on: hud.js slides .heading-tape under the fixed lubber line and
    keeps a bezel marker (.heading-bug, on the card) on the bearing of the nearest site not yet found, with a
@@ -185,7 +181,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .heading-indicator[data-turn="right"] .heading-turn{right:22px;rotate:-135deg;opacity:1}
 .heading-readout{display:inline-flex;align-items:baseline;gap:8px;margin-top:13px;text-shadow:var(--holo-text-glow)}
 .heading-readout span{font:500 9px/1 var(--holo-font);letter-spacing:.2em;color:var(--holo)}
-.heading-readout strong{font:500 15px/1 var(--holo-mono);letter-spacing:.06em}
+.heading-readout strong{font:500 15px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .heading-readout #heading-cardinal{min-width:1.3em;font-family:var(--holo-font);color:var(--holo-strong);text-align:right}
 
 /* 4. Minimap. Round by default: a 50 m radius of reef around the diver, heading up. The lens is 100 m across inside its
@@ -198,13 +194,13 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .map-lens::before{content:"";position:absolute;inset:0;z-index:2;border-radius:50%;background:repeating-conic-gradient(from -.7deg,var(--holo-strong) 0 1.4deg,#0000 1.4deg 30deg);-webkit-mask-image:radial-gradient(circle closest-side,#0000 0 92%,#000 93%);mask-image:radial-gradient(circle closest-side,#0000 0 92%,#000 93%);pointer-events:none}
 .map-lens::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0000 0 49.2%,var(--holo-faint) 50% 51%,#0000 51.8%),linear-gradient(var(--holo-faint),var(--holo-faint)) 50% 0/1px 100% no-repeat,linear-gradient(var(--holo-faint),var(--holo-faint)) 0 50%/100% 1px no-repeat,repeating-linear-gradient(0deg,#8ff4ff12 0 1px,#0000 1px 3px);pointer-events:none}
 .map-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0000 0 300deg,#8ff4ff24 360deg);opacity:0;pointer-events:none}
-.map-range{position:absolute;left:50%;bottom:7px;z-index:2;translate:-50% 0;font:500 7px/1 var(--holo-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--holo-strong);text-shadow:0 0 3px #021d2a;pointer-events:none}
+.map-range{position:absolute;left:50%;bottom:7px;z-index:2;translate:-50% 0;font:500 7px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;text-transform:uppercase;color:var(--holo-strong);text-shadow:0 0 3px #021d2a;pointer-events:none}
 /* Until the first frame the chart rests on the dive entry point. The canvas covers 320 m (expedition-ui.js), so the
    lens stays filled at the edges of the reef. */
 .map-chart{position:absolute;left:50%;top:50%;width:312%;height:332%;transform-origin:0 0;transform:translate(-50%,-75%);will-change:transform}
 .map-terrain{position:absolute;left:-20.513%;top:-16.265%;width:141.026%;height:132.53%;pointer-events:none}
 .map-orientation{display:none}
-.map-chart button{position:absolute;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;padding:0;border:1px solid var(--holo-strong);border-radius:50%;background:#04202fe0;color:var(--holo-ink);font:500 9px/1 var(--holo-mono);box-shadow:0 0 8px #5fe9ff66}
+.map-chart button{position:absolute;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;padding:0;border:1px solid var(--holo-strong);border-radius:50%;background:#04202fe0;color:var(--holo-ink);font:500 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;box-shadow:0 0 8px #5fe9ff66}
 .map-chart button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 /* A site beyond the rim: a small pip in its signal colour on the rim, hollow once the site has been found. It keeps the button's size, so it is as easy to press. */
 .reef-map[data-view="round"] .map-chart button[data-off="true"]{border-color:#0000;background:none;box-shadow:none;color:#0000;font-size:0;scale:1!important}
@@ -223,7 +219,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .map-expand svg{width:13px;height:13px}
 .map-expand-in{display:none}
 .reef-map[data-view="round"] :is(.map-heading,.map-legend,.chart-key,#map-caption){display:none}
-.reef-map[data-view="round"] .map-reading{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:9px;font:500 9px/1 var(--holo-mono);letter-spacing:.1em;white-space:nowrap;text-shadow:var(--holo-text-glow)}
+.reef-map[data-view="round"] .map-reading{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:9px;font:500 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;white-space:nowrap;text-shadow:var(--holo-text-glow)}
 .reef-map[data-view="round"] #speed-value{color:var(--holo)}
 .reef-map[data-view="round"] .journey-progress{margin-top:6px;font-size:8px;letter-spacing:.1em;text-align:center;text-shadow:var(--holo-text-glow)}
 /* Expanded: the same chart, north-fixed, in a panel with its legend. */
@@ -232,7 +228,7 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .reef-map[data-view="full"] .map-lens::after{border-radius:0;background:repeating-linear-gradient(0deg,#8ff4ff0d 0 1px,#0000 1px 3px)}
 .reef-map[data-view="full"] .map-chart{left:0;top:0;width:100%;height:100%;transform:none}
 .reef-map[data-view="full"] .map-chart button{width:24px;height:24px;margin:-12px 0 0 -12px;font-size:11px}
-.reef-map[data-view="full"] .map-orientation{display:block;position:absolute;right:6px;top:6px;z-index:1;padding:3px 5px;background:#04202fb8;font:500 9px/1 var(--holo-mono);letter-spacing:.08em;color:var(--holo-strong)}
+.reef-map[data-view="full"] .map-orientation{display:block;position:absolute;right:6px;top:6px;z-index:1;padding:3px 5px;background:#04202fb8;font:500 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--holo-strong)}
 .reef-map[data-view="full"] :is(.map-rose,.map-lubber,.map-sweep,.map-range),.reef-map[data-view="full"] .map-lens::before{display:none}
 .reef-map[data-view="full"] .map-expand{left:auto;right:10px;top:8px;border-radius:3px}
 .reef-map[data-view="full"] .map-expand-out{display:none}
@@ -242,9 +238,9 @@ body:not([data-submerged="true"],[data-exploring="true"]) .heading-indicator{opa
 .map-heading>button{padding:7px 9px;font-size:11px;letter-spacing:.02em}
 .map-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .map-legend>button{min-height:42px;padding:6px 3px;font-size:11px;line-height:1.2}
-.map-legend span{display:block;margin-bottom:4px;font:500 9px/1 var(--holo-mono);color:var(--holo)}
-.chart-key{margin-top:10px;font:400 8px/1 var(--holo-mono);letter-spacing:.1em;text-align:center;color:var(--holo)}
-.reef-map[data-view="full"] .map-reading{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--holo-faint);font:500 9px/1 var(--holo-mono);letter-spacing:.1em}
+.map-legend span{display:block;margin-bottom:4px;font:500 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;color:var(--holo)}
+.chart-key{margin-top:10px;font:400 8px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em;text-align:center;color:var(--holo)}
+.reef-map[data-view="full"] .map-reading{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--holo-faint);font:500 9px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.1em}
 #map-caption{min-height:2.9em;margin:10px 0 0;font:400 12px/1.45 var(--holo-font);color:var(--holo-ink)}
 
 /* 5. Depth gauge, down the left edge. world.js moves #depth-marker (0 to 60 m); dive-hud.js slides #depth-max, the
@@ -305,7 +301,7 @@ body[data-camera="first"] .depth{--depth-weight:.66}
 .spg-reserve{stroke:var(--holo-coral);stroke-width:3.4;stroke-linecap:butt}
 .spg-minor{stroke:var(--holo);stroke-width:.8}
 .spg-major{stroke:var(--holo-ink);stroke-width:1.5}
-.spg-numerals text{fill:var(--holo-ink);stroke:none;font:500 8.5px var(--holo-mono);text-anchor:middle}
+.spg-numerals text{fill:var(--holo-ink);stroke:none;font:500 8.5px var(--holo-mono);font-variant-numeric:tabular-nums;text-anchor:middle}
 .spg-needle{position:absolute;left:calc(50% - 1px);bottom:50%;width:2px;height:31%;border-radius:1px 1px 0 0;background:var(--holo-ink);box-shadow:0 0 5px #5fe9ff99,0 0 1px #021d2a;transform-origin:50% 100%;transform:rotate(81deg);will-change:transform}
 .spg-needle::after{content:"";position:absolute;left:0;top:100%;width:2px;height:24%;background:var(--holo)}
 .spg-hub{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;box-sizing:border-box;border:1.5px solid var(--holo-ink);border-radius:50%;background:#04202f}
@@ -328,7 +324,7 @@ body[data-computer-open="true"][data-camera="third"] .console-computer,body[data
 .dive-computer.holo::before,.dive-computer.holo::after{left:-5px;right:auto;top:24%;bottom:auto;width:4px;height:18px;box-sizing:border-box;border:1px solid var(--holo-dim);border-right:0;border-radius:2px 0 0 2px}
 .dive-computer.holo::after{top:auto;bottom:24%}
 .computer-top{display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--holo-faint)}
-.computer-top span{font:500 8px/1 var(--holo-mono);letter-spacing:.12em;color:var(--holo)}
+.computer-top span{font:500 8px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.12em;color:var(--holo)}
 .computer-top #computer-mode{color:var(--holo-ink)}
 .computer-top i{display:inline-block;width:5px;height:5px;margin-right:6px;border-radius:50%;background:var(--holo-mint);box-shadow:0 0 8px var(--holo-mint)}
 .computer-readings{display:grid;grid-template-columns:1fr 1fr 22px;align-items:end;gap:12px;padding:11px 0 10px}
@@ -364,7 +360,7 @@ html body[data-dialog="open"] :is(.dive-computer,.dive-computer-toggle,.archive-
 .capture-hint{position:absolute;left:50%;bottom:104px;z-index:7;max-width:calc(100vw - 48px);padding:11px 22px;transform:translateX(-50%);text-align:center;--holo-tint:#04202f8f}
 .capture-hint strong{display:block;font:500 13px/1.2 var(--holo-font);letter-spacing:.04em}
 .capture-hint span{display:block;margin-top:5px;font:400 10px/1.5 var(--holo-font);color:var(--holo-strong)}
-.ascent-status{position:absolute;left:50%;top:40%;z-index:7;padding:13px 22px;transform:translate(-50%,-50%);font:500 12px/1 var(--holo-mono);letter-spacing:.14em;text-align:center;white-space:nowrap;pointer-events:none;--holo-tint:#04202f8f}
+.ascent-status{position:absolute;left:50%;top:40%;z-index:7;padding:13px 22px;transform:translate(-50%,-50%);font:500 12px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.14em;text-align:center;white-space:nowrap;pointer-events:none;--holo-tint:#04202f8f}
 .interact-prompt{position:absolute;left:50%;bottom:166px;z-index:8;display:flex;align-items:center;gap:12px;padding:9px 18px 9px 11px;transform:translateX(-50%);font-size:13px;letter-spacing:.02em;white-space:nowrap;--holo-tint:#04202f8f}
 .interact-prompt kbd{border-color:var(--holo-mint);color:var(--holo-mint)}
 :is(.capture-hint,.interact-prompt).holo{background:linear-gradient(var(--holo-tint),var(--holo-tint)),repeating-linear-gradient(0deg,#8ff4ff0f 0 1px,#0000 1px 3px)}
@@ -377,7 +373,7 @@ body[data-movement-panel="open"] .capture-hint{display:none}
 
 /* 9. Bottom edge, touch controls and the loading line. */
 .scene-footer{position:absolute;left:var(--pad);right:var(--pad);bottom:22px;z-index:5;display:flex;align-items:center;gap:20px;min-height:16px;color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);pointer-events:none}
-.location{display:flex;align-items:center;gap:10px;font:500 10px/1 var(--holo-mono);letter-spacing:.14em;white-space:nowrap}
+.location{display:flex;align-items:center;gap:10px;font:500 10px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.14em;white-space:nowrap}
 .location-dot{width:5px;height:5px;border-radius:50%;background:var(--holo-mint);box-shadow:0 0 10px var(--holo-mint)}
 .separator{opacity:.4}
 .look-hint{position:absolute;left:50%;margin:0;transform:translateX(-50%);font:400 11px/1 var(--holo-font);letter-spacing:.04em;opacity:.82;white-space:nowrap}
@@ -409,12 +405,8 @@ body:not([data-submerged="true"]) .view-controls{display:flex}
 body:is([data-menu="open"],[data-movement-panel="open"]) :is(.swim-controls,.view-controls){visibility:hidden}
 /* Below the surface the dive control joins the instruments on the left. */
 body:is([data-submerged="true"],[data-exploring="true"]) .hero{top:calc(var(--hud-top) + 70px);width:auto}
-body[data-submerged="true"] .dive-button{gap:14px;padding:9px 14px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-font);letter-spacing:.02em;text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
+body[data-submerged="true"] .dive-button{gap:14px}
 body[data-submerged="true"] .dive-button svg{width:14px;height:14px}
-@media(hover:hover){body[data-submerged="true"] .dive-button:hover{border-color:var(--holo);background:var(--holo-fill-hover);box-shadow:inset 0 0 12px #5fe9ff14}}
-body[data-submerged="true"] .dive-button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-/* At the surface the ring takes the button's own colour (dark by day, pale at night), which always stands off the water. */
-body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(--button)}
 
 /* 10. Scene controls: live tuning inside the settings menu. */
 .movement-panel{color-scheme:dark}
@@ -424,13 +416,13 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
 .movement-fields details{margin:0;border-top:1px solid var(--holo-faint)}
 .movement-fields summary{display:flex;justify-content:space-between;align-items:center;padding:13px 0;font:500 11px/1 var(--holo-font);letter-spacing:.16em;text-transform:uppercase;color:var(--holo-strong);cursor:pointer;list-style:none}
 .movement-fields summary::-webkit-details-marker{display:none}
-.movement-fields summary::after{content:'+';font:400 16px/1 var(--holo-mono);color:var(--holo)}
+.movement-fields summary::after{content:'+';font:400 16px/1 var(--holo-mono);font-variant-numeric:tabular-nums;color:var(--holo)}
 .movement-fields details[open]>summary::after{content:'\2212'}
 .movement-field{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:8px 0 12px;font:400 13px/1.4 var(--holo-font)}
 .movement-field label{align-self:center;color:var(--holo-ink)}
-.movement-output{align-self:center;font:500 11px/1 var(--holo-mono);color:var(--holo);white-space:nowrap}
+.movement-output{align-self:center;font:500 11px/1 var(--holo-mono);font-variant-numeric:tabular-nums;color:var(--holo);white-space:nowrap}
 .movement-number-controls{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 74px;align-items:center;gap:14px}
-.movement-field input[type="number"],.movement-field select{width:100%;min-width:0;min-height:32px;padding:5px 7px;border:1px solid var(--holo-dim);border-radius:2px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-mono)}
+.movement-field input[type="number"],.movement-field select{width:100%;min-width:0;min-height:32px;padding:5px 7px;border:1px solid var(--holo-dim);border-radius:2px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-mono);font-variant-numeric:tabular-nums}
 .movement-field select{width:140px;font-family:var(--holo-font)}
 .movement-panel select option{background:#062434;color:#eefdff}
 .movement-field input[type="checkbox"]{appearance:none;position:relative;align-self:center;width:38px;height:20px;margin:0;border:1px solid var(--holo-dim);border-radius:10px;background:var(--holo-fill);cursor:pointer}
@@ -438,11 +430,10 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
 .movement-field input[type="checkbox"]:checked{border-color:var(--holo-strong);background:var(--holo-fill-on)}
 .movement-field input[type="checkbox"]:checked::before{translate:18px 0;background:var(--holo-ink);box-shadow:0 0 8px var(--holo)}
 .movement-field p{grid-column:1/-1;margin:0 0 2px;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
-.movement-fields :is(input,select,summary):focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 .movement-footer{padding:12px 0 0;border-top:1px solid var(--holo-faint)}
 .movement-actions{display:flex;justify-content:space-between;gap:8px}
 .movement-actions>button{min-height:34px;padding:7px 12px;font-size:12px}
-.movement-save-status{min-height:12px;margin:9px 0 0;font:400 9px/1.4 var(--holo-mono);letter-spacing:.06em;color:var(--holo)}
+.movement-save-status{min-height:12px;margin:9px 0 0;font:400 9px/1.4 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--holo)}
 
 /* 11. Model credits. Scoped to the credits dialog: the archive dialog has its own stylesheet. */
 .credits-dialog{width:min(560px,calc(100vw - 32px));padding:40px 30px 26px;border:1px solid var(--holo-dim);border-radius:3px;background:linear-gradient(#04202feb,#04202feb),repeating-linear-gradient(0deg,#8ff4ff0a 0 1px,#0000 1px 3px);box-shadow:inset 0 0 28px #5fe9ff14,var(--holo-glow);color:var(--holo-ink);font-family:var(--holo-font);scrollbar-width:thin;scrollbar-color:var(--holo-dim) #0000}
@@ -450,7 +441,6 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
 .credits-dialog h2{font:400 clamp(30px,5vw,42px)/1.05 var(--holo-font);letter-spacing:-.02em;text-shadow:var(--holo-text-glow)}
 .credits-dialog .dialog-copy{margin:16px 0;font:400 13px/1.75 var(--holo-font);color:#c4e9f1}
 .credits-dialog a{color:var(--holo-strong);text-underline-offset:3px}
-.credits-dialog a:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 .credits-dialog .dialog-close{right:12px;top:12px;width:32px;height:32px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-size:20px;line-height:1}
 .credits-dialog #model-credits p{margin:12px 0;padding-top:12px;border-top:1px solid var(--holo-faint);font-size:13px}
 .credits-dialog #model-credits span{margin-top:4px;font-size:11px;opacity:.78}
@@ -477,8 +467,6 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
   .heading-indicator[data-turn="right"] .heading-turn{right:-9px}
   .heading-readout strong{font-size:13px}
   body:is([data-submerged="true"],[data-exploring="true"]) .hero{top:calc(var(--hud-top) + 124px)}
-  /* The three instrument buttons on the left are finger-sized: 40 px tall, 6 px apart. */
-  body[data-submerged="true"] .dive-button{min-height:40px}
   .hero .explore-button{min-height:44px;margin-top:10px}
   .archive-toggle,.dive-computer-toggle{min-height:40px;padding:6px 10px;font-size:11px}
   .archive-toggle{top:calc(var(--hud-top) + 170px)}
@@ -583,7 +571,7 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
      Each marker keeps a finger-sized box around its drawn dot (::after), so one can be taken on the chart. */
   .reef-map{top:var(--o-under-bar);right:calc(var(--o-pad) + var(--o-safe-r));z-index:var(--o-z-hud)}
   .reef-map[data-view="round"] :is(.map-range,.map-reading,.journey-progress){display:none}
-  .map-bearing{display:block;position:absolute;left:50%;bottom:6px;z-index:2;translate:-50% 0;font:500 8px/1 var(--holo-mono);letter-spacing:.08em;color:var(--holo-ink);white-space:nowrap;text-shadow:0 0 3px #021d2a,0 0 3px #021d2a;pointer-events:none}
+  .map-bearing{display:block;position:absolute;left:50%;bottom:6px;z-index:2;translate:-50% 0;font:500 8px/1 var(--holo-mono);font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--holo-ink);white-space:nowrap;text-shadow:0 0 3px #021d2a,0 0 3px #021d2a;pointer-events:none}
   .reef-map[data-view="round"] .map-expand{left:0;top:0;width:var(--map-size);height:var(--map-size);border:0;border-radius:50%;background:none;box-shadow:none}
   .reef-map[data-view="round"] .map-expand svg{position:absolute;left:-4px;bottom:-4px;width:28px;height:28px;padding:7px;box-sizing:border-box;border:1px solid var(--holo-dim);border-radius:50%;background:#04202fd1}
   .reef-map[data-view="round"] .map-expand::after{display:none}
@@ -602,7 +590,6 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   .settings-quick:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none;margin:10px 14px 0}
   .settings-quick>button{display:flex;align-items:center;gap:10px;min-height:var(--o-tap);padding:8px 12px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 13px/1.2 var(--holo-font);text-align:left;text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
   .settings-quick>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-  .settings-quick>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
   .settings-quick :is(.hud-icon,svg){width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--holo)}
   #clear-ui-settings{display:none}
   .settings-close,.settings-inline-control .time-cycle{width:var(--o-tap);height:var(--o-tap)}
@@ -654,8 +641,8 @@ body:has(.reef-map[data-view="full"]:not([hidden])) .calm-ahead{visibility:hidde
   .reef-map[data-view="full"] .atlas-place:is(.atlas-west,.atlas-east){display:none}
 }
 .reef-map .map-legend>button{position:relative;display:grid;grid-template-columns:20px 1fr;align-content:center;align-items:center;gap:2px 4px;text-align:left;padding:6px;min-height:44px}
-.reef-map .map-legend small{grid-column:2;white-space:nowrap;color:var(--holo-strong);font:500 9px/1.4 var(--holo-mono)}
-.reef-map .map-legend button[data-found="true"]::after{content:"✓";position:absolute;right:5px;top:4px;width:auto;height:auto;margin:0;background:none;color:var(--signal);font:600 11px/1 system-ui}
+.reef-map .map-legend small{grid-column:2;white-space:nowrap;color:var(--holo-strong);font:500 9px/1.4 var(--holo-mono);font-variant-numeric:tabular-nums}
+.reef-map .map-legend button[data-found="true"]::after{content:"✓";position:absolute;right:5px;top:4px;width:auto;height:auto;margin:0;background:none;color:var(--signal);font:600 11px/1 var(--o-display)}
 .reef-label>small{display:none}
 
 @media(max-width:599px),(pointer:coarse) and (max-height:499px){
