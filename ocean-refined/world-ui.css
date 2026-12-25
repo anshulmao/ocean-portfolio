@@ -47,7 +47,7 @@ body,.w-night,.w-suit{
 .w-btn kbd,.w-row kbd{color:var(--w-quiet);font:640 12px/1 var(--ui-font);letter-spacing:0}
 .w-btn:hover,.w-tag:hover{translate:0 -1px}
 .w-btn:active,.w-tag:active{scale:.97}
-.w-go{color:var(--w-go-ink);background:var(--w-go)}
+.w-go,.w-btn[aria-pressed="true"]{color:var(--w-go-ink);background:var(--w-go)}
 .w-round{width:var(--ui-tap);padding:0}
 .w-bare{background:none;box-shadow:none}
 .w-bare:hover{translate:none;background:var(--w-line)}

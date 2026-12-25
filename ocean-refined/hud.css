@@ -9,12 +9,12 @@
 
 /* 0. One recipe for every control: a faint fill, a thin lit edge, a brighter state when switched on. */
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt){border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
-:is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
+:is(.view-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle):is([aria-pressed="true"],[aria-expanded="true"]),:is(.weather-picker,.theme-control)>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on);box-shadow:inset 0 0 14px #5fe9ff38,var(--holo-glow)}
-:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt,.dialog-close):focus-visible,:is(.view-controls,.swim-controls,.map-heading,.map-legend,.map-chart,.movement-actions,.weather-picker,.theme-control)>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
+:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt,.dialog-close):focus-visible,:is(.view-controls,.map-heading,.map-legend,.map-chart,.movement-actions,.weather-picker,.theme-control)>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 @media(hover:hover){
   :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt):hover{border-color:var(--holo);background:var(--holo-fill-hover)}
-  :is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
+  :is(.view-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
 }
 .menu-toggle svg,.time-cycle svg,.weather-glyph svg,.map-expand svg{filter:var(--holo-halo)}
 
@@ -397,11 +397,6 @@ body[data-movement-panel="open"] .capture-hint{display:none}
 .view-controls{position:absolute;left:var(--pad);bottom:84px;z-index:5;display:none;gap:7px}
 body:not([data-submerged="true"]) .view-controls{display:flex}
 .view-controls>button{min-width:42px;min-height:38px;padding:6px 12px;font-size:14px}
-.swim-controls{position:absolute;left:var(--pad);bottom:62px;z-index:6;display:none;grid-template-columns:repeat(6,44px);gap:5px}
-.swim-controls>button{width:44px;height:44px;padding:0;font:500 13px/1 var(--holo-font);touch-action:none}
-.swim-controls>button:is([data-swim="ArrowUp"],[data-swim="ArrowDown"]){font-size:19px}
-.swim-controls>button:active,.swim-controls>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-@media(pointer:coarse),(max-width:600px){.swim-controls:not([hidden]){display:grid}}
 body:is([data-menu="open"],[data-movement-panel="open"]) :is(.swim-controls,.view-controls){visibility:hidden}
 /* Below the surface the dive control joins the instruments on the left. */
 body:is([data-submerged="true"],[data-exploring="true"]) .hero{top:calc(var(--hud-top) + 70px);width:auto}
@@ -502,7 +497,6 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
   .computer-depth strong{font-size:34px}
   .computer-ndl strong{font-size:22px}
   .computer-row{gap:6px}
-  .swim-controls{gap:4px}
   .capture-hint{bottom:180px;width:190px;padding:9px 14px}
   .interact-prompt{bottom:236px;padding:9px 14px 9px 10px}
   .status{bottom:172px}
@@ -533,15 +527,9 @@ body[data-menu="open"] .hero *{pointer-events:none}
 #settings-surface-now{flex-shrink:0;align-self:stretch;margin:10px 14px 0;padding:12px 14px;min-height:44px;justify-content:center;color:#fff3da;background:#725137;border:1px solid #e6b77a8c;box-shadow:0 3px 16px #051a2522}
 #settings-surface-now:hover{background:#896141}
 
-/* 13. Touch: the prompt is the action. A finger has no F key, so on touch (<html data-input="touch">, kept by
-   touch-controls.js) the prompt is one button in the controls zone, resting on the deck's keys (controls.css keeps
-   --keys-top), and says what it opens: "Read · Experience" (landmark-interactions.js writes the words for the input
-   in use). The artifact prompt takes the same place (expedition-interactions.css); the two never show together.
-   The pointer hints have nothing to say to a finger. */
-html[data-input="touch"] .interact-prompt{position:fixed;left:auto;right:max(12px,var(--o-safe-r));bottom:calc(var(--keys-top) + var(--o-gap));z-index:var(--o-z-controls);min-height:var(--o-tap);max-width:calc(100vw - var(--o-pad) - min(176px,40vw + 12px));padding:8px 16px;transform:none;border-color:var(--holo-mint);font-size:14px;white-space:normal;text-align:left}
-html[data-input="touch"] .interact-prompt kbd{display:none}
-/* On a guided dive the tour's card carries the same action, so it stays the only one. */
-html[data-input="touch"] body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .interact-prompt{visibility:hidden}
+/* 13. Touch: a finger has no F key and no pointer to hint about. What can be opened is on the site's own card and on
+   the deck's large button (controls.css). */
+html[data-input="touch"] .interact-prompt{display:none}
 html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
 
 /* 14. Phones: the layout contract (release/MOBILE_OVERHAUL.md; zones and layers in tokens.css). The top bar holds the
@@ -620,7 +608,6 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   .settings-quick>button{padding:5px 3px;justify-content:center;font-size:12px}
   .settings-quick>button svg{display:none}
   .air-gauge,.dive-computer{top:var(--o-under-bar);left:calc(var(--o-pad) + var(--o-safe-l));right:auto}
-  html[data-input="touch"] .interact-prompt{max-width:calc(20vw - var(--o-pad))}
 }
 
 /* Your coordinates under the map: two quiet figures, always the same width so they do not jitter as you swim. */

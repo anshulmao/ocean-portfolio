@@ -1,68 +1,52 @@
-/* Touch deck and the control-feel presets (touch-controls.js, movement-panel.js). Colours, glow and type come from
-   the tokens in hologram.css; press and hide/show timing from motion.css, which already knows .swim-controls.
-   The deck lives in the two bottom corners, above the dive console strip: the thumb-stick left, six keys right.
-   It is drawn only while touch is the input in use (<html data-input="touch">, kept by touch-controls.js), so a
-   mouse, a trackpad or a gamepad never sees it. Everything else on the water is a drag to look.
-   The deck's geometry sits on the root so what stands above the keys can read it: --keys-bottom and --keys-top are
-   where the keys start and end, measured up from the bottom of the view. The touch prompt (hud.css) rests on --keys-top. */
-:root{--deck-bottom:calc(64px + var(--o-safe-b));--key:clamp(44px,12.4vw,50px);--key-gap:6px;--stick:104px;--key-cols:2;--key-rows:3;
-  --keys-bottom:calc(var(--deck-bottom) + 4px);--keys-top:calc(var(--keys-bottom) + var(--key-rows)*var(--key) + (var(--key-rows) - 1)*var(--key-gap))}
+/* The touch deck (index.html, touch-controls.js): a stick for the left thumb; for the right, one large button that says
+   what it does, three small ones round it and one that opens the rest. Its parts are the kit's (.w-thumb, .w-act, .w-btn
+   in world-ui.css); this file only places them. Everything else on the water is a drag to look.
+   It is drawn only while touch is the input in use (<html data-input="touch">, kept by touch-controls.js).
+   The measures sit on the root so what stands above the deck can read them: --keys-bottom and --keys-top are where the
+   buttons start and end, measured up from the bottom of the view, and on an upright phone the sheets rest on them. */
+:root{--key:52px;--key-big:76px;--key-gap:10px;--stick:104px;--deck-side:14px;--deck-bottom:calc(14px + var(--o-safe-b));
+  --keys-bottom:var(--deck-bottom);--keys-top:calc(var(--keys-bottom) + var(--key) + var(--key-gap) + var(--key-big))}
+@media(max-width:376px){:root{--key:46px;--key-big:68px;--key-gap:8px;--stick:96px}}
+@media(max-width:599px) and (min-height:500px),(pointer:coarse) and (min-height:500px){:root{--o-controls:calc(var(--keys-top) - var(--o-safe-b) - var(--o-pad) + var(--o-gap))}}
 html .swim-controls.touch-deck{
   position:fixed;inset:0;z-index:var(--o-z-controls);display:none;grid-template-columns:none;gap:0;pointer-events:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:#0000}
 html[data-input="touch"] .swim-controls.touch-deck:not([hidden]){display:block}
 
 /* The stick's corner catches the thumb; the ring floats to wherever it lands inside it (--stick-x / --stick-y). */
-.touch-stick{position:absolute;left:max(4px,env(safe-area-inset-left,0px));bottom:var(--deck-bottom);width:164px;height:126px;pointer-events:auto;touch-action:none;cursor:grab}
-.touch-stick-base{position:absolute;left:var(--stick-x,62px);top:var(--stick-y,70px);width:var(--stick);height:var(--stick);margin:calc(var(--stick)/-2) 0 0 calc(var(--stick)/-2);box-sizing:border-box;border:1px solid var(--holo-dim);border-radius:50%;
-  background:radial-gradient(circle,#0000 0 31%,var(--holo-faint) 32% 33%,#0000 34%),radial-gradient(circle,var(--holo-fill) 0 68%,#06283a1f 100%);box-shadow:inset 0 0 18px #5fe9ff1c,var(--holo-glow);opacity:.78}
-/* Four ticks mark forward, back and the two turns. */
-.touch-stick-base::before{content:"";position:absolute;inset:7px;border-radius:50%;background:
-  linear-gradient(var(--holo),var(--holo)) 50% 0/1px 7px no-repeat,linear-gradient(var(--holo),var(--holo)) 50% 100%/1px 7px no-repeat,
-  linear-gradient(var(--holo),var(--holo)) 0 50%/7px 1px no-repeat,linear-gradient(var(--holo),var(--holo)) 100% 50%/7px 1px no-repeat;opacity:.7}
-.touch-stick-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;box-sizing:border-box;border:1px solid var(--holo-strong);border-radius:50%;background:var(--holo-fill-on);box-shadow:inset 0 0 10px #5fe9ff33,0 0 12px #5fe9ff40;will-change:translate}
-.touch-stick[data-held="true"]{cursor:grabbing}
-.touch-stick[data-held="true"] .touch-stick-base{opacity:1;border-color:var(--holo)}
-.touch-stick[data-held="true"] .touch-stick-knob{background:#8ff4ff59}
+.touch-stick{position:absolute;left:max(4px,var(--o-safe-l));bottom:var(--deck-bottom);width:min(164px,40vw);height:126px;pointer-events:auto;touch-action:none}
+.touch-stick-base{position:absolute;left:var(--stick-x,62px);top:var(--stick-y,70px);width:var(--stick);height:var(--stick);margin:calc(var(--stick)/-2) 0 0 calc(var(--stick)/-2);border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--w-knob) 16%,transparent) 88%,color-mix(in srgb,var(--w-knob) 64%,transparent) 91% 95%,transparent 97%)}
+.touch-stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:color-mix(in srgb,var(--w-knob) 88%,transparent);box-shadow:var(--w-drop);will-change:translate}
 
-/* Four keys in two rows: flashlight beside rise, scooter beside sink, so rise and sink sit under the right thumb. The
-   camera has a row of its own above them, over the flashlight. The interact key is not drawn: on touch the prompt
-   itself is the action (hud.css), right above these keys. */
-.touch-actions{position:absolute;right:max(12px,var(--o-safe-r));bottom:var(--keys-bottom);display:grid;grid-template-columns:repeat(var(--key-cols),var(--key));gap:var(--key-gap);pointer-events:auto}
-.touch-actions [data-action="interact"]{display:none}
-.touch-actions [data-photo]{grid-column:1/-1;justify-self:start}
-.touch-key{display:grid;place-items:center;width:var(--key);height:var(--key);padding:0;border:1px solid var(--holo-dim);border-radius:50%;background:var(--holo-fill);color:var(--holo-ink);box-shadow:inset 0 0 12px #5fe9ff14;touch-action:none;cursor:pointer}
-.touch-key svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:var(--holo-halo);pointer-events:none}
-.touch-key--hold{border-radius:14px}
-.touch-key:active,.touch-key[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-.touch-key[aria-disabled="true"]{opacity:.42}
-.touch-key[data-ready="true"]{border-color:var(--holo-mint);color:var(--holo-mint)}
-.touch-key:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
+.touch-actions{position:absolute;right:max(var(--deck-side),var(--o-safe-r));bottom:var(--keys-bottom)}
+.touch-actions button{pointer-events:auto}
+.touch-keys{grid-template:"more photo rise" var(--key) "act act sink" var(--key-big)/var(--key) var(--key) var(--key);align-items:center;gap:var(--key-gap)}
+.touch-keys>button{width:var(--key);height:var(--key)}
+.touch-keys>.w-act{grid-area:act;justify-self:end;width:var(--key-big);height:var(--key-big)}
+.touch-keys>.touch-more{grid-area:more}.touch-keys>[data-photo]{grid-area:photo}.touch-keys>[data-swim="Space"]{grid-area:rise}.touch-keys>[data-swim="ShiftLeft"]{grid-area:sink}
+.touch-more svg{stroke-width:3}
+/* Something to open takes the large button from the pulse. On a guided dive the guide's card opens the sites. */
+.touch-keys [data-action="interact"]:not([data-ready="true"]),.touch-keys [data-ready="true"]~.bloom{display:none}
+body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-keys [data-action="interact"]{display:none}
+body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-keys .bloom{display:grid}
+/* The pulse gathers its light again from the foot up. */
+.touch-keys .bloom[aria-disabled="true"]{color:var(--w-ink);background:linear-gradient(0deg,color-mix(in srgb,var(--w-go) 38%,transparent) var(--charge,100%),transparent 0),var(--w-ground)}
 
-/* Wide touch screens (tablets, phones on their side) keep the desktop console in the bottom right corner: the keys stand above it. */
-@media(min-width:601px){:root{--deck-bottom:calc(28px + var(--o-safe-b));--key:48px;--keys-bottom:calc(132px + var(--o-safe-b))}}
-@media(min-width:601px) and (max-height:550px){:root{--keys-bottom:calc(118px + var(--o-safe-b));--key:44px;--key-cols:4;--key-rows:2}}
-/* Very narrow phones: the ring and the keys shrink a step so the two corners never meet. */
-@media(max-width:350px){:root{--stick:92px;--key:44px;--key-gap:4px}.touch-stick{width:132px}.touch-stick-base{left:var(--stick-x,54px)}}
-/* Phones (the query of the layout tokens in tokens.css): the whole deck stands in the controls zone at the foot of the
-   view, under the sheet. Upright, the four keys make one row (flashlight, scooter, rise, sink) with the camera over the
-   flashlight, the prompt rests on them and the stick's corner narrows so the two never meet; on its side the corners
-   sit beside the sheet and the keys keep their square. */
-@media(max-width:599px),(pointer:coarse){
-  :root{--deck-bottom:calc(var(--o-pad) + var(--o-safe-b));--key:44px;--keys-bottom:var(--deck-bottom)}
-  .touch-stick{left:max(4px,var(--o-safe-l))}
-}
-@media(max-width:599px){
-  :root{--key-cols:4;--key-rows:2}
-  .touch-stick{width:min(164px,40vw)}
-  .touch-actions [data-lamp]{order:1}.touch-actions [data-swim="KeyE"]{order:2}.touch-actions [data-swim="Space"]{order:3}.touch-actions [data-swim="ShiftLeft"]{order:4}
-}
-@media(pointer:coarse) and (max-height:499px){:root{--key-cols:2;--key-rows:3}}
-/* Tablets reserve the actual deck height, including its third key row, before
-   placing a guided sheet above it. */
-@media(pointer:coarse) and (min-width:600px) and (min-height:500px){
-  :root{--o-controls:calc(var(--keys-top) - var(--o-safe-b) - var(--o-pad) + var(--o-gap))}
-}
+.touch-tray{position:absolute;right:0;bottom:calc(100% + var(--key-gap));display:none;flex-direction:column;align-items:flex-end;gap:8px}
+.touch-tray>*{touch-action:none}
+[data-more="true"]>.touch-actions .touch-tray{display:flex}
+/* While the guide teaches one of the tools in the tray, that one stands where the tray's button was. */
+.touch-deck[data-taught]:not([data-more="true"]) .touch-tray{right:auto;left:0;bottom:calc(var(--key-big) + var(--key-gap));display:flex}
+.touch-deck[data-taught]:not([data-more="true"]) .touch-more{visibility:hidden}
+.touch-deck[data-taught]:not([data-more="true"]) .touch-tray>*{display:none;width:var(--key);min-width:0;height:var(--key);padding:0}
+.touch-deck[data-taught]:not([data-more="true"]) .touch-tray :is(span,b){display:none}
+.touch-deck:not([data-more="true"]) .touch-tray>:is([data-taught="scooter"] [data-swim="KeyE"],[data-taught="lamp"] [data-lamp],[data-taught="finds"] .finds-tool){display:inline-flex}
+
+/* On its side a phone has no height to spare above the deck and plenty beside it. */
+@media(pointer:coarse) and (max-height:499px){.touch-deck[data-more="true"] .touch-tray{right:calc(100% + var(--key-gap));bottom:0}}
+/* Tablets: the hands sit further up and in. */
+@media(pointer:coarse) and (min-width:740px) and (min-height:650px){:root{--key:56px;--key-big:84px;--deck-side:22px;--deck-bottom:calc(22px + var(--o-safe-b))}.touch-stick{left:calc(12px + var(--o-safe-l))}}
 /* While touch is in use the water and the deck never scroll, zoom or select (the deck and its keys set touch-action themselves; panels still scroll). */
 html[data-input="touch"] body[data-submerged="true"]{overscroll-behavior:none}
 html[data-input="touch"] #world{touch-action:none}
@@ -78,24 +62,3 @@ html[data-input="touch"] #world{touch-action:none}
 .movement-preset-note{margin:9px 0 0;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
 @media(max-width:600px){.movement-preset-row>button{min-height:42px}}
 @media(max-width:599px),(pointer:coarse){.movement-preset-row>button{min-height:var(--o-tap)}}
-
-/* One grip for the water and the beach. A labelled shutter fills the empty
-   slot above the held controls. Keep prompt and safety-stop anchors intact. */
-html[data-input="touch"] .touch-actions .touch-key{
-  border-radius:var(--ui-radius);background:#082838de;border-color:#e0fff52e;
-  color:var(--ui-foam);box-shadow:none
-}
-html[data-input="touch"] .touch-actions .touch-key svg{filter:none}
-html[data-input="touch"] .touch-actions .touch-key:is(:active,[aria-pressed="true"]){color:#0a3041;background:#8af2db}
-html[data-input="touch"] .touch-actions [data-photo]{
-  display:flex;align-items:center;justify-content:center;gap:6px;min-width:calc(2 * var(--key) + var(--key-gap));width:auto;
-  font:500 13px/1 var(--o-display)
-}
-html[data-input="touch"] .touch-actions [data-photo]::after{content:"Photo"}
-html[data-input="touch"] .touch-stick-base{box-shadow:none;background:radial-gradient(closest-side,#092c37b3 58%,#8af2db66 60%,#092c37aa 62%)}
-html[data-input="touch"] .touch-stick-knob{background:#9fe9d7b0;border-color:#ddfffa;box-shadow:none}
-@media(pointer:coarse) and (min-width:740px) and (min-height:650px){
-  :root{--key:52px;--key-gap:8px}
-  .touch-stick{left:calc(12px + var(--o-safe-l))}
-  .touch-actions{right:calc(22px + var(--o-safe-r))}
-}

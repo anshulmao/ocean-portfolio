@@ -18,32 +18,17 @@ body:has(dialog[open],.expedition-notice:not(:empty),.reef-map[data-view="full"]
   .wildlife-note{animation:notice-in .45s ease-out both}
   @keyframes notice-in{from{opacity:0;translate:0 6px}}
 }
-.bloom:not(.touch-key),.finds-tool:not(.touch-key){display:none}
+/* The row of tools (dive-focus.css) carries the pulse and the finds on a desktop; on touch the deck does (controls.css). */
+.dive-tools>button:is(.bloom,.finds-tool){display:none}
 @media (min-width:600px) and (min-height:500px),(min-width:600px) and (pointer:fine){
   html body .dive-tools>button:is(.bloom,.finds-tool){display:inline-flex}
   html body .photo-preview{right:var(--pad);bottom:145px}
 }
-html body :is(.dive-tools,.touch-actions)>button.bloom{
-  background:linear-gradient(90deg,color-mix(in srgb,var(--w-go) 26%,transparent) var(--charge,100%),transparent 0),var(--w-ground);
-}
-html body button.bloom svg{color:var(--w-mark)}
-html body button.bloom[aria-disabled="true"]{color:#c0dddf;cursor:default}
-html body .finds-tool b{font:500 12px/1 var(--o-display);font-variant-numeric:tabular-nums}
-.touch-actions [data-photo]{grid-column:1}
-.touch-actions .finds-tool{grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.touch-actions .finds-tool span{display:none}
-.touch-actions .finds-tool svg{height:15px;width:15px}
-.touch-actions .finds-tool b{font-size:10px}
-.touch-actions .bloom{grid-column:3/5;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;border-radius:99px}
-.touch-actions .bloom span{display:block;font:500 12px/1 var(--o-display)}
-.touch-actions .bloom svg{width:16px;height:16px}
+html body .dive-tools>button.bloom{background:linear-gradient(90deg,color-mix(in srgb,var(--w-go) 26%,transparent) var(--charge,100%),transparent 0),var(--w-ground)}
+html body .dive-tools>button.bloom svg{color:var(--w-mark)}
+.finds-tool b{font:var(--ui-strong) 12px/1 var(--ui-font);font-variant-numeric:tabular-nums}
 html[data-input="touch"] body .dive-tools>button:is(.bloom,.finds-tool,#dive-photo){display:none}
-@media(min-height:500px){
-  html[data-input="touch"]{--key-cols:4;--key-rows:2}
-  html[data-input="touch"] body .touch-actions{bottom:var(--keys-bottom)}
-}
 @media(min-width:600px) and (min-height:500px){
-  html[data-input="touch"]{--keys-bottom:calc(20px + var(--o-safe-b))}
   html[data-input="touch"] body .calm-ahead{bottom:calc(var(--keys-top) + 14px);right:max(12px,var(--o-safe-r))}
   html[data-input="touch"] body .calm-depth{bottom:calc(164px + var(--o-safe-b))}
   html[data-input="touch"] body .wildlife-note{bottom:calc(300px + var(--o-safe-b))}
@@ -52,13 +37,6 @@ html[data-input="touch"] body .dive-tools>button:is(.bloom,.finds-tool,#dive-pho
   html[data-input="touch"] body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]):has(.look-there[data-show="true"]) .wildlife-note{display:none}
   html[data-input="touch"] body .dive-tools{left:calc(184px + var(--o-safe-l));bottom:calc(22px + var(--o-safe-b))}
   html[data-input="touch"] body .dive-tools kbd{display:none}
-}
-@media(max-height:499px){
-  .touch-actions .bloom{grid-column:1/3;grid-row:2}
-  html[data-input="touch"]{--key-rows:4}
-}
-@media(max-width:376px) and (min-height:500px){
-  html[data-input="touch"]{--key:44px;--key-gap:4px}
 }
 @media(min-width:600px) and (max-width:1540px){
   html body .dive-tools>button:not(.bloom,.finds-tool) span{display:none}
