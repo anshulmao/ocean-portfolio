@@ -48,12 +48,12 @@ try {
     try {
       // Exercise the effective in-page choice in both motion modes.
       await page.goto(base + (profile.reducedMotion==='reduce' ? '?motion=reduced' : '?motion=full'));await start();
-      const primer=page.locator(name==='desktop' ? '.tour-keys' : '.tour-teach');
+      const primer=page.locator('.tour-teach');
       if(profile.reducedMotion==='reduce') {
         assert.equal(await page.evaluate(()=>localStorage.getItem('ocean-guided-controls-attempted-v1')),null,'a stops-only visit does not attempt the controls');
         assert.equal(await primer.isVisible(),false);
         assert.equal(await page.getByRole('button',{name:'Try the controls again'}).isVisible(),false);
-        await press(page.getByRole('button',{name:'Start', exact:true}));
+        await press(page.getByRole('button',{name:/^Start the tour/}));
         await stage('dwell');
         assert.equal(await page.evaluate(()=>window.oceanDiagnostics.tour.sight),null);
         assert.deepEqual(errors,[]);

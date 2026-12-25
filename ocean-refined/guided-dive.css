@@ -20,7 +20,6 @@ html body .tour-card .tour-teach {font-size:14px;line-height:1.45}
 html body .tour-card .tour-keys li {font-size:13px;border:0;background:#193b45;padding:6px 9px;opacity:1}
 html body .tour-card .tour-keys li[data-next="true"] {background:#275660}
 html body .tour-card [data-tour="tutorial"] {background:transparent;text-decoration:underline;text-underline-offset:3px}
-html body .tour-card [data-tour="next"] {background:#d0eeea;color:#102b34}
 html body .tour-card .tour-head {background:transparent}
 html body .tour-card .tour-kicker {color:#b9e3e1}
 html body .tour-card .tour-count {color:#c3d9dd;font-size:13px;font-variant-numeric:tabular-nums}
@@ -52,4 +51,23 @@ html body .tour-card [hidden] {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
   html body .tour-caption,html body .tour-card {transition:none}
+}
+
+/* The one main action, in every tour state. */
+html body section.tour-card footer [data-tour="next"]{background:var(--holo);color:var(--ui-ink);border-color:transparent;text-shadow:none}
+html body section.tour-card footer [data-tour="next"] kbd{color:inherit;border-color:currentColor}
+/* The welcome asks one thing: start. The controls to try are one quiet line under it; the stops are on the rail later. */
+html body section.tour-card[data-state="intro"] :is(.tour-stations,.tour-keys){display:none}
+/* While the guide leads, the free-dive tools stand down. They come back when the visitor takes over or leaves. */
+html body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) :is(.heading-indicator,#dive-computer-toggle,.finds-tool,.bloom,.wildlife-note){display:none}
+/* A phone recomputes a live blur over the water every frame; the tint carries the text by itself. */
+@media(pointer:coarse){html body :is(section.tour-card,.site-card){-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--ui-deep) 90%,transparent)}}
+@media (max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body section.tour-card[data-state="intro"] .tour-title{display:block;font-size:17px;margin:0 0 2px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-lines,
+  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"] .tour-lines{display:block}
+}
+@media (pointer:coarse) and (max-height:499px){
+  html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{grid-template-areas:"title actions" "body body"}
+  html body section.tour-card[data-state="intro"] .tour-head{display:none}
 }

@@ -224,9 +224,6 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
   .tour-card[data-more="true"] .tour-more span{padding:0;background:none}
   /* A beat's tip takes the caption's third line, so a sheet with one is no taller than one without. */
   .tour-card[data-tip="true"]:not([data-more="true"]) .tour-lines{-webkit-line-clamp:2;line-clamp:2}
-  /* The welcome's controls are the point of it here: the chips and the one to try take the caption's place, and More
-     brings the title and caption back (the title card and the sheet's own head have just said welcome). */
-  .tour-card[data-state="intro"][data-tip="true"]:not([data-more="true"]) :is(.tour-title,.tour-lines){display:none}
   .tour-teach{margin-top:6px;font-size:12.5px;line-height:17px}
   .tour-keys{flex-wrap:nowrap;gap:4px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
   .tour-keys li{flex:none;padding:2px 8px 2px 4px;font-size:11px}
@@ -306,8 +303,7 @@ html body .tour-caption{
   background:color-mix(in srgb,var(--ui-deep) 86%,transparent);font-family:var(--o-display);
 }
 html body .tour-caption small{color:#9adbd5}
-body[data-tour-teach="pulse"] .bloom,body[data-tour-teach="finds"] .finds-tool,
-body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artifact-prompt{
+body[data-tour-teach="collect"] .artifact-prompt{
   outline:2px solid #9adbd5;outline-offset:2px;
 }
 @media (max-width:599px),(pointer:coarse) and (max-height:499px){
@@ -321,9 +317,6 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card .tour-teach{margin-top:4px}
   html body section.tour-card[data-sheet="expanded"] footer{margin-top:6px}
   html body section.tour-card .tour-head{min-height:44px}
-  /* The welcome already has a control prompt and two route choices. Don't
-     repeat the welcome caption over the centre of the dive on a phone. */
-  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"] .tour-lines{display:none}
   html body section.tour-card[data-state="intro"] .tour-stations{margin:0}
   html body section.tour-card[data-state="intro"] .tour-stations svg{height:22px}
   html body section.tour-card[data-state="intro"] .tour-stations button{padding:22px 0 4px}
@@ -340,7 +333,6 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card.holo--reading[data-show="true"]{max-height:calc(100dvh - 90px - var(--o-safe-b))}
   html body section.tour-card .tour-head{min-height:40px}
   html body section.tour-card .tour-stations{margin:0}
-  html body section.tour-card.holo--reading[data-state="intro"] .tour-lines{display:none}
   html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{
     grid-template-areas:"head actions" "body body";
   }

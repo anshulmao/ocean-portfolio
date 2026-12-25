@@ -53,11 +53,11 @@ try {
     await track(1);await take(1);
     if(touch)await act('#gear');else await page.keyboard.press('g');
     assert.ok(!(await state()).wearing);
-    await step(.2);if(touch)await act('#check-gear');else await page.keyboard.press('q');await act('#gear-check label:first-of-type');
+    await step(.2);if(touch){await act('#shore-more');await act('#check-gear');}else await page.keyboard.press('q');await act('#gear-check label:first-of-type');
     assert.equal(await page.innerText('#gear-check output'),'1 of 4');
     if(touch)await act('#gear-check button');else await page.keyboard.press('Escape');
     assert.ok(!(await state()).wearing,'Optional check does not equip the kit');
-    if(touch)await act('#shore-jump');else await page.keyboard.press('Space');
+    if(touch){await act('#shore-more');await act('#shore-jump');}else await page.keyboard.press('Space');
     await step(.24);assert.ok((await state()).jumping,'Jump after using the HUD');
     await step(1);
     await act('#surface-swim');await step(12);

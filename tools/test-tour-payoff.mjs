@@ -62,13 +62,14 @@ try {
   await page.keyboard.press('p');
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.paused), false);
   assert.equal(await visible('.reef-map'), true, 'the chart comes in with the swim');
-  // Check the order and visibility of the desktop dive tools, including the reef collection controls.
+  // The desktop dive tools keep their order. While the guide leads only the camera and Clear screen are on screen;
+  // the free-dive tools come back when the visitor takes over or leaves.
   const toolSelectors = ['#dive-computer-toggle', '#dive-photo', '.finds-tool', '.bloom', '#clear-ui-toggle'];
   const tools = page.locator('.dive-tools > button');
   assert.equal(await tools.count(), toolSelectors.length);
   for (const [index, selector] of toolSelectors.entries()) {
     assert.equal(await tools.nth(index).evaluate((button, expected) => button.matches(expected), selector), true, selector);
-    assert.equal(await tools.nth(index).isVisible(), true, selector);
+    assert.equal(await tools.nth(index).isVisible(), ['#dive-photo', '#clear-ui-toggle'].includes(selector), selector);
   }
   assert.equal(await page.locator('#archive-toggle').isVisible(), false, 'no Portfolio button under water');
   await page.evaluate(() => window.oceanTour.next()); await tick(.9);
@@ -77,8 +78,8 @@ try {
   assert.equal(await page.evaluate(() => window.oceanDiagnostics.tour.key), 'projects');
   // The card can be marked shown before the draw callback projects it into view.
   await page.locator('.site-card[data-show="true"][data-work="true"] [data-site="read"]').waitFor({state:'visible', timeout:90000});
-  // One Open it on screen: while the site's card is up, the tour's sheet does not offer it again.
-  assert.equal(await page.locator('.tour-card [data-tour="read"]').isVisible(), false, 'the sheet leaves Open it to the site’s card');
+  // One Read more on screen: while the site's card is up, the tour's sheet does not offer it again.
+  assert.equal(await page.locator('.tour-card [data-tour="read"]').isVisible(), false, 'the sheet leaves Read more to the site’s card');
   const work = await page.evaluate(() => window.oceanSiteCard.work);
   assert.ok(work.length >= 3, 'the wreck has projects to show');
   // Tab turns to the next project while the view has the keyboard, Shift+Tab to the one before.
