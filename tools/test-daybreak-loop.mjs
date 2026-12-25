@@ -457,6 +457,17 @@ try {
     });
     assert.ok(offset < 1, 'send arrow aligns with FAQ chevrons, offset ' + offset + 'px');
   }
+  async function checkFlatArrow(arrow) {
+    const paint = await arrow.evaluate(node => {
+      const style = getComputedStyle(node);
+      return {image: style.backgroundImage, shadow: style.boxShadow, border: style.borderTopWidth,
+        width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height};
+    });
+    assert.equal(paint.image, 'none', 'FAQ arrow has no gradient');
+    assert.equal(paint.shadow, 'none', 'FAQ arrow has no metallic bevel or shadow');
+    assert.equal(paint.border, '0px', 'FAQ arrow has no surrounding border');
+    assert.ok(paint.width >= 44 && paint.height >= 44, 'FAQ arrow keeps a 44px tap target');
+  }
   const accordion = page.locator('#faq');
   await accordion.getByText('Where are you based, and are you open to relocation?', {exact: true}).click();
   assert.equal(await accordion.locator('details[open]').count(), 1);
@@ -499,8 +510,11 @@ try {
   assert.ok(await input.evaluate(node => node === document.activeElement));
   assert.ok(Math.abs((await input.boundingBox()).y - row.y) < 22, 'input is inline with the other questions');
   assert.equal(await ai.locator('summary').count(), 0);
+  await checkFlatArrow(ai.getByRole('button', {name: 'Send question'}));
+  assert.equal(await ai.getByRole('button', {name: 'Reset', exact: true}).count(), 0);
   await input.fill(question);
   assert.equal(await input.inputValue(), question);
+  await checkFlatArrow(ai.getByRole('button', {name: 'Send question'}));
   await checkArrowAlignment(page);
   await input.press('Enter');
   await ai.getByText('Reading Anshul’s experience…', {exact: true}).waitFor();
@@ -518,7 +532,9 @@ try {
   await ai.getByRole('button', {name: 'Helpful', exact: true, pressed: true}).waitFor();
   await feedbackSaved;
   assert.deepEqual(rating, {id: questionId, feedback: 'up'});
-  await ai.getByRole('button', {name: 'Reset'}).click();
+  assert.equal(await ai.getByRole('button', {name: 'Retry response'}).count(), 0);
+  assert.equal(await ai.getByRole('button', {name: 'Reset', exact: true}).count(), 1);
+  await ai.getByRole('button', {name: 'Reset', exact: true}).click();
   assert.equal(await input.inputValue(), '');
   await accordion.getByText('What are your hobbies?', {exact: true}).click();
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
@@ -575,6 +591,38 @@ try {
   await phone.getByRole('textbox', {name: 'Question about Anshul'}).waitFor();
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
   await checkArrowAlignment(phone);
+  const phoneFaq = phone.locator('[data-faq-ai]');
+  const phoneInput = phoneFaq.getByRole('textbox', {name: 'Question about Anshul'});
+  const phoneQuestions = [];
+  await phone.route('**/api/ask', route => {
+    phoneQuestions.push(route.request().postDataJSON());
+    return phoneQuestions.length === 1
+      ? route.fulfill({status: 503, json: {error: 'The FAQ is temporarily unavailable. Please try again later.'}})
+      : route.fulfill({contentType: 'application/x-ndjson', body:
+        JSON.stringify({type: 'delta', text: 'That detail is not in the portfolio.'}) + '\n' +
+        JSON.stringify({type: 'complete', id: questionId, sources: []}) + '\n'});
+  });
+  await phoneInput.fill('How old is he');
+  await phoneFaq.getByRole('button', {name: 'Send question'}).click();
+  await phoneFaq.locator('.faq-ai-error').waitFor();
+  assert.match(await phoneFaq.locator('.faq-ai-error').textContent(), /temporarily unavailable/);
+  assert.equal(await phoneFaq.getByRole('link', {name: 'projects', exact: true}).getAttribute('href'), '#projects');
+  assert.equal(await phoneFaq.getByRole('link', {name: 'experience', exact: true}).getAttribute('href'), '#experience');
+  const retryArrow = phoneFaq.getByRole('button', {name: 'Retry question'});
+  await checkFlatArrow(retryArrow);
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Retry response'}).count(), 0);
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).count(), 1);
+  await retryArrow.click();
+  await phoneFaq.getByText('That detail is not in the portfolio.', {exact: true}).waitFor();
+  assert.equal(await phoneFaq.locator('.faq-ai-fallback').count(), 0);
+  assert.deepEqual(phoneQuestions, [
+    {question: 'How old is he', previous: []},
+    {question: 'How old is he', previous: []},
+  ]);
+  await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).click();
+  assert.equal(await phoneInput.inputValue(), '');
+  assert.ok(await phoneInput.evaluate(node => node === document.activeElement));
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).count(), 0);
   if (shotFolder) await phone.locator('[data-faq-ai]').screenshot({path: path.join(shotFolder, 'phone-generative-faq.png')});
   await phone.locator('#contact').getByRole('link', {name: 'Bookshelf', exact: true}).click();
   await phone.waitForURL(entry + 'bookshelf/');
