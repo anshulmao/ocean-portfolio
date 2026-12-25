@@ -16,7 +16,7 @@ const faq = [
 
 function renderFaq(escape, assetRoute) {
   return `<section class="daybreak-faq bound" id="faq" aria-labelledby="faq-title">
-    <div class="daybreak-faq-intro"><h2 id="faq-title">FAQ</h2>
+    <div class="daybreak-faq-intro"><h2 id="faq-title" class="flush">FAQ</h2>
       <p id="faq-ai-privacy">Ask AI about my work. Questions and answers are saved for review. Please avoid personal details.</p>
     </div>
     <div class="daybreak-accordion" data-slot="accordion">
@@ -93,22 +93,23 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
-      <div class="shore-copy"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
+      <div class="shore-copy bound"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
       </div>
     </section>
   </div>
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
+  <div class="daybreak-clearing" aria-hidden="true"></div>
   <div class="bound daybreak-reading">
     <section id="about" data-reading-section="about" class="letter" aria-labelledby="daybreak-about">
       <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I’m an AI product manager at Twimbit. I want more people to get something useful out of AI, through products that fit the way they work and make it clear when to trust the result.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
       <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
     </section>
-    <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects">Projects</h2></header>
+    <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects" class="flush">Projects</h2></header>
       <ul class="dv-grid" aria-label="Projects">${cards}</ul>
     </section>
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
-      <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
+      <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience" class="flush">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
       <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div><small>${escape(entry.tag.split(' · ').at(-1))}</small></li>`).join('')}</ol></div>
     </section>
 

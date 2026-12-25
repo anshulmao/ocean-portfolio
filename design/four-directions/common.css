@@ -2,7 +2,11 @@
   box-sizing: border-box;
 }
 :root {
+  /* One measure and one gutter for every page. Anything in two halves splits on its middle, --lane apart, so the right
+     half starts on the same line in every section. */
   --gap: clamp(20px, 5vw, 96px);
+  --measure: 1200px;
+  --lane: clamp(16px, 2.25vw, 28px);
   --ink: #19191b;
   --bg: #fafafa;
   --headline: Manrope, sans-serif;
@@ -101,10 +105,13 @@ svg {
 .skip:focus {
   top: 15px;
 }
-.bound,
-.chooser main {
-  width: min(calc(100% - var(--gap) * 2), 1540px);
+.bound {
+  width: min(calc(100% - var(--gap) * 2), var(--measure));
   margin-inline: auto;
+}
+/* A large letter with a straight stem carries space on its left. Taking it out puts the stem on the line below it. */
+.flush {
+  margin-inline-start: -0.063em;
 }
 .text-link,
 footer div:where(:not([data-faq-ai], [data-faq-ai] *)),
