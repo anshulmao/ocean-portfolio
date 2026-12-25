@@ -267,7 +267,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       const lead = Math.max(1, g.speed * 1.8);
       want.x += tx * lead; want.z += tz * lead;
       // A swimmer that fell behind (round a formation, say) catches up: its station moves on as fast as it swims.
-      const behind = clamp((Math.hypot(want.x - m.nav.x, want.z - m.nav.z) - lead - 2) / 8, 0, 1);
+      const behind = clamp((Math.hypot(want.x - m.nav.x, want.z - m.nav.z) - lead - 1.5) / 4, 0, 1);
       want.y = g.height(m.nav.x, m.nav.z, t) + m.up + Math.sin(t * m.w2 + m.p2) * m.bob;
       // One that has lost its station aims for the height of the water there, too: from the foot of a cliff below its
       // beat it rises as it goes, until the way up is open (keeping to the bottom, it followed the foot of the cliff
