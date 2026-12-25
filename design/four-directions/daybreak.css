@@ -131,9 +131,11 @@
 .shore-image, .shore-motion { object-fit: cover; object-position: 54% 50%; }
 .shore-motion { opacity: 0; }
 .shore-motion.is-playing { opacity: 1; }
-.shore-scene:has(.shore-motion.is-playing) .shore-image { visibility: hidden; }
-/* A composited light sweep starts with the visible scene, even if its canvas
-   cannot be initialized. Keep the shimmer below the horizon and behind copy. */
+/* Keep the original same-sized poster beneath the opaque, validated canvas.
+   Hiding its decoded layer can discard WebKit texture backing after startup. */
+/* A silent compositor-driven reflection starts on first paint, independently
+   of JavaScript, image decoding and canvas frames. Only light moves here, never
+   a second island or copy of the horizon. Keep it below the waterline. */
 .shore-scene::after {
   content: "";
   position: absolute;
@@ -141,35 +143,46 @@
   pointer-events: none;
   opacity: 0;
   background:
-    radial-gradient(ellipse 38% 12% at 59% 20%, #fff1c084, transparent),
-    radial-gradient(ellipse 46% 12% at 38% 51%, #cbf1f65c, transparent),
-    radial-gradient(ellipse 53% 14% at 67% 75%, #c9eaed70, transparent);
+    radial-gradient(ellipse 32% 3.5% at 63% 28%, #fff1c06a, transparent),
+    radial-gradient(ellipse 43% 5% at 34% 48%, #fff1c059, transparent),
+    radial-gradient(ellipse 48% 4% at 67% 76%, #cbf1f663, transparent),
+    radial-gradient(ellipse 46% 13% at 38% 51%, #cbf1f64c, transparent);
   -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 82%, transparent);
   mask-image: linear-gradient(transparent, #000 20%, #000 82%, transparent);
 }
 .shore-scene[data-scene="night"]::after {
   background:
-    radial-gradient(ellipse 38% 12% at 59% 20%, #aee1ff8a, transparent),
-    radial-gradient(ellipse 46% 12% at 38% 51%, #9de3ec62, transparent),
-    radial-gradient(ellipse 53% 14% at 67% 75%, #85d9ff71, transparent);
+    radial-gradient(ellipse 32% 3.5% at 63% 28%, #aee1ff70, transparent),
+    radial-gradient(ellipse 43% 5% at 34% 48%, #9de3ec70, transparent),
+    radial-gradient(ellipse 48% 4% at 67% 76%, #85d9ff76, transparent),
+    radial-gradient(ellipse 46% 13% at 38% 51%, #9de3ec4c, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   /* One steady camera breath moves the sky, island and sea together. */
-  [data-surface-running] .shore-scene {
-    animation: daybreak-surface-breathe 8s ease-in-out infinite alternate;
+  [data-daybreak-air]:not([data-surface-paused]) .shore-scene {
+    animation: daybreak-surface-breathe 7s ease-in-out infinite alternate;
   }
-  [data-surface-running] .shore-scene:not(:has(.shore-motion.is-playing))::after {
-    animation: daybreak-water-glint 7s ease-in-out infinite alternate;
+  [data-daybreak-air]:not([data-surface-paused]) .shore-scene:not(:has(.shore-motion.is-playing))::after {
+    animation: daybreak-water-glint 4.8s ease-in-out infinite alternate;
+  }
+}
+/* Keep the compositor-driven layer moving on touch devices even if an active
+   canvas reports frames but WebKit is reusing its previous texture. This is
+   independent of video autoplay policy and remains disabled by Reduce Motion. */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse),
+       (prefers-reduced-motion: no-preference) and (max-width: 710px) {
+  [data-daybreak-air]:not([data-surface-paused]) .shore-scene::after {
+    animation: daybreak-water-glint 4.8s ease-in-out infinite alternate;
   }
 }
 @keyframes daybreak-surface-breathe {
-  from { transform: translate3d(-.4%, -.28%, 0) scale(1.018); }
-  to { transform: translate3d(.4%, .28%, 0) scale(1.018); }
+  from { transform: translate3d(-.55%, -.4%, 0) scale(1.024); }
+  to { transform: translate3d(.55%, .4%, 0) scale(1.024); }
 }
 @keyframes daybreak-water-glint {
-  0% { transform: translate3d(-3.5%, -3%, 0) scaleY(.99); opacity: .28; }
-  43% { opacity: .66; }
-  100% { transform: translate3d(5%, 3%, 0) scaleY(1.04); opacity: .39; }
+  0% { transform: translate3d(-5.5%, -4%, 0) scaleY(.99); opacity: .25; }
+  43% { opacity: .70; }
+  100% { transform: translate3d(7%, 4%, 0) scaleY(1.035); opacity: .38; }
 }
 .shore-copy {
   width: min(calc(100% - 2 * var(--gap)), 1280px);
