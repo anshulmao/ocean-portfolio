@@ -39,6 +39,12 @@ export async function checkPortfolioPages({out,content,siteURL}){
         continue;
       }
       if (file==='index.html' && script[1].includes('type="module"') && /src="\/assets\/daybreak\/faq-load\.js"/.test(script[1])) continue;
+      if (script[1].includes('type="speculationrules"')) {
+        // Fetching the next page ahead is fine; rendering it ahead would count a visit nobody made.
+        const rules=JSON.parse(script[2]);
+        assert.deepEqual(Object.keys(rules),['prefetch'],'Reading pages may prefetch, never prerender: '+file);
+        continue;
+      }
       assert.ok(script[1].includes('type="application/ld+json"'),'Unexpected reading-page script: '+file);
       const schema=JSON.parse(script[2]);
       assert.ok((Array.isArray(schema)?schema:[schema]).some(item=>item['@type']==='Person'&&item.name==='Anshul Ramprasad'),'Missing accurate Person data: '+file);

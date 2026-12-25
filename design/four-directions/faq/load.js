@@ -41,14 +41,8 @@ if (panel && root) {
     });
     return pending;
   }
+  // The assistant is a large bundle that most visitors never use, so reaching this part of the page is not enough to
+  // fetch it. Reaching for the field is: a pointer over it, a touch on it, focus in it, or a question sent.
   field.addEventListener('focus', load);
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        void load();
-      }
-    }, {rootMargin: '350px'});
-    observer.observe(panel);
-  }
+  for (const type of ['pointerenter', 'touchstart']) panel.addEventListener(type, load, {once: true, passive: true});
 }

@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { launchBrowser } from './browser.mjs';
+import { FAQ } from '../ocean-refined/portfolio-content.js';
 
 const root = path.resolve('dist');
 const types = {
@@ -145,7 +146,7 @@ try {
     assert.equal(await page.locator('.dive-link').getAttribute('href'), '/ocean.html');
     assert.equal(await page.locator('[data-camera-motion]').count(), 0);
     assert.equal(await page.locator('[data-book]').count(), 0);
-    assert.equal(await page.locator('#faq details').count(), 3);
+    assert.equal(await page.locator('#faq details').count(), FAQ.seeds.length);
     assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/daybreak/faq.js'))), false);
     assert.equal(await page.locator('#bookshelf-link').getAttribute('href'), '/bookshelf/');
     assert.equal(await page.locator('.daybreak-chromatic-face').evaluate((node) => getComputedStyle(node).color), 'rgb(8, 8, 8)');
@@ -289,7 +290,7 @@ try {
   assert.equal(await routes.locator('#projects').count(), 1);
   await routes.reload();
   await routes.waitForURL(entry + 'classic.html#projects');
-  await routes.getByRole('link', {name: 'Daybreak portfolio', exact: true}).click();
+  await routes.getByRole('link', {name: 'Main portfolio', exact: true}).click();
   await routes.waitForURL(entry);
   assert.equal(await routes.locator('#daybreak-title').count(), 1);
   await routes.goto(entry + 'privacy.html');
@@ -453,6 +454,8 @@ try {
   const ai = accordion.locator('[data-faq-ai]');
   const input = ai.getByRole('textbox', {name: 'Question about Anshul'});
   await ai.scrollIntoViewIfNeeded();
+  // Reaching the FAQ is not enough to fetch the assistant; reaching for its field is (faq/load.js).
+  await ai.hover();
   await ai.locator('.faq-ai-row').waitFor();
   const row = await ai.boundingBox();
   const previousRow = await accordion.locator('details').last().boundingBox();
@@ -535,6 +538,7 @@ try {
   await phone.waitForFunction(() => document.querySelector('.daybreak-camera').dataset.cameraProgress === '0.000');
   await cameraCheck(phone, 'phone');
   await phone.locator('[data-faq-ai]').scrollIntoViewIfNeeded();
+  await phone.locator('[data-faq-ai]').hover();
   await phone.locator('.faq-ai-row').waitFor();
   await phone.getByRole('textbox', {name: 'Question about Anshul'}).waitFor();
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
@@ -645,7 +649,7 @@ try {
   await noJs.goto(entry + 'classic.html#projects');
   assert.equal(await noJs.locator('.dv-hero').count(), 1);
   assert.equal(await noJs.locator('#projects').count(), 1);
-  await noJs.getByRole('link', {name: 'Daybreak portfolio', exact: true}).click();
+  await noJs.getByRole('link', {name: 'Main portfolio', exact: true}).click();
   await noJs.waitForURL(entry);
   assert.equal(await noJs.locator('#projects .project').count(), 7);
   assert.equal(await noJs.locator('.daybreak-reading > section').first().getAttribute('id'), 'about');
