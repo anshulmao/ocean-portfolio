@@ -77,6 +77,9 @@ function landing(){
     if(!i)for(let k=0;k<4;k++)board(set,x+.3,.42+k*.25,42.94,.4,.069,.1,grey);
   }
   for(const x of [-80,-76])for(const z of [42,46])pile(x,z,.15,-1.4,4.72);
+  // The arm the harbour bell hangs from.
+  board(set,-76.27,3.55,46,.56,.075,.085,brown);tube(set,[[-76.12,3.16,46],[-76.36,3.51,46]],[.028,.024],6,brown);
+  tube(set,[[-76.42,3.53,46],[-76.42,3.5,46.012]],[.006,.006],5,[.2,.17,.13],{layer:BARE,cap:false});
   for(const side of [-1,1]){
     const x=-78+side*3.2,z=44+side*2.95;
     board(set,-78,4.5,z,6.9,.17,.17,brown);board(set,x,4.5,44,.17,.17,6.4,brown);
@@ -159,7 +162,7 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
 
   const shores=[bank,coast.cay].map((geometry,isle)=>{
     const mesh=new THREE.Mesh(geometry,look.ground({data:geometry.coast.map,width:MAP[0],height:MAP[1]}));
-    mesh.name=isle?'North cay':'Coconut palms and coral sand';root.add(mesh);
+    mesh.name=isle?'North cay':'Coconut palms and coral sand';mesh.userData.look=look;root.add(mesh);
     if(isle){mesh.scale.set(.64,.68,.64);mesh.rotation.y=Math.PI+.23;mesh.position.set(-18,0,-167);}
     return mesh;
   });
@@ -168,9 +171,9 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   plans.forEach((plan,isle)=>{
     for(const p of plan.palms){
       const [lx,lz]=turnToWorld(plan.cay,p.dx,p.dz);
-      Object.assign(p,{isle,root:[...toWorld(plan.cay,p.x,p.y,p.z),p.h],form:[lx,lz,p.seed,p.dead]});
+      Object.assign(p,{isle,place:{root:[...toWorld(plan.cay,p.x,p.y,p.z),p.h],form:[lx,lz,p.seed,p.dead]}});
     }
-    for(const s of plan.shrubs)Object.assign(s,{isle,root:[...toWorld(plan.cay,s.x,s.y,s.z),s.r],form:[s.h,s.kind,s.seed*.999+Math.floor(s.tone*16),1]});
+    for(const s of plan.shrubs)Object.assign(s,{isle,place:{root:[...toWorld(plan.cay,s.x,s.y,s.z),s.r],form:[s.h,s.kind,s.seed*.999+Math.floor(s.tone*16),1],lie:s.lie}});
   });
   const plants=createPlants(plans,look,economy);root.add(...plants.meshes);
   const isles=[bank,coast.cay].map((geometry,isle)=>{
@@ -198,8 +201,8 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   function settle(near){
     near.forEach((set,isle)=>{
       const mine=isles[isle];
-      mine.near=[add(set.stones,look.solid,'Granite and driftwood '+isle),add(set.debris,look.solid,'Shells and husks '+isle),add(set.undergrowth,look.low,'Undergrowth '+isle)];
-      mine.windows=[[mine.near[1],set.debris.marks,24],[mine.near[2],set.undergrowth.marks,31]];
+      mine.near=[add(set.stones,look.solid,'Granite and driftwood '+isle),add(set.debris,look.solid,'Shells and husks '+isle),add(set.undergrowth,look.still,'Undergrowth '+isle)];
+      mine.marks=set.debris.marks;
       for(const mesh of mine.near){mesh.visible=false;mesh.updateMatrixWorld(true);}
     });
   }
@@ -241,18 +244,16 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
     });
     isles.forEach((set,isle)=>{
       const close=isle===here&&set.near;
-      set.stones.visible=!close;set.trees.visible=isle===here;
-      if(set.near){
-        set.near[0].visible=close;
-        if(close){spot.copy(eye).applyMatrix4(back[isle]);for(const [mesh,marks,reach] of set.windows)windowed(mesh,marks,reach/islandScale(isle),spot.x);}
-        else set.near[1].visible=set.near[2].visible=false;
-      }
+      set.stones.visible=set.pines.visible=!close;set.trees.visible=isle===here&&shade.place!==isle;
+      if(!set.near)return;
+      for(const mesh of set.near)mesh.visible=close;
+      if(close){spot.copy(eye).applyMatrix4(back[isle]);windowed(set.near[1],set.marks,(economy?17:24)/islandScale(isle),spot.x);}
     });
     const sun=root.parent?.children.find(node=>node.isDirectionalLight);
     if(sun){shade.aim(light.copy(sun.position).sub(sun.target.position),1);shade.fade(here);}
     camera?.updateMatrixWorld();
     plants.update(eye,camera,shown);
-    life.update(elapsed,calm,here>=0);
+    life.update(elapsed,calm,here<0?null:eye);
     yacht.position.set(boat.x,0,boat.z);
     yacht.rotation.y=boat.yaw-Math.PI/2;
     // Very slow bounded crossings avoid jumps on long-running previews.

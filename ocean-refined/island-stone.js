@@ -4,7 +4,7 @@ import {toWorld,turnToWorld,islandScale,laneDistance} from './island-plan.js';
 
 // Granite, driftwood and the small hard things along a beach, as one kind of mesh: world position, normal, a tint with
 // contact shade in alpha, and a surface code {texture layer, gloss, lamp glow, metal}. No Three.js, so a worker can build it.
-export const BARE=0,ROCK=1,WOOD=2,FOREST=3;
+export const BARE=0,ROCK=1,WOOD=2,FOREST=3,GLASS=4,SHADE=5;
 export function solidSet(){
   const position=[],normal=[],tint=[],surf=[],uv=[],index=[];
   return {
@@ -22,7 +22,7 @@ export function solidSet(){
     }
   };
 }
-const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+export const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 function lattice(i,j,k,s){let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k,1274126177)^Math.imul(s,69069);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/2147483648-1;}
 export function noise(x,y,z,s){
   const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=x-i,g=y-j,h=z-k,u=f*f*(3-2*f),v=g*g*(3-2*g),w=h*h*(3-2*h);
@@ -54,7 +54,7 @@ function boulder(set,stone,f,cay){
   const joints=Array.from({length:r>.55?2:1},()=>{const a=rand()*6.283,y=(rand()-.5)*.9,l=Math.hypot(1,y);return [Math.cos(a)/l,y/l,Math.sin(a)/l,(rand()-.5)*.9];});
   const square=2.35+rand()*.8,flutes=5+Math.floor(rand()*4),worn=r>.5?.05:.02,c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tip),st=Math.sin(tip);
   const color=granite[seed%4],lift=.9+.2*rand(),first=set.count;
-  const [ox,oy,oz]=toWorld(cay,stone.x,stone.y,stone.z),cy=oy+sy*(stone.big?.3:.36),bury=oy-r*.22-.08;
+  const [ox,oy,oz]=toWorld(cay,stone.x,stone.y,stone.z),cy=oy+sy*(stone.sunk??(stone.big?.3:.36)),bury=oy-r*.22-.08;
   for(const [x,y,z] of points){
     let d=1/Math.pow(Math.abs(x)**square+Math.abs(y)**square+Math.abs(z)**square,1/square);
     for(const [a,b,e,h] of planes){const k=x*a+y*b+z*e;if(k>.12){const q=h/k,m=Math.max(0,.16-Math.abs(d-q))/.16;d=Math.min(d,q)-m*m*.04;}}
@@ -65,7 +65,9 @@ function boulder(set,stone,f,cay){
       hollow+=groove*.55;d-=groove*worn;
       for(const [a,b,e,q] of joints){const k=(x*a+y*b+z*e-q+.09*noise(x*3,y*3,z*3,seed+4))/(f>4?.045:.075),g=Math.exp(-k*k);hollow+=g*.9;d-=g*worn*1.3;}
     }
-    const px=x*d*sx,py=y*d*sy,pz=z*d*sz,ty=py*ct-px*st,tx=px*ct+py*st,wy=cy+ty;
+    const px=x*d*sx,py=y*d*sy,pz=z*d*sz,ty=py*ct-px*st,tx=px*ct+py*st;let wy=cy+ty;
+    // A slab is worn flat on top.
+    if(stone.top)wy=Math.min(wy,oy+stone.top+.006*noise(tx*9,3,pz*9,seed));
     const shade=(.4+.6*smooth(-.1,.55*sy+.1,wy-oy))*(1-.5*Math.min(1,hollow))*(.86+.14*smooth(-.4,.5,y));
     const warm=1+.1*noise(x*2.3,y*2.3,z*2.3,seed+21);
     set.vertex(ox+tx*c+pz*s,wy,oz-tx*s+pz*c,0,0,0,[color[0]*lift*warm,color[1]*lift,color[2]*lift*(2-warm)],{shade,layer:ROCK});
@@ -93,7 +95,7 @@ export function tube(set,points,radii,sides,color,{layer=WOOD,wobble=0,seed=1,gl
       const t=j/sides*6.2832,c=Math.cos(t),s=Math.sin(t),nx=fx*c+gx*s,ny=fy*c+gy*s,nz=fz*c+gz*s;
       const r=radii[i]*(1+wobble*noise((j%sides)*1.7,i*1.3,3,seed)),tone=1+.16*noise((j%sides)*.9,i*.7,8,seed);
       set.vertex(p[0]+nx*r,p[1]+ny*r,p[2]+nz*r,nx,ny,nz,color.map(q=>q*tone),{layer,gloss,shade:shade(ny,p[1]+ny*r),u:along*grain,v:j/sides*Math.max(1,Math.round(radii[0]*7))*.5});
-      if(i&&j){const k0=first+i*(sides+1)+j;set.quad(k0-sides-2,k0-1,k0,k0-sides-1);}
+      if(i&&j){const k0=first+i*(sides+1)+j;set.quad(k0-sides-2,k0-sides-1,k0,k0-1);}
     }
   });
   if(cap)for(const end of [0,rows-1]){
@@ -111,7 +113,7 @@ const bleached=[.52,.465,.40];
 export function driftwood(set,log,cay,detail=1){
   const rand=seededRandom(log.seed*104729+7),[ox,oy,oz]=toWorld(cay,log.x,log.y,log.z),[ax,az]=turnToWorld(cay,Math.cos(log.yaw),-Math.sin(log.yaw));
   const steps=detail?9:4,sides=detail?9:5,{length,girth}=log,points=[],radii=[];
-  const at=(t,side,up)=>[ox+ax*length*(t-.5)-az*side,oy+up,oz+az*length*(t-.5)+ax*side];
+  const at=(t,side,up)=>[ox+ax*length*(t-.5)-az*side,oy+up+log.rise*length*(t-.5),oz+az*length*(t-.5)+ax*side];
   for(let i=0;i<=steps;i++){
     const t=i/steps;
     points.push(at(t,.1*length*Math.sin(t*2.6+rand()*.12)*.5,girth*.62+.05*length*t*t*.5));
@@ -127,9 +129,10 @@ export function driftwood(set,log,cay,detail=1){
 }
 // The standing stones and logs. Level 0 is the island from the water, 1 and 2 are for walking up to on a phone and a desktop.
 export function boulders(plan,level){
-  const set=solidSet(),grade=[[3,2,0],[5,3,2],[7,4,2]][level];
+  const set=solidSet(),grade=[[3,2,0],[4,2,1],[6,3,2]][level];
   for(const stone of plan.stones){
-    const f=grade[stone.r>.95?0:stone.r>.3?1:2];
+    // A find is looked at closely, and so are the stones it lies between.
+    const f=stone.sunk!==undefined&&level?2+level*2:grade[stone.r>.95?0:stone.r>.3?1:2];
     if(f)boulder(set,stone,f,plan.cay);
   }
   for(const log of plan.logs)driftwood(set,log,plan.cay,level?1:0);

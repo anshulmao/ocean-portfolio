@@ -74,6 +74,19 @@ export function islandPlan(cay,economy,ground){
     palm(x,v,(8.5+rand()*9)*(cay?.8:1),rand()*360,1+rand()*2.4);n++;
   }
 
+  // What each find lies against: a slab for the sundial, a stone for the star dial to lean on, a few low ones by the others.
+  // [metres along the shore, metres inland, half width, half height, half depth, height of a flat top]
+  const by=(x,v,...pieces)=>pieces.forEach(([dx,dz,sx,sy,sz,top],k)=>{
+    const px=x+dx/scale,pz=shoreZ(x,v,cay)+dz/scale,r=(sx+sz)/2;
+    stones.push({x:px,z:pz,v:(pz-shoreZ(px,0,cay))/shoreWidth(px,cay),y:ground(px,pz),r,sx,sy,sz,yaw:top?.35:k*1.9+px,tip:top?0:.16,seed:9001+k*13+Math.round(-x),big:false,top,sunk:top?.3:.12});
+    if(r>.3)block(px,pz,r+.16);
+  });
+  if(cay){
+    by(-99.9,.604,[.1,.66,.62,.7,.42],[-.62,.4,.2,.16,.17]);by(-146,.176,[-.5,.24,.44,.3,.3],[.42,.36,.3,.24,.24],[.62,-.08,.13,.1,.11]);by(-64.6,.208,[.4,-.1,.17,.13,.13],[-.4,.14,.2,.15,.15],[-.22,-.2,.08,.06,.07]);
+  }else{
+    by(-96.7,.597,[0,0,.6,.44,.5,.38],[.84,.34,.34,.27,.28],[-.78,.5,.24,.18,.2]);by(-60,.198,[.5,.3,.46,.34,.32],[-.42,.24,.17,.13,.13],[.12,.42,.12,.09,.1]);by(-147.1,.211,[.62,.1,.26,.2,.2],[.4,.26,.14,.1,.11]);
+  }
+
   // Stones: two or three settled boulders, then the smaller pieces they have shed around their feet.
   OUTCROPS[isle].forEach(([cx,inland,size],k)=>{
     const family=size>1.5?13:9,z0=shoreZ(cx,0,cay)+inland;
@@ -90,10 +103,19 @@ export function islandPlan(cay,economy,ground){
   });
 
   // Driftwood: one good log by each find that is said to lie beside it, and a few more along the last high tide.
-  const drift=(x,v,yaw,length,girth,seed)=>{const at=stand(x,v);logs.push({...at,yaw,length,girth,seed});};
-  if(cay)drift(-63.4,.225,.32,3.6,.17,3);else drift(-147.6,.212,-.28,3.1,.15,9);
+  // The sea leaves a log along the slope, not across it; it lies on the ground at both ends.
+  function drift(x,z,askew,length,girth,seed){
+    const gx=ground(x+.6,z)-ground(x-.6,z),gz=ground(x,z+.6)-ground(x,z-.6),yaw=Math.atan2(gx,gz)+askew,reach=length*.5/scale,dx=Math.cos(yaw)*reach,dz=-Math.sin(yaw)*reach;
+    logs.push({x,z,v:(z-shoreZ(x,0,cay))/shoreWidth(x,cay),y:(ground(x+dx,z+dz)+ground(x-dx,z-dz))/2,rise:(ground(x+dx,z+dz)-ground(x-dx,z-dz))*lift/length,yaw,length,girth,seed});
+  }
+  if(cay)drift(-63.4,shoreZ(-63.4,.225,cay),.1,3.6,.17,3);
+  else{
+    // The bottle has washed up right against its log.
+    const x=-147.1,z=shoreZ(x,.211),gx=ground(x+.6,z)-ground(x-.6,z),gz=ground(x,z+.6)-ground(x,z-.6),l=Math.hypot(gx,gz);
+    drift(x+(gx*.24-gz*.45)/l,z+(gz*.24+gx*.45)/l,0,3.1,.15,9);
+  }
   for(const [x,v,yaw,length,girth] of cay?[[-117,.2,.2,2.2,.11],[-131.5,.215,-.5,1.7,.08]]:[[-68.4,.205,.24,2.6,.13],[-120.5,.2,-.35,1.9,.09],[-154,.215,.12,2.3,.12]])
-    if(camp(x,shoreZ(x,v,cay))>5)drift(x,v,yaw,length,girth,Math.round(-x));
+    if(camp(x,shoreZ(x,v,cay))>5)drift(x,shoreZ(x,v,cay),yaw,length,girth,Math.round(-x));
 
   // Screw-pines stand on their stilts at the back of the beach.
   for(const [x,v,size] of cay?[[-117.4,.3,1],[-94.6,.42,.8],[-139.2,.45,.9],[-80.5,.46,1]]:[[-64+2.9,.4,.9],[-119.4,.33,1.05],[-133.8,.36,1.15],[-154.8,.4,.9],[-78.6,.42,.85],[-109.4,.42,.95]]){
@@ -109,7 +131,8 @@ export function islandPlan(cay,economy,ground){
     const at=stand(x,v),room=laneDistance(x,v,cay)-1.05;
     r=Math.min(r,room,camp(x,at.z)-4.7,nearFind(x,at.z)-1.5);
     if(r<.5||at.y*lift<.9||crowded(x,at.z,r,keep))return false;
-    shrubs.push({...at,r,h:Math.min(h,r*1.5),kind,seed:rand(),tone:rand()});
+    const slope=(dx,dz)=>(ground(x+dx,at.z+dz)-ground(x-dx,at.z-dz))/.8;
+    shrubs.push({...at,r,h:Math.min(h,r*1.5),kind,seed:rand(),tone:rand(),lie:turnToWorld(cay,slope(.4,0),slope(0,.4))});
     if(r>.62)block(x,at.z,r*.86);
     return true;
   }
@@ -122,7 +145,7 @@ export function islandPlan(cay,economy,ground){
   // Behind it the wood closes up: the largest first, then whatever fits between them.
   for(let n=0,tries=economy?300:480;n<tries;n++){
     const x=-50-rand()*124,v=.41+rand()*.5,big=1-n/tries,tall=rand()*.5+big*.5;
-    shrub(x,v,1.05+tall*2.1,1.2+tall*2.2,tall>.42+.2*Math.sin(x*.31+v*9)?1:0,.44);
+    shrub(x,v,1.05+tall*2.1,1.2+tall*2.2,tall>.55+.2*Math.sin(x*.31+v*9)?1:0,.44);
   }
   return {cay,palms,shrubs,screwpines,stones,logs,obstacles,finds};
 }

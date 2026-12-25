@@ -110,8 +110,8 @@ function broad(size){
   for(let i=0;i<74;i++){
     const f=i/74,a=i*2.399+rand()*.5,r=.37*Math.sqrt(1-f*.985)*(.82+.18*rand()),x=.5+r*Math.cos(a),y=.5+r*Math.sin(a);
     const lit=.52+.58*f+.12*rand(),l=.125+.05*rand();
-    let color=vary(rand,[88*lit,128*lit,50*lit],.22);
-    if(rand()<.02)color=[150*lit,96*lit,56*lit];else if(rand()<.035)color=[150*lit,150*lit,62*lit];
+    let color=vary(rand,[98*lit,126*lit,60*lit],.24);
+    if(rand()<.012)color=[140*lit,92*lit,58*lit];else if(rand()<.02)color=[142*lit,140*lit,66*lit];
     const turn=a+(rand()-.5)*1.7;
     leaf(page,x-Math.cos(turn)*l*.45,y-Math.sin(turn)*l*.45,turn,l,l*.46,ROUND,color,{bend:(rand()-.5)*.16,fold:.13,rib:.5,veins:4.5,shadow:.4,edge:.13});
   }
@@ -208,11 +208,11 @@ function bark(size){
 function litter(size){
   const page=sheet(size,[92,72,52]),rand=random(8081),{data}=page,soil=field(size,1201,[[8,.5],[32,.5],[96,.6]]);page.wrap=true;
   for(let o=0;o<size*size;o++){const f=1+.26*soil[o];data[o*4]*=f;data[o*4+1]*=f;data[o*4+2]*=f;data[o*4+3]=70+50*soil[o];}
-  for(let i=0;i<34;i++){const a=rand()*6.28;leaf(page,rand(),rand(),a,.1+.16*rand(),.0026+.002*rand(),STRAP,vary(rand,[112,88,66],.4),{bend:(rand()-.5)*.3,fold:.2,rib:.1,shadow:.4});}
-  const tones=[[148,106,66],[174,136,86],[118,82,54],[162,124,62],[132,110,70],[104,112,52]];
-  for(let i=0;i<150;i++){
-    const l=.04+.055*rand(),a=rand()*6.28,wide=rand()<.45;
-    leaf(page,rand(),rand(),a,l,l*(wide?.33:.17),wide?ROUND:LANCE,vary(rand,tones[i%6],.34),{bend:(rand()-.5)*.36,fold:.2,rib:.26,veins:4,shadow:.42,edge:.2,tip:.1});
+  for(let i=0;i<54;i++){const a=rand()*6.28;leaf(page,rand(),rand(),a,.05+.12*rand(),.002+.002*rand(),STRAP,vary(rand,[104,84,66],.4),{bend:(rand()-.5)*.3,fold:.2,rib:.1,shadow:.4});}
+  const tones=[[126,96,68],[146,118,84],[104,78,56],[134,108,68],[116,98,74],[98,100,60]];
+  for(let i=0;i<390;i++){
+    const l=.022+.034*rand(),a=rand()*6.28,wide=rand()<.5;
+    leaf(page,rand(),rand(),a,l,l*(wide?.34:.19),wide?ROUND:LANCE,vary(rand,tones[i%6],.34),{bend:(rand()-.5)*.36,fold:.2,rib:.2,veins:4,shadow:.42,edge:.2,tip:.1});
   }
   return page;
 }
@@ -271,9 +271,11 @@ export function paintSurfaces(size){
   }
   // Granite: interlocked crystals, weather pits, hairline joints.
   {
-    const height=field(size,83,[[4,.3],[11,.3],[29,.22],[61,.18]]),pits=field(size,89,[[23,.6],[47,.5]]),fine=field(size,101,[[128,.6],[256,.5]]),joint=field(size,107,[[3,.8],[9,.35],[31,.1]]),stain=field(size,109,[[3,.6],[8,.45],[21,.25]]),tone=new Float32Array(n);
+    const height=field(size,83,[[4,.3],[11,.3],[29,.22],[61,.18]]),pits=field(size,89,[[23,.6],[47,.5]]),fine=field(size,101,[[128,.6],[256,.5]]),bend=field(size,107,[[3,.7],[9,.25],[31,.08]]),stain=field(size,109,[[3,.6],[8,.45],[21,.25]]),tone=new Float32Array(n);
     for(let o=0;o<n;o++){
-      const pit=smooth(.36,.86,pits[o]),line=1-smooth(.0,.035,Math.abs(joint[o])),h=height[o];
+      // Two sets of old fractures, nearly straight, each opening and closing along its length.
+      const x=o%size/size,y=(o/size|0)/size,a=x+2*y+.09*bend[o],b=2*x-y+.13*bend[o]+.31,gape=(q,m)=>smooth(-.1,.3,m)*(1-smooth(.003,.011,Math.abs(q-Math.floor(q)-.5)));
+      const pit=smooth(.36,.86,pits[o]),line=Math.max(gape(a,stain[o]),gape(b,-stain[o]-.12)),h=height[o];
       height[o]=h*.62-pit*.34-line*.3+fine[o]*.05;
       const crystal=fine[o]>.5?.11:fine[o]<-.52?-.17:0;
       tone[o]=.52+.15*stain[o]+.1*h-.22*pit-.24*line+crystal+.05*fine[o];

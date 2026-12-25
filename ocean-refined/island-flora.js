@@ -9,12 +9,12 @@ export const FRONDS=27,NUTS=9;
 // Trunk vertex: (turn, height 0-1). Frond vertex: (along 0-1, across -1..1). Nut vertex: a point on a unit ball.
 // part = {0 trunk, 1 frond, 2 nut; rank 0 youngest to 1 oldest; its number; 0}. All levels share the same fronds.
 export function palmTemplate(level){
-  const [sides,rings,steps,across,nut]=[[11,16,9,2,[7,5]],[7,8,6,1,[5,3]],[5,4,4,1,null]][level];
+  const [sides,rings,steps,across,nut]=[[11,16,9,2,[7,5]],[9,12,7,2,[5,3]],[7,8,6,1,[5,3]],[5,4,4,1,null]][level];
   const position=[],part=[],index=[],grid=(rows,cols,at,code)=>{
     const first=position.length/3;
     for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){position.push(...at(i/rows,j/cols));part.push(...code);if(i&&j){const k=first+i*(cols+1)+j;index.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);}}
   };
-  grid(rings,sides,(i,j)=>[j,Math.pow(i,level===2?1:1.25),0],[0,0,0,0]);
+  grid(rings,sides,(i,j)=>[j,Math.pow(i,level===3?1:1.25),0],[0,0,0,0]);
   for(let f=0;f<FRONDS;f++)grid(steps,across*2,(i,j)=>[i,j*2-1,0],[1,f/(FRONDS-1),f,0]);
   if(nut)for(let n=0;n<NUTS;n++)grid(nut[1],nut[0],(i,j)=>{const a=j*6.2832,b=i*3.14159;return [Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];},[2,n/(NUTS-1),n,0]);
   return {position:new Float32Array(position),part:new Float32Array(part),index:new Uint16Array(index)};
@@ -42,8 +42,10 @@ export function shrubTemplate(cards,bulged){
 function leafSet(){
   const position=[],normal=[],place=[],tint=[],index=[];
   const set={
+    // What is large enough to be seen from the water never fades with distance: a quarter added to its layer says so.
+    lasting:0,
     get count(){return position.length/3;},get size(){return index.length;},index,
-    vertex(x,y,z,nx,ny,nz,u,v,layer,[r,g,b]=[1,1,1],shade=1,sway=0){position.push(x,y,z);normal.push(nx,ny,nz,sway);place.push(u,v,layer);tint.push(r*.5,g*.5,b*.5,shade);return position.length/3-1;},
+    vertex(x,y,z,nx,ny,nz,u,v,layer,[r,g,b]=[1,1,1],shade=1,sway=0){position.push(x,y,z);normal.push(nx,ny,nz,sway);place.push(u,v,layer+set.lasting);tint.push(r*.5,g*.5,b*.5,shade);return position.length/3-1;},
     quad(a,b,c,d){index.push(a,b,c,a,c,d);},
     done(extra={}){
       const signed=new Int8Array(normal.length);
@@ -65,8 +67,8 @@ function blade(set,[x,y,z],yaw,rise,drop,length,width,steps,box,layer,tint,sway=
   }
 }
 // Screw-pine: a cone of prop roots, a forked grey trunk and, at the end of each fork, a spiral of long keeled straps.
-export function screwpines(plan){
-  const set=leafSet(),{cay}=plan;
+export function screwpines(plan,set=leafSet()){
+  const {cay}=plan;set.lasting=.25;
   function limb(from,to,r0,r1,sides,color,shade0=.7){
     const d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],l=Math.hypot(...d),a=Math.abs(d[1]/l)>.95?[1,0,0]:[0,1,0];
     let e=[d[1]*a[2]-d[2]*a[1],d[2]*a[0]-d[0]*a[2],d[0]*a[1]-d[1]*a[0]];const m=Math.hypot(...e);e=e.map(q=>q/m);
@@ -97,10 +99,10 @@ export function screwpines(plan){
 
 // Grass, creepers, ferns, seedlings, fallen fronds and loose leaves, sorted along the shore.
 export function undergrowth(plan,economy,ground){
-  const {cay}=plan,set=leafSet(),rand=seededRandom(cay?9311:8117),scale=islandScale(cay),lift=cay?.68:1,items=[],marks=[];
+  const {cay}=plan,set=leafSet(),rand=seededRandom(cay?9311:8117),scale=islandScale(cay),lift=cay?.68:1,items=[];
   const inside=(x,z,k)=>plan.shrubs.some(s=>Math.hypot(s.x-x,s.z-z)*scale<s.r*k)||plan.stones.some(s=>s.r>.2&&Math.hypot(s.x-x,s.z-z)*scale<s.r*1.05);
   const find=(x,z)=>Math.min(99,...plan.finds.map(f=>Math.hypot(f.x-x,f.z-z)*scale)),camp=(x,z)=>campDistance(x,z,cay);
-  const grow=(x,v,draw)=>{const z=shoreZ(x,v,cay),y=ground(x,z);if(y*lift>.98)items.push([x,()=>draw(toWorld(cay,x,y,z),x,z)]);};
+  const grow=(x,v,draw)=>{const z=shoreZ(x,v,cay),y=ground(x,z);if(y*lift>.98)items.push(()=>draw(toWorld(cay,x,y,z),x,z));};
   // Height of the drawn ground at a world offset from a point in island coordinates.
   const cs=Math.cos(.23),sn=Math.sin(.23),under=(x,z,dx,dz)=>cay?ground(x+(-cs*dx+sn*dz)/.64,z+(-sn*dx-cs*dz)/.64)*.68:ground(x+dx,z+dz);
   function cross([x,y,z],size,wide,box,count,lean,tint,sway){
@@ -165,7 +167,6 @@ export function undergrowth(plan,economy,ground){
       set.quad(...q);
     });
   }
-  items.sort((a,b)=>a[0]-b[0]);
-  for(const [x,draw] of items){draw();marks.push(x,set.size);}
-  return set.done({marks:new Float32Array(marks)});
+  for(const draw of items)draw();
+  return screwpines(plan,set);
 }

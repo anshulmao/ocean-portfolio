@@ -135,40 +135,46 @@ void main(){
   lightLeaf(world,normal,tint,shade,gloss,0.);
 }
 `;
-// One bush for every (root, form) pair: root = foot and radius, form = height, kind, seed, how many cards it may use.
+// One bush for every (root, form) pair: root = foot and radius, form = height, kind, seed with tone, how many cards it
+// may use; lie = the slope it stands on.
 const shrubVertex=`
-attribute vec4 part,root,form;
+attribute vec4 part,root,form; attribute vec2 lie;
 ${leafVertex}
 void main(){
   float wide=root.w,high=form.x,seed=fract(form.z),tone=floor(form.z)/16.,yaw=seed*6.28318,cs=cos(yaw),sn=sin(yaw),n=part.z;
   vec3 c=vec3(position.x*cs+position.z*sn,position.y,position.z*cs-position.x*sn);
-  float turn=atan(position.z,position.x),lump=1.+.17*sin(turn*3.+seed*37.)+.11*sin(turn*5.-seed*91.)+.08*sin(turn*8.+seed*53.);
-  float peak=high*(1.+.16*sin(c.x*3.1+seed*41.)*(1.-.5*position.y));
-  vec3 middle=root.xyz+vec3(c.x*wide*lump,c.y*peak,c.z*wide*lump);
+  // Boughs swell out of the outline in a handful of lobes with dark gaps between them.
+  float often=3.1+1.1*wide;vec3 q=c*often+vec3(seed*31.,seed*17.,seed*53.),k3=vec3(q.x+1.6*sin(q.z*.9),q.z*1.15+q.y,q.y*1.7-q.x*.8);
+  float bough=sin(k3.x)+.8*sin(k3.y)+.6*sin(k3.z);
+  vec3 swell=vec3(cos(k3.x)-.48*cos(k3.z),.8*cos(k3.y)+1.02*cos(k3.z),1.44*cos(k3.x)*cos(q.z*.9)+.92*cos(k3.y))*often;
+  vec3 middle=vec3(c.x*wide*(1.+.1*bough),c.y*high*(1.+.09*bough),c.z*wide*(1.+.1*bough));
+  middle.y+=dot(lie,middle.xz)*(1.-.5*c.y);middle+=root.xyz;
   vec3 normal=normalize(vec3(c.x/wide,(c.y+.12)/high,c.z/wide)),world=middle,tint;float shade;vec2 uv=vec2(.5);
-  tint=mix(vec3(.86,.94,.8),vec3(1.24,1.2,.84),tone)*(form.y>.5?vec3(.95,1.,.92):vec3(1.05));
+  tint=mix(vec3(.84,.93,.86),vec3(1.2,1.12,.8),tone)*(form.y>.5?vec3(.95,.98,.92):vec3(1.02,1.,1.));
   if(n<-.5){
-    // The heart of the bush: near black-green twigs.
-    vPlace=vec3(.5,.5,2.);vCut=vec2(0.,1.);shade=.2;tint*=.55;
+    // The heart of the bush: more leaves in near darkness, drawn in under the skirts and sunk into the ground.
+    float foot=1.-smoothstep(0.,.42,position.y);
+    world.xz-=(middle.xz-root.xz)*.2*foot;world.y-=.35*foot;
+    vPlace=vec3(position.xz*.8+position.y*vec2(.3,.6)+seed,form.y>.5?2.:1.);vCut=vec2(0.,1.);shade=mix(.1,.3,position.y);tint*=vec3(.62,.6,.6);
   }else{
-    float keep=clamp(form.w-n,0.,1.),k=hash(n*3.7+seed*77.),k2=hash(n*1.9+seed*23.),k3=hash(n*5.1+seed*7.),spin=(k-.5)*3.;
-    vec3 x=normalize(cross(vec3(.02,1.,.01),normal)),y=cross(normal,x),up=normal;
+    float keep=clamp(form.w-n,0.,1.),k=hash(n*3.7+seed*77.),k2=hash(n*1.9+seed*23.),k4=hash(n*5.1+seed*7.),spin=(k-.5)*3.;
+    vec3 lobed=normalize(normal-.085*(swell-c*dot(swell,c)));
+    vec3 x=normalize(cross(vec3(.02,1.,.01),lobed)),y=cross(lobed,x),up;
     // Most sprays lie along the outside of the bush, tipped this way and that; every third one stands out of it.
-    float tip=mod(n,3.)<.5?1.25+.4*(k2-.5):(k2-.5)*1.3;
-    vec3 px=x*cos(spin)+y*sin(spin),py=y*cos(spin)-x*sin(spin);up=normal*cos(tip)-py*sin(tip);py=py*cos(tip)+normal*sin(tip);
+    float tip=mod(n,3.)<.5?1.2+.5*(k2-.5):(k2-.5)*1.4;
+    vec3 px=x*cos(spin)+y*sin(spin),py=y*cos(spin)-x*sin(spin);up=lobed*cos(tip)-py*sin(tip);py=py*cos(tip)+lobed*sin(tip);
     // Fewer cards from far away, each a little larger, so the bush keeps its cover.
-    float leafy=(form.y>.5?.66:.52)*(.75+.5*k)*min(1.9,sqrt(max(1.,wide*(wide+high)*9./max(form.w,1.))));
+    float leafy=(form.y>.5?.52:.45)*(.7+.6*k)*min(2.1,sqrt(max(1.,wide*(wide+high)*11./max(form.w,1.))));
     leafy=min(leafy,wide*.8)*keep;
-    world+=(px*part.x+py*part.y)*leafy+up*part.w*leafy*.4+normal*leafy*(.5*k3-.22);
+    world+=(px*part.x+py*part.y)*leafy+up*part.w*leafy*.4+lobed*leafy*(.55*k4-.25);
     float stir=uWind*gust(middle.xz)*c.y;
     world+=vec3(.78,.1,.62)*stir*(.035+.03*sin(uTime*2.3+n*1.7))*high;
-    normal=normalize(normal+(px*part.x+py*part.y)*.34+vec3(0.,.15,0.));
+    normal=normalize(lobed+(px*part.x+py*part.y)*.3+vec3(0.,.12,0.));
     float turned=k>.5?1.:-1.;uv=vec2(.5+part.x*.455*turned,.5+part.y*.455);
-    shade=mix(.34,1.,smoothstep(.02,.62,position.y))*mix(.8,1.,part.w);
+    shade=mix(.38,1.,smoothstep(0.,.55,position.y))*mix(.5,1.,smoothstep(-1.6,.8,bough))*mix(.78,1.,part.w)*(.86+.28*k2);
     vPlace=vec3(uv,form.y>.5?2.:1.);vCut=vec2(1.);
   }
-  if(world.y<root.y-.05)world.y=mix(world.y,root.y-.05,.8);
-  lightLeaf(world,normal,tint,shade,.16,1.);
+  lightLeaf(world,normal,tint,shade,.13,1.);
 }
 `;
 // Leaves with a fixed place. uReach fades the low growth out where it is too small to matter.
@@ -178,7 +184,7 @@ ${leafVertex}
 void main(){
   vec3 world=position;float stir=leafNormal.w*uWind*gust(position.xz);
   world+=vec3(.78,-.12,.62)*stir*(.14+.09*sin(uTime*2.6+position.x*3.+position.z*2.));
-  vPlace=place;vCut=vec2(place.z>4.5&&place.z<5.5?0.:1.,1.-smoothstep(uReach*.7,uReach,distance(position.xz,cameraPosition.xz)));
+  vPlace=place;vCut=vec2(place.z>4.5&&place.z<5.5?0.:1.,fract(place.z)>.1?1.:1.-smoothstep(uReach*.7,uReach,distance(position.xz,cameraPosition.xz)));
   lightLeaf(world,leafNormal.xyz,tint.rgb*2.,tint.a,.1,1.);
 }
 `;
@@ -218,13 +224,26 @@ void main(){
     vec4 ripple=texture(uSurfaces,vec3((mat2(.93,.36,-.36,.93)*p+blot*.9)*vec2(.52,.7),1.));
     float loose=mix(1.,.16,damp);
     bump.xz=(sand.rg-.498)*1.5*loose*near+(fine.rg-.498)*mix(.75,.3,damp)*close+(ripple.rg-.498)*max(windy,tidal)*near;
-    color*=1.+near*((sand.b-.5)*mix(.9,.35,damp)+(ripple.b-.5)*.22*max(windy,tidal))+close*(fine.b-.5)*.85;
+    color*=1.+near*((sand.b-.5)*mix(.5,.25,damp)+(ripple.b-.5)*.22*max(windy,tidal))+close*(fine.b-.5)*.85;
     // Fallen leaves under the trees, small creeping leaves where it is greener: whichever there is more of.
     litter=smoothstep(.3,.55,map.g+blot*.45);float green=smoothstep(.34,.6,map.b+blot*.7);
-    vec4 leaves=texture(uLeaves,vec3(mat2(.94,.34,-.34,.94)*p*(green>litter*.75?.8:.52),green>litter*.75?1.:6.));
-    color=mix(color,vec3(.21,.165,.11)*(.7+.6*mid),litter*near*.8);
-    if(green>litter*.75)color=mix(color,leaves.rgb*vec3(.62,.72,.5),smoothstep(.45,.6,leaves.a*(.35+green))*near);
-    else color=mix(color,leaves.rgb*(.7+.4*leaves.a),smoothstep(.45,.6,leaves.a)*litter*near);
+    if(max(litter,green)>.01){
+      bool grows=green>litter*.75;vec2 bed=mat2(.94,.34,-.34,.94)*p*(grows?.95:.55)+broad*1.6,dx=dFdx(bed),dy=dFdy(bed);float some=1.;
+      if(grows){
+        // One creeping plant to a cell, each turned and sized its own way, some missing.
+        vec2 cell=floor(bed),seat=fract(bed)-.5;float h=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453),a=h*61.,big=1.05+.9*fract(h*17.);mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*big;
+        seat=r*(seat+(vec2(fract(h*31.),fract(h*53.))-.5)*.3)+.5;dx=r*dx;dy=r*dy;bed=seat;
+        some=step(.22,h)*step(abs(seat.x-.5),.5)*step(abs(seat.y-.5),.5);
+      }
+      vec4 leaves=textureGrad(uLeaves,vec3(bed,grows?1.:6.),dx,dy)*vec4(1.,1.,1.,some);
+      color=mix(color,vec3(.20,.155,.105)*(.7+.6*mid),litter*near*.86);
+      if(grows)color=mix(color,leaves.rgb*vec3(.62,.72,.5),smoothstep(.45,.6,leaves.a*(.35+green))*near);
+      else{
+        vec4 under=textureGrad(uLeaves,vec3(bed.yx*1.31+.37,6.),dx.yx*1.31,dy.yx*1.31);
+        color=mix(color,under.rgb*.46,smoothstep(.45,.6,under.a)*litter*near);
+        color=mix(color,leaves.rgb*(.55+.35*mid),smoothstep(.45,.6,leaves.a)*litter*near);
+      }
+    }
   }
   // From further off the same litter and low growth are only a change of colour.
   float cover=smoothstep(.25,.62,map.g+blot*.5);
@@ -234,7 +253,7 @@ void main(){
   // The last high tide: a thin broken band of weed, shell and stain.
   float line=y-.98-blot*.3-.05*sin(p.x*.9),wrack=exp(-line*line*260.)+.45*exp(-pow(line+.17,2.)*420.);
   color=mix(color,vec3(.27,.215,.15),clamp(wrack*smoothstep(.46,.62,mid)*.55*(1.-map.a),0.,.7));
-  color*=mix(vec3(1.),vec3(.50,.46,.44),damp);
+  color*=mix(vec3(1.),vec3(.56,.49,.42),damp);
   vec3 n=normalize(vNormal2+vec3(bump.x,0.,bump.z));
   vec3 vn=normalize((viewMatrix*vec4(n,0.)).xyz);
   vec2 at=castPlace(vWorld);vec2 on=step(vec2(0.),at)*step(at,vec2(1.));
@@ -255,9 +274,11 @@ void main(){
   color*=sum;
   if(glossy>.02){
     vec3 r=reflect(-eye,smoothN);r.y=abs(r.y);vec2 s=r.xz/(abs(r.x)+r.y+abs(r.z));
-    vec3 sky=texture2D(uCoastSky,vec2(s.x+s.y,s.x-s.y)*.498047+.5).rgb;
-    float f=.02+.6*pow(1.-max(0.,dot(eye,smoothN)),5.);
-    color=mix(color,sky*sky*4.,f*glossy*(1.-.5*shade));
+    vec3 sky=texture2D(uCoastSky,vec2(s.x+s.y,s.x-s.y)*.498047+.5).rgb;sky*=sky*4.;
+    // Wet grains scatter most of the blue away: the sheen is paler than the sky it mirrors.
+    sky=mix(vec3(dot(sky,vec3(.3,.55,.15))),sky,.35)*vec3(1.02,1.,.95);
+    float f=.02+.5*pow(1.-max(0.,dot(eye,smoothN)),5.);
+    color=mix(color,sky,f*glossy*(1.-.5*shade));
   }
   color+=glint;
   // The lace a wave leaves at the top of its run.
@@ -282,10 +303,13 @@ void main(){
 const solidFragment=`
 precision highp sampler2DArray;
 ${lighting}
-uniform sampler2DArray uSurfaces; uniform sampler2D uNoise,uCoastSky; uniform float uDetail,uNight;
+uniform sampler2DArray uSurfaces; uniform sampler2D uNoise,uCoastSky; uniform float uDetail,uNight; uniform vec4 uGlint;
 varying vec3 vWorld,vNormal2; varying vec4 vTint,vSurf,vHaze; varying vec2 vGrain;
 void main(){
   if(uCasting>.5){gl_FragColor=vec4(0.,1.,0.,1.);return;}
+  #ifndef OPAQUE
+    if(vSurf.x*255.>4.5){gl_FragColor=vec4(0.,0.,0.,vTint.a*(1.-vHaze.a));return;}
+  #endif
   vec3 toEye=cameraPosition-vWorld;float range=length(toEye);vec3 eye=toEye/range,n=normalize(vNormal2),color=vTint.rgb;
   float layer=floor(vSurf.x*255.+.5),near=uDetail*(1.-smoothstep(18.,60.,range)),gloss=vSurf.y,shade=vTint.a;
   if(layer>.5&&layer<1.5){
@@ -308,11 +332,11 @@ void main(){
     color=mix(color,color*vec3(.42,.42,.38),1.-smoothstep(.5,.82,tide));
     color=mix(color,vec3(.055,.068,.03)*(.6+stone.b),(1.-smoothstep(.12,.5,tide))*.86);
     gloss=max(gloss,(1.-smoothstep(.25,.6,tide))*.55);
-  }else if(layer>2.5){
+  }else if(layer>2.5&&layer<3.5){
     // Forest on a far ridge: crowns are only a mottling, lit from one side.
     vec2 q=vWorld.xz+vWorld.y*vec2(.4,.9);float crown=texture2D(uNoise,q*.021).r,tuft=texture2D(uNoise,q*.06+.3).r;
     n=normalize(n+vec3(crown-.5,0.,tuft-.5)*.9);color*=.55+.62*crown+.45*tuft;
-  }else if(layer>1.5){
+  }else if(layer>1.5&&layer<2.5){
     vec4 wood=near>.002?texture(uSurfaces,vec3(vGrain,3.)):vec4(.5);
     color*=1.+(wood.b-.5)*1.5*near;
     // Piles standing in the sea are dark and slimy up to the tide line.
@@ -327,7 +351,7 @@ void main(){
     vec3 l=directionalLights[0].direction,sun=directionalLights[0].color*sunlit*mix(.45,1.,shade);
     sum+=sun*RECIPROCAL_PI*max(0.,dot(vn,l));
     vec3 h=normalize(l+(viewMatrix*vec4(eye,0.)).xyz);
-    glint+=sun*pow(max(0.,dot(vn,h)),mix(12.,150.,gloss))*gloss*.5*step(0.,dot(vn,l));
+    glint+=sun*pow(max(0.,dot(vn,h)),mix(12.,150.,gloss))*gloss*(layer>.5&&layer<1.5?.14:.5)*step(0.,dot(vn,l));
     #if NUM_DIR_LIGHTS > 1
       sum+=directionalLights[1].color*RECIPROCAL_PI*max(0.,dot(vn,directionalLights[1].direction))*shade;
     #endif
@@ -337,11 +361,18 @@ void main(){
     vec3 r=reflect(-eye,n);r.y=abs(r.y);vec2 s=r.xz/(abs(r.x)+r.y+abs(r.z));
     vec3 sky=texture2D(uCoastSky,vec2(s.x+s.y,s.x-s.y)*.498047+.5).rgb;sky*=sky*4.;
     float f=.04+.96*pow(1.-max(0.,dot(eye,n)),5.);
-    color=mix(color,sky,f*gloss*.7*shade)+sky*base*vSurf.w*shade*1.1;glint=mix(glint,glint*base*2.6,vSurf.w);
+    // Old metal mirrors a blur of all that surrounds it, tinted by the metal itself.
+    color=mix(color,sky,f*gloss*.7*shade)+mix(skyLight(vn),sky,.22)*base*vSurf.w*shade*1.3;glint=mix(glint,glint*base*2.6,vSurf.w);
   }
   color+=glint;
   color+=vTint.rgb*vSurf.z*vec3(.65+3.3*uNight,.39+.28*uNight,.1-.04*uNight)*1.3;
-  gl_FragColor=vec4(mix(color,vHaze.rgb,vHaze.a),1.);
+  float solid=1.;
+  if(uGlint.w>0.){vec3 d=vWorld-uGlint.xyz;color+=vec3(2.6,2.35,1.9)*uGlint.w*(exp(-dot(d,d)*1600.)+.22*exp(-dot(d,d)*130.));}
+  #ifndef OPAQUE
+    // Old bottle glass: clear face on, bright and closed towards its edges.
+    float rim=1.-abs(dot(eye,n));solid=clamp(.3+.75*rim*rim+dot(glint,vec3(.5)),0.,1.);
+  #endif
+  gl_FragColor=vec4(mix(color,vHaze.rgb,vHaze.a),solid);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -358,17 +389,15 @@ export function createIslandLook({skyMap,leaves,leafSize}){
   const flat=layered(new Uint8Array(4*SURFACE_LAYERS).fill(127),1,SURFACE_LAYERS,false),blank=new THREE.DataTexture(new Uint8Array(4),1,1);blank.needsUpdate=true;
   const shared={uCoastSky:skyMap??{value:blank},uTime:{value:0},uWind:{value:1},uNight:{value:0},uSea:{value:new THREE.Vector4(1,1,0,0)},
     uLeaves:{value:layered(leaves,leafSize,LEAF_LAYERS,true)},uLeafSize:{value:leafSize},uSurfaces:{value:flat},uNoise:{value:valueTexture()},uDetail:{value:0},
-    uCast:{value:blank},uCasting:{value:0},uCastAmount:{value:0},uCastBox:{value:new THREE.Vector4(0,0,1,1)},uCastSun:{value:new THREE.Vector4()},uReach:{value:30}};
-  const make=(name,vertexShader,fragmentShader,extra={},side=THREE.FrontSide)=>{
-    const material=new THREE.ShaderMaterial({name,vertexShader,fragmentShader,side,lights:true,fog:false,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),...shared,...extra}});
-    return material;
-  };
+    uCast:{value:blank},uCasting:{value:0},uCastAmount:{value:0},uCastBox:{value:new THREE.Vector4(0,0,1,1)},uCastSun:{value:new THREE.Vector4()},uReach:{value:30},uGlint:{value:new THREE.Vector4()}};
+  const make=(name,vertexShader,fragmentShader,extra={},settings={})=>new THREE.ShaderMaterial({name,vertexShader,fragmentShader,lights:true,fog:false,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),...shared,...extra},...settings}),both={side:THREE.DoubleSide};
   const look={shared,blank,
-    palm:make('Island palms',palmVertex,leafFragment,{},THREE.DoubleSide),
-    shrub:make('Island scrub',shrubVertex,leafFragment,{},THREE.DoubleSide),
-    still:make('Island leaves',stillVertex,leafFragment,{uReach:{value:400}},THREE.DoubleSide),
-    low:make('Island undergrowth',stillVertex,leafFragment,{uReach:{value:30}},THREE.DoubleSide),
+    palm:make('Island palms',palmVertex,leafFragment,{},both),
+    shrub:make('Island scrub',shrubVertex,leafFragment,{},both),
+    still:make('Island leaves',stillVertex,leafFragment,{},both),
     solid:make('Island stone and timber',solidVertex,solidFragment),
+    // Bottle glass and the soft shade under small things.
+    clear:make('Island glass and shade',solidVertex,solidFragment,{},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
     ground:map=>{const texture=new THREE.DataTexture(map.data,map.width,map.height);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;return make('Island sand',groundVertex,groundFragment,{uMap:{value:texture}});},
     setLeaves(data,size){const old=shared.uLeaves.value;shared.uLeaves.value=layered(data,size,LEAF_LAYERS,true);shared.uLeafSize.value=size;old.dispose();},
     setSurfaces(data,size){const old=shared.uSurfaces.value;shared.uSurfaces.value=layered(data,size,SURFACE_LAYERS,false);old.dispose();look.detailed=true;},
@@ -389,11 +418,11 @@ export function staticMesh(set,material,name){
   const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.matrixAutoUpdate=false;
   return mesh;
 }
-export const tier=(template,material,capacity,name)=>{
+export const tier=(template,material,capacity,name,widths={root:4,form:4})=>{
   const geometry=new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(template.position,3));geometry.setAttribute('part',new THREE.BufferAttribute(template.part,4));
   geometry.setIndex(new THREE.BufferAttribute(template.index,1));
-  for(const key of ['root','form']){const a=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4);a.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute(key,a);}
+  for(const [key,width] of Object.entries(widths)){const a=new THREE.InstancedBufferAttribute(new Float32Array(capacity*width),width);a.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute(key,a);}
   geometry.instanceCount=0;
   const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;
   return mesh;
@@ -402,46 +431,54 @@ export const tier=(template,material,capacity,name)=>{
 // The levels carry the same fronds and leaves, only more or less finely cut, so moving between them does not show.
 export function createPlants(plans,look,economy){
   const palms=plans.flatMap(plan=>plan.palms),shrubs=plans.flatMap(plan=>plan.shrubs);
-  const trees=[0,1,2].map(level=>tier(palmTemplate(level),look.palm,palms.length,'Coconut palms '+level));
-  const bushes=[[economy?72:110,true],[economy?40:52,false],[22,false]].map(([cards,bulged],level)=>Object.assign(tier(shrubTemplate(cards,bulged),look.shrub,shrubs.length,'Beach scrub '+level),{cards}));
+  const trees=[economy?1:0,2,3].map((cut,level)=>tier(palmTemplate(cut),look.palm,palms.length,'Coconut palms '+level));
+  const bushes=[[economy?84:110,true],[economy?40:52,false],[22,false]].map(([cards,bulged],level)=>Object.assign(tier(shrubTemplate(cards,bulged),look.shrub,shrubs.length,'Beach scrub '+level,{root:4,form:4,lie:2}),{cards}));
   const near=economy?17:24,mid=economy?48:70,frustum=new THREE.Frustum(),ball=new THREE.Sphere(),projection=new THREE.Matrix4(),last=new THREE.Matrix4();
   let first=true;
   function fill(tiers){for(const mesh of tiers){mesh.geometry.instanceCount=0;mesh.visible=false;}}
-  function add(mesh,a,b){
-    const {root,form}=mesh.geometry.attributes,i=mesh.geometry.instanceCount++*4;
-    root.array[i]=a[0];root.array[i+1]=a[1];root.array[i+2]=a[2];root.array[i+3]=a[3];form.array[i]=b[0];form.array[i+1]=b[1];form.array[i+2]=b[2];form.array[i+3]=b[3];mesh.visible=true;
+  function add(mesh,plant){
+    const {geometry}=mesh,i=geometry.instanceCount++;mesh.visible=true;
+    for(const key in plant.place){const from=plant.place[key],{array}=geometry.attributes[key],n=from.length;for(let k=0;k<n;k++)array[i*n+k]=from[k];}
   }
   function flush(tiers){
-    for(const {geometry} of tiers)if(geometry.instanceCount)for(const key of ['root','form']){const a=geometry.attributes[key];a.clearUpdateRanges();a.addUpdateRange(0,geometry.instanceCount*4);a.needsUpdate=true;}
+    for(const {geometry} of tiers)if(geometry.instanceCount)for(const a of Object.values(geometry.attributes))if(a.isInstancedBufferAttribute){a.clearUpdateRanges();a.addUpdateRange(0,geometry.instanceCount*a.itemSize);a.needsUpdate=true;}
   }
   return {meshes:[...trees,...bushes],palms,shrubs,
     update(eye,camera,shown){
       if(camera){projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);if(!first&&projection.equals(last)&&!shown.changed)return;last.copy(projection);frustum.setFromProjectionMatrix(projection);}
-      first=false;fill(trees);fill(bushes);
+      first=false;
+      const stands=[[],[],[]],clumps=[[],[],[]];
       for(const p of palms){
+        const [x,y,z,high]=p.place.root,[lx,lz]=p.place.form;
         if(!shown[p.isle])continue;
-        ball.center.set(p.root[0]+p.form[0]*.6,p.root[1]+p.root[3]*.62,p.root[2]+p.form[1]*.6);ball.radius=p.root[3]*.42+5.2;
+        ball.center.set(x+lx*.6,y+high*.62,z+lz*.6);ball.radius=high*.42+5.2;
         if(camera&&!frustum.intersectsSphere(ball))continue;
-        const d=eye?Math.hypot(eye.x-p.root[0],eye.z-p.root[2]):200;
-        add(trees[d<near?0:d<mid?1:2],p.root,p.form);
+        const d=eye?Math.hypot(eye.x-x,eye.z-z):200;
+        stands[d<near?0:d<mid?1:2].push(p);
       }
       for(const s of shrubs){
+        const [x,y,z,wide]=s.place.root,[high]=s.place.form;
         if(!shown[s.isle])continue;
-        ball.center.set(s.root[0],s.root[1]+s.form[0]*.5,s.root[2]);ball.radius=s.root[3]*1.4+.6;
+        ball.center.set(x,y+high*.5,z);ball.radius=wide*1.4+.6;
         if(camera&&!frustum.intersectsSphere(ball))continue;
         // Cards wanted: enough to cover the bush close up, thinning smoothly with distance.
-        const d=eye?Math.max(1,Math.hypot(eye.x-s.root[0],eye.y-s.root[1],eye.z-s.root[2])-s.root[3]):200,area=s.root[3]*(s.root[3]+s.form[0]);
-        const want=Math.min(area*(economy?13:17)*Math.min(1,(economy?7:10)/d)+7+area*1.4,bushes[0].cards);
+        const d=eye?Math.max(1,Math.hypot(eye.x-x,eye.y-y,eye.z-z)-wide):200,area=wide*(wide+high);
+        const want=Math.min(area*(economy?13:17)*Math.max(0,Math.min(1,(economy?7:10)/d)-.08)+7+Math.min(15,area*1.4),bushes[0].cards);
         const level=want>bushes[1].cards||d<9?0:want>bushes[2].cards?1:2;
-        s.form[3]=Math.min(want,bushes[level].cards);
-        add(bushes[level],s.root,s.form);
+        s.place.form[3]=Math.min(want,bushes[level].cards);
+        clumps[level].push(s);
+      }
+      for(const [tiers,lists] of [[trees,stands],[bushes,clumps]]){
+        // A straggler or two is cheaper drawn with the next finer level than on its own.
+        for(let level=2;level;level--)if(lists[level].length<3&&lists[level-1].length)lists[level-1].push(...lists[level].splice(0));
+        fill(tiers);lists.forEach((list,level)=>{for(const plant of list)add(tiers[level],plant);});
       }
       flush(trees);flush(bushes);
     }};
 }
 export function castingPalms(plan,look){
-  const mesh=tier(palmTemplate(2),look.palm,plan.palms.length,'Palm shadows'),{root,form}=mesh.geometry.attributes;
-  plan.palms.forEach((p,i)=>{root.array.set(p.root,i*4);form.array.set(p.form,i*4);});
+  const mesh=tier(palmTemplate(3),look.palm,plan.palms.length,'Palm shadows'),{root,form}=mesh.geometry.attributes;
+  plan.palms.forEach((p,i)=>{root.array.set(p.place.root,i*4);form.array.set(p.place.form,i*4);});
   mesh.visible=true;mesh.count=plan.palms.length;return mesh;
 }
 // The sun's own shadows of palms, stones and timber on the island being visited: everything is flattened along the light
