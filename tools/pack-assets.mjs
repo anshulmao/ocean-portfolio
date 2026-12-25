@@ -17,10 +17,13 @@ export function writePack(files,header={},data=[]){
 }
 
 /** A GLB as the page's own loader reads it, its picture left as the file's bytes (texture.image.bytes). */
+let reading=0,decode;
 export async function readModel(glb){
-  globalThis.self??=globalThis;const decode=globalThis.createImageBitmap;
-  globalThis.createImageBitmap=async blob=>({bytes:Buffer.from(await blob.arrayBuffer()),type:blob.type});
-  try{return await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');}finally{globalThis.createImageBitmap=decode;}
+  globalThis.self??=globalThis;
+  // The loader takes its pictures from a global. Models are read several at a time: the first puts ours in its place, and
+  // only the last to finish puts the old one back, or the others would be left without.
+  if(!reading++){decode=globalThis.createImageBitmap;globalThis.createImageBitmap=async blob=>({bytes:Buffer.from(await blob.arrayBuffer()),type:blob.type});}
+  try{return await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),'');}finally{if(!--reading)globalThis.createImageBitmap=decode;}
 }
 
 // Differences between neighbours, the low bytes of them all and then the high bytes: what gzip packs best.
