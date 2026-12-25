@@ -35,6 +35,7 @@ Current main's [CI run](https://github.com/anshulmao/ocean-portfolio/actions/run
 | `npm run test:services:browser` | Real frontend/SDK with mocked I/O: feedback error/retry, consent, local capture/download, explicit photo sharing, analytics opt-out | Browser job |
 | `npm run test:banking` | Production cloud-fish motion while a diver enters/leaves; all actual turns bank inward at three frame rates | Browser job |
 | `npm run test:ui` | Merged UI regression suite: reading widths, contrast, keyboard, ocean sheets and reduced motion | Browser job |
+| `npm run test:island` | On the islands only the visitor's own keys or stick move them: every other key, ten presses with the mouse captured and ten taps, on sand, in the shallows and out to sea | Browser job |
 | `npm run check` | All six rows above; builds once | Local equivalent of fast jobs |
 | `npm run test:layout -- --only=phone` | Touch targets, overlap, overflow and remaining ocean view across visitor states | Layout matrix; also landscape and desktop |
 | `npm run audit:reef -- --quick` | Coral placement, body/seabed/reef clearance, swimming/banking, six encounters, school avoidance/cohesion, 30/60/120 Hz | Reef job |
@@ -64,6 +65,7 @@ Paths are relative to the indicated directory. “Historical” means retained f
 | `test-cloud-banking.mjs` | New focused browser regression: real models and motion on a synthetic coral site, no WebGL or real server; fails if the old planned-loop bank returns. |
 | `test-return-route.mjs` | New unit: promote useful return-planning assertions from the standalone return-controls browser script. |
 | `test-mobile-layout.mjs` | Keep full profile matrix: surface, profile, summary, reading, dive, landmark, settings and guided states; desktop crosshair flow must actually run. |
+| `test-island.mjs` | Keep in the browser job: a real page, mouse and keys, then touch. A build where a press starts a walk fails it. |
 | `test-services-browser.mjs` | Repair and promote to CI; see privacy contract above and the 3 November form update. |
 | `test-ui-system.mjs` | Preserve merged PR #37 coverage and screenshot artifacts; run in CI and local check. |
 | `audit-reef.mjs` | Keep: actual geometry and deterministic production simulation; never turn findings into warnings to obtain green. |

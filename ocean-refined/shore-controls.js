@@ -10,7 +10,6 @@ const strokes={
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.25 9a2.8 2.8 0 0 1 5.5.6c0 1.3-.8 1.9-1.6 2.4-.8.5-1.2.9-1.2 2M12 17h.01"/>',
   photo:'<path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
   album:'<path d="M7 3h14v14H7zM3 8v13h13M7 14l4-4 3 3 2-2 5 4"/><circle cx="16" cy="7" r="1"/>',
-  water:'<path d="M3 6h16m-4-3 4 3-4 3M21 12H5m4-3-4 3 4 3M3 18q2-2 4 0t4 0 4 0 4 0"/>',
   jump:'<path d="M12 18V4m-5 5 5-5 5 5M5 21h14"/>',
   dive:'<path d="M12 3v14m-5-5 5 5 5-5M4 21q2-2 4 0t4 0 4 0 4 0"/>',
   gear:'<rect x="8" y="7" width="8" height="14" rx="3"/><path d="M10.5 7V4.5h3V7M12 4.5V2.5M9 12h6"/>',
@@ -37,7 +36,7 @@ export const shoreHelp=`<dialog id="shore-controls-help" aria-labelledby="shore-
       <div><dt><kbd>C</kbd><kbd>I</kbd></dt><dd>Take a photo / open the journal</dd></div>
       <div><dt><kbd>Space</kbd><kbd>Shift</kbd></dt><dd>Jump on land / dive when clear of shore</dd></div>
       <div><dt><kbd>G</kbd><kbd>Q</kbd></dt><dd>Leave or retrieve gear / check equipment</dd></div>
-      <div><dt><kbd>B</kbd><kbd>R</kbd><kbd>T</kbd></dt><dd>Camp / sailboat / cross the shoreline</dd></div>
+      <div><dt><kbd>B</kbd><kbd>R</kbd><kbd>T</kbd></dt><dd>Camp / board the sailboat / go to the other island</dd></div>
       <div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Rotate the camp while placing it</dd></div>
       <div><dt><kbd>Esc</kbd><kbd>;</kbd></dt><dd>Close or back out / release the cursor</dd></div>
     </dl>

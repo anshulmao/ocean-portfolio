@@ -24,6 +24,6 @@ export function recover(item){
 }
 export function shoreLog(){
   return `<details class="shore-log"><summary>Island finds · ${recovered.size} / ${trail.length}</summary>
-    <p>Aim at a beach marker on the surface. Progress stays in this tab.</p>
+    <p>Go ashore from the surface to look for them. Progress stays in this tab.</p>
     <ol>${trail.map(item=>`<li><b>${recovered.has(item.name)?'✓ ':''}${item.name}</b> · ${islands[item.isle]}<br>${item.hint}</li>`).join('')}</ol></details>`;
 }

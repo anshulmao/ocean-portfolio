@@ -44,7 +44,7 @@ export function createShoreCamera({visit,prepare,location,header}){
   }
   box.querySelector('.coast-done').onclick=()=>box.close();
   dock.querySelector('#visit-shore').onclick=()=>{
-    show('Island trails');visits.hidden=false;
+    show('Go ashore');visits.hidden=false;
     visits.querySelectorAll('button').forEach((btn,i)=>{
       const finds=trail.filter(f=>f.isle===i);
       btn.querySelector('span').textContent=finds.filter(f=>recovered.has(f.name)).length+' of '+finds.length+' finds';
