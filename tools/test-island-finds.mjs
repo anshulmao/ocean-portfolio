@@ -43,6 +43,7 @@ test('the journal names what is found and only hints at the rest', () => {
   const all = trail.filter(item => item.isle === 0), [first, ...rest] = all, text = () => JSON.stringify(entries(0));
   assert.equal(progress(0), 'Four things to find');
   assert.ok(all.every(item => !text().includes(item.name)), 'nothing is named before it is found');
+  assert.ok(trail.every(item => entries(item.isle).every(({where}) => where !== item.hint)), 'where it lies is not told either');
   recovered.add(first.name);
   assert.equal(progress(0), 'One of four found');
   assert.ok(text().includes(first.name) && rest.every(item => !text().includes(item.name)));

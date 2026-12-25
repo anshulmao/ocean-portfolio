@@ -32,10 +32,10 @@ export function progress(isle){
 const guesses=['Something the tide left','Something that rings','Something that tells the time','Something that drifted in'];
 // Keyed by the row's own words, so a find whose place is described anew keeps that description.
 const hints={
-  'At the first pair of palms':'Low on the beach, by the first palms','On the thatched jetty':'Out of the sun, over the water',
-  'Up the sandy path to the lookout':'High ground, out of the shade','On the far beach':'The far beach, above the tide line',
-  'By the driftwood on North Cay':'Among the driftwood','On the ridge above the cay':'The top of the ridge, open to the sky',
-  'At the western end of the cay':'The western end, where the sand runs out'
+  'On the tide line below the first pair of palms':'Low on the beach, by the first palms','On a post of the thatched jetty':'Out of the sun, over the water',
+  'On a flat stone at the top of the island':'High ground, out of the shade','Against a log on the far beach':'The far beach, above the tide line',
+  'By the driftwood on North Cay':'Among the driftwood','Against a stone on the ridge above the cay':'The top of the ridge, open to the sky',
+  'On wet sand at the western end of the cay':'The western end, where the sand runs out'
 };
 export function entries(isle){
   return trail.filter(f=>f.isle===isle).map(({name,hint,kind})=>recovered.has(name)
