@@ -22,7 +22,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   const origin = new URL(siteURL).origin;
   const target = path.join(out, 'assets/daybreak');
   await fs.mkdir(target, {recursive: true});
-  for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'under-page.js', 'portfolio-entry.js', 'landing-analytics.js']) {
+  for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'daybreak-media', 'daybreak-surface.js', 'under-page.js', 'portfolio-entry.js', 'landing-analytics.js']) {
     await fs.cp(path.join(assets, name), path.join(target, name), {recursive: true});
   }
   // Its one relative address is the font, which both halves load from the same place.
