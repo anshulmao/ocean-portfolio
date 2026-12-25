@@ -5,7 +5,7 @@ const report={checks:[],errors:[]};
 try {
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const models=[];
-  page.on('request',request=>{if(/\.glb(?:\?|$)/.test(request.url()))models.push(request.url());});
+  page.on('request',request=>{if(/\.glb(?:\?|$)|\/assets\/models\/.*\.bin/.test(request.url()))models.push(request.url());});
   page.on('pageerror',error=>report.errors.push(error.message));
   await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{configurable:true,value:{saveData:true}}));
   await page.goto(process.env.OCEAN_TEST_URL||'http://127.0.0.1:4210/ocean-refined/',{waitUntil:'domcontentloaded',timeout:90000});
@@ -14,7 +14,7 @@ try {
   await page.locator('#dive').focus();
   await page.locator('#dive').hover();
   await page.waitForFunction(()=>oceanControls.world.ready,null,{timeout:120000});
-  assert.equal(models.length,0,'No GLB downloads before diving, including after focus/hover and local reef generation.');
+  assert.equal(models.length,0,'No model downloads before diving, including after focus/hover and local reef generation.');
   assert.equal(await page.evaluate(()=>Boolean(oceanDiagnostics.modelLoading)),false);
   report.checks.push('Data Saver prevents timer, keyboard-focus and hover-triggered model downloads.');
 

@@ -2,13 +2,13 @@
 // describes objects actually collected below water on that dive.
 export const islands=['Palm Island','North Cay'];
 export const trail=[
-  {isle:0,x:-60,v:.20,name:'Sun shell',hint:'At the first pair of palms',kind:0},
-  {isle:0,x:-78,z:44,name:'Harbour bell',hint:'On the thatched jetty',kind:1},
-  {isle:0,x:-98,v:.57,name:'Sun dial',hint:'Up the sandy path to the lookout',kind:2},
-  {isle:0,x:-146,v:.19,name:'Message in a bottle',hint:'On the far beach',kind:3},
-  {isle:1,x:-65,v:.20,name:'Tide shell',hint:'By the driftwood on North Cay',kind:0},
-  {isle:1,x:-98,v:.57,name:'Star dial',hint:'On the ridge above the cay',kind:2},
-  {isle:1,x:-146,v:.19,name:'Sea glass',hint:'At the western end of the cay',kind:3}
+  {isle:0,x:-60,v:.198,name:'Sun shell',hint:'On the tide line below the first pair of palms',kind:0},
+  {isle:0,x:-76.42,z:46,name:'Harbour bell',hint:'On a post of the thatched jetty',kind:1},
+  {isle:0,x:-96.7,v:.597,name:'Sun dial',hint:'On a flat stone at the top of the island',kind:2},
+  {isle:0,x:-147.1,v:.211,name:'Message in a bottle',hint:'Against a log on the far beach',kind:3},
+  {isle:1,x:-64.6,v:.208,name:'Tide shell',hint:'By the driftwood on North Cay',kind:0},
+  {isle:1,x:-99.9,v:.604,name:'Star dial',hint:'Against a stone on the ridge above the cay',kind:2},
+  {isle:1,x:-146,v:.176,name:'Sea glass',hint:'On wet sand at the western end of the cay',kind:3}
 ];
 const saved='ocean-island-finds';
 export const recovered=new Set();

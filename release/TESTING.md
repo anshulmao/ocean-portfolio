@@ -95,6 +95,8 @@ Paths are relative to the indicated directory. “Historical” means retained f
 | `movement-profile.mjs` | Keep in unit: legacy settings reset, visitor persistence and defaults reset. |
 | `safety-stop-clock.mjs` | Keep in unit: stop range, elapsed-time behavior and reset. |
 | `school-fish.mjs` | Keep in unit: frame-rate independence, pause, drawn motion, avoidance/burst, model facts and draw-call budget. |
+| `island-finds.mjs` | Keep in unit: all seven finds can be reached round the real obstacles, lie on the ground, stay still, and glint only when near and uncollected. |
+| `island-growth.mjs` | Keep in unit: plants stand above the tide, everything solid is drawn and everything drawn is solid, driftwood follows the slope, painted textures repeat exactly, and the triangle budget on foot holds. |
 | `waterline-splash.mjs` | Keep in unit: crossing gate, jitter rejection and one splash per transition. |
 | `navigation-refined.mjs` | Confirmed broken harness: missing `document.getElementById`. Do not fix expected navigation results blindly; port any uncovered cases to the current integrator harness. |
 | `reef-detail.mjs` | Confirmed broken Node harness: reef fan textures now need a document canvas. World geometry is audited in the browser. |

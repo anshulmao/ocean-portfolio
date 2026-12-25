@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { seededRandom } from './assets.js';
 import { collisionWorldSteps } from './collisions.js';
 import { stylize, setLookGlows, nearLookGlow } from './ocean-look.js';
-import { valueTexture } from './shaders.js';
+import { createSeabed } from './seabed-surface.js';
 import { DESCENT_LINE } from './return-route.js';
 
 export const LANDMARKS = [
@@ -1099,8 +1099,8 @@ export function* reefSteps({ economy = false } = {}) {
   root.userData.habitatCounts = { colonies: colonyCount, meadowTufts, groundCoverPatches, outerReefPatches,...outer.counts };
   yield;
 
-  // The shelf rolls into a deep basin well outside the swim boundary. Vertex
-  // colors make sand, cliff faces and abyss readable without texture downloads.
+  // The shelf rolls into a deep basin well outside the swim boundary. Its colour is drawn into maps on load
+  // (see seabed-surface.js), so sand, cliff faces and abyss read without texture downloads.
   // The swimmable reef keeps the exact ~2 m lattice it was sculpted on, so its
   // creases catch the light as before. The basin beyond the boundary, four
   // fifths of the plane and always seen through haze, uses ~7 m cells.
@@ -1138,109 +1138,17 @@ export function* reefSteps({ economy = false } = {}) {
     positions.setZ(i, band(Math.floor(i / columns), farZ, innerZ+north, nearZ, latticeZ, startZ, skirt.zMin, skirt.zMax));
   }
   yield;
-  const shelfColor = new THREE.Color('#f2dfba'), abyssColor = new THREE.Color('#718da4'), cliffColor = new THREE.Color('#aec7b9');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
     if(i%4096===4095)yield;
-    const height = terrainHeightAt(x, z);
-    positions.setY(i, height + .05 * Math.sin(x * 1.3 + z * .22));
-    const depth = THREE.MathUtils.smoothstep(-height, 17, 46);
-    sandColor.copy(shelfColor).lerp(cliffColor, THREE.MathUtils.smoothstep(-height, 16, 30)).lerp(abyssColor, depth);
-    sandColors.push(sandColor.r, sandColor.g, sandColor.b);
+    positions.setY(i, terrainHeightAt(x, z) + .05 * Math.sin(x * 1.3 + z * .22));
   }
-  sandGeometry.setAttribute('color', new THREE.Float32BufferAttribute(sandColors, 3));
   yield;
+  sandGeometry.deleteAttribute('uv');
   sandGeometry.computeVertexNormals();
   yield;
-  const sandMaterial = material('#ffffff', { vertexColors: true, roughness: .93 });
-  // The two broad noise fields span 13-18 m and the soft ripples 16 m, so they
-  // are evaluated per vertex (vSandBroad: mottle, tone, phase of the ripple
-  // lines); only the fine mottle (one read of the baked value noise) and the
-  // ripple lines themselves are left per pixel.
-  const sandNoiseGLSL = `
-float sandHash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-float sandNoise(vec2 p) {
-  vec2 cell = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = sandHash(cell);
-  float b = sandHash(cell + vec2(1.0, 0.0));
-  float c = sandHash(cell + vec2(0.0, 1.0));
-  float d = sandHash(cell + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}`;
   const contacts = sandContacts([rocks, sponges, plates, brains, barrels, boulders, domes, colonyProxies], economy ? 512 : 1024);
-  sandMaterial.addEventListener('dispose', () => contacts.dispose());
-  sandMaterial.onBeforeCompile = shader => {
-    shader.uniforms.uSandContacts = { value: contacts };
-    shader.vertexShader = `varying vec2 vSandP;varying vec3 vSandBroad;\n${shader.vertexShader}`
-      .replace('#include <common>', `#include <common>${sandNoiseGLSL}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-vSandP = (modelMatrix * vec4(transformed, 1.0)).xz;
-float broadMottle = sandNoise(vSandP * 0.075), rippleWarp = sandNoise(vSandP * 0.055 + vec2(19.0));
-float softRipples = sin(vSandP.x * 0.31 + vSandP.y * 0.23 + (rippleWarp - 0.5) * 2.0) * sin(vSandP.x * -0.17 + vSandP.y * 0.29 + broadMottle * 1.2);
-vSandBroad = vec3(broadMottle * 1.7, 0.90 + broadMottle * 0.13 + softRipples * 0.04, (rippleWarp - .5) * 9.0 + broadMottle * 4.0);`);
-    shader.uniforms.uSandValue = { value: valueTexture() };
-    shader.fragmentShader = `varying vec2 vSandP;varying vec3 vSandBroad;uniform sampler2D uSandValue, uSandContacts;\n${shader.fragmentShader}`
-      .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 contactUV = (vSandP + vec2(120.,155.)) / 240.;
-float occlusion = texture2D(uSandContacts, contactUV).r;
-diffuseColor.rgb *= 1. - vec3(.72,.62,.53) * occlusion;
-float fineMottle = texture2D(uSandValue, (vSandP * 0.31 + vec2(vSandBroad.x)) * .03125).r;
-// Wave ripples settle into sheltered sand. Exposed banks carry shell
-// fragments and darker gravel, with soft transitions between patches.
-vec2 shoreUV = vSandP*.0038;
-float tide = texture2D(uSandValue,shoreUV+vec2(.52,.31)).r;
-float shoal = texture2D(uSandValue,shoreUV*2.7+fineMottle*.012).r;
-vec3 slopeN=abs(normalize(vNormal)*mat3(viewMatrix));
-float bank = 1.-smoothstep(.58,.968,slopeN.y);
-float drift = smoothstep(.24,.72,.52*tide+.48*shoal);
-float phase = dot(vSandP,vec2(4.7,2.4))+vSandBroad.z+fineMottle*1.8+tide*8.;
-float crossSea = dot(vSandP,vec2(-2.6,5.3))+shoal*4.8+vSandBroad.z*.52;
-float ripple = mix(.048*sin(crossSea),.069*sin(phase)-.024*cos(2.*phase),drift);
-ripple *= (1.-smoothstep(.62,2.75,fwidth(phase)))*(1.-bank)*smoothstep(.32,.73,tide);
-float grains = texture2D(uSandValue, vSandP * .96).r;
-float gravel = clamp(.74*bank+.78*smoothstep(.6,.88,shoal+.24*(fineMottle-.5)),0.,1.);
-vec2 fleckUV=vSandP*.21+vec2(.13*shoal,.12*fineMottle);
-float flecks=texture2D(uSandValue,fleckUV).r;
-vec2 faceUV=vec2(mix(vSandP.x,vSandP.y,step(slopeN.z,slopeN.x)),vLookLocal.y);
-float talus=texture2D(uSandValue,faceUV*.009).r;
-float seams=texture2D(uSandValue,faceUV*.032+.046*talus).r;
-float crust=texture2D(uLookGrain,faceUV*.086).r;
-float outcrop=smoothstep(.18,.9,bank+.28*(talus-.5));
-gravel=mix(gravel,.18,outcrop);
-flecks=mix(flecks,.45*seams+.55*crust,outcrop);
-vec3 bedTint=mix(vec3(1.07,1.,.89),vec3(.79,.91,1.02),drift);
-diffuseColor.rgb*=mix(bedTint,vec3(.48,.61,.64)*(.67+flecks*.71),gravel);
-diffuseColor.rgb*=.9+.24*shoal+.17*(tide-.5)+.17*(flecks-.5)*gravel;
-vec3 mineral=mix(vec3(.095,.162,.161),vec3(.33,.29,.222),smoothstep(.27,.82,talus+.3*(seams-.5)));
-mineral*=.51+.58*seams+.3*crust-.22*(1.-smoothstep(.025,.11,abs(seams-.44)));
-diffuseColor.rgb=mix(diffuseColor.rgb,mineral*(1.-.72*occlusion),outcrop);
-vec2 cavern = vSandP - vec2(84.,-53.);
-float curve = clamp(cavern.y/23.,-1.,1.)*3.14159265;
-float axis = cavern.x - 7.4*sin(curve) - .76*sin(2.*curve);
-float shadow = (1.-smoothstep(18.,25.,abs(cavern.y)))*(1.-smoothstep(8.,12.,abs(axis)));
-float poolLight = exp(-dot(cavern,cavern)*.067)*(.75+.25*sin(phase+uLookTime*1.3));
-diffuseColor.rgb *= mix(vec3(1.),vec3(.092,.153,.195)+vec3(.48,.81,.89)*poolLight,shadow);
-float ventBed = 1.-smoothstep(12.,25.,length(vSandP-vec2(-83.,-82.)));
-diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.19,.25),ventBed);
-diffuseColor.rgb *= vSandBroad.y + fineMottle * .07 + ripple + (grains - .5) * .13*(1.-bank);
-// Patches of warmer, pinker coral sand and of cooler grey-green silt, following the broad mottle.
-diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, .97, .93), smoothstep(1.0, 1.45, vSandBroad.x));
-diffuseColor.rgb *= mix(vec3(1.0), vec3(.9, .97, .96), 1.-smoothstep(.15, .55, vSandBroad.x));
-// Grains: in about one cell in four of a 40 cm grid a dark pebble or a pale fleck of shell, faded out where a cell is
-// smaller than a few pixels so it never shimmers.
-vec2 grainP = vSandP * 2.5, grainCell = floor(grainP);
-float grainHash = fract(sin(dot(grainCell, vec2(41.31, 289.17))) * 15731.743);
-vec2 grainAt = vec2(fract(grainHash * 7.31), fract(grainHash * 13.17)) - .5;
-float grain = (1.0 - smoothstep(.07, .13 + grainHash * .1, length(fract(grainP) - .5 - grainAt * .5))) * step(.93-.4*gravel, grainHash)*(1.-bank);
-grain *= 1.0 - smoothstep(.25, .6, fwidth(grainP.x) + fwidth(grainP.y));
-diffuseColor.rgb *= 1.0 - grain * (grainHash > .9 ? -.14 : .2);`);
-  };
-  sandMaterial.customProgramCacheKey = () => 'reef-sand-surface-light-v9';
-  stylize(sandMaterial, { toon: .14, rim: .05, caustics: 1.25, glow: true });
-  const sand = new THREE.Mesh(sandGeometry, sandMaterial);
+  const sand = createSeabed(sandGeometry, contacts, { economy });
   // Drawn after the coral standing on it, so its costlier shader skips the covered pixels.
   sand.name = 'Sculpted reef shelf and abyss drop-off'; sand.renderOrder = 10; root.add(sand);
 
