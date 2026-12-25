@@ -570,12 +570,15 @@ try {
   await phoneFaq.getByRole('button', {name: 'Send question'}).click();
   await phoneFaq.locator('.faq-ai-error').waitFor();
   assert.match(await phoneFaq.locator('.faq-ai-error').textContent(), /temporarily unavailable/);
+  assert.equal(await phoneFaq.getByRole('link', {name: 'projects', exact: true}).getAttribute('href'), '#projects');
+  assert.equal(await phoneFaq.getByRole('link', {name: 'experience', exact: true}).getAttribute('href'), '#experience');
   const retryArrow = phoneFaq.getByRole('button', {name: 'Retry question'});
   await checkFlatArrow(retryArrow);
   assert.equal(await phoneFaq.getByRole('button', {name: 'Retry response'}).count(), 0);
   assert.equal(await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).count(), 1);
   await retryArrow.click();
   await phoneFaq.getByText('That detail is not in the portfolio.', {exact: true}).waitFor();
+  assert.equal(await phoneFaq.locator('.faq-ai-fallback').count(), 0);
   assert.deepEqual(phoneQuestions, [
     {question: 'How old is he', previous: []},
     {question: 'How old is he', previous: []},

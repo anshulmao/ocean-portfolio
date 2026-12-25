@@ -165,6 +165,7 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
             >
               {turn.answer && <Markdown skipHtml allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'pre', 'code', 'blockquote']} urlTransform={keepPortfolioLink} components={{a: renderLink}}>{turn.answer}</Markdown>}
               {turn.error && <p className="faq-ai-error">{turn.error}</p>}
+              {turn.status === 'error' && <p className="faq-ai-fallback">Browse <a href="#projects">projects</a> or <a href="#experience">experience</a> instead.</p>}
             </StreamingResponse>
           )}
         </div>

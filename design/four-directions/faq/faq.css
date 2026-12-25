@@ -72,6 +72,8 @@
 .faq-ai-turns { padding: 16px 0 0; font-size: 14px; line-height: 1.65; }
 .faq-ai-turn { min-width: 0; overflow-wrap: anywhere; }
 .faq-ai .faq-ai-error { color: #ffd8be; margin-top: 8px; }
+.faq-ai .faq-ai-fallback { color: var(--faq-soft); margin-top: 5px; }
+.faq-ai-fallback a { color: var(--faq-text); text-decoration: underline; text-underline-offset: 3px; }
 .faq-ai-reset { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; margin-top: 10px; font-size: 13px; color: var(--faq-soft); }
 .faq-ai-reset:hover { color: var(--faq-text); }
 .faq-ai-turn :is(ul,ol) { padding-inline-start: 20px; }
