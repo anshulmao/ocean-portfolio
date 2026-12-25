@@ -34,9 +34,6 @@
 .daybreak-switch[aria-busy="true"] { cursor: progress; }
 .daybreak.home .daybreak-contact .daybreak-contact-icon { background-color: transparent; }
 .daybreak.home .daybreak-contact .daybreak-contact-link:hover { background: var(--ui-control) var(--ui-control-base); }
-.daybreak.home .daybreak-utilities { flex-wrap: wrap; row-gap: 8px; }
-.daybreak.home .daybreak-utilities button,
-.daybreak.home .daybreak-subpage-footer button { padding: 0 12px; }
 .daybreak.home .screen-thumbs button[aria-current] { border: 2px solid var(--ui-focus); }
 .daybreak.home .screen-thumbs img { border-radius: var(--ui-pill); }
 .daybreak.home .screen-view:hover .screen-zoom { filter: brightness(1.07); }

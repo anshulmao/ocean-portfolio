@@ -48,16 +48,19 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const cards = [...content.projects.entries].sort((a, b) => rank(a) - rank(b)).map((entry,i) => {
     const featured = i < 2;
     const cover = entry.readingCover ?? known[entry.id];
+    // A project without a picture is one line across the grid, not a card with an empty frame. The pictured ones fill
+    // whole rows at two and at four columns, so the line always closes them.
+    const shape = !cover && entry.id !== 'wattmana' ? ' dv-find-item--line' : featured ? ' dv-find-item--featured' : '';
     const art = entry.id === 'wattmana'
-      ? image('wattmana-home') + image('wattmana-my-use')
+      ? image('wattmana-home', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px') + image('wattmana-my-use', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px')
       : cover
-        ? image(cover, false, '(max-width: 650px) 86vw, (max-width: 1100px) 46vw, 560px')
+        ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
-    return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${featured ? ' dv-find-item--featured' : ''}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
+    return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${shape}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
         <span class="dv-find-art">${art}</span>
         <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id]?.title ?? entry.summary)}</span></span>
-        <span class="dv-find-foot"><span class="dv-find-open">View project &rarr;</span></span>
+        <span class="dv-find-foot"><span class="dv-find-open">View project <i aria-hidden="true">&rarr;</i></span></span>
       </a></li>`;
   }).join('');
   const film = (preset) => {
@@ -103,16 +106,15 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   <div class="bound daybreak-reading">
     <section id="about" data-reading-section="about" class="letter" aria-labelledby="daybreak-about">
       <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I’m an AI product manager at Twimbit. I want more people to get something useful out of AI, through products that fit the way they work and make it clear when to trust the result.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
-      <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 760px) 72vw, 420px')}</figure>
+      <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 710px) 92vw, 420px')}</figure>
     </section>
     <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects" class="flush">Projects</h2></header>
       <ul class="dv-grid" aria-label="Projects">${cards}</ul>
     </section>
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience" class="flush">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
-      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div><small>${escape(entry.tag.split(' · ').at(-1))}</small></li>`).join('')}</ol></div>
+      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><small>${escape(entry.tag.split(' · ').at(-1))}</small></div><div><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
     </section>
-
   </div>`;
   const contactDetails = [
     ['LinkedIn', 'anshulramprasad', linkedInIcon],
@@ -129,6 +131,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-closing"><div class="daybreak-privacy"><a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a></div><div class="daybreak-utilities"><span data-daybreak-feedback-slot></span></div></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }
