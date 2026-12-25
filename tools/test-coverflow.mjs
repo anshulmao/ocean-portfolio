@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 let browser;
-const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['ocean-world','wide',2],['rim-rush','wide',6]];
+const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['ocean-world','wide',2],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
 async function screenshot(page,label){
   const buffer=await page.locator('.case-gallery').screenshot({scale:'css',animations:'allow'});
   if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),buffer);}
@@ -54,16 +54,31 @@ async function newContext(options){
  return context;
 }
 async function tapSide(page,mobile){
- const point=await page.locator('.screen-strip').evaluate(track=>{
-   const r=track.getBoundingClientRect();
-   for(let y=r.top+25;y<Math.min(r.bottom,innerHeight)-18;y+=14){
-     for(let x=r.left+3;x<r.right-3;x+=5){
-       const slide=document.elementFromPoint(x,y)?.closest('[data-coverflow-current="false"]');
-       if(slide&&Math.abs(Number(slide.dataset.coverflowOffset))===1)return {x,y,index:[...track.children].indexOf(slide)};
+ // WebKit rounds dispatched pointer coordinates, so don't target the first
+ // fractional pixel on the edge of a perspective-transformed neighbour.
+ await page.waitForTimeout(180);
+ const result=await page.locator('.screen-strip').evaluate(track=>{
+   const r=track.getBoundingClientRect(), hit=(x,y)=>document.elementFromPoint(x,y)?.closest('[data-coverflow-current="false"]');
+   const groups=new Map();
+   for(let y=Math.max(12,Math.ceil(r.top+12));y<Math.min(r.bottom,innerHeight)-12;y+=8){
+     for(let x=Math.max(12,Math.ceil(r.left+8));x<Math.min(r.right,innerWidth)-12;x+=5){
+       const slide=hit(x,y);
+       if(slide&&Math.abs(Number(slide.dataset.coverflowOffset))===1&&[[4,0],[-4,0],[0,4],[0,-4]].every(([dx,dy])=>hit(x+dx,y+dy)===slide)){
+         const index=[...track.children].indexOf(slide);
+         if(!groups.has(index))groups.set(index,[]);
+         groups.get(index).push({x,y,index});
+       }
      }
    }
+   return [...groups.values()].sort((a,b)=>b.length-a.length).map(points=>{
+     const xs=points.map(p=>p.x),ys=points.map(p=>p.y),width=Math.max(...xs)-Math.min(...xs)+8,height=Math.max(...ys)-Math.min(...ys)+8;
+     const midX=(Math.min(...xs)+Math.max(...xs))/2,midY=(Math.min(...ys)+Math.max(...ys))/2;
+     points.sort((a,b)=>Math.hypot(a.x-midX,a.y-midY)-Math.hypot(b.x-midX,b.y-midY));
+     return {point:points[0],width,height,count:points.length};
+   })[0];
  });
- assert.ok(point,'at least one neighbour is actually visible and clickable');
+ assert.ok(result&&result.width>=20&&result.height>=44&&result.count>=8,'a neighbour has a usable exposed interactive area: '+JSON.stringify(result));
+ const point=result.point;
  if(mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
  return point.index;
 }
