@@ -15,6 +15,10 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
   let at = 0, direction = -1, dragging, suppressClick = false, initialized = false, observer;
   let lastOffsets = [];
   const stageCaption = caption ?? document.createElement('div');
+  track.setAttribute('aria-label', (track.getAttribute('aria-label') || 'Project images') + ', use left and right arrow keys to browse');
+  // Controls remain available to assistive technology, while the focused
+  // carousel itself provides ordinary keyboard navigation without invisible tab stops.
+  [...pickers,...steppers].forEach(control => { control.tabIndex = -1; });
   stageCaption.className = 'coverflow-caption';
   stageCaption.setAttribute('aria-live', 'polite');
   if (!caption) track.after(stageCaption);
@@ -29,11 +33,11 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     const width = track.clientWidth;
     if (!width) return;
     const narrow = width < 570;
-    const maxWidth = Math.min(width * (narrow ? .76 : .72), 940);
+    const maxWidth = Math.min(width * (narrow ? .89 : .76), 940);
     const cardArea = portraitCount === count
-      ? Math.min(510, Math.max(290, width * 1.13))
-      : portraitCount ? Math.min(465, Math.max(265, width * .82))
-        : Math.min(465, Math.max(153, width * .48));
+      ? Math.min(540, Math.max(305, width * 1.20))
+      : portraitCount ? Math.min(510, Math.max(280, width * .86))
+        : Math.min(490, Math.max(165, width * .55));
     const sizes = ratio.map(value => {
       const w = Math.min(maxWidth, cardArea * value);
       return {width:w,height:w/value};
@@ -41,15 +45,22 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     const center = sizes[at];
     // Reserve the reflection below the card area. The active face is always
     // square-on and unletterboxed; perspective only turns the neighbours.
-    track.style.setProperty('--cf-area', cardArea + 'px');
-    track.style.setProperty('--cf-stage', Math.ceil(cardArea * 1.15 + 8) + 'px');
+    const imageHeight = Math.max(...sizes.map(size => size.height));
+    track.style.setProperty('--cf-area', imageHeight + 'px');
+    track.style.setProperty('--cf-stage', Math.ceil(imageHeight + 30) + 'px');
     slides.forEach((slide, i) => {
       const offset = slot(i), distance = Math.abs(offset), sign = Math.sign(offset), size = sizes[i];
-      const x = sign * (center.width * (narrow ? .48 : .43) + size.width * .20 + Math.max(0, distance - 1) * Math.min(size.width * .27, width * .12));
+      // Place the projected inner edge outside the front image, leaving a real
+      // visual gap even after rotation and perspective foreshortening.
+      const depth = -62 - distance * 26, scale = distance > 1 ? .78 : .91;
+      const half = size.width * scale / 2, angle = 51 * Math.PI / 180;
+      const gap = narrow ? 9 : 24;
+      const inner = center.width / 2 + gap + Math.max(0,distance-1)*width*.23;
+      const x = sign * (inner * (1050 - depth + half*Math.sin(angle))/1050 + half*Math.cos(angle));
       slide.style.setProperty('--cf-width', size.width.toFixed(2) + 'px');
       slide.style.setProperty('--cf-height', size.height.toFixed(2) + 'px');
       slide.style.setProperty('--cf-x', distance ? x.toFixed(2) + 'px' : '0px');
-      slide.style.setProperty('--cf-z', distance ? (-62 - distance * 26) + 'px' : '0px');
+      slide.style.setProperty('--cf-z', distance ? depth + 'px' : '0px');
       slide.style.setProperty('--cf-angle', (-sign * 51) + 'deg');
       slide.style.setProperty('--cf-scale', distance ? (distance > 1 ? .78 : .91) : 1);
       slide.style.setProperty('--cf-layer', String(count + 3 - distance));

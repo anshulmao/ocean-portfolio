@@ -220,17 +220,16 @@ try {
         await page.screenshot({path: path.join(process.env.DAYBREAK_CAMERA_SHOTS, `case-${new URL(link).pathname.split('/')[2]}-day.png`)});
       }
       if (await page.locator('.screen-controls').count()) {
-        await page.getByRole('button', {name:'Next image'}).click();
+        await page.locator('.screen-strip').press('ArrowRight');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('2 /'));
         await page.locator('.screen-strip').press('ArrowLeft');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
-        const final = page.locator('[data-screen-to]').last();
-        await final.click();
+        await page.locator('.screen-strip').press('End');
         await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
         assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'false');
-        await page.getByRole('button', {name:'Next image'}).click();
+        await page.locator('.screen-strip').press('ArrowRight');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
-        await final.click();
+        await page.locator('.screen-strip').press('End');
         await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
         const activeImage = page.locator('[data-screen-slide] .screen-view').last();
         await activeImage.click();

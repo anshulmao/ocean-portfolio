@@ -9,7 +9,7 @@
   overflow: hidden !important;
   scroll-snap-type: none !important;
   perspective: 1050px;
-  perspective-origin: 50% 43%;
+  perspective-origin: 50% 50%;
   touch-action: pan-y;
   overscroll-behavior: contain;
   cursor: grab;
@@ -17,7 +17,7 @@
 [data-coverflow]:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 8px; }
 [data-coverflow][data-coverflow-dragging] { cursor: grabbing; user-select: none; }
 [data-coverflow] > [data-coverflow-current] {
-  position: absolute !important; left: 50%; top: calc(var(--cf-area) / 2);
+  position: absolute !important; left: 50%; top: 50%;
   width: var(--cf-width) !important; height: var(--cf-height) !important;
   padding: 0 !important; margin: 0 !important;
   min-width: 0 !important; max-width: none !important; flex: none !important;
@@ -34,8 +34,8 @@
   display: block !important; width: 100% !important; height: 100% !important;
   max-width: none !important; max-height: none !important; aspect-ratio: auto !important;
   padding: 0 !important; overflow: hidden;
-  box-shadow: 0 8px 27px #00132335;
-  -webkit-box-reflect: below 4px linear-gradient(transparent 73%, #0003);
+  box-shadow: 0 9px 26px #00132340 !important;
+  -webkit-box-reflect: below 4px linear-gradient(transparent 88%, #0002);
 }
 [data-coverflow] > [data-coverflow-current] img {
   display: block; width: 100% !important; height: 100% !important;
@@ -54,7 +54,7 @@
 @keyframes coverflow-arrival { from { opacity: 0; } to { opacity: var(--cf-opacity); } }
 .coverflow-caption {
   display: grid; gap: 4px; justify-items: center; text-align: center;
-  min-height: 1.45em; padding: 0 12px 14px; font-size: 14px; line-height: 1.45;
+  min-height: 1.45em; padding: 4px 16px 0; font-size: 14px; line-height: 1.45;
   color: inherit;
 }
 .coverflow-caption > :is(span,small) { max-width: 62ch; }
@@ -73,3 +73,13 @@
   [data-coverflow] > [data-coverflow-current] img { height: auto !important; }
   .coverflow-caption { display: none !important; }
 }
+
+/* Only the actual pictures and captions are visible. A semantic, clipped
+   control group stays available to screen readers; keyboard arrows operate
+   the directly focusable gallery without invisible tab stops. */
+.coverflow-controls-sr {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; border: 0 !important;
+  overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important;
+}
+[data-coverflow] :is(.screen-zoom,.arc-expand) { display: none !important; }

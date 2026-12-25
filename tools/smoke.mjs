@@ -57,9 +57,9 @@ try {
     await gallery.waitFor();
     const count = await gallery.locator('.arc-slide').count();
     assert.ok(count > 1);
-    await dialog.getByRole('button',{name:'Previous screen'}).click();
+    await gallery.press('ArrowLeft');
     await page.waitForFunction(n => document.querySelector('.arc-carousel-count')?.textContent === `${n} / ${n}`, count);
-    await dialog.getByRole('button',{name:'Next screen'}).click();
+    await gallery.press('ArrowRight');
     await page.waitForFunction(n => document.querySelector('.arc-carousel-count')?.textContent === `1 / ${n}`, count);
     const face=gallery.locator('[data-coverflow-current="true"] .media-full');
     await face.click();

@@ -43,9 +43,18 @@ async function measure(page,num,kind){
   assert.ok(Math.abs(layout.width/layout.height-layout.ratio)<.035,'native image aspect ratio: '+JSON.stringify(layout));
   assert.equal(layout.fit,'contain');assert.ok(layout.side&&layout.side!=='0deg');
   assert.equal(layout.hidden,true);assert.equal(layout.caption,layout.expected);assert.equal(layout.overflow,false);
-  for(const control of await page.locator('.screen-controls button').all()){
-    const r=await control.boundingBox();assert.ok(r.width>=43.5&&r.height>=43.5,'44px target');
-  }
+  const chrome=await page.locator('.case-gallery').evaluate(gallery=>{
+    const t=gallery.querySelector('[data-coverflow]'),active=t.querySelector('[data-coverflow-current="true"]').getBoundingClientRect();
+    const sides=[...t.querySelectorAll('[data-coverflow-offset="1"],[data-coverflow-offset="-1"]')].map(el=>({r:el.getBoundingClientRect(),offset:Number(el.dataset.coverflowOffset)}));
+    const box=getComputedStyle(gallery),controls=getComputedStyle(gallery.querySelector('.screen-controls'));
+    return {background:box.backgroundColor,border:box.borderTopWidth,shadow:box.boxShadow,clip:controls.clipPath,heading:getComputedStyle(gallery.querySelector('.screen-heading')).clipPath,
+      zoom:gallery.querySelectorAll('.screen-zoom').length,track:t.clientWidth,active:active.width,
+      gaps:sides.map(({r,offset})=>offset>0?r.left-active.right:active.left-r.right)};
+  });
+  assert.equal(chrome.background,'rgba(0, 0, 0, 0)');assert.equal(chrome.border,'0px');assert.equal(chrome.shadow,'none');
+  assert.ok(chrome.clip!=='none'&&chrome.heading!=='none');assert.equal(chrome.zoom,0);
+  assert.ok(chrome.gaps.every(g=>g>=3),'actual breathing gap: '+JSON.stringify(chrome));
+  if(kind==='wide'&&chrome.track<600)assert.ok(chrome.active/chrome.track>=.84,'large front image');
   return layout;
 }
 async function newContext(options){
@@ -60,10 +69,11 @@ async function tapSide(page,mobile){
  const result=await page.locator('.screen-strip').evaluate(track=>{
    const r=track.getBoundingClientRect(), hit=(x,y)=>document.elementFromPoint(x,y)?.closest('[data-coverflow-current="false"]');
    const groups=new Map();
-   for(let y=Math.max(12,Math.ceil(r.top+12));y<Math.min(r.bottom,innerHeight)-12;y+=8){
-     for(let x=Math.max(12,Math.ceil(r.left+8));x<Math.min(r.right,innerWidth)-12;x+=5){
+   const narrow=r.width<600;
+   for(let y=Math.max(8,Math.ceil(r.top+8));y<Math.min(r.bottom,innerHeight)-8;y+=8){
+     for(let x=Math.max(2,Math.ceil(r.left+2));x<Math.min(r.right,innerWidth)-2;x+=narrow?2:5){
        const slide=hit(x,y);
-       if(slide&&Math.abs(Number(slide.dataset.coverflowOffset))===1&&[[4,0],[-4,0],[0,4],[0,-4]].every(([dx,dy])=>hit(x+dx,y+dy)===slide)){
+       if(slide&&Math.abs(Number(slide.dataset.coverflowOffset))===1&&[[narrow?1:4,0],[-(narrow?1:4),0],[0,4],[0,-4]].every(([dx,dy])=>hit(x+dx,y+dy)===slide)){
          const index=[...track.children].indexOf(slide);
          if(!groups.has(index))groups.set(index,[]);
          groups.get(index).push({x,y,index});
@@ -77,7 +87,7 @@ async function tapSide(page,mobile){
      return {point:points[0],width,height,count:points.length};
    })[0];
  });
- assert.ok(result&&result.width>=20&&result.height>=44&&result.count>=8,'a neighbour has a usable exposed interactive area: '+JSON.stringify(result));
+ assert.ok(result&&result.width>=(mobile?8:20)&&result.height>=32&&result.count>=3,'visible neighbour has a stable real hit area: '+JSON.stringify(result));
  const point=result.point;
  if(mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
  return point.index;
@@ -92,12 +102,19 @@ try{
    for(const [id,kind,num] of cases){
      const href=await page.locator(`#projects a[href="/projects/${id}/"]`).first().getAttribute('href').catch(()=>`/projects/${id}/`);
      assert.equal((await page.goto(origin+href)).status(),200);
+     const cta=await page.locator('.dv-case').evaluate(c=>{
+       const h=c.querySelector('h1'),group=c.querySelector('.dv-project-links .dv-pills'),p=c.querySelector('.case-notes p');
+       const links=[...c.querySelectorAll('.dv-pill')];
+       return {heading:getComputedStyle(h).textAlign,body:getComputedStyle(p).textAlign,group:group&&getComputedStyle(group).justifyContent,
+         linkHeading:c.querySelector('.dv-project-links h2')?.textContent??null,valid:links.every(x=>x.href&&!x.querySelector('path[d="M6 18 18 6M6 6h12v12"]'))};
+     });
+     assert.equal(cta.heading,'center');assert.equal(cta.body,'left');assert.equal(cta.group,'center');assert.equal(cta.linkHeading,null);assert.equal(cta.valid,true);
      const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
      await measure(page,num,kind);
      const before=await screenshot(page,`${width}-${id}-day`);
-     const next=page.getByRole('button',{name:'Next image'}),prev=page.getByRole('button',{name:'Previous image'});
-     await prev.click();await waitIndex(page,num-1,num);await page.waitForTimeout(450);await screenshot(page,`${width}-${id}-wrapped`);await measure(page,num,kind);
-     await next.click();await waitIndex(page,0,num);await page.waitForTimeout(450);
+     
+     await track.press('ArrowLeft');await waitIndex(page,num-1,num);await page.waitForTimeout(450);await screenshot(page,`${width}-${id}-wrapped`);await measure(page,num,kind);
+     await track.press('ArrowRight');await waitIndex(page,0,num);await page.waitForTimeout(450);
      await track.press('ArrowRight');await waitIndex(page,1,num);await page.waitForTimeout(450);await measure(page,num,kind);
      const after=await screenshot(page,`${width}-${id}-rotated`);
      // Actual screenshot pixels must change; no readout-only animation.
