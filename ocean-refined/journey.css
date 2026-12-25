@@ -241,7 +241,10 @@ html[data-input="touch"] .tour-card footer kbd{display:none}
 /* A phone held sideways: a bottom-centre panel no wider than 60vw. Open, the actions join the stop's row and the
    caption keeps to two lines, so the panel stays below the middle of the view. */
 @media (pointer:coarse) and (max-height:499px){
-  section.tour-card,body[data-computer-open="true"][data-camera="third"] section.tour-card{left:0;right:0;width:min(60vw,560px);margin-inline:auto}
+  section.tour-card,body[data-computer-open="true"][data-camera="third"] section.tour-card{
+    /* Between the thumbs: the stick's ring on the left, three keys and their gaps on the right (controls.css). */
+    --beside-stick:calc(78px + var(--stick)/2 + var(--o-safe-l));--beside-keys:calc(max(var(--deck-side),var(--o-safe-r)) + 3*var(--key) + 2*var(--key-gap) + 12px);
+    left:var(--beside-stick);right:var(--beside-keys);width:min(60vw,560px,calc(100vw - var(--beside-stick) - var(--beside-keys)));margin-inline:auto}
   section.tour-card[data-sheet="expanded"]{grid-template-areas:"head actions" "title title" "body body";padding:0 10px 9px 18px}
   .tour-head{min-height:40px}
   .tour-card footer button,.tour-card[data-sheet="collapsed"] footer button{min-height:40px;padding:0 11px;letter-spacing:.1em}
