@@ -28,7 +28,7 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   const links = about.links || [];
 
   const card = document.createElement('section');
-  const masthead = document.querySelector('.masthead');
+  const bar = document.querySelector('.site-bar');
   card.id = 'diver-profile'; card.className = 'diver-profile'; card.hidden = true; card.tabIndex = -1;
   card.setAttribute('role', 'dialog'); card.setAttribute('aria-labelledby', 'diver-profile-name');
   // Two pages (round 19, the owner's notes): About me, as ever, and Last dive, the dive log in small, which
@@ -223,8 +223,8 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
     return { x: rect.left + (ndc.x + 1) / 2 * rect.width, y: rect.top + (1 - ndc.y) / 2 * rect.height, behind: ndc.z > 1 };
   }
   function place() {
-    // Keep the card below the masthead on short screens and let its content scroll.
-    const ceiling = Math.max(EDGE, Math.ceil((masthead?.getBoundingClientRect().bottom ?? 0) + 8));
+    // Keep the card below the section bar on short screens and let its content scroll.
+    const ceiling = Math.max(EDGE, Math.ceil((bar?.getBoundingClientRect().bottom ?? 0) + 8));
     card.style.maxHeight = `${innerHeight - ceiling - EDGE}px`;
     const { x, y } = anchor(), width = card.offsetWidth, height = card.offsetHeight;
     const left = Math.min(Math.max(EDGE, x - width / 2), innerWidth - width - EDGE);

@@ -53,7 +53,6 @@ html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[
 
 /* 2. Settings menu, under the menu button. */
 .settings-menu{position:absolute;top:calc(var(--hud-top) + 50px);left:var(--pad);z-index:11;display:flex;flex-direction:column;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - var(--hud-top) - 66px);text-shadow:none;color-scheme:dark;--holo-tint-solid:var(--ui-deep)}
-.settings-menu.holo{background:linear-gradient(150deg,#153c4cf5,#082733fa)}
 .settings-head{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 10px 10px 16px;border-bottom:1px solid var(--holo-faint)}
 .settings-head .holo-label{font-size:11px;text-shadow:var(--holo-text-glow)}
 .settings-close{display:grid;place-items:center;width:30px;height:30px;padding:0}

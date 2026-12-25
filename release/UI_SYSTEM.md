@@ -72,7 +72,8 @@ thing that names it; the welcome is quiet; the diver's card carries the light an
 `.site-bar` is the same element on every page: About, Projects, Experience, Contact, in the order the home page reads, in
 one centred row. No name in it: the headline introduces the person. Its last place is for one control, day and night on the
 reading pages and settings in the ocean. Wider screens add Bookshelf; on phones that lives in the footer. On the home page
-a bead marks the section being read. Underwater and ashore the sections leave and only the settings button stays.
+a bead marks the section being read. Under water the sections leave and only the settings button stays; ashore the whole bar
+gives way to the island's own controls.
 
 ## Rules
 
