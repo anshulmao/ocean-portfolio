@@ -39,21 +39,22 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
   const line=el('#shore-note'),voice=el('#shore-say'),pin=el('#shore-pin'),tag=el('#shore-tag'),plain=el('#shore-do'),thumb=el('#shore-act');
   const read=el('#shore-read'),camp=el('#shore-camp'),fit=el('#camp-fit'),leap=el('#shore-jump'),fade=el('#shore-fade');
 
-  // One thumb can press while the other holds the stick, and a second finger never makes a click. So a touch acts when it
-  // lifts, and the browser is kept from sending a late click to whatever has taken the button's place by then.
+  // One thumb can press while the other holds the stick, and a second finger never makes a click. So a finger or a pen acts
+  // when it lifts, and the browser is kept from sending a late click to whatever has taken the button's place by then. With
+  // the other thumb down there is no click to stop, and the event may not be cancelable.
   function press(button,run){
-    button.addEventListener('pointerup',e=>{
-      const r=button.getBoundingClientRect();
-      if(e.pointerType==='touch'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)run();
+    button.addEventListener('touchend',e=>{
+      if(e.cancelable)e.preventDefault();
+      const lifted=[...e.changedTouches].find(({target})=>button.contains(target)),r=button.getBoundingClientRect();
+      if(lifted&&lifted.clientX>=r.left&&lifted.clientX<=r.right&&lifted.clientY>=r.top&&lifted.clientY<=r.bottom)run(e);
     });
-    button.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();});
     button.addEventListener('click',run);
   }
   press(leave,back);press(leap,jump);press(thumb,act);press(tag,act);press(plain,act);
   press(el('#camp-turn'),()=>turnCamp(1));press(el('#camp-cancel'),cancelCamp);
 
   // Notes: one line at a time. A note that can wait is said after the one on screen.
-  let until=0,now=0,waiting=[];
+  let until=0,now=0,waiting=[],owed='';
   function say(text){voice.textContent='';voice.textContent=text;}
   function show({text,name='',icon='',hold}){
     line.replaceChildren();
@@ -74,6 +75,7 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
   function next(){
     line.hidden=true;
     while(line.hidden&&waiting.length){const entry=waiting.shift();if(entry.aside)say(entry.text);else show(entry);}
+    if(line.hidden&&owed){say(owed);owed='';}
   }
 
   // The tag stands at the thing, or at the edge of the view on the side where the thing is.
@@ -101,7 +103,7 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
   function offer(o,camera){
     const signature=o?[o.verb,o.thing,o.name,Boolean(o.at),input()].join('|'):'';
     if(signature!==shown){
-      shown=signature;size=[0,0];bounds=null;
+      shown=signature;size=[0,0];bounds=null;owed='';
       const key=input()==='gamepad'?'A':'F';
       pin.hidden=!o?.at;plain.hidden=!o||Boolean(o.at);thumb.hidden=!o;
       if(o){
@@ -111,7 +113,9 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
         thumb.innerHTML=shoreIcon(o.icon)+'<span>'+o.verb+'</span>';
         const whole=[o.verb,o.thing].filter(Boolean).join(' ');
         for(const button of [tag,plain,thumb])button.setAttribute('aria-label',whole);
-        if(line.hidden)say(whole+(input()==='touch'?'':'. Press '+key+'.'));
+        // Something that comes within reach while a note is read is spoken after it, if it still is by then.
+        const words=whole+(input()==='touch'?'':'. Press '+key+'.');
+        if(line.hidden)say(words);else owed=words;
       }
     }
     if(o?.at)stand(o.at,camera);
@@ -147,7 +151,8 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
     return true;
   }
   const toggle=(which,options)=>{if(card===which)close();else open(which,options);};
-  more.onclick=e=>toggle('menu',{focus:!e.detail});
+  // A press from the keyboard takes the focus into the card. A mouse or a thumb is already where it points.
+  press(more,e=>toggle('menu',{focus:e.type==='click'&&!e.detail}));
   for(const box of [menu,journal])box.onclick=e=>{
     if(e.target.closest('#shore-journal-close')){close();return;}
     const item=items[e.target.closest('[data-row]')?.dataset.row];

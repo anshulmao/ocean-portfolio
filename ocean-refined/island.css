@@ -111,6 +111,8 @@ html[data-theme=night] #shore-tag::after{background:var(--w-ink);box-shadow:0 0 
 #shore-stick{left:var(--edge-l);touch-action:none}
 #shore-thumb{right:var(--edge-r);width:76px}
 #shore-act{padding:0 11px;line-height:1.1;white-space:normal}
+/* Its icon and word are replaced as the action changes; a press under way belongs to the button itself. */
+#shore-act *{pointer-events:none}
 /* The jump button keeps its place when the large one is not there. */
 #shore-thumb:not(:has(#shore-act:not([hidden]))) #shore-jump{margin-bottom:86px}
 #shore-fade{position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--w-ground);opacity:0;transition:opacity .24s ease}

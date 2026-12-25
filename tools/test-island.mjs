@@ -65,7 +65,7 @@ async function still({page, step, state}, where, what, act, captured = false) {
   for (let i = 0; i < 3; i++) {
     const open = await page.evaluate(() => {
       const shown = id => { const e = document.getElementById(id); return Boolean(e && !e.hidden); };
-      return window.oceanShore.state.placing || shown('island-list') || shown('shore-menu') || shown('shore-journal') || shown('settings-menu');
+      return window.oceanShore.state.placing || shown('shore-menu') || shown('shore-journal') || shown('settings-menu');
     });
     if (!open) break;
     await page.keyboard.press('Escape');

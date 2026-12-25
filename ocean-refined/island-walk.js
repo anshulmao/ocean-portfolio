@@ -379,9 +379,10 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   }
   function page(isle=leaf){
     leaf=isle;
+    const list=entries(isle),looking=list.some(entry=>!entry.found);
     return {
-      title:islands[isle],lead:progress(isle)+'. Walk the shore and look for what does not belong to the sand.',
-      entries:entries(isle).map(entry=>({...entry,icon:findIcons[entry.kind]})),
+      title:islands[isle],lead:progress(isle)+'.'+(looking?' Walk the shore and look for what does not belong to the sand.':''),
+      entries:list.map(entry=>({...entry,icon:findIcons[entry.kind]})),
       other:{icon:'palm',label:islands[1-isle],sub:progress(1-isle),stay:true,run:focus=>openJournal(1-isle,focus)}
     };
   }
