@@ -40,8 +40,7 @@ try {
     const press=async locator=>options.hasTouch ? locator.tap() : locator.click();
     const start=async()=>{
       await page.waitForFunction(()=>window.oceanDiagnostics?.ready && window.oceanTour,null,{timeout:60000});
-      if(await page.locator('#surface-choices').isVisible())await press(page.locator('#surface-choices'));
-      await press(page.getByRole('button',{name:/Guided Dive/}));
+      await press(page.getByRole('button',{name:/Guided dive/}));
       await stage('intro');await step(4);
       await page.locator('.tour-card[data-show="true"]').waitFor({timeout:60000});
     };

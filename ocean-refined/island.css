@@ -4,13 +4,16 @@ body[data-roaming] > :not(#world,#island-walk,#shore-stills,script,style,link){d
 .landing{position:fixed;left:-23px;top:-23px;width:46px;height:46px;z-index:9;padding:0;background:none;color:white;border:none;cursor:pointer;touch-action:manipulation}
 .landing i{display:block;margin:auto;width:14px;height:14px;border-radius:50%;border:1.5px solid #fff;background:#05263777;box-shadow:0 1px 6px #00273988}
 .landing i:after{content:"";display:block;border-radius:50%;background:#fff;width:4px;height:4px;margin:3.5px auto}
-.landing span{display:none;position:absolute;left:50%;bottom:100%;transform:translateX(calc(-50% + var(--shift,0px)));white-space:nowrap;padding:8px 13px;border-radius:9px;background:var(--lagoon-glass);font:500 14px/1.4 var(--o-display),sans-serif;pointer-events:auto}
-.landing span b{margin-left:5px;color:var(--current)}
-.landing:is(:focus-visible,[data-mode=aim],[data-armed]) span{display:block}
-@media(hover:hover){.landing[data-mode=free]:hover span{display:block}}
+/* A pin is only in the page while looking around (shore-targets.js), and always says what it does: one press steps ashore. */
+.landing span{position:absolute;left:50%;bottom:100%;transform:translateX(calc(-50% + var(--shift,0px)));display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 13px;border:1px solid var(--glass-edge);border-radius:var(--ui-radius);background:var(--lagoon-glass);font:500 14px/1.4 var(--o-display),sans-serif;pointer-events:auto}
+.landing:is(:hover,:focus-visible) span{background:#17505b}
+.landing:focus-visible{outline:none}.landing:focus-visible span{outline:var(--ui-ring) solid var(--ui-focus-deep);outline-offset:2px}
+.landing kbd{display:none;padding:2px 5px;border:1px solid #6dc9bf5c;border-radius:4px;background:#0f3446;color:var(--current);font:500 10px/1.15 var(--o-display)}
+/* The pin nearest the middle of the view answers F, for a look turned with the arrow keys. */
 .landing[data-mode=aim] i{border-color:var(--current);box-shadow:0 0 0 5px #8af2db5e}
-.landing[hidden],body:not([data-ready=true]) .landing,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-clear-ui=true],[data-prelude=on]) .landing,body:has(dialog[open],.hero[data-choices-open]) .landing,#island-walk[hidden],#island-walk [hidden]{display:none!important}
-body[data-exploring=true]:not([data-submerged=true]) #crosshair,#island-walk .crosshair{--holo-ink:white;display:block;opacity:1;filter:drop-shadow(0 1px 2px #001e2a)}
+@media(pointer:fine) and (min-width:820px){.landing[data-mode=aim] kbd{display:inline-block}}
+.landing[hidden],body:not([data-ready=true]) .landing,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-clear-ui=true],[data-prelude=on]) .landing,body:has(dialog[open]) .landing,#island-walk[hidden],#island-walk [hidden]{display:none!important}
+#island-walk .crosshair{--holo-ink:white;display:block;opacity:1;filter:drop-shadow(0 1px 2px #001e2a)}
 #island-list{position:absolute;z-index:2;right:14px;top:calc(74px + env(safe-area-inset-top));max-height:calc(100dvh - 110px - env(safe-area-inset-top));width:min(370px,94vw);overflow:auto;touch-action:pan-y;padding:20px;border-radius:var(--ui-sheet);background:#072536fa;border:1px solid var(--glass-edge)}
 #island-list h2{font-size:23px;margin:0}#island-list p{font-size:14px;color:#bfdfeb;margin:6px 0 14px}
 #island-list button{display:block;text-align:left;width:100%;border-radius:var(--ui-radius);margin:3px 0;border:1px solid var(--glass-edge)}
@@ -26,14 +29,6 @@ html body .reef-collection button[aria-pressed=true]{background:var(--current);c
 /* The surface and beach use the same controls and focus colours. */
 /* (The hero's buttons are actions: their finish is the shared recipe in ui-system.css.) */
 html body:not([data-submerged=true]) #menu-toggle{border-radius:var(--ui-radius);box-shadow:none}
-html body:not([data-submerged=true]) .view-controls{gap:1px;opacity:.78;background:#092d3d88;border-radius:10px;overflow:hidden}
-html body:not([data-submerged=true]) .view-controls button{border:0;border-radius:0;background:none;box-shadow:none;color:var(--foam)}
-html body:not([data-submerged=true]) .view-controls button:hover{background:var(--lagoon-glass)}
-html body:not([data-submerged=true]) .mobile-surface-hints span{border-radius:8px;background:var(--lagoon-glass)}
-html body:not([data-submerged=true]) .hero :is(.portfolio-actions,.surface-plan,.surface-plan-options,.portfolio-links){pointer-events:none}
-html body:not([data-submerged=true]) .hero :is(button,a){pointer-events:auto}
-html body[data-exploring=true]:not([data-submerged=true]) #world:focus{outline:none}
-html body[data-exploring=true]:not([data-submerged=true]) .portfolio-actions :is(#explore,#dive){min-height:var(--ui-tap);font-size:14px;padding-inline:16px}
 #gear-check{width:min(345px,91vw);max-height:90dvh;overflow:auto;touch-action:pan-y;background:#072536fa;border:1px solid var(--glass-edge);color:var(--foam);padding:22px;border-radius:20px;text-align:left}
 #gear-check::backdrop{background:#01182180}
 #gear-check h2{margin:0;font-size:23px}
@@ -42,8 +37,10 @@ html body[data-exploring=true]:not([data-submerged=true]) .portfolio-actions :is
 #gear-check input{width:18px;height:18px;accent-color:var(--current)}
 #gear-check form button{margin-top:12px;width:100%;color:var(--lagoon);background:var(--current)}
 
-/* Surface and island: compact dock instead of hunting for a tiny landing.
-   Touch controls stay close to the thumbs; the middle stays clear for looking. */
+/* Surface and island: the same keys on both sides of the beach. At the surface they are one corner control
+   (index.html #coast-tools): at rest the single key Explore the surface, and while looking around the tray it stands
+   for: Islands, Photo, and Photos once there is one. Keys on the deep tint, with no blur over the water; the corner
+   and the coach line above it share --surface-left and --surface-bottom (surface.css). */
 #coast-tools,#shore-stills,#island-walk{
   --shore-glass:#082838de;--edge:#e0fff52e;
   color:var(--foam);font:500 14px/1.35 var(--o-display),sans-serif;
@@ -59,9 +56,12 @@ html body[data-exploring=true]:not([data-submerged=true]) .portfolio-actions :is
 :is(#coast-tools,#shore-stills,#island-walk) :is(button,a):is(:active,:hover,:focus-visible){background:#17505b;color:var(--foam)}
 :is(#coast-tools,#shore-stills,#island-walk) [hidden]{display:none!important}
 :is(#coast-tools,#island-walk) svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
-#coast-tools{position:fixed;right:calc(var(--pad) + 186px);bottom:calc(var(--hud-top) + 2px);display:flex;gap:6px;z-index:8}
-body:not([data-ready=true]) #coast-tools,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-prelude=on],[data-fallback=true],[data-summary=true]) #coast-tools,
-body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
+#coast-tools{position:fixed;left:var(--surface-left,var(--pad));bottom:var(--surface-bottom,18px);display:flex;gap:6px;z-index:8}
+#coast-tray{display:flex;gap:5px}
+body:not([data-explore=surface]) #coast-tray,body[data-explore=surface] #explore-toggle{display:none}
+/* Gone with the hero's other overlays, and on the way down into a dive (data-exploring without the surface's own mark). */
+body:not([data-ready=true]) #coast-tools,body:is([data-submerged=true],[data-menu=open],[data-profile=open],[data-movement-panel=open],[data-prelude=on],[data-fallback=true],[data-summary=true],[data-clear-ui=true]) #coast-tools,
+body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dialog[open]) #coast-tools{display:none}
 #shore-stills{width:min(580px,94vw);max-height:90dvh;overflow:auto;background:#082637;border:1px solid var(--edge);padding:18px;border-radius:var(--ui-sheet);margin:auto}
 #shore-stills:has(.coast-photos:not([hidden])){width:min(800px,94vw)}
 #shore-stills::backdrop{background:#011822b0}
@@ -191,7 +191,6 @@ body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
 #island-walk #shore-controls-help dd{margin:0}
 #island-walk #shore-controls-help kbd{display:inline-block;margin-inline-end:2px}
 @media(min-width:1300px){#trail{top:calc(14px + var(--o-safe-t))}}
-@media(max-width:1280px){body:not([data-submerged=true]) .scene-footer .look-hint{display:none}}
 @media(max-width:900px),(pointer:coarse){
   #island-walk{
     --shore-right:calc(9px + var(--o-safe-r));--shore-bottom:calc(10px + var(--o-safe-b));
@@ -205,12 +204,10 @@ body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
   #island-walk #shore-note{left:50%;transform:translateX(-50%);top:calc(122px + var(--o-safe-t));bottom:auto;max-width:90vw}
   #island-walk:is([data-camp],[data-sailing]) #shore-note{top:calc(61px + var(--o-safe-t))}
   #island-walk #camp-placement{width:var(--shore-width)}
-  #coast-tools{right:max(20px,var(--o-safe-r));bottom:max(18px,var(--o-safe-b))}
-  html body:not([data-submerged=true]) .view-controls{display:none}
+  
 }
 @media(max-width:700px),(pointer:coarse) and (max-height:500px){
-  #coast-tools{left:calc(18px + var(--o-safe-l));right:auto;bottom:calc(14px + var(--o-safe-b))}
-  html body:not([data-submerged=true]) .mobile-surface-hints span{font-size:12px;padding:6px 9px;margin-left:6px}
+  
   #island-walk .shore-utility-tools{gap:3px}
   #island-walk > header{gap:4px}
   #island-walk > header .shore-key{padding:6px}
@@ -235,5 +232,5 @@ body:has(dialog[open],.hero[data-choices-open]) #coast-tools{display:none}
   #shore-stills .coast-photos img{height:42dvh;margin:6px auto}
   #shore-stills .coast-visits svg{max-height:58px;margin-bottom:3px}
   #shore-stills .coast-photos p{font-size:11px;margin-top:5px}
-  html body:not([data-submerged=true]) .mobile-surface-hints{display:none!important}
+  
 }

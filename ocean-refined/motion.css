@@ -37,13 +37,13 @@
    of WebGL preparation. Only the scene's own instruments await world readiness.
    The entry motion runs once on page load, so ready does not replay the copy. */
 .surface-copy h1 em{display:inline-block}
-html.js body:not([data-ready="true"],[data-fallback="true"]) :is(.view-controls,.scene-footer){animation:motion-hold 9s linear backwards}
-:is(.menu-toggle,.wordmark,.surface-copy>*,.dive-button,.portfolio-options,.portfolio-links){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
-body[data-ready="true"] :is(.view-controls,.scene-footer){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
+html.js body:not([data-ready="true"],[data-fallback="true"]) :is(.scene-footer){animation:motion-hold 9s linear backwards}
+:is(.menu-toggle,.wordmark,.surface-copy>*,.dive-button,.portfolio-links){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
+body[data-ready="true"] :is(.scene-footer){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
 .surface-copy h1{--rise:26px;animation-duration:var(--journey-slow)}
 .surface-copy h1 em{--rise:.16em;animation:motion-rise var(--journey-slow) var(--journey-in) 110ms backwards}
-.surface-copy .eyebrow{--arrive:60ms}.surface-copy .lede{--arrive:120ms}.dive-button{--arrive:190ms}.explore-button,.menu-toggle{--arrive:250ms}.wordmark{--arrive:300ms}.view-controls{--arrive:420ms}.scene-footer{--arrive:450ms}
-:is(.menu-toggle,.wordmark,.view-controls,.scene-footer){--rise:10px}
+.surface-copy .eyebrow{--arrive:60ms}.surface-copy .lede{--arrive:120ms}.dive-button{--arrive:190ms}.menu-toggle{--arrive:250ms}.wordmark{--arrive:300ms}.scene-footer{--arrive:450ms}
+:is(.menu-toggle,.wordmark,.scene-footer){--rise:10px}
 .status{transition:opacity var(--journey-standard) var(--journey-ease),translate var(--journey-standard) var(--journey-in)}
 .status:has(#status-text:empty){translate:0 8px;transition-duration:var(--motion-exit);transition-timing-function:var(--journey-out)}
 /* The loading fish: one leap every 1.9 s. It crosses at a steady pace while rising and falling as a thrown thing does
@@ -67,12 +67,8 @@ body[data-ready="true"] :is(.view-controls,.scene-footer){animation:motion-rise 
    stood while the dive control re-settles in its compact place; on the return
    the headline group replays its arrival because it is rendered afresh. */
 body:is([data-submerged="true"],[data-exploring="true"]) .surface-copy{position:fixed;top:var(--hero-top);left:var(--pad);width:var(--hero-width);transform:none;translate:0 -18px;transition:opacity var(--motion-exit) var(--journey-out),translate var(--motion-exit) var(--journey-out),visibility var(--motion-exit),display var(--motion-exit) allow-discrete}
-body[data-ready="true"]:is([data-submerged="true"],[data-exploring="true"]) :is(.dive-button,.explore-button){animation-name:motion-rise-b;animation-delay:60ms}
-body[data-ready="true"]:is([data-submerged="true"],[data-exploring="true"]) .explore-button{animation-delay:120ms}
+body[data-ready="true"]:is([data-submerged="true"],[data-exploring="true"]) :is(.dive-button){animation-name:motion-rise-b;animation-delay:60ms}
 .dive-button svg{transition:transform var(--journey-standard) var(--journey-ease)}
-.view-controls{transition:opacity var(--motion-exit) var(--journey-out),translate var(--motion-exit) var(--journey-out),display var(--motion-exit) allow-discrete}
-body[data-submerged="true"] .view-controls{opacity:0;translate:0 10px}
-body[data-submerged="true"] .explore-button{opacity:0}
 .depth{transition:opacity var(--motion-exit) var(--journey-out),transform var(--motion-exit) var(--journey-out)}
 body[data-submerged="true"] .depth{transition:opacity var(--journey-slow) var(--journey-ease) 300ms,transform var(--journey-slow) var(--journey-in) 300ms}
 .heading-indicator{transition:opacity var(--journey-standard) var(--journey-ease)}
@@ -103,15 +99,14 @@ body[data-ready="true"] .predive{animation:motion-rise var(--journey-standard) v
 /* 3. One transition recipe for every instrument and control: quick colour on
    hover, a firm press, an unhurried settle, and a rise for anything that is
    revealed or dismissed with the hidden attribute. */
-:is(.reef-map,.swim-controls,.settings-menu,.camera-toggle,.dive-computer-toggle,.archive-toggle,.capture-hint,.ascent-status,.interact-prompt,.crosshair,.movement-panel,.movement-toggle,.explore-button,.credits-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.view-controls button,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button){transition:background-color var(--motion-hover) var(--journey-ease),border-color var(--motion-hover) var(--journey-ease),color var(--motion-hover) var(--journey-ease),transform var(--motion-settle) var(--journey-ease),scale var(--m-scale,var(--motion-press)) var(--journey-ease),opacity var(--m-dur,var(--journey-standard)) var(--m-ease,var(--journey-in)) var(--m-delay,0ms),translate var(--m-dur,var(--journey-standard)) var(--m-ease,var(--journey-in)) var(--m-delay,0ms),visibility var(--m-dur,var(--journey-standard)),display var(--m-dur,var(--journey-standard)) allow-discrete}
+:is(.reef-map,.swim-controls,.settings-menu,.camera-toggle,.dive-computer-toggle,.archive-toggle,.capture-hint,.ascent-status,.interact-prompt,.crosshair,.movement-panel,.movement-toggle,.credits-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button){transition:background-color var(--motion-hover) var(--journey-ease),border-color var(--motion-hover) var(--journey-ease),color var(--motion-hover) var(--journey-ease),transform var(--motion-settle) var(--journey-ease),scale var(--m-scale,var(--motion-press)) var(--journey-ease),opacity var(--m-dur,var(--journey-standard)) var(--m-ease,var(--journey-in)) var(--m-delay,0ms),translate var(--m-dur,var(--journey-standard)) var(--m-ease,var(--journey-in)) var(--m-delay,0ms),visibility var(--m-dur,var(--journey-standard)),display var(--m-dur,var(--journey-standard)) allow-discrete}
 /* Timing variables are per element: children of a revealed panel start from the defaults again. */
 :is(.reef-map,.swim-controls,.movement-panel,.settings-menu)>*{--m-dur:initial;--m-ease:initial;--m-delay:initial;--m-scale:initial;--m-rise:initial}
 :is(.reef-map,.swim-controls,.settings-menu,.dive-computer-toggle,.archive-toggle,.capture-hint,.ascent-status,.interact-prompt,.crosshair,.movement-panel,.air-gauge)[hidden]{--m-dur:var(--motion-exit);--m-ease:var(--journey-out);--m-delay:0ms;opacity:0;translate:0 var(--m-rise,12px);pointer-events:none}
 @starting-style{:is(.reef-map,.swim-controls,.settings-menu,.dive-computer-toggle,.archive-toggle,.capture-hint,.ascent-status,.interact-prompt,.crosshair,.movement-panel,.air-gauge):not([hidden]){opacity:0;translate:0 var(--m-rise,12px)}}
 /* Hologram panels flicker on as they rise; they leave on the plain exit above. */
 :is(.settings-menu,.movement-panel,.dive-computer-toggle,.archive-toggle,.capture-hint,.ascent-status,.interact-prompt,.air-gauge):not([hidden]){animation:holo-in var(--journey-standard) linear var(--m-delay,0ms) backwards}
-:is(.movement-toggle,.credits-toggle,.camera-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.view-controls button,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button){--m-dur:var(--motion-hover);--m-ease:var(--journey-ease)}
-.explore-button{--m-dur:var(--motion-exit);--m-ease:var(--journey-out)}
+:is(.movement-toggle,.credits-toggle,.camera-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button){--m-dur:var(--motion-hover);--m-ease:var(--journey-ease)}
 /* The dive: instruments arrive one after another once the water closes overhead. */
 .archive-toggle{--m-delay:120ms}.dive-computer-toggle{--m-delay:180ms}.reef-map{--m-delay:120ms;--m-rise:-10px}.air-gauge{--m-delay:240ms;--m-rise:8px}.swim-controls{--m-delay:240ms}.capture-hint{--m-delay:420ms}.interact-prompt,.ascent-status{--m-rise:10px}.settings-menu{--m-rise:-8px}
 .crosshair{--m-rise:0px;--m-dur:var(--journey-quick);--m-scale:var(--journey-quick)}.crosshair[hidden]{scale:.5}
@@ -119,7 +114,7 @@ body[data-ready="true"] .predive{animation:motion-rise var(--journey-standard) v
 html body[data-dialog="open"] :is(.capture-hint,.crosshair,.dive-computer-toggle,.archive-toggle){--m-dur:var(--motion-exit);--m-ease:var(--journey-out);--m-delay:0ms;opacity:0}
 body[data-movement-panel="open"] :is(.capture-hint,.swim-controls){--m-dur:var(--motion-exit);--m-ease:var(--journey-out);--m-delay:0ms;opacity:0}
 /* Press, hover and keyboard focus share one response. */
-:is(.camera-toggle,.dive-computer-toggle,.archive-toggle,.capture-hint,.interact-prompt,.movement-toggle,.explore-button,.credits-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.view-controls button,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button):active{scale:.96}
+:is(.camera-toggle,.dive-computer-toggle,.archive-toggle,.capture-hint,.interact-prompt,.movement-toggle,.credits-toggle,.motion-control,.movement-close,.settings-close,.menu-toggle,.time-cycle,.map-expand,.dialog-close,.dialog-return,.swim-controls button,.map-heading button,.map-legend button,.movement-actions button,.weather-picker button,.theme-control>button):active{scale:.96}
 .swim-controls button:active{scale:.93}
 :is(.dive-computer-toggle,.archive-toggle):focus-visible{transform:translateY(-2px)}
 @media(hover:hover){:is(.dive-computer-toggle,.archive-toggle):hover{transform:translateY(-2px);transition-duration:var(--motion-hover)}}

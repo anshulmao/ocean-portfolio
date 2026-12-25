@@ -43,6 +43,9 @@ async function checkLedger(page, selector, count) {
   assert.equal(rows.length, count);
   assert.ok(rows.every(Boolean), selector + ' should align icon, label and right-aligned value on one row');
 }
+// The controls the surface hero shows: ids, or the words of a link without one.
+const heroControls = page => page.locator('.hero :is(button,a)').evaluateAll(controls =>
+  controls.filter(control => control.getClientRects().length).map(control => control.id || control.textContent.trim()));
 async function shot(page, name, fullPage = false) {
   await page.screenshot({path:path.join(out, name + '.png'),fullPage,animations:'disabled'});
 }
@@ -58,14 +61,15 @@ try {
       assert.equal(await page.locator('body.reading-page').count(),1);
       assert.deepEqual(worldRequests,[]);
       await page.getByRole('link',{name:'Dive in',exact:true}).first().click();
-      await page.locator('#surface-choices').waitFor();
+      // The phone's hero is the desktop's: both ways into the water and both links are on screen, with nothing folded away.
       await page.locator('#dive').waitFor({state:'visible'});
-      assert.equal(await page.locator('#guided-dive').isVisible(),false);
-      assert.equal(await page.locator('#surface-map').isVisible(),false);
-      await page.locator('#surface-choices').tap();
-      await page.locator('#guided-dive').waitFor({state:'visible'});
-      await page.locator('#surface-map').waitFor({state:'visible'});
-      await page.getByRole('link',{name:'Read the Work',exact:true}).tap();
+      assert.deepEqual(await heroControls(page), ['dive','guided-dive','plan-dive','Read the work']);
+      assert.match(await page.locator('#guided-dive').innerText(), /^Guided dive\s*4 min$/);
+      assert.equal((await page.locator('#plan-dive').innerText()).trim(), 'Map');
+      assert.equal(await page.locator('#surface-choices, #surface-map, .mobile-surface-hints, .view-controls').count(), 0);
+      // The portfolio is not hidden behind the hero on a phone: its door stays beside Settings.
+      assert.deepEqual(await page.locator('.surface-nav a').evaluateAll(links => links.filter(link => link.getClientRects().length).map(link => link.textContent)), ['Projects']);
+      await page.getByRole('link',{name:'Read the work',exact:true}).tap();
       await page.locator('body.reading-page').waitFor();
     } finally { await page.close(); }
   });
@@ -206,6 +210,10 @@ try {
         await page.waitForFunction(() => window.oceanArchive && window.oceanPlan && window.oceanProfile && window.oceanDiveSummary, null, {timeout:30000});
         await page.evaluate(() => document.fonts.ready);
         await fit(page); await shot(page, `surface-${viewport.width}`);
+        // One hero on every width: two ways into the water, two links, the same words.
+        assert.deepEqual(await heroControls(page), ['dive','guided-dive','plan-dive','Read the work']);
+        assert.match(await page.locator('#guided-dive').innerText(), /^Guided dive\s*4 min$/);
+        assert.equal(await page.locator('.hero .surface-copy h1').innerText().then(text => text.replace(/\s+/g,' ').trim()), 'Between dives, I build AI products.');
         await page.locator('#menu-toggle').click();
         await page.locator('#settings-menu').waitFor({state:'visible'});
         assert.equal(await page.locator('#menu-toggle').getAttribute('aria-expanded'),'true');
@@ -213,8 +221,8 @@ try {
         await page.keyboard.press('Escape');
         await page.locator('#settings-menu').waitFor({state:'hidden'});
         const compact = await page.evaluate(() => matchMedia('(max-width: 700px), (pointer: coarse) and (max-width: 950px) and (max-height: 500px)').matches);
-        if (compact) await page.evaluate(() => oceanArchive.open('projects'));
-        else await page.locator('#logbook-link').click();
+        // Projects is in the masthead on every width (the hero's own Projects link is gone).
+        await page.locator('.surface-nav a[href="#finds"]').click();
         await page.locator('#landmark-dialog[open]').waitFor();
         await fit(page, '#landmark-dialog');
         assert.equal(await page.evaluate(() => window.oceanArchive.current.section), 'projects');
@@ -236,8 +244,7 @@ try {
         await shot(page, `project-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#landmark-dialog').waitFor({state:'hidden'});
-        if (compact) await page.locator('#surface-choices').click();
-        await page.locator(compact ? '#surface-map' : '#plan-dive').click();
+        await page.locator('#plan-dive').click();
         await page.locator('dialog[open]').waitFor();
         await shot(page, `sites-${viewport.width}`);
         await page.keyboard.press('Escape');
@@ -267,12 +274,80 @@ try {
       } finally { await page.close(); }
     });
   }
+  for (const viewport of [{width:1440,height:900}, {width:390,height:844,isMobile:true,hasTouch:true}]) {
+    await check(`looking around the surface is one state with one way back, ${viewport.width}px`, async () => {
+      const {width, height, ...device} = viewport, touch = Boolean(viewport.hasTouch);
+      const page = await browser.newPage({viewport:{width,height}, ...device});
+      const explored = value => page.waitForFunction(value => (document.body.dataset.explore === 'surface') === value, value, {timeout:10000});
+      const shown = selector => page.locator(selector).evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).length);
+      try {
+        await page.goto(base + 'ocean.html');
+        await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanCoach && window.oceanShore, null, {timeout:120000});
+        await page.evaluate(() => window.oceanCoach.reset());
+        // At rest the surface's extras are one key: no tray, no pins on the islands, no hints, no status line.
+        await page.locator('#explore-toggle').waitFor({state:'visible'});
+        assert.equal(await page.locator('#explore-toggle').getAttribute('aria-expanded'), 'false');
+        assert.equal((await page.locator('#explore-toggle').innerText()).trim(), 'Explore the surface');
+        assert.equal(await shown('#coast-tray button, .landing, .scene-footer, #explore, #crosshair'), 0);
+        assert.equal(await page.evaluate(() => window.oceanCoach.current), null);
+        // A click or a tap on the water is not a wish to look around: the mouse stays free and the hero stays up.
+        const water = [Math.round(width * .4), Math.round(height * .8)];
+        if (touch) await page.touchscreen.tap(...water); else await page.mouse.click(...water);
+        await page.waitForTimeout(400);
+        assert.equal(await page.evaluate(() => Boolean(document.pointerLockElement)), false, 'a click on the water took the mouse');
+        assert.equal(await page.evaluate(() => document.body.dataset.exploring), 'false', 'a click on the water dismissed the hero');
+        assert.ok(await page.locator('.surface-copy').isVisible());
+        // Explore the surface: the hero folds to Back to start, the tray and the coach line come up, the islands are named.
+        if (touch) await page.locator('#explore-toggle').tap(); else await page.locator('#explore-toggle').click();
+        await explored(true);
+        assert.equal(await page.locator('#explore-toggle').getAttribute('aria-expanded'), 'true');
+        assert.deepEqual(await heroControls(page), ['explore']);
+        assert.equal((await page.locator('#explore').innerText()).trim(), 'Back to start');
+        assert.deepEqual(await page.locator('#coast-tray button').evaluateAll(keys => keys.filter(key => key.getClientRects().length).map(key => key.querySelector('span').textContent)), ['Islands','Photo'], 'Photos waits for a first photo');
+        assert.equal(await page.evaluate(() => window.oceanCoach.current), 'look');
+        assert.match(await page.locator('#coach .coach-line').innerText(), /^Drag to look around/);
+        assert.equal(await page.locator('#coach .coach-line').getAttribute('aria-live'), 'polite');
+        for (const label of await page.locator('.landing').evaluateAll(pins => pins.filter(pin => pin.getClientRects().length).map(pin => pin.querySelector('span').firstChild.textContent)))
+          assert.match(label, /^Step ashore · \S/);
+        // The view turns without the mouse being taken: with the arrow keys, or a drag on the water.
+        const yaw = () => page.evaluate(() => window.oceanControls.nav.yaw), before = await yaw();
+        if (touch) {
+          const client = await page.context().newCDPSession(page), point = (x, y) => ({x, y, id:1});
+          await client.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point(...water)]});
+          for (let step = 1; step <= 8; step++) await client.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[point(water[0] - step * 14, water[1])]});
+          await client.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+        } else {
+          await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowLeft');
+        }
+        await page.waitForFunction(from => Math.abs(window.oceanControls.nav.yaw - from) > .12, before, {timeout:10000});
+        assert.equal(await page.evaluate(() => Boolean(document.pointerLockElement)), false);
+        // Having looked, the first line retires for good; the next one is about the islands, once one is in view.
+        await page.waitForFunction(() => window.oceanCoach.learned('look') && window.oceanCoach.current !== 'look', null, {timeout:10000});
+        assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ocean-coach'))), ['look']);
+        // Escape is the same way back as Back to start, and gives the keyboard the key that reopens the tray.
+        if (touch) await page.locator('#explore').tap(); else await page.keyboard.press('Escape');
+        await explored(false);
+        assert.deepEqual(await heroControls(page), ['dive','guided-dive','plan-dive','Read the work']);
+        assert.equal(await page.locator('#settings-menu').isVisible(), false, 'Escape opened Settings instead of ending the look');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'explore-toggle');
+        assert.equal(await page.evaluate(() => window.oceanCoach.current), null);
+        // A second visit does not repeat a line that was learned.
+        if (touch) await page.locator('#explore-toggle').tap(); else await page.locator('#explore-toggle').click();
+        await explored(true);
+        assert.notEqual(await page.evaluate(() => window.oceanCoach.current), 'look');
+        if (touch) await page.locator('#explore').tap(); else await page.locator('#explore').click();
+        await explored(false);
+        assert.ok(await page.locator('.surface-copy').isVisible());
+      } finally { await page.close(); }
+    });
+  }
   await check('normal-motion sheets animate, settle, and dismiss from the keyboard', async () => {
     const page = await browser.newPage({reducedMotion:'no-preference'});
     try {
       await page.goto(base + 'ocean.html');
       await page.waitForFunction(() => window.oceanArchive);
-      await page.locator('#logbook-link').click();
+      await page.locator('.surface-nav a[href="#finds"]').click();
+      await page.locator('#landmark-dialog[open]').waitFor();
       assert.equal(await page.locator('#landmark-dialog').evaluate(el => getComputedStyle(el).animationName),'ui-sheet');
       await page.waitForTimeout(600);
       assert.equal(await page.locator('#landmark-dialog').evaluate(el => getComputedStyle(el).opacity),'1');

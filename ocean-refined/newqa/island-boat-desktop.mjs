@@ -13,7 +13,8 @@ try{
   const capture=name=>process.env.ISLAND_CAPTURE? page.screenshot({path:process.env.ISLAND_CAPTURE+'-'+name+'.png'}):null;
   await page.goto(process.argv[2]||'http://127.0.0.1:4190/ocean.html');
   await page.waitForFunction(()=>window.oceanDiagnostics?.ready&&window.oceanShore,null,{timeout:90000});
-  await page.click('#visit-shore');await page.click('[data-visit="0"]');await step(1);
+  // The islands are behind Explore the surface (the tray's Islands key), not on the hero.
+  await page.click('#explore-toggle');await page.click('#visit-shore');await page.click('[data-visit="0"]');await step(1);
   assert.ok(await page.evaluate(()=>window.oceanDiagnostics.distantScenery.shoreWildlife.every(n=>n>=4)));
   await key('Shift+Slash');
   assert.ok(await page.locator('#shore-controls-help').isVisible());

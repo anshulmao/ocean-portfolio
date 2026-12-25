@@ -102,7 +102,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   let focusLead=FOCUS_RANGE;
   let hasDest=false,hasFocus=false,docking=false,dockTime=0,coursed=false,pace=0,travelSpeed=0,guided=false,freeControl=false,freeLook=false,settling=false,slack=0,boost=0,spool=0,coast=1,pendingDive=null;
   const coordinate=value=>Array.isArray(value)?value:[value.x,value.y,value.z];
-  let suspended=false,captureRequired=true,touchId=null,skipMove=false,blockedTime=0,ascent=null,lastSubmerged=false,surfaceLocked=true,intentionalUnlock=false,pathCheckAt=0,pathIsClear=true;
+  let suspended=false,captureRequired=true,touchId=null,dragFrom=null,skipMove=false,blockedTime=0,ascent=null,lastSubmerged=false,surfaceLocked=true,intentionalUnlock=false,pathCheckAt=0,pathIsClear=true;
   let lookIdle=0,breath=0,sway=0,wander=0,calm=false,engaged=false;const hover={idle:0},hoverRate={idle:0};
   const motionButton=document.getElementById('motion'),interactPrompt=document.getElementById('interact-prompt'),lampButton=document.querySelector('.swim-controls [data-lamp]');
   let motionPaused=motionButton?.getAttribute('aria-pressed')==='true';
@@ -128,17 +128,18 @@ export function createExploration(canvas, wake, settings=savedSettings) {
     if(guided&&looking){if(!freeLook){body.yaw=look.yaw;body.pitch=look.pitch;settling=false;}freeLook=state.freeLook=true;}else endFreeLook();wake();}
   function setLamp(value){const on=Boolean(value);if(on===state.lamp)return on;state.lamp=on;lampButton?.setAttribute('aria-pressed',String(on));window.dispatchEvent(new CustomEvent('oceanlamp',{detail:on}));wake();return on;}
   // Lets go of every held input. The swim itself is left to glide out.
-  function clear(){keys.clear();padKeys.clear();lastPointer.set=false;touchId=null;pend.yaw=pend.pitch=0;wake();}
+  function clear(){keys.clear();padKeys.clear();lastPointer.set=false;touchId=null;dragFrom=null;pend.yaw=pend.pitch=0;wake();}
   function halt(){velocity.set(0,0,0);thrust.set(0,0,0);spin.yaw=spin.pitch=spinPush.yaw=spinPush.pitch=lag.yaw=lag.pitch=pend.yaw=pend.pitch=0;}
   function requireRecapture(){captureRequired=true;clear();releasePointer();state.exploring=false;}
   function lockFailed(){state.pointerLockFailed=true;wake();}
   // Only ever called from a click, a tap or a key: the browser refuses a pointer lock asked for at any other time.
+  // Never at the surface: there the cursor is needed for the hero, the tray and the islands, and the view is dragged.
   function lockPointer(){
     const raw=settings.rawMouse;
     try{const result=raw?canvas.requestPointerLock({unadjustedMovement:true}):canvas.requestPointerLock();
       result?.catch?.(error=>{if(raw&&error?.name==='NotSupportedError'){try{canvas.requestPointerLock()?.catch?.(lockFailed);}catch{lockFailed();}}else lockFailed();});}catch{lockFailed();}
   }
-  function recapture({pointerLock=document.documentElement?.dataset?.input!=='touch'}={}){if(suspended||ascent)return false;captureRequired=false;state.exploring=true;canvas.focus({preventScroll:true});if(settings.pointerLock&&pointerLock)lockPointer();wake();return true;}
+  function recapture({pointerLock=document.documentElement?.dataset?.input!=='touch'}={}){if(suspended||ascent)return false;captureRequired=false;state.exploring=true;canvas.focus({preventScroll:true});if(settings.pointerLock&&pointerLock&&state.mode!=='surface')lockPointer();wake();return true;}
   function syncPerspectiveSetting(){if(settings.cameraMode!==syncedCameraMode){state.perspective=settings.cameraMode==='third'?'third':'first';syncedCameraMode=state.perspective;}}
   function togglePerspective(value){if(state.mode==='surface'||ascent)return state.perspective==='third';state.perspective=value===undefined?(state.perspective==='first'?'third':'first'):(value?'third':'first');settings.cameraMode=state.perspective;syncedCameraMode=state.perspective;wake();return state.perspective==='third';}
   function toggleFreeCam(value){return togglePerspective(value);}
@@ -162,24 +163,41 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   listen(document,'visibilitychange',()=>{if(document.hidden)requireRecapture();});
   // Aim input in pixels. It is only summed here; update() turns the sum into a change of view, so nothing depends on how many events a frame delivers.
   function aim(dx,dy,gain=settings.mouseSensitivity){if(suspended||captureRequired||!state.exploring||ascent)return;if(freeLook){/* look only */}else{if(guided){slack+=Math.abs(dx)+Math.abs(dy);if(slack<90)return;}takeControl();}pend.yaw-=dx*gain;pend.pitch-=dy*gain*(settings.invertMouse?-1:1);lookIdle=0;wake();}
+  // How far a press at the surface must travel before it is a drag, in CSS pixels: a click or a tap on the water stays one.
+  const DRAG=6;
   listen(canvas,'pointerdown',e=>{
     if(suspended||ascent)return;
+    // At the surface a press on the water is not yet a wish to look around: the pointer is held, and the view is taken
+    // only once it has been dragged (pointermove). While already looking around, a drag turns the view from its first pixel.
+    if(state.mode==='surface'){
+      if(touchId!==null||(e.pointerType==='mouse'&&e.button!==0))return;
+      if(e.pointerType==='touch')state.device='touch';
+      touchId=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch{}
+      dragFrom=state.exploring&&!captureRequired?null:{x:e.clientX,y:e.clientY};
+      lastPointer.x=e.clientX;lastPointer.y=e.clientY;lastPointer.set=true;wake();return;
+    }
     // One finger on the water looks; the thumb-stick and the buttons keep their own fingers.
     if(e.pointerType==='touch'){if(touchId!==null)return;captureRequired=false;state.exploring=true;state.device='touch';touchId=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch{}lastPointer.x=e.clientX;lastPointer.y=e.clientY;lastPointer.set=true;wake();return;}
     recapture();lastPointer.x=e.clientX;lastPointer.y=e.clientY;lastPointer.set=true;
   });
   listen(canvas,'pointermove',e=>{
-    if(suspended||captureRequired)return;
+    if(suspended)return;
+    if(dragFrom){
+      if(e.pointerId!==touchId||Math.hypot(e.clientX-dragFrom.x,e.clientY-dragFrom.y)<DRAG)return;
+      dragFrom=null;captureRequired=false;state.exploring=true;lastPointer.x=e.clientX;lastPointer.y=e.clientY;lastPointer.set=true;wake();return;
+    }
+    if(captureRequired)return;
     // The first movement after the lock is taken can carry the whole distance the cursor travelled to get there.
     if(document.pointerLockElement===canvas){if(skipMove){skipMove=false;return;}if(Math.abs(e.movementX)<4000&&Math.abs(e.movementY)<4000)aim(e.movementX,e.movementY);return;}
-    const touch=e.pointerType==='touch';
-    if(touch&&e.pointerId!==touchId)return;
-    if(settings.pointerLock&&!touch&&!state.pointerLockFailed)return;
+    // At the surface the mouse looks as a finger does: only while it is held down on the water.
+    const touch=e.pointerType==='touch',held=touch||state.mode==='surface';
+    if(held&&e.pointerId!==touchId)return;
+    if(settings.pointerLock&&!held&&!state.pointerLockFailed)return;
     if(lastPointer.set)aim(e.clientX-lastPointer.x,e.clientY-lastPointer.y,touch?settings.touchSensitivity:settings.mouseSensitivity);
     lastPointer.x=e.clientX;lastPointer.y=e.clientY;lastPointer.set=true;
   });
   listen(canvas,'pointerleave',()=>{if(touchId===null)lastPointer.set=false;});
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,event,e=>{if(e.pointerType==='touch'&&e.pointerId!==touchId)return;touchId=null;lastPointer.set=false;});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,event,e=>{if(touchId!==null?e.pointerId!==touchId:e.pointerType==='touch')return;touchId=null;dragFrom=null;lastPointer.set=false;});
   listen(document,'pointerlockchange',()=>{lastPointer.set=false;skipMove=true;pend.yaw=pend.pitch=0;const locked=document.pointerLockElement===canvas;if(state.pointerLocked&&!locked){const intentional=intentionalUnlock;intentionalUnlock=false;state.pointerLocked=false;if(!intentional)requireRecapture();}else{state.pointerLocked=locked;if(locked){intentionalUnlock=false;state.device='keys';}}wake();});
   listen(document,'pointerlockerror',lockFailed);
   // What the touch buttons and the gamepad buttons can ask for besides swimming.
@@ -191,18 +209,16 @@ export function createExploration(canvas, wake, settings=savedSettings) {
     else if(name==='menu')document.getElementById('menu-toggle')?.click();
     wake();
   }
-  // Held buttons (rise, sink and the scooter on the touch deck; the look arrows at the surface) act as the key they name.
+  // Held buttons (rise, sink and the scooter on the touch deck) act as the key they name.
   if(lampButton)listen(lampButton,'click',()=>act('lamp'));
   document.querySelectorAll('[data-swim]').forEach(button=>{
-    const surfaceLook=()=>state.mode==='surface'&&button.dataset.swim.startsWith('Arrow');
-    const allowed=()=>!suspended&&!ascent&&(state.mode==='diver'||surfaceLook());
-    function activateSurfaceLook(){if(surfaceLook()){captureRequired=false;state.exploring=true;}}
-    listen(button,'pointerdown',e=>{if(!allowed())return;activateSurfaceLook();if(captureRequired&&e.pointerType==='touch'){captureRequired=false;state.exploring=true;}if(captureRequired)return;e.preventDefault();try{button.setPointerCapture(e.pointerId);}catch{}if(e.pointerType==='touch')state.device='touch';press(button.dataset.swim,true);});
+    const allowed=()=>!suspended&&!ascent&&state.mode==='diver';
+    listen(button,'pointerdown',e=>{if(!allowed())return;if(captureRequired&&e.pointerType==='touch'){captureRequired=false;state.exploring=true;}if(captureRequired)return;e.preventDefault();try{button.setPointerCapture(e.pointerId);}catch{}if(e.pointerType==='touch')state.device='touch';press(button.dataset.swim,true);});
     for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(button,event,()=>release(button.dataset.swim));
-    listen(button,'keydown',e=>{if(allowed()&&(e.code==='Space'||e.code==='Enter')){activateSurfaceLook();if(captureRequired)return;e.preventDefault();press(button.dataset.swim,true);}});
+    listen(button,'keydown',e=>{if(allowed()&&(e.code==='Space'||e.code==='Enter')){if(captureRequired)return;e.preventDefault();press(button.dataset.swim,true);}});
     listen(button,'keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();release(button.dataset.swim);}});
     listen(button,'blur',()=>release(button.dataset.swim));
-    listen(button,'click',e=>{if(e.detail===0&&allowed()){activateSurfaceLook();if(captureRequired)return;press(button.dataset.swim,true);setTimeout(()=>release(button.dataset.swim),450);}});
+    listen(button,'click',e=>{if(e.detail===0&&allowed()){if(captureRequired)return;press(button.dataset.swim,true);setTimeout(()=>release(button.dataset.swim),450);}});
   });
   const touch=createTouchControls({root:document.querySelector('.swim-controls'),stick,deadZone:()=>settings.stickDeadZone,onAction:act,wake,
     // A thumb on the stick is as deliberate as a key: it needs no captured mouse, and it takes the dive back from the autopilot.

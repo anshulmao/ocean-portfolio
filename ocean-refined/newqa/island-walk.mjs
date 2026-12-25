@@ -30,12 +30,11 @@ try {
     await page.goto(process.argv[2]||'http://127.0.0.1:4190/ocean-refined/');
     await ready();await step(1);
     const landing='.landing[data-island="0"]';
-    if(touch)await act(landing);
-    else{
-      assert.ok(!await page.locator(landing+' span').isVisible());
-      await page.hover(landing,{timeout:4500});
-      assert.ok(await page.locator(landing+' span').isVisible());
-    }
+    // At rest the islands carry no pins; Explore the surface brings them up with their names, and one click or one
+    // tap on a pin steps ashore (no hover to find the label, no second tap to confirm).
+    assert.ok(!await page.locator(landing).isVisible(),'no island pin on the hero');
+    await act('#explore-toggle');await step(1);
+    assert.equal((await page.innerText(landing+' span')).replace(/\s*F$/,''),'Step ashore · Palm Island');
     await act(landing);
     await step(1);assert.ok((await state()).land);
     if(!touch){

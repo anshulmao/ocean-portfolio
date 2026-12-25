@@ -9,11 +9,11 @@
 
 /* 0. One recipe for every control: a faint fill, a thin lit edge, a brighter state when switched on. */
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt){border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
-:is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
+:is(.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
 :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle):is([aria-pressed="true"],[aria-expanded="true"]),:is(.weather-picker,.theme-control)>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on);box-shadow:inset 0 0 14px #5fe9ff38,var(--holo-glow)}
 @media(hover:hover){
   :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt):hover{border-color:var(--holo);background:var(--holo-fill-hover)}
-  :is(.view-controls,.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
+  :is(.swim-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
 }
 .menu-toggle svg,.time-cycle svg,.weather-glyph svg,.map-expand svg{filter:var(--holo-halo)}
 
@@ -394,15 +394,12 @@ body[data-movement-panel="open"] .capture-hint{display:none}
 .fish-ring-out,.fish-drops-out{left:23px}.fish-ring-in,.fish-drops-in{left:73px}
 /* At the surface the line stands above the pre-dive board. */
 @media(min-width:601px) and (min-height:551px){body[data-ready="true"]:not([data-submerged="true"]) .status{bottom:146px}}
-.view-controls{position:absolute;left:var(--pad);bottom:84px;z-index:5;display:none;gap:7px}
-body:not([data-submerged="true"]) .view-controls{display:flex}
-.view-controls>button{min-width:42px;min-height:38px;padding:6px 12px;font-size:14px}
 .swim-controls{position:absolute;left:var(--pad);bottom:62px;z-index:6;display:none;grid-template-columns:repeat(6,44px);gap:5px}
 .swim-controls>button{width:44px;height:44px;padding:0;font:500 13px/1 var(--holo-font);touch-action:none}
 .swim-controls>button:is([data-swim="ArrowUp"],[data-swim="ArrowDown"]){font-size:19px}
 .swim-controls>button:active,.swim-controls>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
 @media(pointer:coarse),(max-width:600px){.swim-controls:not([hidden]){display:grid}}
-body:is([data-menu="open"],[data-movement-panel="open"]) :is(.swim-controls,.view-controls){visibility:hidden}
+body:is([data-menu="open"],[data-movement-panel="open"]) :is(.swim-controls){visibility:hidden}
 /* Below the surface the dive control joins the instruments on the left. */
 body:is([data-submerged="true"],[data-exploring="true"]) .hero{top:calc(var(--hud-top) + 70px);width:auto}
 body[data-submerged="true"] .dive-button{gap:14px}
@@ -467,7 +464,7 @@ body[data-submerged="true"] .dive-button svg{width:14px;height:14px}
   .heading-indicator[data-turn="right"] .heading-turn{right:-9px}
   .heading-readout strong{font-size:13px}
   body:is([data-submerged="true"],[data-exploring="true"]) .hero{top:calc(var(--hud-top) + 124px)}
-  .hero .explore-button{min-height:44px;margin-top:10px}
+  
   .archive-toggle,.dive-computer-toggle{min-height:40px;padding:6px 10px;font-size:11px}
   .archive-toggle{top:calc(var(--hud-top) + 170px)}
   .dive-computer-toggle{top:calc(var(--hud-top) + 216px)}
@@ -503,7 +500,7 @@ body[data-submerged="true"] .dive-button svg{width:14px;height:14px}
   .capture-hint{bottom:180px;width:190px;padding:9px 14px}
   .interact-prompt{bottom:236px;padding:9px 14px 9px 10px}
   .status{bottom:172px}
-  .view-controls>button{min-height:44px;min-width:44px}
+  
   .movement-field input[type="number"],.movement-field select{min-height:40px}
   :is(#time-slider,.movement-field input[type="range"]){height:40px}
   .movement-actions>button{min-height:42px}.movement-fields summary{min-height:44px}
@@ -517,12 +514,12 @@ body[data-submerged="true"] .dive-button svg{width:14px;height:14px}
 @media(max-height:550px){
   .depth{display:none}
   .capture-hint{bottom:56px}.interact-prompt{bottom:112px}.status{bottom:auto;top:calc(var(--hud-top) + 76px)}
-  .view-controls{bottom:58px}
+  
   .movement-intro{margin-bottom:6px;font-size:11px;line-height:1.5}
   .computer-profile{display:none}
 }
 /* The settings menu covers the headline and left-hand instruments; the settings folder shares that state. */
-body:is([data-menu="open"],[data-movement-panel="open"]) :is(.hero,.archive-toggle,.dive-computer-toggle,.depth,.view-controls,.scene-footer,.touch-deck,.capture-hint,.quiet-ui-toggle){opacity:0;visibility:hidden;pointer-events:none}
+body:is([data-menu="open"],[data-movement-panel="open"]) :is(.hero,.archive-toggle,.dive-computer-toggle,.depth,.scene-footer,.touch-deck,.capture-hint,.quiet-ui-toggle){opacity:0;visibility:hidden;pointer-events:none}
 .hero{transition:opacity .6s,transform .6s,visibility .6s}
 body[data-menu="open"] .hero *{pointer-events:none}
 @media(max-width:600px){body:is([data-menu="open"],[data-movement-panel="open"]) .heading-indicator{opacity:0}}

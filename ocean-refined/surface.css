@@ -1,126 +1,135 @@
-/* The surface screen layout (design/ui-overhaul/depth.html, screen 01) in the original in-game style:
-   hologram controls (hologram.css, hud.css) and the original dive and work buttons. Loaded after every
-   other stylesheet, so it takes precedence over the older surface layout rules in styles.css,
-   portfolio-entry.css, hud.css and motion.css. No backdrop blur anywhere over the moving scene. */
+/* The surface: the masthead's navigation, the hero and what looking around does to them (index.html, world.js). This
+   sheet is their one owner; the corner key and its tray are in island.css (#coast-tools), the coach line in coach.css.
+
+   At rest, on every width: a headline and a lede, two ways into the water (Dive in, Guided dive), one quiet row of two
+   links (Map, Read the work), and one key in the bottom-left corner (Explore the surface). Nothing else: no status
+   line, no hints, no disabled buttons. Looking around (body[data-explore="surface"]) folds all of it away to a single
+   Back to start; Escape does the same.
+
+   The buttons are actions and the wordmark is the brand line: their finish, type and height are the shared recipe in
+   ui-system.css, so this sheet only lays them out. No backdrop blur anywhere over the moving scene. */
+
+/* Where the corner key, its tray and the coach line stand: as far from the edges as the masthead is. */
+:root{--surface-left:var(--pad);--surface-bottom:var(--hud-top)}
 
 /* Brightness lives in Settings → General → Lighting; the floating quick panel is retired. */
 .brightness-quick{display:none!important}
 
-/* The wordmark and settings button, everywhere */
-.wordmark{font:500 15px/1.3 var(--o-display);letter-spacing:.42em}
-.wordmark span{font-size:9.5px;letter-spacing:.22em;margin-top:5px;opacity:.72}
+/* 1. The masthead: the brand line on the left (ui-system.css), the portfolio and Settings on the right. */
 .masthead-end{display:flex;align-items:center;gap:10px;pointer-events:auto}
 html body .settings-toggle[aria-expanded] :is(path,circle):nth-child(n){translate:none;rotate:none;opacity:1;scale:none}
-
-/* Navigation: one hologram strip beside the settings button, in the same ink as the masthead controls */
-
-.surface-nav{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);box-shadow:var(--holo-glow);text-shadow:var(--holo-text-glow)}
-.surface-nav a{padding:8px 14px;border-radius:2px;color:var(--holo-ink);font:500 12px/1 var(--holo-font);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:background-color 160ms var(--ease)}
-.surface-nav a:hover{background:var(--holo-fill-hover)}
-
+html body .surface-nav{display:flex;align-items:center;gap:4px}
+html body .surface-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:var(--ui-radius);color:var(--holo-ink);font:var(--ui-weight-text) 15px/1.2 var(--o-display);letter-spacing:var(--ui-track-text);text-decoration:none;transition:background-color 160ms var(--ease)}
+html body .surface-nav a:hover{background:var(--ui-ground);color:var(--ui-ink)}
 body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .surface-nav{display:none}
-/* Settings opens under its button, which now sits at the right of the masthead */
+/* Settings opens under its button, at the right of the masthead. */
 @media(min-width:601px){html body .settings-menu{left:auto;right:var(--pad)}html body[data-submerged="true"] .settings-menu{right:calc(var(--pad) + var(--map-size,136px) + 12px)}}
 
-/* Keep the headline readable over bright sky without boxing it */
+/* Keep the headline readable over bright sky without boxing it. */
 html body:not([data-submerged="true"]) .scene-shade{background:var(--o-wash),linear-gradient(180deg,#ffffff0d,transparent 32%,transparent 70%,#022f455e)}
+/* The depth line and the key hints belong to a dive: at the surface the bottom edge is the water's. */
+html body:not([data-submerged="true"]) .scene-footer{display:none}
 
-/* Hero: left-aligned, with the sun and horizon as part of the composition */
-html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{left:var(--pad);right:auto;top:clamp(140px,20.5vh,196px);width:min(760px,58vw);max-height:none;overflow:visible;padding:0;transform:none;text-align:left;display:flex;flex-wrap:wrap;align-items:center;column-gap:26px}
-html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero>:is(.surface-copy,.portfolio-actions){flex-basis:100%}
-html body:not([data-submerged="true"]) .hero .surface-copy .eyebrow{justify-content:flex-start;gap:14px;margin:0 0 26px;font:500 12px/1.4 var(--o-display);letter-spacing:.18em;color:var(--o-ink-2)}
-.hero .surface-copy h1{font-family:var(--o-display);font-weight:var(--o-weight-display);font-size:clamp(36px,5.4vw,78px);line-height:1;letter-spacing:-.045em;color:var(--o-ink)}
+/* 2. The hero: left-aligned, with the sun and the horizon as part of the composition. */
+html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{left:var(--pad);right:auto;top:clamp(140px,20.5vh,196px);width:min(780px,65vw);max-height:none;overflow:visible;padding:0;transform:none;text-align:left}
+html body .surface-copy{pointer-events:auto}
+html body :is(.surface-copy,.portfolio-actions,.portfolio-links){text-shadow:none}
 /* One ink for the whole headline: near black by day, near white by night (tokens.css --o-ink). */
-.hero .surface-copy h1 em{display:block;padding-bottom:.1em;color:var(--o-ink)}
-html body:not([data-submerged="true"]) .hero .surface-copy .lede{max-width:520px;margin:22px 0 0;font:var(--ui-weight-text) clamp(17px,1.55vw,22px)/1.45 var(--o-display);color:var(--o-ink-2)}
+html body .hero .surface-copy h1{font:var(--o-weight-display) clamp(38px,5.1vw,74px)/1.04 var(--o-display);letter-spacing:var(--ui-track-display);color:var(--o-ink);text-shadow:none}
+html body .hero .surface-copy h1 span{display:block;font:inherit;color:inherit}
+html body:not([data-submerged="true"]) .hero .surface-copy .lede{max-width:48ch;margin:28px 0 0;color:var(--o-ink);font:var(--ui-weight-text) clamp(17px,1.5vw,21px)/1.5 var(--o-display)}
+/* Under a low sun or the stars the sky behind the words is neither light nor dark: a soft edge keeps them legible. */
+html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .surface-copy{color:var(--ink)}
+html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .hero :is(h1,.lede,.hero-link){text-shadow:0 1px 5px #ffead598,0 0 20px #ffdcbb}
+html[data-sky-preset="night"] .hero :is(h1,.lede,.hero-link){text-shadow:0 1px 5px #06112a94,0 0 20px #07122b94}
 
-/* The hero's ways in, in two tiers. First the two ways into the water, side by side: the solid dive button and the
-   pale guided dive. Then one quiet row of text links to the work: the portfolio over the ocean, the site map, and the
-   page without 3D. Nothing is folded away, so nothing unfolds off screen.
-   The buttons are actions: their finish, type, height and lift are the shared recipe in ui-system.css, so this sheet
-   only lays them out. */
-html body:not([data-submerged="true"]) .portfolio-actions{justify-content:flex-start;gap:12px;margin-top:36px}
+/* The two ways into the water, side by side: the solid dive button and the pale guided dive with its length. After a
+   dive the dive log joins them (dive-summary.js). The row never takes a press meant for the water between its buttons. */
+.portfolio-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:12px;pointer-events:auto}
+html body:not([data-submerged="true"]) .hero :is(.portfolio-actions,.portfolio-links){pointer-events:none}
+html body:not([data-submerged="true"]) .hero :is(button,a){pointer-events:auto}
+html body:not([data-submerged="true"]) .portfolio-actions{margin-top:36px}
+.portfolio-actions .dive-button{margin:0!important;white-space:nowrap}
 html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button){gap:10px}
 html body:not([data-submerged="true"]) .portfolio-actions .dive-button svg{width:18px;height:18px}
 html body:not([data-submerged="true"]) .portfolio-actions .dive-button .dive-flag{margin-right:2px}
 .guided-button{pointer-events:auto;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
 .guided-button svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .guided-button small{margin-left:2px;padding:4px 8px;border-radius:var(--ui-radius-control);background:color-mix(in srgb,currentColor 10%,transparent);font:var(--ui-weight-text) 13px/1 var(--o-display);letter-spacing:0;color:inherit}
+
+/* Then one quiet row of text links: the map of the reef, and the work as a page to read. */
+html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:22px 0 0;max-width:none}
+html body .portfolio-links .hero-link{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;background:none;color:var(--o-ink);font:var(--ui-weight-text) 15px/1.3 var(--o-display);letter-spacing:0;text-decoration:none;cursor:pointer}
+html body .portfolio-links .hero-link:first-child{padding-left:0}
+html body .portfolio-links .hero-link+.hero-link::before{content:"";position:absolute;left:0;top:50%;height:18px;margin-top:-9px;border-left:1px solid color-mix(in srgb,var(--o-ink) 22%,transparent)}
+html body .portfolio-links .hero-link:hover{text-decoration:underline;text-underline-offset:5px}
+html body .portfolio-links .hero-link:focus-visible{border-radius:3px}
+
+/* 3. Looking around. The hero folds away and Back to start stands where it began, under the masthead; the tray and
+   the islands' pins are the corner key's side of the same state (island.css). A dive on its way down also sets
+   data-exploring, and keeps only its own button. */
 body:is([data-submerged="true"],[data-exploring="true"]) :is(.guided-button,.portfolio-links){display:none}
-/* Back to the full hero after looking around at the surface (a touch drag on the water leaves no Escape to press). */
 .explore-back{display:none;pointer-events:auto;align-items:center;gap:8px;cursor:pointer}
 .explore-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body[data-exploring="true"]:not([data-submerged="true"]) .explore-back{display:inline-flex}
+html body[data-explore="surface"] .explore-back{display:inline-flex}
+html body[data-explore="surface"] .hero #dive{display:none}
+html body[data-exploring="true"]:not([data-submerged="true"]) .portfolio-actions :is(#explore,#dive){min-height:var(--ui-tap);font-size:14px;padding-inline:16px}
+html body[data-exploring="true"]:not([data-submerged="true"]) #world:focus{outline:none}
 
-html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:22px 0 0;max-width:none;pointer-events:auto}
-.portfolio-links .hero-link{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:0;background:none;color:var(--o-ink);font:var(--ui-weight-text) 15px/1.3 var(--o-display);letter-spacing:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-decoration-thickness:1px;text-underline-offset:5px;transition:text-decoration-color 160ms var(--ease)}
-.portfolio-links .hero-link:first-child{padding-left:0}
-.portfolio-links .hero-link{position:relative}
-.portfolio-links .hero-link+.hero-link::before{content:"";position:absolute;left:0;top:50%;height:18px;margin-top:-9px;border-left:1px solid color-mix(in srgb,var(--o-ink) 22%,transparent)}
-.portfolio-links .hero-link:hover{text-decoration-color:currentColor}
-.portfolio-links .hero-link:focus-visible{border-radius:3px}
-
-
-/* Availability never waits for motion: the actions and navigation lift into place
-   without starting transparent, including the replay when the world becomes ready. */
+/* 4. Arrival. Availability never waits for motion: the actions and the navigation lift into place without starting
+   transparent, including the replay when the world becomes ready. */
 @keyframes surface-lift{from{translate:0 10px}}
-html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.surface-nav,.settings-toggle,.portfolio-links){animation:surface-lift var(--journey-standard,.6s) var(--journey-in,cubic-bezier(.2,.7,.2,1)) var(--arrive,0ms) backwards}
+@keyframes surface-arrive{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+  html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.surface-nav,.settings-toggle,.portfolio-links){animation:surface-lift var(--journey-standard,.6s) var(--journey-in,cubic-bezier(.2,.7,.2,1)) var(--arrive,0ms) backwards}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .surface-copy{animation:surface-arrive var(--ui-slow) var(--ui-ease) both}
+  html body .surface-copy>*{animation:none}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-actions{animation:surface-arrive var(--ui-slow) var(--ui-ease) 70ms both}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{animation:surface-arrive var(--ui-slow) var(--ui-ease) 140ms both}
+}
+@media(prefers-reduced-motion:reduce){
+  html body :is(.surface-copy,.surface-copy>*,.portfolio-actions,.portfolio-actions .dive-button,.portfolio-actions .guided-button,.portfolio-links,.surface-nav,.settings-toggle){animation:none;transition:none}
+}
 
-/* The look pad sits bottom right and stays quiet until wanted */
-
-/* The surface's bottom row: the location, the hint and the look pad on one line, as far from the bottom edge as the
-   masthead is from the top, and at the same gutters (--pad) as the wordmark, the hero and the settings button. */
-html body:not([data-submerged="true"]) .scene-footer{bottom:var(--hud-top);min-height:42px}
-html body:not([data-submerged="true"]) .view-controls{left:auto;right:var(--pad);bottom:calc(var(--hud-top) + 2px);opacity:.5;transition:opacity 200ms var(--ease)}
-html body:not([data-submerged="true"]) .view-controls:is(:hover,:focus-within){opacity:1}
-
-
-
-
+/* 5. Narrower and shorter windows. The same hero, with less air. */
 @media(max-width:900px){
-  .surface-nav{display:none}
-  html body:not([data-submerged="true"]) .view-controls{display:none}
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{width:calc(100vw - 2*var(--pad))}
+  /* The navigation keeps its most-wanted door beside Settings; the rest of the portfolio is one tap behind it, and
+     Read the work is in the hero. */
+  html body .surface-nav a:not([href="#finds"]){display:none}
 }
-/* Phones. The surface diver floats in the lower right of the frame (world.js), so everything here stays in one
-   left-aligned column above it: the two ways into the water at full width, then the links, wrapping if they must. */
-@media(max-width:600px){
-  /* At the surface the masthead and the hero share a roomier gutter than the dive HUD's 12 px, so the full-width
-     buttons do not run to the screen's edge. */
-  html body:not([data-submerged="true"]) .masthead{padding-left:calc(var(--o-safe-l) + 20px);padding-right:calc(var(--o-safe-r) + 20px)}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{left:calc(var(--o-safe-l) + 20px);right:calc(var(--o-safe-r) + 20px);top:calc(var(--o-under-bar) + 36px);width:auto}
-  html body:not([data-submerged="true"]) .hero .surface-copy .eyebrow{font-size:10.5px;letter-spacing:.16em;margin-bottom:12px}
-  .hero .surface-copy h1{font-size:clamp(32px,8vw,48px)}
-  html body:not([data-submerged="true"]) .hero .surface-copy .lede{font-size:16.5px;margin-top:12px}
-  html body:not([data-submerged="true"]) .portfolio-actions{flex-direction:column;align-items:stretch;gap:10px;margin-top:20px}
-  html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button){justify-content:flex-start}
-  html body:not([data-submerged="true"]) .portfolio-actions .dive-button>svg{margin-left:auto}
-  html body:not([data-submerged="true"]) .portfolio-actions .guided-button small{margin-left:auto}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:10px;column-gap:18px}
-  .portfolio-links .hero-link{min-height:44px;padding:0;font-size:14px}
-  .portfolio-links .hero-link+.hero-link::before{display:none}
-}
-/* Phones held sideways: under 500px of height the hero has to fit between the top bar and the scene footer,
-   in the left part of the frame (the diver is on the right). Smaller type, the two buttons side by side and the
-   links on one row under them. */
-@media(pointer:coarse) and (max-height:499px){
-  html body:not([data-submerged="true"]) .masthead{padding-left:calc(var(--o-safe-l) + 20px);padding-right:calc(var(--o-safe-r) + 20px)}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{left:calc(var(--o-safe-l) + 20px);top:var(--o-under-bar);width:min(560px,62vw);column-gap:20px}
-  html body:not([data-submerged="true"]) .hero .surface-copy .eyebrow{margin-bottom:8px;font-size:10.5px}
-  .hero .surface-copy h1{font-size:clamp(30px,7vh,42px)}
-  html body:not([data-submerged="true"]) .hero .surface-copy .lede{margin-top:8px;font-size:15px;line-height:1.4}
-  html body:not([data-submerged="true"]) .portfolio-actions{margin-top:14px;gap:10px}
-  html body:not([data-submerged="true"]) .portfolio-actions .guided-button small{display:none}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:4px}
-  .portfolio-links .hero-link{min-height:44px;font-size:14px;padding:0 12px}
-}
-@media(max-height:760px) and (min-width:601px) and (min-height:500px),(max-height:760px) and (min-width:601px) and (pointer:fine){
+@media(max-height:760px) and (min-width:601px){
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{top:118px}
-  .hero .surface-copy h1{font-size:clamp(36px,5.4vw,78px)}
-  .hero .surface-copy .eyebrow{margin-bottom:16px}
   html body:not([data-submerged="true"]) .portfolio-actions{margin-top:24px}
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:12px}
 }
-@media(prefers-reduced-motion:reduce){
-  html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.surface-nav,.settings-toggle,.portfolio-links){animation:none}
+@media(max-height:540px) and (min-width:601px){
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{top:92px;width:min(700px,70vw)}
+  html body .hero .surface-copy h1{font-size:38px}
+  html body:not([data-submerged="true"]) .hero .surface-copy .lede{margin-top:16px;font-size:17px}
+  html body:not([data-submerged="true"]) .portfolio-actions{margin-top:16px}
+}
+/* Phones (mobile-surface.js phoneLayout is this same question). The surface diver floats in the lower right of the
+   frame (world.js), so the hero is one left-aligned column above it, with the same actions and words as a desktop's:
+   the lede keeps its first sentence, and the two ways into the water share one row. */
+@media(max-width:700px),(pointer:coarse) and (max-width:950px) and (max-height:500px){
+  :root{--surface-left:calc(18px + var(--o-safe-l));--surface-bottom:calc(14px + var(--o-safe-b))}
+  /* At the surface the masthead and the hero share a roomier gutter than the dive HUD's 12 px. */
+  html body:not([data-submerged="true"]) .masthead{padding-left:max(20px,var(--o-safe-l));padding-right:max(20px,var(--o-safe-r))}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{top:calc(var(--o-under-bar) + 8px);left:max(20px,var(--o-safe-l));right:max(20px,var(--o-safe-r));width:auto}
+  html body[data-explore="surface"] .hero{top:calc(var(--o-under-bar) + 8px);left:max(20px,var(--o-safe-l))}
+  .hero .surface-detail{display:none}
+  html body .hero .surface-copy h1{font-size:clamp(28px,7.2vw,38px)}
+  html body:not([data-submerged="true"]) .hero .surface-copy .lede{max-width:none;margin:10px 0 0;font-size:15px;line-height:1.4}
+  html body:not([data-submerged="true"]) .portfolio-actions{gap:8px;margin-top:16px}
+  html body:not([data-submerged="true"]) .portfolio-actions :is(#dive,#guided-dive){gap:8px;padding-inline:16px}
+  .portfolio-actions #guided-dive>svg{display:none}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:6px}
+}
+/* Held sideways the diver is on the right, and the hero keeps to the left of them. */
+@media(pointer:coarse) and (max-width:950px) and (max-height:500px){
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{right:min(46vw,calc(100vw - 320px))}
+  html body .hero .surface-copy h1{font-size:30px}
+  html body:not([data-submerged="true"]) .portfolio-actions{margin-top:8px}
+  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:0}
 }

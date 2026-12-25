@@ -49,14 +49,6 @@ dialog.dive-prompt{padding-left:24px}
   .ascent-status.holo{padding-left:42px;background-position:13px 50%,0 0}
 }
 
-/* The surface arrows have their own bottom-right lane. */
-body:not([data-submerged="true"]) .view-controls{left:auto;right:var(--pad);bottom:54px}
-@media(max-width:600px){
-  body:not([data-submerged="true"]) .view-controls{bottom:58px}
-}
-@media(max-width:600px) and (max-height:550px){
-  body:not([data-submerged="true"]) .view-controls{bottom:58px}
-}
 
 /* Safety-stop band uses calibrated 0–40 metre display depth. */
 .depth-stop{top:7.5%;height:7.5%}

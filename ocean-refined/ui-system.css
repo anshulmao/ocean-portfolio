@@ -40,18 +40,7 @@ html body :is(.holo,.ocean-dialog,dialog.ds) *{text-shadow:none}
 /* The name and the role line are the reading site's brand line: same face, weight and words. */
 html body .wordmark{font:var(--ui-weight-display) clamp(17px,1.55vw,23px)/1.12 var(--o-display);letter-spacing:var(--ui-track-display);text-transform:none}
 html body .wordmark span{margin-top:4px;font-size:13px;font-weight:var(--ui-weight-text);letter-spacing:var(--ui-track-text);opacity:1}
-html body .surface-nav{gap:4px;padding:0;border:0;background:none;box-shadow:none;text-shadow:none}
-html body .surface-nav a{font:var(--ui-weight-text) 15px/1.2 var(--o-display);letter-spacing:var(--ui-track-text);text-transform:none;min-height:44px;display:inline-flex;align-items:center;border-radius:var(--ui-radius)}
-html body .surface-nav a:hover{background:var(--ui-ground);color:var(--ui-ink)}
-html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{width:min(780px,65vw)}
-html body .hero .surface-copy h1{font-size:clamp(38px,5.1vw,74px);font-weight:var(--o-weight-display);letter-spacing:var(--ui-track-display);line-height:1.04;color:var(--o-ink);text-shadow:none}
-html body .hero .surface-copy h1 span{display:block;font:inherit;color:inherit}
-html body:not([data-submerged="true"]) .hero .surface-copy .lede{margin-top:28px;max-width:43ch;color:var(--o-ink);font-size:clamp(17px,1.5vw,21px);line-height:1.5}
-html body .portfolio-links .hero-link{border:0;font-size:14px;text-decoration:none;min-height:44px;color:var(--o-ink)}
-html body .portfolio-links .hero-link:hover{text-decoration:underline;text-underline-offset:5px}
-html body .portfolio-links .hero-link+.hero-link{border:0}
-html body :is(.surface-copy,.portfolio-actions,.portfolio-links){text-shadow:none}
-html body .surface-copy{pointer-events:auto}
+/* (The navigation, the hero and its links are laid out and set in surface.css, their one owner.) */
 html body .constellation-label{font:var(--ui-weight-text) 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
 html body:not([data-submerged="true"]) :is(.heading-indicator,.depth){display:none}
 html body .settings-menu{padding:20px;border-radius:var(--ui-sheet);background:var(--ui-deep);box-shadow:0 20px 60px #00182040} /* taste-skill-ignore: real floating settings menu */
@@ -79,7 +68,7 @@ html body :is(.journey-toast,.zone-card)[data-show="true"]{visibility:visible;tr
 html body .reef-label span{font:var(--ui-weight-text) 13px/1.4 var(--o-display);letter-spacing:0;text-transform:none}
 
 /* Shared underwater controls. Physical gauges/charts keep their functional marks. */
-html body :is(.expedition-tools button,.view-controls button,.archive-toggle,.dive-computer-toggle,.quiet-ui-toggle,.quiet-ui-restore,.quiet-ui-computer,.interact-prompt){
+html body :is(.expedition-tools button,.archive-toggle,.dive-computer-toggle,.quiet-ui-toggle,.quiet-ui-restore,.quiet-ui-computer,.interact-prompt){
   border:0;border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam);font-family:var(--o-display);font-size:13px;letter-spacing:0;text-transform:none;box-shadow:none;text-shadow:none;filter:none;min-height:44px;
 }
 html body :is(.heading-indicator,.depth,.scene-footer,.reef-map,.air-gauge,.dive-computer){font-family:var(--o-display);text-shadow:none;filter:none;--holo-mono:var(--o-display);font-variant-numeric:tabular-nums}
@@ -107,33 +96,16 @@ html body dialog.ds :is(.holo-label,.ds-sub,.ds-tiles dt,.ds-tiles span,.ds-pane
 @media(prefers-reduced-motion:no-preference){
   html body :is(button,a,summary){transition:transform var(--ui-fast) var(--ui-ease),translate var(--ui-fast) var(--ui-ease),opacity var(--ui-fast) var(--ui-ease),background-color var(--ui-fast) var(--ui-ease)}
   html body button:not(:disabled):active{scale:.98}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .surface-copy{animation:ui-arrive var(--ui-slow) var(--ui-ease) both}
-  html body .surface-copy>*{animation:none}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-actions{animation:ui-arrive var(--ui-slow) var(--ui-ease) 70ms both}
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{animation:ui-arrive var(--ui-slow) var(--ui-ease) 140ms both}
   html body .settings-menu:not([hidden]){animation:ui-sheet var(--ui-normal) var(--ui-ease) both}
   html body #landmark-dialog[open]:not([data-closing="true"]){animation:ui-sheet var(--ui-normal) var(--ui-ease) both}
 }
-@keyframes ui-arrive{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes ui-sheet{from{opacity:0;translate:0 16px;scale:.995}to{opacity:1;translate:0 0;scale:1}}
 @media(max-width:600px){
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{width:auto;right:var(--pad);top:clamp(108px,16vh,145px)}
-  html body .hero .surface-copy h1{font-size:clamp(30px,7.7vw,44px)}
-  html body:not([data-submerged="true"]) .hero .surface-copy .lede{font-size:17px;margin-top:24px;max-width:32ch}
-  html body:not([data-submerged="true"]) .portfolio-actions{margin-top:24px}
-  html body:not([data-submerged="true"]) .portfolio-links{margin-top:14px;gap:0 8px}
-  html body .portfolio-links .hero-link{font-size:13px;padding:0 4px}
   html body .settings-menu{padding:16px}
-}
-@media(max-height:540px) and (min-width:601px){
-  html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{top:92px;width:min(700px,70vw)}
-  html body .hero .surface-copy h1{font-size:38px}
-  html body:not([data-submerged="true"]) .hero .surface-copy .lede{margin-top:16px;font-size:17px}
-  html body:not([data-submerged="true"]) .portfolio-actions{margin-top:16px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  html body :is(.surface-copy,.portfolio-actions,.portfolio-links,.settings-menu,#landmark-dialog){animation:none;transition:none}
+  html body :is(.settings-menu,#landmark-dialog){animation:none;transition:none}
   html body :is(button,a,summary){transition:none}
 }
 @media print{html body #landmark-dialog{background:white;color:black}}
@@ -159,7 +131,7 @@ html[data-theme="night"] body,html body[data-submerged="true"],html body :is(#la
   --action-edge:var(--ui-action-edge-deep);--action-halo:var(--ui-action-halo-deep);--action-drop:var(--ui-action-drop-deep);
   --action-solid-base:var(--ui-action-solid-base-deep);--action-solid:var(--ui-action-solid-deep);--action-solid-ink:var(--ui-action-solid-ink-deep);--action-solid-edge:var(--ui-action-solid-edge-deep);
 }
-html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){
+html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){
   min-height:var(--ui-control-h);padding:0 18px;border:1px solid var(--action-edge);border-radius:var(--ui-radius-control);
   background:var(--action-surface) var(--action-base);color:var(--action-ink);box-shadow:inset 0 1px 0 var(--action-halo),0 2px 5px var(--action-drop);
   font:var(--ui-weight-strong) 15px/1 var(--o-display);letter-spacing:var(--ui-track-text);text-transform:none;text-decoration:none;text-shadow:none;
@@ -169,15 +141,15 @@ html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explo
 html body :is(.dive-button,.diver-profile-more,.dialog-return,.plan-start,.expedition-primary,.arc-pill--primary){
   border-color:var(--action-solid-edge);background:var(--action-solid) var(--action-solid-base);color:var(--action-solid-ink)
 }
-html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{filter:brightness(1.07);text-decoration:none}
-html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):disabled{opacity:.78;cursor:default}
+html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{filter:brightness(1.07);text-decoration:none}
+html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):disabled{opacity:.78;cursor:default}
 @media(prefers-reduced-motion:no-preference){
-  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{translate:0 -2px}
-  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):active{translate:0 0;scale:.98}
+  html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):hover{translate:0 -2px}
+  html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill):not(:disabled):active{translate:0 0;scale:.98}
 }
 /* A phone's actions are a finger tall, not taller: the row above the water is short. */
 @media(max-width:600px),(pointer:coarse) and (max-height:499px){
-  html body :is(.dive-button,.guided-button,.ds-open,.mobile-surface-button,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){min-height:var(--ui-tap)}
+  html body :is(.dive-button,.guided-button,.ds-open,.explore-back,.diver-profile-more,.diver-profile-resume,.dialog-return,.plan-start,.plan-tour,.expedition-primary,.arc-pill){min-height:var(--ui-tap)}
 }
 
 /* The guided dive's card (the owner's notes, Nov 2026): glass over the water rather than a solid slab, so the reef shows

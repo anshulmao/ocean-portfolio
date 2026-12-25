@@ -1,5 +1,6 @@
 import {prepareShore} from './tropical-shore.js';
 import {createIslandWalk} from './island-walk.js';
+import { coach } from './coach.js';
 import { across, down, REGIONS, regionAt } from './reef-regions.js';
 import { createExperienceMetrics } from './experience-performance.js';
 import { markerBox } from './look-indicator.js';
@@ -97,6 +98,10 @@ let nextBubble=0,bubbleCursor=0,bubbleClock=-1,exploring=false,mapDestination=nu
 // The look around held on screen without the mouse: while the profile card opened from the crosshair is up, and after an
 // Escape closes it, until the next click on the ocean takes the mouse again or a second Escape ends the look (diver-profile.js).
 let lookHeld=false;
+// Looking around at the surface (body[data-explore="surface"]: the hero folds away and the tray, the islands' pins and
+// Back to start take its place). `explicitExplore` is a look asked for with Explore the surface or kept up with the tray,
+// which stays until Back to start or Escape; one that began as a drag on the water goes back by itself after 10 s idle.
+let explicitExplore=false,surfaceExplore=false,lookFrom=null,ashoreDue=false;
 let mapCollapsed=mobile;
 let previousMode='surface',surfaceX=0,surfaceZ=0,surfaceFramingYaw=Math.PI,expeditionUI=null;
 // The guided dive's opening (release/guided-dive/SPEC.md, step 0): at the surface the camera eases in on the diver and
@@ -590,7 +595,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   },
   get nav(){return exploration.state;},get settings(){return settings;},get landmarks(){return modelScene?.landmarks||null;},get formations(){return heroFormations?.sites||[];},get life(){return livingWorld;},get creatures(){return userCreatures;},
   get flashlight(){return exploration.state.lamp;},set flashlight(value){exploration.setLamp(value);},get scooter(){return exploration.state.scooter;},
-  get setPieces(){return setPieces;},get models(){return modelScene;},get reef(){return reef;},setInterfaceOpen,setSettingsMenuOpen,setComputerOpen,setSafetyStop,recapture:()=>exploration.recapture(),toggleCamera}});
+  get setPieces(){return setPieces;},get models(){return modelScene;},get reef(){return reef;},setInterfaceOpen,setSettingsMenuOpen,setComputerOpen,setSafetyStop,recapture:options=>exploration.recapture(options),toggleCamera}});
 
 function paintTheme(isNight,preset=isNight?'night':'day'){
   const theme=isNight?'night':'day';selectedNight=isNight;
@@ -650,17 +655,53 @@ $('#motion')?.addEventListener('click',()=>{
 function setExploring(value){
   if(!value)lookHeld=false;
   exploring=value;exploration.state.exploring=value;document.body.dataset.exploring=String(value);
-  wake();
+  syncExplore();wake();
+}
+// data-exploring is also set on the way down into a dive, so the surface's look-around has its own mark. Checked again
+// each frame (updateWorld), because a dive can begin while looking around.
+const exploreToggle=$('#explore-toggle');
+function syncExplore(){
+  const on=exploring&&diveTarget===0&&exploration.state.mode==='surface';
+  if(on===surfaceExplore)return;
+  surfaceExplore=on;
+  if(on)document.body.dataset.explore='surface';else delete document.body.dataset.explore;
+  exploreToggle?.setAttribute('aria-expanded',String(on));
+  if(on){
+    // Asked for with the button, the view has not moved yet: say how. Begun as a drag, that much is already known.
+    const touch=document.documentElement.dataset.input==='touch';
+    if(explicitExplore){lookFrom={yaw:exploration.state.yaw,pitch:exploration.state.pitch};coach.show('look',touch?'Drag to look around':'Drag to look around, or use the arrow keys');}
+    else coach.done('look');
+    ashoreDue=!coach.learned('ashore');
+  }else{
+    const explicit=explicitExplore;explicitExplore=false;lookFrom=null;ashoreDue=false;coach.hide('look');coach.hide('ashore');
+    // Back to start and the tray have just left the page: keyboard focus goes to the control that brings them back.
+    const at=document.activeElement;
+    if(exploreToggle&&exploration.state.mode==='surface'&&(at?.closest?.('#explore,#coast-tray')||explicit&&(at===canvas||at===document.body)))exploreToggle.focus({preventScroll:true});
+  }
+}
+// The coach line follows the look: Drag to look around retires once the view has turned, and Step ashore waits for an
+// island's pin to be in view.
+function coachExplore(nav){
+  if(lookFrom&&Math.abs(nav.yaw-lookFrom.yaw)+Math.abs(nav.pitch-lookFrom.pitch)>.12){lookFrom=null;coach.done('look');}
+  if(ashoreDue&&!lookFrom&&islandWalk?.landings.visible){ashoreDue=false;coach.show('ashore',document.documentElement.dataset.input==='touch'?'Tap an island to step ashore':'Click an island to step ashore');}
 }
 $('#day').addEventListener('click',()=>setTheme(false));$('#night').addEventListener('click',()=>setTheme(true));
 $('#dawn').addEventListener('click',()=>setSkyPreset('dawn'));$('#dusk').addEventListener('click',()=>setSkyPreset('dusk'));
 function paintAtlas(){
   $('.reef-map').dataset.collapsed=String(mapCollapsed);$('#map-toggle').setAttribute('aria-expanded',String(!mapCollapsed));$('#map-toggle').setAttribute('aria-label',mapCollapsed?'Expand reef atlas':'Collapse reef atlas');$('#map-toggle').textContent=mapCollapsed?'＋':'−';
 }
-// Looking around at the surface folds the hero down to the dive button; Back unfolds it (Escape does too, with a mouse).
+// Looking around at the surface folds the hero away; Back to start unfolds it, and so does Escape. A click or a tap on
+// the water does neither: only a drag, or Explore the surface, which also gives the arrow keys the view.
 $('#explore')?.addEventListener('click',()=>returnSurfaceView());
+exploreToggle?.addEventListener('click',()=>{
+  if(!diagnostic.ready||getMode()!=='surface'||diveTarget!==0)return;
+  explicitExplore=true;lastInput=performance.now();
+  if(exploration.recapture({pointerLock:false}))setExploring(true);else explicitExplore=false;
+});
+$('#coast-tray')?.addEventListener('click',()=>{if(surfaceExplore)explicitExplore=true;});
 $('#map-toggle').addEventListener('click',()=>{mapCollapsed=!mapCollapsed;paintAtlas();});
-canvas.addEventListener('pointerdown',()=>{lookHeld=false;},{capture:true});
+// A look held open behind the profile card carries on as an ordinary one with the next press on the water.
+canvas.addEventListener('pointerdown',()=>{if(lookHeld){lookHeld=false;exploration.recapture({pointerLock:false});}},{capture:true});
 // Ahead of hud.js, which opens Settings on an Escape when nothing is being looked at: a held look ends first, as one with
 // the mouse taken does.
 addEventListener('keydown',event=>{if(event.key==='Escape'&&lookHeld&&!diverProfile?.isOpen){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)returnSurfaceView();}},{capture:true});
@@ -998,13 +1039,13 @@ function cullWorld(dt){
 }
 function paintHud(nav,submerged,depth,edge,skyState){
   const ascending=nav.mode==='transition';
-  setText(hud('#look-hint'),nav.mode==='transition'?`Ascending · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} m remaining`:nav.pointerLocked?(submerged?(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · Space/Shift depth · E scooter · Q light · Esc / ; frees mouse':'Aim at a beach · F to swim · Esc for cursor'):submerged?'Click ocean to aim · '+(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · E scooter · Q light':'Click to look · Aim at a beach to swim ashore');
+  setText(hud('#look-hint'),nav.mode==='transition'?`Ascending · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} m remaining`:nav.pointerLocked?(submerged?(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · Space/Shift depth · E scooter · H light · Esc / ; frees mouse':''):submerged?'Click ocean to aim · '+(settings.keyboardMode==='turn'?'W/S swim · A/D turn':'WASD swim')+' · E scooter · H light':'');
   setText(hud('#depth-value'),`${String(Math.round(toDisplayDepth(depth))).padStart(2,'0')} M`);
   // The marker moves by whole pixels of its track (measured once, and again after a resize): a tenth of a percent was a layout write every six centimetres of depth.
   if(!depthTrack)depthTrack=hud('#depth-marker')?.parentElement?.clientHeight||-1;
   setStyle('#depth-marker','top',depthTrack>0?`${Math.round(Math.min(toDisplayDepth(depth)/DISPLAY_MAX_DEPTH,1)*depthTrack)}px`:`${Math.round(Math.min(toDisplayDepth(depth)/DISPLAY_MAX_DEPTH,1)*100)}%`);
   setHidden(hud('#capture-hint'),!(submerged&&!nav.exploring&&!nav.pointerLocked&&!ascending));
-  setHidden(hud('#crosshair'),!((nav.pointerLocked||nav.mode==='surface'&&nav.exploring)&&(nav.mode==='diver'||nav.mode==='surface')));
+  setHidden(hud('#crosshair'),!(nav.pointerLocked&&(nav.mode==='diver'||nav.mode==='surface')));
   const cameraButton=hud('#camera-toggle');if(cameraButton){setHidden(cameraButton,!submerged);setAttribute(cameraButton,'aria-pressed',String(nav.perspective==='third'));setText(cameraButton,nav.perspective==='third'?'First-person view · V':'Third-person view · V');}
   const diveButton=hud('#dive');if(diveButton.disabled!==ascending)diveButton.disabled=ascending;
   const ascentStatus=hud('#ascent-status');if(ascentStatus){setHidden(ascentStatus,!ascending);setText(ascentStatus,`ASCENDING · ${Math.ceil(toDisplayDepth(nav.ascentDepth))} M TO SURFACE`);}
@@ -1062,8 +1103,9 @@ function updateWorld(dt,clockDt=dt){
   previousMode=nav.mode;
   if(nav.mode==='diver'&&easedDive>.75)beginModels();
   if(mapDestination&&!nav.travelling){$('#map-caption').textContent=nav.travelBlocked?'Coral ahead. Steer around it to continue.':nav.manualInput?'Free swimming. Choose a marker to explore.':`${mapDestination.title} reef · A home for this part of the portfolio.`;mapDestination=null;}
-  if(nav.mode==='surface'&&diveTarget===0&&(nav.exploring||lookHeld)&&!nav.manualInput&&!interfaceOpen&&!movementPanelOpen&&!settingsMenuOpen&&performance.now()-lastInput>=10000)returnSurfaceView();
-  const looking=nav.exploring||lookHeld&&nav.mode==='surface'&&diveTarget===0;if(looking!==exploring)setExploring(looking);
+  if(nav.mode==='surface'&&diveTarget===0&&(nav.exploring||lookHeld)&&!nav.manualInput&&!explicitExplore&&!interfaceOpen&&!movementPanelOpen&&!settingsMenuOpen&&performance.now()-lastInput>=10000)returnSurfaceView();
+  const looking=nav.exploring||lookHeld&&nav.mode==='surface'&&diveTarget===0;if(looking!==exploring)setExploring(looking);else syncExplore();
+  if(surfaceExplore&&(lookFrom||ashoreDue))coachExplore(nav);
   const bob=paused?0:Math.sin(elapsed*settings.bobFrequency)*settings.bobAmplitude;
   playerPosition.set(nav.offset.x,-8+nav.offset.y,nav.offset.z);
   const ascentLanding=ascentComposition.update(nav,Math.max(0,-playerPosition.y));
@@ -1193,7 +1235,7 @@ function updateWorld(dt,clockDt=dt){
   camera.getWorldDirection(viewDirection);camera.updateMatrixWorld(true);
   underwater=THREE.MathUtils.smoothstep(-camera.position.y,-.12,1.2);uniforms.uDive.value=underwater;
   splashState.cameraY=camera.position.y;splashState.transition=dive!==diveTarget||nav.mode==='transition'||surfaceLandingTime>0;splashState.reducedMotion=reducedMotion;waterlineSplash?.update(splashState);
-  islandWalk?.landings.update(camera,!islandWalk.active&&diveTarget===0&&nav.mode==='surface'&&!getTransition()&&!interfaceOpen&&!settingsMenuOpen&&!movementPanelOpen&&!preludeOn);
+  islandWalk?.landings.update(camera,surfaceExplore&&!islandWalk.active&&diveTarget===0&&nav.mode==='surface'&&!getTransition()&&!interfaceOpen&&!settingsMenuOpen&&!movementPanelOpen&&!preludeOn);
   const stillSky=reducedMotion||(!motionPreference&&motionMedia.matches);
   const skyState=skySystem.update(phase,camera.position,night,underwater,elapsed,viewDirection,stillSky);
   // Weather sets the sea state before anything below reads waveHeight(), and its light before the lighting is built.
@@ -1331,7 +1373,7 @@ function updateWorld(dt,clockDt=dt){
   }
   const submerged=nav.mode==='transition'||underwater>.55;
   if(!submerged)wave.value.w=-100;
-  if(diagnostic.submerged!==submerged){diagnostic.submerged=submerged;scaler.state.costs.length=0;document.body.dataset.submerged=String(submerged);$('.deep-copy').setAttribute('aria-hidden',String(!submerged));$('.surface-copy').setAttribute('aria-hidden',String(submerged));$('.reef-map').hidden=!submerged;$('.swim-controls').hidden=!submerged;window.dispatchEvent(new Event('oceanmediumchange'));}
+  if(diagnostic.submerged!==submerged){diagnostic.submerged=submerged;scaler.state.costs.length=0;document.body.dataset.submerged=String(submerged);$('.surface-copy').setAttribute('aria-hidden',String(submerged));$('.reef-map').hidden=!submerged;$('.swim-controls').hidden=!submerged;window.dispatchEvent(new Event('oceanmediumchange'));}
   const depth=nav.mode==='surface'?0:Math.max(0,-diver.root.position.y),edge=Math.abs(playerPosition.x)>32||playerPosition.z< -65||playerPosition.z>15;
   wristComputer?.update(dt,{open:computerOpen,allowed:firstPerson&&nav.mode==='diver'&&easedDive>.95&&!getTransition()&&!interfaceOpen&&!movementPanelOpen,reducedMotion,depth,location:edge?'REEF DROP-OFF':'CORAL GARDENS',data:diagnostic.diveComputer});
   // Fields other scripts poll stay current every frame; the rest follow the HUD.
