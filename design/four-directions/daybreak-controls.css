@@ -1,5 +1,5 @@
 /* Brushed, rounded controls shared by the Daybreak landing, case studies and utilities.
-   Ordinary text links and the bookshelf's illustrated spines keep their own visual language.
+   Ordinary text links, the FAQ send/stop control, and the bookshelf's illustrated spines stay flat.
    The finish itself is the action recipe both sites share (ocean-refined/ui-tokens.css): pale by day and dark on a
    night sky or a dark panel, with the solid, primary action the other way round. */
 .daybreak.home {
@@ -31,7 +31,7 @@
   --metal-solid-edge: var(--ui-action-solid-edge-deep);
   --metal-focus: var(--ui-focus-deep);
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom) {
   border: 1px solid var(--metal-edge);
   border-radius: var(--button-radius);
@@ -44,7 +44,7 @@
   color: var(--metal-solid-ink);
   background: var(--metal-solid) var(--metal-solid-base);
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book), .daybreak-action,
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):not(:disabled,[aria-disabled="true"]):hover {
   filter: brightness(1.07);
   text-decoration: none;
