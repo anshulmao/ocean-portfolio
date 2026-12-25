@@ -27,6 +27,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       <div id="shore-menu" role="group" aria-label="More" hidden>
         ${shoreButton('shore-help','help','Controls','?','aria-haspopup="dialog"')}
         ${shoreButton('shore-sound','sound','Sound','','aria-pressed="true"')}
+        ${shoreButton('shore-camp','camp','Set up camp','B')}
+        ${shoreButton('gear','gear','Leave gear','G')}
         ${shoreButton('check-gear','check','Check your gear','Q','aria-haspopup="dialog"')}
         ${shoreButton('shore-jump','jump','Jump','Space')}
       </div>
@@ -76,8 +78,6 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       <div class="shore-actions" role="group" aria-label="Travel and equipment">
         ${shoreButton('surface-swim','water','Swim out','T')}
         ${shoreButton('shore-dive','dive','Dive','Shift')}
-        ${shoreButton('gear','gear','Gear','G')}
-        ${shoreButton('shore-camp','camp','Camp','B')}
         ${shoreButton('shore-boat','boat','Boat','R')}
         ${shoreButton('shore-action','interact','Follow the trail','F')}
       </div>
@@ -131,7 +131,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     leap.hidden=leap.disabled;
     swim.disabled=swim.hidden=Boolean(busy);label(swim,land?'Swim out':'Swim ashore');swim.title=land?'Swim out into the lagoon':'Swim ashore';
     camp.disabled=Boolean(busy)||!land||jumpY!==null;
-    camp.hidden=camp.disabled;
+    camp.hidden=camp.disabled;label(camp,camps?.[here]?.pitched?'Back to camp':'Set up camp');
     camp.title=goal===camps?.[here]?'Stop walking':camps?.[here]?.pitched?'Return to camp':'Walk to a clearing and set up camp';
     const ashore=here===0&&atBerth()&&land;
     boatButton.disabled=Boolean(busy)||!(dock||ashore);

@@ -60,6 +60,8 @@ html body section.tour-card footer [data-tour="next"] kbd{color:inherit;border-c
 html body section.tour-card[data-state="intro"] :is(.tour-stations,.tour-keys){display:none}
 /* While the guide leads, the free-dive tools stand down. They come back when the visitor takes over or leaves. */
 html body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) :is(.heading-indicator,#dive-computer-toggle,.finds-tool,.bloom,.wildlife-note){display:none}
+/* On the touch deck they leave their places empty, so the keys under the thumb do not move. */
+html[data-input="touch"] body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) .touch-actions :is(.finds-tool,.bloom){display:flex;visibility:hidden}
 /* A phone recomputes a live blur over the water every frame; the tint carries the text by itself. */
 @media(pointer:coarse){html body :is(section.tour-card,.site-card){-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--ui-deep) 90%,transparent)}}
 @media (max-width:599px),(pointer:coarse) and (max-height:499px){
