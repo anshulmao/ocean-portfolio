@@ -38,7 +38,7 @@
       ]
     },
     {
-      "source": "/assets/((?!models/user-sets/v-).*)",
+      "source": "/assets/((?!.*v-[0-9a-f]{16}/).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -47,7 +47,7 @@
       ]
     },
     {
-      "source": "/assets/models/user-sets/v-(.*)",
+      "source": "/assets/(.*/v-[0-9a-f]{16}/.*)",
       "headers": [
         {
           "key": "Cache-Control",

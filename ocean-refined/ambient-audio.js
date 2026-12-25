@@ -2,6 +2,7 @@ import {lagoonScore} from './lagoon-score.js';
 import { intensity } from './weather.js';
 import { onTick } from './ui-ticker.js';
 import { createRainTexture, rainMix } from './rain-acoustics.js';
+import { fetchPack } from './pack.js';
 
 // Ambient sound combines Web Audio textures with the attributed local clips.
 // It starts only after a visitor gesture. One graph is built once
@@ -268,9 +269,12 @@ function build(ctx, whole = false) {
 
 // 2b. The recordings, fetched and decoded after the click that turned the sound on (the offline render waits for them).
 // The sea bed is folded into a seamless loop and started as it arrives; one that cannot be fetched or decoded is left out.
+// The published build holds them in one download (pack.js) and sets its address here.
+const CLIP_PACK = '';
 function record(g) {
-  return Promise.all(CLIPS.map(name => fetch(`assets/audio/clips/${name}.mp3`)
-    .then(response => { if (!response.ok) throw Error(response.status); return response.arrayBuffer(); })
+  const pack = CLIP_PACK && fetchPack(CLIP_PACK);
+  const clip = async name => { if (pack) return (await pack).file(name + '.mp3'); const response = await fetch(`assets/audio/clips/${name}.mp3`); if (!response.ok) throw Error(response.status); return response.arrayBuffer(); };
+  return Promise.all(CLIPS.map(name => clip(name)
     .then(data => g.ctx.decodeAudioData(data))
     .then(buffer => {
       if (name === 'sea') { g.seaLoop.buffer = seamless(g.ctx, buffer); g.seaLoop.start(0, Math.random() * g.seaLoop.buffer.duration); }

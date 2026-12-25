@@ -3,9 +3,10 @@ import { HALF } from './reef-regions.js';
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone } from './vendor/SkeletonUtils.js';
-import { uploadPrefix, floatSkinIndices, turn, modelBytes } from './assets.js';
+import { uploadPrefix, floatSkinIndices, turn } from './assets.js';
+import { closePack, modelPack, packedModel } from './model-pack.js';
 import { creatureGeometry, speciesById } from './creature-species.js';
-import { ENCOUNTERS, RESIDENTS, SCHOOLS, SEABED, WRECK_HEIGHT } from './user-creature-routes.js';
+import { ENCOUNTERS, RESIDENTS, SCHOOLS, SEABED, VISITORS, WRECK_HEIGHT } from './user-creature-routes.js';
 import { DESCENT_LINE } from './return-route.js';
 import { fishNavigator } from './fish-navigation.js';
 import { createMorayDenMotion, updateMorayDenMotion, morayMouth, MORAY_LENGTH, MORAY_EYE } from './moray-resident.js';
@@ -26,23 +27,18 @@ import { terrainHeightAt as reefTerrain, seabedHeightAt } from './reef.js';
 // Apart from reef-residents.js, each model is a GLB from assets/models/user-sets/sets/creature-set (rig, clips, painted skin). Lighter shapes for
 // the far and the many come from creature-species.js, whose texture layout matches the files.
 const BASE = './assets/models/user-sets/sets/creature-set/';
-// In the published build the 8.8 MB of models travel gzipped, as 3.2 (modelBytes, assets.js).
-async function loadModel(url, fetched = null) {
-  const bytes = await (fetched || modelBytes(url));
-  if (bytes) try { return await new GLTFLoader().parseAsync(bytes, new URL('./', new URL(url, location.href)).href); } catch {}
-  return new GLTFLoader().loadAsync(url);
+// A model from its pack, or from its own file where there is no pack (the source tree; see model-pack.js). The dev server can
+// serve older editor exports: they keep their rig and painted skin, but get the current studio shape (faceted).
+async function loadModel(spec, pack, faceted) {
+  if (pack) return packedModel(pack, spec.id);
+  const gltf = await new GLTFLoader().loadAsync(BASE + spec.file);
+  if (faceted) floatSkinIndices(gltf.scene);
+  else gltf.scene.traverse(node => { if (node.isSkinnedMesh) node.geometry = creatureGeometry(spec.id, { lod: 0 }); });
+  return gltf;
 }
-// The files, fetched before the set is built (world.js prefetchEnrichment): the guided dive shows these animals, and on
-// a slow connection their download no longer starts only when the landmarks have been placed. Kept by file name until
-// load() takes them; only the published build's gzipped copies are fetched this way (modelBytes).
-let manifestEarly = null;
-const early = new Map();
-const fetchManifest = () => fetch(BASE + 'manifest.json').then(r => { if (!r.ok) throw new Error('Creature manifest ' + r.status); return r.json(); });
-export function prefetchCreatures() {
-  if (manifestEarly) return;
-  manifestEarly = fetchManifest();
-  manifestEarly.then(manifest => { for (const spec of manifest.creatures) if (spec.id !== 'giant-moray') early.set(spec.file, modelBytes(BASE + spec.file)); }, () => { manifestEarly = null; });
-}
+// Fetched before the set is built (world.js prefetchEnrichment): the guided dive shows these animals, and on a slow
+// connection their download no longer starts only when the landmarks have been placed.
+export const prefetchCreatures = () => { modelPack('reef').catch(() => {}); };
 const TAU = Math.PI * 2, { clamp, smoothstep } = THREE.MathUtils;
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
@@ -194,7 +190,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     if (!bottoms.has(species)) { let box = null; gltfs.get(species)?.scene.traverse(n => { if (n.isSkinnedMesh && !box) { n.geometry.computeBoundingBox(); box = n.geometry.boundingBox; } }); bottoms.set(species, box ? -box.min.y : 0); }
     return bottoms.get(species);
   }
-  function actor(species, { clip = 'swim', scale = 1, name = species } = {}) {
+  function actor(species, { clip = 'swim', scale = 1, name = species, start = rr(0, 4), group = root } = {}) {
     const gltf = gltfs.get(species), fact = facts.get(species); if (!gltf) return null;
     const model = clone(gltf.scene), wrapper = new THREE.Group(); wrapper.name = `Creature set Â· ${name}`; wrapper.userData.creatureId = species; wrapper.add(model); wrapper.scale.setScalar(scale);
     let mesh = null; model.traverse(n => { if (n.isSkinnedMesh && !mesh) mesh = n; }); if (!mesh) return null;
@@ -206,7 +202,7 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, started: false, ease: 1.6, tick: 0, seen: false, active: true,
       // How far one stroke of the swim clip carries it: the clip runs faster or slower to match the animal's speed.
       stride: .72 * L / swim.duration };
-    play(a, clip, 0); mixer.update(Math.random() * 4); wrapper.visible = false; root.add(wrapper); actors.push(a); diagnostics.visitors++; diagnostics.visitorCount++;
+    play(a, clip, 0); mixer.update(start); wrapper.visible = false; group.add(wrapper); actors.push(a); diagnostics.visitors++; diagnostics.visitorCount++;
     return a;
   }
   /** Cross-fade to a clip. once: an action that plays to its end and hands back to `back`. */
@@ -313,24 +309,36 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   }
 
   // --- The director: big animals come, pass, and go ------------------------------------------------------------
-  const casts = new Map(), slots = [];
-  function buildEncounters() {
-    for (const [slot, config] of Object.entries(ENCOUNTERS)) {
+  // Their models come last, after everything that lives here (loadVisitors): they stand in a group of their own.
+  const casts = new Map(), slots = [], passing = new THREE.Group(); passing.name = 'Creature set · visitors'; passing.visible = false; root.add(passing);
+  // What chance decides about the passes, drawn before the seabed and the schools are laid out: those come out the same
+  // whether the visitors are in or not.
+  const planEncounters = () => Object.entries(ENCOUNTERS).map(([slot, config]) => ({ slot, config,
+    kinds: config.kinds.map(kind => ({ kind,
+      cast: (kind.cast || []).map(role => ({ role, start: rr(0, 4), phase: rr(0, TAU) })),
+      riders: Array.from({ length: kind.riders ? pair(kind.riders) : 0 }, () => ({ scale: rr(.85, 1.1), start: rr(0, 4), next: rr(14, 40), p: rr(0, TAU) })),
+      members: Array.from({ length: kind.school ? pair(kind.school.count) : 0 }, (_, i) => { const { spread } = kind.school; return member(i ? rr(0, spread[0]) : 0, rr(-spread[1], spread[1]), rr(-spread[2], spread[2]), { scale: rr(.85, 1.08) }); }) })),
+    wait: rr(...config.first) * (economy ? 1.2 : 1) }));
+  function buildEncounters(plan) {
+    const slots = [];
+    for (const { slot, config, kinds: planned, wait } of plan) {
       const kinds = [];
-      for (const kind of config.kinds) {
+      for (const { kind, members, ...drawn } of planned) {
         const cast = [];
-        if (kind.cast) for (const role of kind.cast) { const a = actor(role.species, { scale: role.scale ?? 1, name: role.name || role.species }); if (a) { a.active = false; cast.push({ actor: a, side: role.side ?? 0, back: role.back ?? 0, phase: rr(0, TAU), lean: role.lean }); } }
+        for (const { role, start, phase } of drawn.cast) { const a = actor(role.species, { scale: role.scale ?? 1, name: role.name || role.species, start, group: passing }); if (a) { a.active = false; cast.push({ actor: a, side: role.side ?? 0, back: role.back ?? 0, phase, lean: role.lean }); } }
         const riders = [];
-        if (kind.riders) for (let i = 0; i < pair(kind.riders); i++) { const a = actor('remora', { clip: 'ride', scale: rr(.85, 1.1), name: `remora ${i + 1}` }); if (a) { a.active = false; riders.push({ actor: a, home: new THREE.Vector3(...[[1, -1.6, 4.3], [-1, -1.9, -.4], [2.3, -.6, 1.9]][i]), yaw: [0, .1, -.05][i], next: rr(14, 40) + i * 9, trip: 0, side: i % 2 ? -1 : 1, p: rr(0, TAU) }); } }
+        for (const [i, { scale, start, next, p }] of drawn.riders.entries()) { const a = actor('remora', { clip: 'ride', scale, name: `remora ${i + 1}`, start, group: passing }); if (a) { a.active = false; riders.push({ actor: a, home: new THREE.Vector3(...[[1, -1.6, 4.3], [-1, -1.9, -.4], [2.3, -.6, 1.9]][i]), yaw: [0, .1, -.05][i], next: next + i * 9, trip: 0, side: i % 2 ? -1 : 1, p }); } }
         const school = kind.school ? schoolGroup(kind.school.species, { kind: 'encounter', count: pair(kind.school.count), spread: kind.school.spread }) : null;
-        if (school) for (let i = 0; i < pair(kind.school.count); i++) school.members.push(member(i ? rr(0, school.spread[0]) : 0, rr(-school.spread[1], school.spread[1]), rr(-school.spread[2], school.spread[2]), { scale: rr(.85, 1.08) }));
+        school?.members.push(...members);
         if (!cast.length && !school) continue;
         const length = Math.max(...cast.map(c => c.actor.L), school ? facts.get(kind.school.species).lengthMetres : 0);
         const record = { ...kind, slot, cast, riders, school, length, path: null, u: 0, y0: 0, next: 0 };
         casts.set(kind.id, record); kinds.push(record);
       }
-      if (kinds.length) slots.push({ slot, config, kinds, active: null, wait: rr(...config.first) * (economy ? 1.2 : 1), last: null });
+      if (kinds.length) slots.push({ slot, config, kinds, active: null, wait, last: null });
     }
+    drawKinds(passing);
+    return slots;
   }
   // course (the guided dive's own call): angle and side fix the line of the pass, pass its distance from the diver, y its
   // depth, and ahead starts it that many metres short of its closest approach instead of out beyond the haze. from, when given,
@@ -959,13 +967,16 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
       const g = schoolGroup(b.species, { kind: 'bed', count: 1, lod: 1, clip: 'idle' }); if (!g) continue;
       g.centre.set(b.x, b.y, b.z); g.radius = b.length * .6; g.members.push(b);
     }
-    // One mesh a species; the groups in sight are packed to its front each frame.
+    drawKinds(root);
+  }
+  // One mesh a species; the groups in sight are packed to its front each frame.
+  function drawKinds(group) {
     for (const k of kinds.values()) {
-      if (!k.capacity) continue;
+      if (!k.capacity || k.mesh) continue;
       const mesh = new THREE.InstancedMesh(k.geometry, k.material, k.capacity); mesh.name = `Creature set Â· ${k.species} (${k.capacity})`; mesh.userData.kind = k.key;   // one species can have several meshes (a pose, a level of detail)
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false;
       k.beats = new THREE.InstancedBufferAttribute(new Float32Array(k.capacity), 1); k.beats.setUsage(THREE.DynamicDrawUsage); mesh.geometry.setAttribute('aBeat', k.beats);
-      k.mesh = mesh; root.add(mesh); diagnostics.schoolDrawCalls++;
+      k.mesh = mesh; group.add(mesh); diagnostics.schoolDrawCalls++;
     }
   }
   // Where each sea star and urchin lies (open sand near its spot, on the slope there), worked out a dozen at a time
@@ -1116,40 +1127,37 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   }
 
   // --- Loading -----------------------------------------------------------------------------------------------------
-  async function load() {
-    const manifest = await (manifestEarly || fetchManifest());
-    diagnostics.species = manifest.creatures.length;
+  let manifest = null, plan = null;
+  async function take(name, wanted) {
+    const pack = await modelPack(name);
+    if (!manifest) { if (pack) manifest = pack.json('creature-set/manifest.json'); else { const response = await fetch(BASE + 'manifest.json'); if (!response.ok) throw new Error('Creature manifest ' + response.status); manifest = await response.json(); } }
+    // The den uses the same sculpt as the two smaller morays. No legacy eel download.
+    const specs = manifest.creatures.filter(spec => spec.id !== 'giant-moray' && wanted(spec.id)), taken = [];
     let cursor = 0;
-    const worker = async () => { while (cursor < manifest.creatures.length) { const spec = manifest.creatures[cursor++]; try {
-      // The den uses the same sculpt as the two smaller morays. No legacy eel download.
-      if (spec.id === 'giant-moray') continue;
-      const fetched = early.get(spec.file); early.delete(spec.file);
-      const gltf = await loadModel(BASE + spec.file, fetched);
-      // The dev server can serve older editor exports. Keep their rig and
-      // painted skin, but pair them with the current studio shape. Published
-      // packs are already faceted, so they need no geometry work at load.
-      if (manifest.faceted) floatSkinIndices(gltf.scene);
-      gltf.scene.traverse(node => {
-        if (!node.isSkinnedMesh) return;
-        if (!manifest.faceted) node.geometry = creatureGeometry(spec.id, { lod: 0 });
-        // glTF omits Three's flat-shading flag. Restore it on the moving
-        // rig so the planes stay crisp even as the tail bends.
-        node.material.flatShading = true;
-      });
-      gltfs.set(spec.id, gltf); facts.set(spec.id, spec);
+    const worker = async () => { while (cursor < specs.length) { const spec = specs[cursor++]; try {
+      const model = await loadModel(spec, pack, manifest.faceted);
+      // glTF omits Three's flat-shading flag. Set on the moving rig, the planes stay crisp even as the tail bends.
+      model.scene.traverse(node => { if (node.isSkinnedMesh) node.material.flatShading = true; });
+      gltfs.set(spec.id, model); facts.set(spec.id, spec); taken.push(spec.id);
       diagnostics.loaded++; diagnostics.loadedSpecies++; await turn();
     } catch (error) { diagnostics.failed++; diagnostics.errors.push(spec.id + ': ' + error.message); } } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    // Each step is timed, and the longest stretch without a pause is kept: none of this should hold up a frame.
-    const timed = (name, fn) => { const t = performance.now(), out = fn(), ms = performance.now() - t; diagnostics.loading[name] = (diagnostics.loading[name] || 0) + Math.round(ms * 10) / 10; diagnostics.loading.longest = Math.max(diagnostics.loading.longest || 0, Math.round(ms * 10) / 10); return out; };
-    const started = performance.now();
-    await buildCover();
+    return taken;
+  }
+  // Each step is timed, and the longest stretch without a pause is kept: none of this should hold up a frame.
+  const timed = (name, fn) => { const t = performance.now(), out = fn(), ms = performance.now() - t; diagnostics.loading[name] = (diagnostics.loading[name] || 0) + Math.round(ms * 10) / 10; diagnostics.loading.longest = Math.max(diagnostics.loading.longest || 0, Math.round(ms * 10) / 10); return out; };
+  async function shapes(ids, schools) {
     // The lighter shapes for animals seen far off: built once a species, a species a slice.
-    for (const id of gltfs.keys()) { if (facts.get(id).lengthMetres > 2.5 || id === 'remora') { timed('lighter', () => lighter.set(id, creatureGeometry(id, { lod: 1 }))); await turn(); } }
+    for (const id of ids) { if (facts.get(id).lengthMetres > 2.5 || id === 'remora') { timed('lighter', () => lighter.set(id, creatureGeometry(id, { lod: 1 }))); await turn(); } }
     // And the shapes the schools are drawn with, likewise a species a slice, so building the schools is quick.
-    for (const s of [...Object.values(SCHOOLS), ...Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.map(kind => kind.school).filter(Boolean))]) {
-      if (!gltfs.has(s.species)) continue; timed('school shapes', () => creatureGeometry(s.species, { lod: s.lod ?? 1, pose: s.pose ?? null })); await turn();
-    }
+    for (const s of schools) { if (!gltfs.has(s.species)) continue; timed('school shapes', () => creatureGeometry(s.species, { lod: s.lod ?? 1, pose: s.pose ?? null })); await turn(); }
+  }
+  /** Everything that lives here: the residents, the schools and what lies on the seabed. */
+  async function load() {
+    const ids = await take('reef', id => !VISITORS.has(id)), started = performance.now();
+    diagnostics.species = manifest.creatures.length;
+    await buildCover();
+    await shapes(ids, Object.values(SCHOOLS));
     reefResidents = createReefResidents(root, floor, cover);
     timed('residents', buildResidents); await turn();
     const procedural = new Set(reefResidents.sites().map(site => site.species));
@@ -1158,12 +1166,23 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
     diagnostics.loaded += procedural.size;
     diagnostics.loadedSpecies += procedural.size;
     timed('puppets', buildPuppets); await turn();
-    timed('encounters', buildEncounters); await turn();
+    plan = planEncounters();
     const placing = performance.now(); await placeSeabed(); diagnostics.loading.seabed = Math.round(performance.now() - placing);
     timed('schools', buildSchools); await turn();
     diagnostics.loading.total = Math.round(performance.now() - started);
     for (const g of herds) driveHerd(g, 0, clock, null);
-    update(0); diagnostics.ready = true;
+    update(0);
+    return diagnostics;
+  }
+  /** The animals that only pass by. prepare(group) gets them ready to draw; until then none sets out, and the first comes when it would have, however long they took. */
+  async function loadVisitors(prepare = null) {
+    const ids = await take('visitors', id => VISITORS.has(id));
+    closePack('reef'); closePack('visitors');   // the corals and the schools have read theirs by now
+    await shapes(ids, Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.map(kind => kind.school).filter(Boolean)));
+    const arriving = timed('encounters', () => buildEncounters(plan)); await turn();
+    await prepare?.(passing);
+    for (const s of arriving) { s.wait = Math.max(0, s.wait - clock); slots.push(s); }
+    passing.visible = true; diagnostics.ready = true;
     return diagnostics;
   }
 
@@ -1206,5 +1225,5 @@ export function createUserCreatures({ terrainHeightAt = () => -40, collisions = 
   // The guided dive brings one encounter in on a course of its own, and points out the visitors passing: where each lead animal is now.
   function encounter(id, player, view, course) { const e = casts.get(id); if (!e?.cast.length) return false; const s = slots.find(item => item.slot === e.slot); if (s.active) end(s.active); begin(e, player, view, course); s.active = e; return true; }
   const visitors = () => slots.filter(s => s.active?.path && s.active.cast[0]?.actor.started).map(s => { const p = s.active.cast[0].actor.pos; return { id: s.active.id, x: p.x, y: p.y, z: p.z }; });
-  return { root, load, update, diagnostics, sites: sitesNow, debug, residentAt, encounter, visitors };
+  return { root, load, loadVisitors, update, diagnostics, sites: sitesNow, debug, residentAt, encounter, visitors };
 }

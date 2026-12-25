@@ -45,6 +45,10 @@ export const ENCOUNTERS = {
   }
 };
 
+// The species seen only in these passes. They are loaded after everything else a dive shows (user-creatures.js loadVisitors),
+// so no table below may name one.
+export const VISITORS = new Set(Object.values(ENCOUNTERS).flatMap(slot => slot.kinds.flatMap(kind => [...(kind.cast || []).map(role => role.species), ...(kind.riders ? ['remora'] : []), ...(kind.school ? [kind.school.species] : [])])));
+
 // Residents: animals that live on the reef. They cost nothing while out of sight.
 export const RESIDENTS = {
   // Bumpheads travel as a herd over the middle reef and stop together to bite at it.
