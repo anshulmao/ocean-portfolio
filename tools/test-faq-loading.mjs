@@ -116,12 +116,17 @@ try {
     // Real built site and local mocks only. No analytics/provider requests.
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const page = await context.newPage();
-    await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day' || document.body.dataset.daybreakSky === 'night');
-    if (await page.evaluate(() => document.body.dataset.daybreakSky) !== theme) {
-      await page.getByRole('switch', {name:'Night sky'}).tap();
+    page.on('pageerror', error => console.log('Local page error:', error.message));
+    assert.equal((await page.goto(origin + '/', {waitUntil:'domcontentloaded'})).status(), 200);
+    // Day is the unmarked default until the switch is used. The switch's accessible state
+    // is the source of truth, not the optional body data attribute.
+    const switcher = page.getByRole('switch', {name:'Night sky'});
+    await switcher.waitFor({state:'visible'});
+    if ((await switcher.getAttribute('aria-checked') === 'true') !== (theme === 'night')) {
+      await switcher.tap();
       await page.waitForFunction(expected => document.body.dataset.daybreakSky === expected, theme);
     }
+    assert.equal(await switcher.getAttribute('aria-checked'), String(theme === 'night'));
     const faq = page.locator('[data-faq-ai]');
     await faq.scrollIntoViewIfNeeded();
     await faq.locator('.faq-ai-row').waitFor();
