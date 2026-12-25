@@ -142,7 +142,7 @@ try {
                 place: [Math.round(bar.top), Math.round(bar.height), Math.abs(bar.left - (innerWidth - bar.right)) <= 1],
                 shape: style('.site-bar','borderRadius','padding'),
                 link: style('.site-bar nav a','fontFamily','fontSize','fontWeight','letterSpacing'),
-                title: [...style('h1','fontFamily'), document.fonts.check('790 40px Manrope')],
+                title: [...style('h1','fontFamily'), [...document.fonts].some(face => /Manrope/.test(face.family) && face.status === 'loaded')],
               },
               finish: style('.site-bar','color','backgroundColor'),
             };
@@ -150,6 +150,7 @@ try {
         } finally { await page.close(); }
       };
       const [reading, ocean] = await Promise.all([look(''), look('ocean.html')]);
+      assert.equal(reading.shared.title.at(-1), true, 'Manrope did not load');
       assert.deepEqual(ocean.shared, reading.shared, `the halves differ at ${viewport.width}px`);
       assert.deepEqual(ocean.finish, ['rgb(21, 37, 64)', 'rgb(248, 242, 228)'], 'the bar over the world is sailcloth with the wetsuit\'s ink');
     }

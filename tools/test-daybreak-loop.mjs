@@ -111,8 +111,33 @@ try {
       assert.ok(gap.bead <= 1, `the mark misses ${id} by ${gap.bead}px`);
       assert.ok(gap.heading >= 0, `the bar covers the ${id} heading by ${-gap.heading}px`);
     }
+    // Its own link keeps a focus ring that shows on the mark behind it.
+    await page.locator('.site-bar [aria-current]').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const ring = await page.locator('.site-bar [aria-current]').evaluate((link) => {
+      const {outlineStyle, outlineColor, color} = getComputedStyle(link);
+      return {outlineStyle, outlineColor, color};
+    });
+    assert.deepEqual(ring, {outlineStyle: 'solid', outlineColor: ring.color, color: ring.color}, 'the focus ring is lost on the section being read');
     await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
     await page.waitForFunction(() => !document.querySelector('.site-bar [aria-current]'));
+  }
+
+  // On a window taller than a section, the mark still names the one asked for, the last one at the end of the page, and
+  // the one above it on the way back.
+  async function verifyTallWindow() {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, reducedMotion: 'reduce' });
+    const marked = (id) => page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id, { timeout: 5000 })
+      .catch(async () => assert.fail(`expected ${id} to be marked, found ${await page.evaluate(() => document.querySelector('.site-bar [aria-current]')?.hash)}`));
+    await page.goto(base, { waitUntil: 'networkidle' });
+    for (const id of ['about', 'projects', 'contact']) {
+      await page.locator(`.site-bar a[href="#${id}"]`).click();
+      await marked(id);
+    }
+    await page.evaluate(() => scrollBy({ top: -80, behavior: 'instant' }));
+    await marked('experience');
+    await page.close();
   }
 
   async function verifyFooter(page, home = true) {
@@ -290,6 +315,7 @@ try {
     await page.close();
   }
 
+  await verifyTallWindow();
   const routes = await browser.newPage({ reducedMotion: 'reduce' });
   for (const [from, to, anchor] of [
     ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],
