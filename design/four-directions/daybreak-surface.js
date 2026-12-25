@@ -654,12 +654,11 @@ if (shelf) {
   });
 }
 
-// The figures are a native scroll-snap strip. Without this enhancement, the original links and swipe still work.
+// Keep original links/lightbox on every picture. Multi-image cases progressively enhance to the shared coverflow.
 for (const gallery of document.querySelectorAll('.case-gallery')) {
   const strip = gallery.querySelector('.screen-strip');
   const controls = gallery.querySelector('.screen-controls');
   const slides = [...strip.querySelectorAll('[data-screen-slide]')];
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = gallery.querySelector('.screen-lightbox');
   let opener;
   if (typeof dialog?.showModal === 'function') {
@@ -684,60 +683,13 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
     });
   }
   if (!controls || slides.length < 2) continue;
-  const thumbnails = [...controls.querySelectorAll('[data-screen-to]')];
-  const steppers = [...controls.querySelectorAll('[data-screen-step]')];
-  const counter = controls.querySelector('output');
-  let at = 0, pending = null, timeout;
-  const sync = (index) => {
-    at = index;
-    if (counter.value !== at + 1 + ' / ' + slides.length) counter.value = at + 1 + ' / ' + slides.length;
-    thumbnails.forEach((button, i) => {
-      if (i === at) button.setAttribute('aria-current', 'true');
-      else button.removeAttribute('aria-current');
-    });
-    steppers[0].setAttribute('aria-disabled', String(at === 0));
-    steppers[1].setAttribute('aria-disabled', String(at === slides.length - 1));
-    slides.forEach((slide, i) => {
-      // Don’t drop focus while the user is operating an image; only expose the current slide in the tab sequence.
-      const view = slide.querySelector('.screen-view');
-      view.tabIndex = i === at || document.activeElement === view ? 0 : -1;
-    });
-  };
-  const measure = () => Math.min(slides.length - 1, Math.max(0, Math.round(strip.scrollLeft / strip.clientWidth)));
-  const settle = () => {
-    clearTimeout(timeout);
-    pending = null;
-    if (strip.clientWidth) sync(measure());
-  };
-  const move = index => {
-    const target = Math.max(0, Math.min(slides.length - 1, index));
-    if (target === (pending ?? at)) return;
-    pending = target;
-    strip.scrollTo({left: target * strip.clientWidth, behavior: calm.matches ? 'instant' : 'smooth'});
-    clearTimeout(timeout);
-    timeout = setTimeout(settle, 450);
-  };
-  strip.addEventListener('scroll', () => {
-    clearTimeout(timeout);
-    timeout = setTimeout(settle, 110);
-  }, {passive: true});
-  strip.addEventListener('scrollend', settle);
-  controls.addEventListener('click', event => {
-    const picker = event.target.closest('[data-screen-to]');
-    const stepper = event.target.closest('[data-screen-step]');
-    if (picker) move(Number(picker.dataset.screenTo));
-    if (stepper && stepper.getAttribute('aria-disabled') !== 'true') move((pending ?? at) + Number(stepper.dataset.screenStep));
-  });
-  strip.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1
-      : (pending ?? at) + (event.key === 'ArrowLeft' ? -1 : 1);
-    if (event.target !== strip) strip.focus({preventScroll: true});
-    move(next);
-  });
-  sync(0);
-  gallery.dataset.galleryReady = '';
-  controls.hidden = false;
+  // Only project pages load this small shared module. The native figures are
+  // still readable if a script or network request is unavailable.
+  void import('/coverflow.js').then(({mountCoverflow}) => {
+    mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
+      steppers:[...controls.querySelectorAll('[data-screen-step]')],counter:controls.querySelector('output'),viewSelector:'.screen-view'});
+    gallery.dataset.galleryReady = '';
+    controls.hidden = false;
+  }).catch(() => {});
+
 }

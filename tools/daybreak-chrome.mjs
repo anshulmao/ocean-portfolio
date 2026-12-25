@@ -11,6 +11,7 @@ const assetName = (name) => {
 };
 const styleFiles = ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css'];
 const styles = Object.fromEntries(styleFiles.map(name => [name, `<link rel="stylesheet" href="${assetName(name)}">`]));
+const coverflowStyle = '<link rel="stylesheet" href="/coverflow.css?v=' + createHash('sha256').update(readFileSync(new URL('../ocean-refined/coverflow.css', import.meta.url))).digest('hex').slice(0, 12) + '">';
 export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surface.js')}" defer></script>`;
 
 export function daybreakHeader({page = 'home', switcher = true} = {}) {
@@ -30,7 +31,7 @@ export function daybreakFooter({contactLinks = []} = {}) {
 }
 
 export function daybreakStyles({project = false} = {}) {
-  return styles['common.css'] + styles['daybreak.css'] + (project ? styles['daybreak-project.css'] : '') + styles['daybreak-controls.css'];
+  return styles['common.css'] + styles['daybreak.css'] + (project ? styles['daybreak-project.css'] + coverflowStyle : '') + styles['daybreak-controls.css'];
 }
 
 // Utility documents share the reading-site chrome and palette without loading the interactive Ocean.

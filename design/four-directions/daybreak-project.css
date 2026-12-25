@@ -135,3 +135,31 @@
   }
 }
 @media print { .daybreak-project .reading-progress { display: none !important; } }
+
+
+/* Floating screenshots: only the artwork and its caption, no card shell. */
+.daybreak-project .case-gallery {
+  position:relative; margin-top:clamp(25px,4vw,42px); background:none; border:0;
+  border-radius:0; box-shadow:none; --screen-padding:0px;
+}
+.daybreak-project .case-gallery .screen-strip { border-radius:0; }
+.daybreak-project .case-gallery .screen-heading { padding:0; }
+.daybreak-project .case-gallery .screen-view { border:0; background:none; }
+.daybreak-project .case-gallery .coverflow-caption { color:var(--ink); padding:4px clamp(16px,4vw,32px) 0; }
+.daybreak-project .coverflow-caption > span { color:var(--soft); }
+.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0; }
+.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-view { height:auto; width:fit-content; max-width:100%; margin:0 auto; }
+.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-view img { width:auto; max-width:100%; height:auto; max-height:540px; box-shadow:0 9px 26px #00132340; }
+.daybreak-project .case-gallery:not([data-gallery-ready]) figcaption { text-align:center; margin:14px auto 0; padding:0 16px; }
+.daybreak-project .screen-zoom { display:none !important; }
+.daybreak-project .dv-case > header,.daybreak-project .case-notes h2 { text-align:center; }
+.daybreak-project .dv-case > header p { max-width:65ch; margin-inline:auto; }
+.daybreak-project .case-notes p { text-align:left; }
+.daybreak-project .dv-project-links .dv-pills,.daybreak-project .rim-rush-case-actions { display:flex; flex-wrap:wrap; justify-content:center; }
+@media(min-width:701px) {
+ .daybreak-project .case-gallery { width:min(calc(100vw - 40px),1240px); margin-inline:calc((100% - min(calc(100vw - 40px),1240px)) / 2); }
+}
+@media(max-width:700px) {
+ .daybreak-project .case-gallery { width:calc(100% + 2 * var(--gap)); margin-inline:calc(-1 * var(--gap)); }
+ .daybreak-project .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0 16px; }
+}

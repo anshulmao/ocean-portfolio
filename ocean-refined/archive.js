@@ -11,6 +11,7 @@ import { openLightbox, closeLightbox, lightboxOpen } from './archive-lightbox.js
 import { track as trackEvent } from './analytics.js';
 import { toDisplayDepth } from './depth-metrics.js';
 import { diveLogPage } from './dive-log-page.js';
+import { mountCoverflow } from './coverflow.js';
 
 const panel = document.querySelector('#landmark-dialog');
 const page = panel.querySelector('#archive-page');
@@ -77,7 +78,7 @@ function anchorFor(link, className, ...children) {
 }
 // Buttons share one shape with the surface controls (Dive in, Guided dive): a pill, filled when it is the action
 // the page is for, outlined for the rest.
-const pill = (link, primary = false) => anchorFor(link, `arc-pill${primary ? ' arc-pill--primary' : ''}`, el('span', { text: link.label }), icon(link.download ? 'download' : 'arrow'));
+const pill = (link, primary = false) => anchorFor(link, `arc-pill${primary ? ' arc-pill--primary' : ''}`, el('span', { text: link.label }), link.download ? icon('download') : null);
 function pills(links, label) {
   const safe = safeLinks(links);
   return safe.length ? el('div', { class: 'arc-pills', role: 'group', 'aria-label': label }, safe.map((link, index) => pill(link, index === 0))) : null;
@@ -88,15 +89,15 @@ function figure(id, extraClass = '') {
   if (!visual) return null;
   return el('figure', { class: `arc-media ${extraClass}`.trim(), 'data-kind': visual.kind, 'data-orientation': visual.height > visual.width ? 'portrait' : 'landscape' },
     el('button', { type: 'button', class: 'media-full', 'data-lightbox': id, 'aria-label': `Enlarge image: ${visual.caption}` },
-      picture(visual), el('span', { class: 'arc-expand', 'aria-hidden': 'true' }, glyph('expand'))),
+      picture(visual)),
     el('figcaption', {}, el('span', { text: visual.caption }), visual.description && el('small', { text: visual.description })));
 }
-// Several screens of one project: a strip that scrolls sideways and snaps, swiped on touch, with arrows and dots.
+// Several screens of one project: the same centered perspective gallery as Daybreak, with arrows and dots.
 // Each slide is a figure that opens in the lightbox. One screen alone is a plain figure.
 function carousel(ids, label) {
   const slides = ids.map(id => figure(id, 'arc-slide')).filter(Boolean);
   if (!slides.length) return null;
-  if (slides.length === 1) return el('div', { class: 'arc-case-visual' }, slides[0]);
+  if (slides.length === 1) return el('div', { class: 'arc-case-visual arc-case-visual--single' }, slides[0]);
   const track = el('div', { class: 'arc-carousel-track', 'data-scroll-x': true, tabindex: '0', role: 'group', 'aria-label': label }, slides);
   const dots = el('div', { class: 'arc-carousel-dots', role: 'group', 'aria-label': 'Choose a screen' }, slides.map((slide, index) =>
     el('button', { type: 'button', 'data-slide': index, 'aria-label': `Screen ${index + 1} of ${slides.length}: ${media[ids[index]].caption}` })));
@@ -106,51 +107,8 @@ function carousel(ids, label) {
     el('button', { type: 'button', class: 'arc-carousel-arrow', 'data-slide-by': '1', 'aria-label': 'Next screen' }, glyph('next')),
   ];
   const root = el('div', { class: 'arc-carousel', 'data-scroll-x': true, 'data-portraits': ids.some(id => media[id].height > media[id].width) ? 'true' : null }, track,
-    el('div', { class: 'arc-carousel-bar' }, arrows[0], dots, count, arrows[1]));
-  let at = 0, pending = null, timer;
-  const mark = index => {
-    at = index;
-    if (count.value !== `${at + 1} / ${slides.length}`) count.value = `${at + 1} / ${slides.length}`;
-    dots.querySelectorAll('button').forEach((dot, i) => {
-      if (i === at) dot.setAttribute('aria-current', 'true');
-      else dot.removeAttribute('aria-current');
-    });
-    arrows[0].setAttribute('aria-disabled', String(at === 0));
-    arrows[1].setAttribute('aria-disabled', String(at === slides.length - 1));
-    slides.forEach((slide, i) => {
-      const button = slide.querySelector('.media-full');
-      button.tabIndex = i === at || document.activeElement === button ? 0 : -1;
-    });
-  };
-  const settle = () => {
-    clearTimeout(timer);
-    pending = null;
-    if (track.clientWidth) mark(Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))));
-  };
-  const move = index => {
-    const target = Math.min(slides.length - 1, Math.max(0, index));
-    if (target === (pending ?? at)) return;
-    pending = target;
-    track.scrollTo({ left: target * track.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' });
-    clearTimeout(timer);
-    timer = setTimeout(settle, 450);
-  };
-  mark(0);
-  track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(settle, 110); }, { passive: true });
-  track.addEventListener('scrollend', settle);
-  root.addEventListener('click', event => {
-    const control = event.target.closest('[data-slide],[data-slide-by]');
-    if (!control || control.getAttribute('aria-disabled') === 'true') return;
-    move(control.dataset.slide !== undefined ? Number(control.dataset.slide) : (pending ?? at) + Number(control.dataset.slideBy));
-  });
-  root.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.target.closest('.media-full')) track.focus({preventScroll: true});
-    move(event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1
-      : (pending ?? at) + (event.key === 'ArrowLeft' ? -1 : 1));
-  });
+    el('div', { class: 'arc-carousel-bar coverflow-controls-sr' }, arrows[0], dots, count, arrows[1]));
+  mountCoverflow({track,slides,pickers:[...dots.querySelectorAll('button')],steppers:arrows,counter:count,viewSelector:'.media-full'});
   return el('div', { class: 'arc-case-visual arc-case-visual--strip' }, root);
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -548,7 +506,7 @@ function renderProject(id) {
       : el('div', { class: 'arc-prose arc-prose--lead' }, paragraphs(entry.body)),
     !visual && diagram(entry),
     visual && entry.diagram && el('div', { class: 'arc-case-diagram' }, diagram(entry)),
-    entry.links.length > 0 && el('section', { class: 'arc-block', 'aria-label': 'Links' }, el('h4', { text: 'Links' }), pills(entry.links, `${entry.title} links`)),
+    entry.links.length > 0 && el('section', { class: 'arc-block arc-project-links', 'aria-label': 'Links' }, pills(entry.links, `${entry.title} links`)),
     neighbours.length > 0 && el('nav', { class: 'arc-turner', 'aria-label': 'Other projects' }, neighbours.map(([target, direction, word]) =>
       el('button', { type: 'button', class: `arc-turn arc-turn--${direction < 0 ? 'prev' : 'next'}`, 'data-go': `finds/${target.entry.id}`, 'data-turn': direction },
         el('span', { class: 'arc-turn-art', 'aria-hidden': 'true' }, thumb(target)),
