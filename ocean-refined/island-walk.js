@@ -7,6 +7,7 @@ import {waveHeight} from './shaders.js';
 import {campPlacement,createBeachCamp} from './beach-camp.js';
 import {berth,boatRange,tickSailing} from './lagoon-sailing.js';
 import {createShoreCamera} from './shore-camera.js';
+import {createCall,createGlint,reach} from './shore-glint.js';
 import {createShoreHud} from './shore-hud.js';
 import {createIslandProps} from './island-props.js';
 import {islands,trail,recover,recovered} from './island-journal.js';
@@ -32,6 +33,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const position=new T.Vector3(),local=new T.Vector3(),mark=new T.Vector3();
   const keys=new Set(),stick={id:null,x:0,y:0},look={id:null},still={active:false,x:0,y:0,lookX:0,lookY:0,scooter:false};
   const props=new T.Group();props.name='Island finds';props.visible=false;coast.root.add(props);
+  const glint=createGlint(props);
   let active=false,propsReady,camps=null,wearing=true,land=false,ground=-2,here=0;
   let jumpY=null,jumpSpeed=0,gearPoint=null,placing=null,seated=false,gaze=null,ashore=null,ashoreAt=0;
   let yaw=0,pitch=0,clock=0,step=0,speed=0,eye=1.6,diveShift=null,leaf=0;
@@ -281,6 +283,25 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     recover(find.item);find.obj.visible=false;
     const left=trail.filter(f=>f.isle===here&&!recovered.has(f.name)).length;
     note('found. '+(left?numbers[left]+' left on '+islands[here]+'.':'That is everything on '+islands[here]+'.'),{name:find.item.name,icon:findIcons[find.item.kind],hold:5});
+  }
+
+  // Something not yet found glints when it is close, and two quiet notes answer each stretch closer, from the side it lies
+  // on. Standing still and walking away are silent.
+  const call=createCall();
+  let nearby=null;
+  function beckon(camera,time,calm){
+    let d=reach;nearby=null;
+    for(const e of propsReady.items){
+      const far=e.obj.visible?distance(e.point):Infinity;
+      if(far<d){d=far;nearby=e;}
+    }
+    if(!nearby)call(null);
+    if(!nearby||hud.card){glint.hide();return;}
+    const {point}=nearby,side=swing(yaw,Math.atan2(point.x-position.x,point.z-position.z)),heard=call(nearby,d,side,clock);
+    glint.show(crown(nearby),camera,d,time,calm);
+    if(!heard)return;
+    cue(heard);
+    if(heard.first)hud.say('Something glints '+heard.where+'.');
   }
 
   // What can be done here and now: a verb, the thing, the point it is marked at, and what runs. Or nothing.
@@ -610,6 +631,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     camera.updateMatrixWorld();
     propsReady.animate(time,position);
     for(const site of camps)site.tick(time,calm);
+    beckon(camera,time,calm);
     hud.offer(offer(),camera);
     hud.placing(placing&&{text:placing.result?.reason??'',fits:Boolean(placing.result?.valid)});
     hud.back(placing?'Cancel the camp':seated?'Stand up':boat.riding?'Leave the boat':'Back to the surface');
@@ -620,7 +642,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     get state(){
       const o=offer();
       return {active,land,wearing,speed,here,jumping:jumpY!==null,x:position.x,z:position.z,yaw,pitch,offer:o?[o.verb,o.thing].filter(Boolean).join(' '):null,card:hud.card,
-        finds:recovered.size,seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camps?.[here].lit),placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),
+        finds:recovered.size,seated,pitched:Boolean(camps?.[here].pitched),lit:Boolean(camps?.[here].lit),nearby:nearby?.item.name??null,placing:Boolean(placing),campValid:Boolean(placing?.result?.valid),
         boat:{...boat},photos:cameraTools.count};
     },
     // QA hooks: where things stand, and standing somewhere without swimming or walking there.
