@@ -553,3 +553,6 @@ html[data-input="touch"] #landmark-dialog kbd{display:none}
   #landmark-dialog .arc-carousel-dots { grid-row:2; grid-column:1/-1; justify-content:center; flex-wrap:wrap; margin:0; }
   #landmark-dialog .arc-carousel-dots button { width:44px; max-width:44px; }
 }
+
+#landmark-dialog .arc-carousel .coverflow-caption{color:var(--text);font:500 14px/1.45 var(--font)}
+#landmark-dialog .arc-carousel .coverflow-caption small{color:var(--dim)}

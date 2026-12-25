@@ -135,3 +135,15 @@
   }
 }
 @media print { .daybreak-project .reading-progress { display: none !important; } }
+
+/* Caption and original-size controls stay outside the transformed faces. */
+.daybreak-project .coverflow-caption { color: var(--ink); padding: 0 var(--screen-padding) 14px; }
+.daybreak-project .coverflow-caption > span { color: var(--soft); }
+.daybreak-project .screen-strip[data-coverflow] { border-radius: 9px; }
+@media (max-width:520px) {
+  /* Dense product screenshots should remain readable at phone sizes. The
+     entire face is the accessible enlarge link; keep its visual hint compact. */
+  [data-coverflow] .screen-zoom { right:6px; bottom:6px; width:32px; min-height:32px; padding:0; justify-content:center; }
+  [data-coverflow] .screen-zoom span { display:none; }
+  [data-coverflow] .screen-zoom .reading-icon { width:16px; height:16px; }
+}

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
+import {webkit,devices} from 'playwright';
+import {launchBrowser} from './browser.mjs';
+const root=path.resolve('dist'),shots=process.env.COVERFLOW_SHOTS;
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.pdf':'application/pdf'};
+const server=http.createServer(async(req,res)=>{
+  if(req.method!=='GET'||req.url.startsWith('/api/'))return res.writeHead(403).end();
+  const file=path.resolve(root,'.'+new URL(req.url,'http://local').pathname);
+  if(file!==root&&!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  try{const target=(await fs.stat(file)).isDirectory()?path.join(file,'index.html'):file;res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream'}).end(await fs.readFile(target));}catch{res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port;
+let browser;
+const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['ocean-world','wide',2],['rim-rush','wide',6]];
+async function screenshot(page,label){
+  const buffer=await page.locator('.case-gallery').screenshot({scale:'css',animations:'allow'});
+  if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),buffer);}
+  return buffer;
+}
+function waitIndex(page,index,n){return page.waitForFunction(([i,len])=>document.querySelector('.screen-controls output')?.textContent===`${i+1} / ${len}`,[index,n]);}
+async function measure(page,num,kind){
+  await page.waitForFunction(()=>{const t=document.querySelector('.screen-strip[data-coverflow]'),a=t?.querySelector('[data-coverflow-current="true"] img');if(!a)return false;const x=a.getBoundingClientRect(),y=t.getBoundingClientRect();return Math.abs(x.left+x.width/2-y.left-y.width/2)<2;},{},{timeout:5000}).catch(()=>{});
+  const layout=await page.locator('.screen-strip').evaluate(track=>{
+    const slides=[...track.querySelectorAll('[data-screen-slide]')];
+    const active=slides.find(x=>x.dataset.coverflowCurrent==='true');
+    const img=active.querySelector('img'),rect=img.getBoundingClientRect(),box=track.getBoundingClientRect();
+    return {num:slides.length,unique:new Set(slides.map(s=>s.querySelector('.screen-view').href)).size,
+      kind:track.dataset.coverflowKind, active:center(rect), track:center(box),width:rect.width,height:rect.height,
+      ratio:Number(img.getAttribute('width'))/Number(img.getAttribute('height')),fit:getComputedStyle(img).objectFit,
+      face:getComputedStyle(active).transform,side:slides.find(x=>x.dataset.coverflowOffset==='1'||x.dataset.coverflowOffset==='-1')?.style.getPropertyValue('--cf-angle'),
+      hidden:slides.filter(s=>s.dataset.coverflowCurrent==='false').every(s=>s.querySelector('.screen-view').tabIndex===-1),
+      caption:track.nextElementSibling.textContent.trim(),expected:active.querySelector('figcaption').textContent.trim(),
+      overflow:document.documentElement.scrollWidth>innerWidth+1};
+    function center(r){return r.left+r.width/2;}
+  });
+  assert.equal(layout.kind,kind);assert.equal(layout.num,num);assert.equal(layout.unique,num);
+  assert.ok(Math.abs(layout.active-layout.track)<2,'active image is centered: '+JSON.stringify(layout));
+  assert.ok(Math.abs(layout.width/layout.height-layout.ratio)<.035,'native image aspect ratio: '+JSON.stringify(layout));
+  assert.equal(layout.fit,'contain');assert.ok(layout.side&&layout.side!=='0deg');
+  assert.equal(layout.hidden,true);assert.equal(layout.caption,layout.expected);assert.equal(layout.overflow,false);
+  for(const control of await page.locator('.screen-controls button').all()){
+    const r=await control.boundingBox();assert.ok(r.width>=43.5&&r.height>=43.5,'44px target');
+  }
+  return layout;
+}
+async function newContext(options){
+ const context=await browser.newContext(options);
+ await context.route('**/*',route=>{const u=new URL(route.request().url());return u.origin===origin&&route.request().method()==='GET'&&!u.pathname.startsWith('/api/')&&!/analytics|posthog|services-config/.test(u.pathname)?route.continue():route.abort();});
+ return context;
+}
+async function tapSide(page,mobile){
+ const point=await page.locator('.screen-strip').evaluate(track=>{
+   const r=track.getBoundingClientRect();
+   for(let y=r.top+25;y<Math.min(r.bottom,innerHeight)-18;y+=14){
+     for(let x=r.left+3;x<r.right-3;x+=5){
+       const slide=document.elementFromPoint(x,y)?.closest('[data-coverflow-current="false"]');
+       if(slide&&Math.abs(Number(slide.dataset.coverflowOffset))===1)return {x,y,index:[...track.children].indexOf(slide)};
+     }
+   }
+ });
+ assert.ok(point,'at least one neighbour is actually visible and clickable');
+ if(mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+ return point.index;
+}
+try{
+ browser=process.env.COVERFLOW_BROWSER==='chromium'?await launchBrowser():await webkit.launch();
+ const widths=(process.env.COVERFLOW_WIDTHS||'320,390,1440').split(',').map(Number);
+ for(const width of widths){
+   const mobile=width<600,context=await newContext(mobile?{...devices['iPhone 15'],viewport:{width,height:844},deviceScaleFactor:1,reducedMotion:'no-preference'}:{viewport:{width,height:900},reducedMotion:'no-preference'});
+   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   assert.equal((await page.goto(origin+'/')).status(),200);
+   for(const [id,kind,num] of cases){
+     const href=await page.locator(`#projects a[href="/projects/${id}/"]`).first().getAttribute('href').catch(()=>`/projects/${id}/`);
+     assert.equal((await page.goto(origin+href)).status(),200);
+     const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
+     await measure(page,num,kind);
+     const before=await screenshot(page,`${width}-${id}-day`);
+     const next=page.getByRole('button',{name:'Next image'}),prev=page.getByRole('button',{name:'Previous image'});
+     await prev.click();await waitIndex(page,num-1,num);await page.waitForTimeout(450);await screenshot(page,`${width}-${id}-wrapped`);await measure(page,num,kind);
+     await next.click();await waitIndex(page,0,num);await page.waitForTimeout(450);
+     await track.press('ArrowRight');await waitIndex(page,1,num);await page.waitForTimeout(450);await measure(page,num,kind);
+     const after=await screenshot(page,`${width}-${id}-rotated`);
+     // Actual screenshot pixels must change; no readout-only animation.
+     const a=await sharp(before).resize(200,150).removeAlpha().raw().toBuffer(), b=await sharp(after).resize(200,150).removeAlpha().raw().toBuffer();
+     let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);assert.ok(sum/a.length>1,'visible cards change');
+     await track.scrollIntoViewIfNeeded();
+     const selected=await tapSide(page,mobile);await waitIndex(page,selected,num);await page.waitForTimeout(450);
+     assert.equal(await page.locator('.screen-lightbox[open]').count(),0,'side tap selects, not zooms');
+     const active=track.locator('[data-coverflow-current="true"] .screen-view');
+     const original=await active.evaluate(el=>el.href);await active.click();
+     const dialog=page.locator('.screen-lightbox[open]');await dialog.waitFor();
+     assert.equal(await dialog.getByRole('link',{name:'Open original'}).getAttribute('href'),original);
+     await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+     assert.ok(await active.evaluate(el=>document.activeElement===el));
+     if(id==='rae'||id==='wattmana'){
+       // Horizontal real browser pointer drag, with normal click suppression.
+       await track.scrollIntoViewIfNeeded();const box=await track.boundingBox(),x=box.x+box.width*.68,y=box.y+Math.min(box.height*.45,150);
+       const current=await track.locator('[data-coverflow-current="true"]').evaluate(el=>[...el.parentElement.children].indexOf(el));
+       await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-96,y+2,{steps:10});await page.mouse.up();await waitIndex(page,(current+1)%num,num);
+       assert.equal(await page.locator('.screen-lightbox[open]').count(),0,'drag does not zoom');
+     }
+     await page.getByRole('switch',{name:'Night sky'}).click();await page.waitForFunction(()=>document.body.dataset.daybreakSky==='night');await screenshot(page,`${width}-${id}-night`);
+     await page.getByRole('switch',{name:'Night sky'}).click();
+     await page.goto(origin+'/'); // return through canonical entry before the next case.
+     console.log(width,id,kind,num,'native ratio/wrap/arrows/side tap/lightbox passed');
+   }
+   for(const [id,n] of [['sage',1],['openclaw',0]]){
+     await page.goto(origin+`/projects/${id}/`);
+     assert.equal(await page.locator('[data-screen-slide]').count(),n);assert.equal(await page.locator('[data-coverflow]').count(),0);
+   }
+   await page.goto(origin+'/projects/rae/');await page.locator('[data-coverflow]').waitFor();await page.emulateMedia({reducedMotion:'reduce'});
+   assert.equal(await page.locator('[data-coverflow-current="true"]').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+   assert.deepEqual(errors,[]);await context.close();
+ }
+ const plain=await newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ const page=await plain.newPage();await page.goto(origin+'/projects/rae/');
+ assert.equal(await page.locator('[data-coverflow]').count(),0);assert.equal(await page.locator('[data-screen-slide] a.screen-view').count(),5);await plain.close();
+ console.log('Passed '+(widths.length*cases.length)+' responsive multi-image gallery cases, single/empty cases and no-JS/reduced-motion.');
+}finally{await browser?.close();server.close();}

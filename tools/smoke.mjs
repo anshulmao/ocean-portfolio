@@ -53,6 +53,22 @@ try {
     }
     await page.evaluate(() => window.oceanArchive.open('projects', 'rae'));
     assert.equal(await page.evaluate(() => window.oceanArchive.current?.entry), 'rae', 'a project link did not open its entry');
+    const gallery = dialog.locator('.arc-carousel-track[data-coverflow]');
+    await gallery.waitFor();
+    const count = await gallery.locator('.arc-slide').count();
+    assert.ok(count > 1);
+    await dialog.getByRole('button',{name:'Previous screen'}).click();
+    await page.waitForFunction(n => document.querySelector('.arc-carousel-count')?.textContent === `${n} / ${n}`, count);
+    await dialog.getByRole('button',{name:'Next screen'}).click();
+    await page.waitForFunction(n => document.querySelector('.arc-carousel-count')?.textContent === `1 / ${n}`, count);
+    const face=gallery.locator('[data-coverflow-current="true"] .media-full');
+    await face.click();
+    await dialog.locator('.arc-lightbox[open]').waitFor();
+    assert.ok(await dialog.getByRole('link',{name:'Open original in a new tab'}).getAttribute('href'));
+    await page.keyboard.press('Escape');
+    await dialog.locator('.arc-lightbox[open]').waitFor({state:'hidden'});
+    assert.equal(await dialog.getAttribute('open'),'');
+
     assert.deepEqual(problems, []);
     await page.close();
   });

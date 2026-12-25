@@ -1,0 +1,75 @@
+/* Original centered perspective gallery, shared by the reading and Ocean cases.
+   Scope strictly to the enhanced track; no-JS and single-image figures remain
+   in their original document flow. */
+[data-coverflow] {
+  position: relative !important;
+  display: block !important;
+  width: 100%; min-width: 0;
+  height: var(--cf-stage);
+  overflow: hidden !important;
+  scroll-snap-type: none !important;
+  perspective: 1050px;
+  perspective-origin: 50% 43%;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+[data-coverflow]:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 8px; }
+[data-coverflow][data-coverflow-dragging] { cursor: grabbing; user-select: none; }
+[data-coverflow] > [data-coverflow-current] {
+  position: absolute !important; left: 50%; top: calc(var(--cf-area) / 2);
+  width: var(--cf-width) !important; height: var(--cf-height) !important;
+  padding: 0 !important; margin: 0 !important;
+  min-width: 0 !important; max-width: none !important; flex: none !important;
+  transform: translate3d(calc(-50% + var(--cf-x) + var(--cf-drag,0px)), -50%, var(--cf-z)) rotateY(var(--cf-angle)) scale(var(--cf-scale));
+  transform-origin: center;
+  z-index: var(--cf-layer); opacity: var(--cf-opacity);
+  transition: transform 420ms cubic-bezier(.22,.7,.22,1), opacity 300ms ease-out;
+  will-change: transform;
+}
+[data-coverflow] > [data-coverflow-current][inert] { pointer-events: none; }
+[data-coverflow] > [data-coverflow-current="false"] { cursor: pointer; }
+[data-coverflow] > [data-coverflow-current] > figcaption { display: none !important; }
+[data-coverflow] > [data-coverflow-current] > :is(.screen-view,.media-full) {
+  display: block !important; width: 100% !important; height: 100% !important;
+  max-width: none !important; max-height: none !important; aspect-ratio: auto !important;
+  padding: 0 !important; overflow: hidden;
+  box-shadow: 0 8px 27px #00132335;
+  -webkit-box-reflect: below 4px linear-gradient(transparent 73%, #0003);
+}
+[data-coverflow] > [data-coverflow-current] img {
+  display: block; width: 100% !important; height: 100% !important;
+  max-width: none !important; max-height: none !important;
+  object-fit: contain !important;
+  border-radius: inherit;
+  scale: 1 !important;
+  -webkit-user-drag: none;
+}
+[data-coverflow] > [data-coverflow-current="false"] > :is(.screen-view,.media-full) { cursor: pointer; }
+[data-coverflow] [data-coverflow-current="false"] :is(.screen-zoom,.arc-expand) { display: none; }
+[data-coverflow] [data-coverflow-current="true"] :is(.screen-view,.media-full) { cursor: zoom-in; }
+[data-coverflow] [data-coverflow-current="true"] :is(.screen-view,.media-full):focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+[data-coverflow][data-coverflow-dragging] > [data-coverflow-current] { transition: none; pointer-events: none; }
+[data-coverflow] > [data-coverflow-wrap] { transition: none; animation: coverflow-arrival 240ms ease-out; }
+@keyframes coverflow-arrival { from { opacity: 0; } to { opacity: var(--cf-opacity); } }
+.coverflow-caption {
+  display: grid; gap: 4px; justify-items: center; text-align: center;
+  min-height: 1.45em; padding: 0 12px 14px; font-size: 14px; line-height: 1.45;
+  color: inherit;
+}
+.coverflow-caption > :is(span,small) { max-width: 62ch; }
+.coverflow-caption > small { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-coverflow] > [data-coverflow-current] { transition: none !important; animation: none !important; }
+}
+@media print {
+  [data-coverflow] { height: auto !important; overflow: visible !important; perspective: none; }
+  [data-coverflow] > [data-coverflow-current] {
+    position: static !important; width: 100% !important; height: auto !important;
+    transform: none !important; opacity: 1 !important; break-inside: avoid;
+  }
+  [data-coverflow] > [data-coverflow-current] > figcaption { display: block !important; }
+  [data-coverflow] > [data-coverflow-current] > :is(.screen-view,.media-full) { height: auto !important; -webkit-box-reflect: none; }
+  [data-coverflow] > [data-coverflow-current] img { height: auto !important; }
+  .coverflow-caption { display: none !important; }
+}

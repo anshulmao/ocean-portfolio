@@ -227,7 +227,11 @@ try {
         const final = page.locator('[data-screen-to]').last();
         await final.click();
         await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
-        assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'true');
+        assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'false');
+        await page.getByRole('button', {name:'Next image'}).click();
+        await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
+        await final.click();
+        await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
         const activeImage = page.locator('[data-screen-slide] .screen-view').last();
         await activeImage.click();
         const detail = page.locator('.screen-lightbox');
