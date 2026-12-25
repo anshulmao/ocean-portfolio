@@ -29,7 +29,7 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     const width = track.clientWidth;
     if (!width) return;
     const narrow = width < 570;
-    const maxWidth = Math.min(width * (narrow ? .85 : .72), 940);
+    const maxWidth = Math.min(width * (narrow ? .76 : .72), 940);
     const cardArea = portraitCount === count
       ? Math.min(510, Math.max(290, width * 1.13))
       : portraitCount ? Math.min(465, Math.max(265, width * .82))
@@ -45,7 +45,7 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     track.style.setProperty('--cf-stage', Math.ceil(cardArea * 1.15 + 8) + 'px');
     slides.forEach((slide, i) => {
       const offset = slot(i), distance = Math.abs(offset), sign = Math.sign(offset), size = sizes[i];
-      const x = sign * (center.width * .43 + size.width * .20 + Math.max(0, distance - 1) * Math.min(size.width * .27, width * .12));
+      const x = sign * (center.width * (narrow ? .48 : .43) + size.width * .20 + Math.max(0, distance - 1) * Math.min(size.width * .27, width * .12));
       slide.style.setProperty('--cf-width', size.width.toFixed(2) + 'px');
       slide.style.setProperty('--cf-height', size.height.toFixed(2) + 'px');
       slide.style.setProperty('--cf-x', distance ? x.toFixed(2) + 'px' : '0px');
@@ -160,7 +160,9 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
   track.addEventListener('pointerup',event => finish(event));
   track.addEventListener('pointercancel',event => finish(event,true));
   track.addEventListener('pointerleave',() => { if (dragging && !dragging.moved) dragging = null; });
-  track.addEventListener('lostpointercapture',event => finish(event,true));
+  // Touch starts with implicit capture on the image/link. Its bubbling lost
+  // event is expected when we transfer capture to the track, not a cancellation.
+  track.addEventListener('lostpointercapture',event => { if (event.target === track) finish(event,true); });
   track.addEventListener('dragstart',event => event.preventDefault());
 
   if ('ResizeObserver' in window) {

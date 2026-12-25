@@ -116,7 +116,18 @@ try{
        // Horizontal real browser pointer drag, with normal click suppression.
        await track.scrollIntoViewIfNeeded();const box=await track.boundingBox(),x=box.x+box.width*.68,y=box.y+Math.min(box.height*.45,150);
        const current=await track.locator('[data-coverflow-current="true"]').evaluate(el=>[...el.parentElement.children].indexOf(el));
-       await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-96,y+2,{steps:10});await page.mouse.up();await waitIndex(page,(current+1)%num,num);
+       if(mobile&&process.env.COVERFLOW_BROWSER==='chromium'){
+         // Dispatch actual emulated touchscreen input, including implicit
+         // pointer capture and capture transfer from image to carousel.
+         const cdp=await context.newCDPSession(page),tx=box.x+box.width*.5,ty=y;
+         await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty}]});
+         for(let i=1;i<=10;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx-96*i/10,y:ty+2*i/10}]});await page.waitForTimeout(20);}
+         await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+         console.log(width,id,'native emulated touchscreen center swipe');
+       }else{
+         await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-96,y+2,{steps:10});await page.mouse.up();
+       }
+       await waitIndex(page,(current+1)%num,num);
        assert.equal(await page.locator('.screen-lightbox[open]').count(),0,'drag does not zoom');
      }
      await page.getByRole('switch',{name:'Night sky'}).click();await page.waitForFunction(()=>document.body.dataset.daybreakSky==='night');await screenshot(page,`${width}-${id}-night`);

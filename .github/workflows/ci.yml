@@ -55,6 +55,12 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build
       - run: npm run smoke
+      - name: Native emulated touchscreen coverflow swipe
+        run: node tools/test-coverflow.mjs
+        env:
+          COVERFLOW_BROWSER: chromium
+          COVERFLOW_WIDTHS: 320,390
+          COVERFLOW_CASES: rae,wattmana
       - name: Guided return and replay
         run: node tools/test-guided-return-browser.mjs
       - run: npm run test:services:browser
