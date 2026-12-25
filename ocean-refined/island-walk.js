@@ -32,8 +32,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const position=new T.Vector3(),local=new T.Vector3(),mark=new T.Vector3();
   const keys=new Set(),stick={id:null,x:0,y:0},look={id:null},still={active:false,x:0,y:0,lookX:0,lookY:0,scooter:false};
   const props=new T.Group();props.name='Island finds';props.visible=false;coast.root.add(props);
-  const glint=createGlint(props);
-  let active=false,propsReady,camps=null,wearing=true,land=false,ground=-2,here=0;
+  let active=false,propsReady,glint,camps=null,wearing=true,land=false,ground=-2,here=0;
   let jumpY=null,jumpSpeed=0,gearPoint=null,placing=null,seated=false,gaze=null,ashore=null,ashoreAt=0;
   let yaw=0,pitch=0,clock=0,step=0,speed=0,eye=1.6,diveShift=null,leaf=0;
   let startIsland=0,enteredFromDock=false,greeted=false,helmed=false,sat=false,moving=false,wasAway=false,padBack=false,padRow=0;
@@ -78,7 +77,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(active||window.oceanControls.getMode()!=='surface'||window.oceanControls.getTransition()||document.querySelector('dialog[open]'))return;
     enteredFromDock=fromDock;
     camps??=coast.shores.map((shore,i)=>createBeachCamp(props,shore,i));
-    propsReady??=createIslandProps(props,coast.shores,materials);
+    propsReady??=createIslandProps(props,coast.shores,materials);glint??=createGlint(props);
     gearPoint=null;clearCheck();
     wearing=true;propsReady.gear.visible=false;active=true;startIsland=index;arrive(index);
     props.visible=true;ui.hidden=false;document.body.dataset.roaming='true';onChange(true);
@@ -312,7 +311,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     glint.show(crown(nearby),camera,d,time,calm);
     if(!heard)return;
     cue(heard);
-    if(heard.first)hud.say('Something glints '+heard.where+'.');
+    if(heard.first)hud.aside('Something glints '+heard.where+'.');
   }
 
   // What can be done here and now: a verb, the thing, the point it is marked at, and what runs. Or nothing.

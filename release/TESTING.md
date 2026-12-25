@@ -66,6 +66,7 @@ Paths are relative to the indicated directory. “Historical” means retained f
 | `test-return-route.mjs` | New unit: promote useful return-planning assertions from the standalone return-controls browser script. |
 | `test-mobile-layout.mjs` | Keep full profile matrix: surface, profile, summary, reading, dive, landmark, settings and guided states; desktop crosshair flow must actually run. |
 | `test-island.mjs` | Keep in the browser job: a real page with mouse and keys, touch, two thumbs and a gamepad. A build where a press starts a walk, or where a third button waits on the beach, fails it. `--only=verbs` or `--only=still` runs one half. |
+| `test-island-finds.mjs` | Unit: when a find is heard, the journal's words, the helm's bearing and the lanterns' flight. |
 | `test-services-browser.mjs` | Repair and promote to CI; see privacy contract above and the 3 November form update. |
 | `test-ui-system.mjs` | Preserve merged PR #37 coverage and screenshot artifacts; run in CI and local check. |
 | `audit-reef.mjs` | Keep: actual geometry and deterministic production simulation; never turn findings into warnings to obtain green. |

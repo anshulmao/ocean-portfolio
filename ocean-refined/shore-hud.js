@@ -69,6 +69,12 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
     waiting=[];show(entry);
   }
   function quiet(){waiting=[];line.hidden=true;}
+  // Words for a screen reader alone. They wait for a note that is still being read.
+  function aside(text){if(line.hidden)say(text);else waiting.push({text,aside:true});}
+  function next(){
+    line.hidden=true;
+    while(line.hidden&&waiting.length){const entry=waiting.shift();if(entry.aside)say(entry.text);else show(entry);}
+  }
 
   // The tag stands at the thing, or at the edge of the view on the side where the thing is.
   const spot=new T.Vector3();
@@ -156,11 +162,11 @@ export function createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}){
   }
 
   return {
-    ui,el,note,say,quiet,offer,open,close,toggle,nudge,pinned,leap,
+    ui,el,note,aside,quiet,offer,open,close,toggle,nudge,pinned,leap,
     get card(){return card;},get tagged(){return !pin.hidden;},
     choose(){if(ui.contains(document.activeElement)&&document.activeElement!==ui)document.activeElement.click();},
     back(label){if(leave.getAttribute('aria-label')!==label)leave.setAttribute('aria-label',label);},
-    tick(clock){now=clock;if(!line.hidden&&clock>until){line.hidden=true;if(waiting.length)show(waiting.shift());}},
+    tick(clock){now=clock;if(!line.hidden&&clock>until)next();},
     // Speed and where the bow points; null puts it away.
     reading(r){
       if(read.hidden!==!r)read.hidden=!r;
