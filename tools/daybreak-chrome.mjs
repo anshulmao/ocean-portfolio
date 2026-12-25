@@ -14,7 +14,9 @@ const assetName = (name) => {
 };
 const styleFiles = ['portfolio-ui.css', 'common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css'];
 const styles = Object.fromEntries(styleFiles.map(name => [name, `<link rel="stylesheet" href="${assetName(name)}">`]));
-export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surface.js')}" defer></script>`;
+// The diver under the home page (under-page.js) is a picture behind the words: fetched once everything else has settled.
+const underPage = `<script type="module">if(document.querySelector('.daybreak-reading'))addEventListener('load',()=>(window.requestIdleCallback??setTimeout)(()=>import('${assetName('under-page.js')}'),{timeout:6000}))</script>`;
+export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surface.js')}" defer></script>${underPage}`;
 
 const SKY_SWITCH = '<button class="site-bar-tool daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="daybreak-switch-day"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="daybreak-switch-night" d="M20 15.4A8.7 8.7 0 0 1 8.6 4a8.7 8.7 0 1 0 11.4 11.4Z"/></svg></button>';
 const HOME_LINK = '<a class="site-bar-tool site-bar-home" href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a>';

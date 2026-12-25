@@ -22,11 +22,12 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   const origin = new URL(siteURL).origin;
   const target = path.join(out, 'assets/daybreak');
   await fs.mkdir(target, {recursive: true});
-  for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'portfolio-entry.js', 'landing-analytics.js']) {
+  for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'under-page.js', 'portfolio-entry.js', 'landing-analytics.js']) {
     await fs.cp(path.join(assets, name), path.join(target, name), {recursive: true});
   }
   // Its one relative address is the font, which both halves load from the same place.
   await fs.writeFile(path.join(target, 'portfolio-ui.css'), (await fs.readFile(SHARED_STYLES, 'utf8')).replaceAll('./assets/', '/assets/'));
+  await fs.copyFile(new URL('../ocean-refined/page-surface.js', import.meta.url), path.join(target, 'page-surface.js'));
   await buildPortfolioFaq(path.join(assets, 'faq'), target);
   const overview = content.about.entries.find((v) => v.id === 'overview') ?? content.about.entries[0];
   const person = {'@context': 'https://schema.org', '@type': 'Person', '@id': origin + '/#person', name: 'Anshul Ramprasad',
