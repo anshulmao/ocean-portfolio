@@ -117,8 +117,7 @@ test('retired words stay retired on every reading page', () => {
   }
 });
 
-// The ocean's page is edited by another lane of the same change. These are the words it has to end up with, so this
-// test is expected to fail on a branch that does not have that lane yet and to pass once they are merged.
+// The ocean's own page is written by hand, so it is checked against the same words.
 test('the ocean page says who this is in the same words', () => {
   const page = source('ocean-refined/index.html');
   assert.equal(text(within(page, /<div class="wordmark">[\s\S]*?<span>([\s\S]*?)<\/span>/)), IDENTITY.roleLine);

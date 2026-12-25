@@ -148,7 +148,7 @@ let gapCursor=0,stride=1,sinceDraw=0,drawCount=0,lastDraw=0,gpuTier='unknown',st
 // Render budget: 'full' draws at the display's pace (55 to 100 frames a second), 'reduced' at 30, 'idle' at 15. Left on
 // 'auto', the scene idles behind a dialog that covers it, halves behind the settings panel, and halves at the surface
 // once nobody has touched the page for a few seconds; any input brings it straight back.
-const BUDGET_FPS={reduced:30,idle:15},IDLE_AFTER=6000;
+const BUDGET_FPS={reduced:30,idle:15,covered:2},IDLE_AFTER=6000;
 // Called with the camera after each drawn frame, as it was drawn: whatever on the page is pinned to a point in the scene
 // (site-cards.js) is placed there in the same frame, so it does not trail the view by one as it turns.
 const drawHooks=[];
@@ -1436,6 +1436,9 @@ function renderBudget(){
   if(budgetAsked!=='auto')return budgetAsked;
   if(performance.now()<viewMovingUntil&&!diveHeldFor)return 'full';
   // A panel open over the reef: the picture behind it is idle. Not before it is up (a landmark's reveal plays first).
+  // The reading sheet covers the whole screen and lets nothing through, so the scene only ticks over behind it, once
+  // nothing is still being built (that work is paced by drawn frames).
+  if(interfaceOpen&&document.getElementById('landmark-dialog')?.open&&!jobs.length&&!warmQueue.length&&!modelsBusy)return 'covered';
   if(interfaceOpen&&document.querySelector('dialog[open]'))return 'idle';
   if(movementPanelOpen||settingsMenuOpen)return 'reduced';
   // A dive held at the waterline (see updateWorld) waits on the work, not on the picture: the camera is still and the

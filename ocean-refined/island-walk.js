@@ -730,7 +730,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(ground>0)here=position.z>0?0:1;
     if(land!==(ground>.28)){
       land=!land;cue('splash');
-      if(land)note(islands[here]+(wearing?' · You can leave your gear on the sand':' · Gear on '+islands[gearPoint.item.isle]));
+      if(land)note(islands[here]+(wearing?' · '+(document.documentElement.dataset.input==='touch'?'Move with the stick, drag to look':'Move with W A S D, drag to look'):' · Gear on '+islands[gearPoint.item.isle]));
       else if(!wearing)note('Surface swimming only. Retrieve your gear to dive.');
     }
     step+=speed*dt;
