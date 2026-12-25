@@ -155,3 +155,8 @@ dialog.dive-prompt::backdrop{background:#031e2b8f}
 .plan-chart .plan-marks .plan-mark[data-kind=primary] i:before{background:currentColor}
 .plan-chart .island-name{pointer-events:none;position:absolute;translate:-50% -50%;font:600 9px/1.1 var(--holo-font);color:#163b3d;white-space:nowrap;letter-spacing:.025em}
 @media(max-width:760px){.plan-chart .plan-mark[data-kind=primary] span{font-size:8px;letter-spacing:.02em}}
+/* The marks stay small so a crowded chart reads; under a finger each answers over a 40px circle around it. */
+@media(pointer:coarse){
+  .plan-chart .plan-mark::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+  .plan-chart .plan-mark[data-kind=scenic]::after{inset:-11px}
+}

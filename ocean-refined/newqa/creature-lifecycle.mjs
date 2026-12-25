@@ -9,7 +9,9 @@ try{
  for(const id of ['whale','whale-shark','orcas','dolphins','blacktips','tuna']){
   if(!c.debug.spawn(id,p)||!c.debug.seek(id,.5))throw Error('Unable to start '+id);c.update(.1,p,null);
   const actors=c.sites();if(!actors.length||!c.diagnostics.finite)throw Error('Non-finite or absent actors '+id);
-  c.debug.seek(id,2);c.update(.1,p,null);
+  // An encounter ends once it is past its line and out of the diver's sight: the first step carries the animals
+  // there from where the seek found them, the second sees them gone.
+  c.debug.seek(id,2);c.update(.1,p,null);c.update(.1,p,null);
   const slot=c.debug.slots().find(s=>s.slot===(['whale','whale-shark','orcas'].includes(id)?'giant':'pelagic'));
   if(slot.active!==null||slot.wait<=0)throw Error('Encounter did not switch off '+id);samples.push({id,cooldown:slot.wait});
  }

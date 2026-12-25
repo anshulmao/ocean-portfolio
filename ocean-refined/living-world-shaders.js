@@ -280,6 +280,7 @@ function seahorseGeometry() {
   m.sweep(path, radii, 5, (x, y) => { const v = .78 + 1.2 * y; return [v, v, v]; }, (x, y) => [clamp01(y / .17), 0, 0, 0], { up: [0, 0, 1] });
   m.fan([[0, .1, -.012], [0, .12, -.04], [0, .092, -.045], [0, .07, -.02]], [1, 1, 1], [.5, 0, 0, 0]);
   m.fan([[0, .178, .004], [0, .195, -.006], [0, .186, -.02], [0, .168, -.01]], [1, 1, 1], [1, 0, 0, 0]);
+  for (const side of [-1, 1]) m.blob(side * .0125, .17, .013, .0035, .0045, .0045, 5, 3, [.03, .03, .04], [1, 0, 0, 0]);
   return m.build();
 }
 
@@ -331,7 +332,8 @@ function turtleGeometry() {
   for (const side of [-1, 1]) {
     m.blob(side * .05, .058, .565, .012, .012, .012, 4, 3, [.02, .03, .03], ZERO4);
     const flip = (x) => [clamp01((Math.abs(x) - .22) / .4), 0, 0, 0];
-    m.fan([[side * .2, -.02, .27], [side * .62, -.035, .2], [side * .52, -.035, -.02], [side * .24, -.02, .09]], skin, flip);
+    // Long front flippers, swept back and tapered like a wing rather than a paddle.
+    m.fan([[side * .2, -.02, .29], [side * .47, -.03, .31], [side * .68, -.04, .17], [side * .78, -.045, -.04], [side * .7, -.045, -.09], [side * .5, -.035, .04], [side * .23, -.02, .11]], skin, flip);
     m.fan([[side * .17, -.02, -.27], [side * .36, -.03, -.42], [side * .24, -.03, -.5], [side * .1, -.02, -.34]], skin, flip);
   }
   return m.build();

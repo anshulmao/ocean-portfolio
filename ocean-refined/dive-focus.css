@@ -132,3 +132,13 @@ html body .diver-profile .surface-ending-more :is(a,button){min-height:40px;bord
   .surface-ending-more{display:none}
   .diver-profile-bar{margin-bottom:6px}
 }
+/* On a phone the atlas and a site's card open over the top-left of the dive. The way back to the surface steps aside
+   for them rather than showing through their edges; it returns when they close, and Settings keeps its own. */
+@media (max-width:599px),(pointer:coarse){
+  html body[data-submerged="true"]:has(.reef-map[data-view="full"]:not([hidden])) .hero,
+  html body[data-submerged="true"][data-site-card] .hero{visibility:hidden}
+}
+/* A site's card spans a phone's width; the small chart under its corner waits until the card closes. */
+@media (max-width:599px){
+  html body[data-submerged="true"][data-site-card] .reef-map:not([data-view="full"]){visibility:hidden}
+}

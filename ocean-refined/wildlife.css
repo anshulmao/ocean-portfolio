@@ -36,6 +36,10 @@ html body button.bloom[aria-disabled="true"]{color:#c0dddf;cursor:default}
 html body .finds-tool{color:#ffe5ad}
 html body .finds-tool b{font:500 12px/1 var(--o-display);font-variant-numeric:tabular-nums}
 .touch-actions [data-photo]{grid-column:1}
+/* The shutter shares its row with the finds counter and the light pulse, so it is one key wide here: the labelled,
+   two-key shutter of controls.css reached under the counter and lost its label to it. */
+html[data-input="touch"] body .touch-actions [data-photo]{min-width:0;width:var(--key)}
+html[data-input="touch"] body .touch-actions [data-photo]::after{content:none}
 .touch-actions .finds-tool{grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .touch-actions .finds-tool span{display:none}
 .touch-actions .finds-tool svg{height:15px;width:15px}

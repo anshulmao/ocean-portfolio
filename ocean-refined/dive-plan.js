@@ -98,7 +98,7 @@ const plan = node('dialog', 'dive-plan holo-deep', `<div class="plan-wrap">
     <div class="plan-sign"><div class="plan-board holo">
       <div class="plan-chart"><canvas width="624" height="664" role="img" aria-label="Depth chart of the reef with 5 metre contours. Palm Island below and North Cay above the deep basin."></canvas><span class="island-name" style="left:29%;top:92%">Palm Island</span><span class="island-name" style="left:79%;top:5.6%">North Cay</span><span class="plan-north" aria-hidden="true"><i></i>N</span><span class="plan-entry" aria-hidden="true"><i></i>Entry</span><div class="plan-marks" role="group" aria-label="Dive sites"></div></div>
       <p class="plan-key"><span class="key-ramp" aria-hidden="true"></span><span>0 m</span><span>20 m</span><span>40 m</span><span class="key-note">5 m contours</span><span class="key-note"><b class="key-x" aria-hidden="true"></b>Dive site</span><span class="key-note"><b class="key-dot" aria-hidden="true"></b>Reef feature</span></p>
-      <nav class="outer-sites" aria-label="Outer reef habitats"></nav>
+      <nav class="outer-sites" aria-label="Outer reef habitats" data-scroll-x></nav>
     </div><i class="plan-post" aria-hidden="true"></i><i class="plan-post" aria-hidden="true"></i></div>
     <aside class="plan-info holo holo--reading" aria-live="polite" aria-atomic="true"><div class="plan-art"></div><p class="holo-label plan-kicker"></p><h3></h3><dl><div><dt>Depth</dt><dd class="plan-depth"></dd></div><div><dt class="plan-from">From the surface</dt><dd class="plan-swim"></dd></div></dl><div class="plan-facts"></div><button type="button" class="plan-start holo-chip holo-chip--go">Start dive here <span aria-hidden="true">→</span></button></aside>
   </div>

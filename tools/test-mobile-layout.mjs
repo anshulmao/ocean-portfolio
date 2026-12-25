@@ -42,7 +42,8 @@ if (only && !Object.hasOwn(PROFILES, only)) throw Error(`Unknown layout profile:
 
 // Runs in the page. Everything visible that is text or a control is a "leaf"; leaves belong to the nearest fixed
 // (or sticky) ancestor, their "component"; an absolute element placed against the page itself (no positioned ancestor:
-// the page never scrolls, so the HUD's absolute instruments are as fixed as the rest) is a component too. Overlaps are
+// the page never scrolls, so the HUD's absolute instruments are as fixed as the rest) is a component too, and so are
+// the bar, dock and sheets placed against the full-screen island layer. Overlaps are
 // only counted between different components: two parts of one
 // card may sit close, but the tour card may not sit on the depth chip. Anything behind an open modal dialog is inert
 // and skipped, so a reading sheet is measured on its own.
@@ -50,7 +51,7 @@ function measure({phone, dive}) {
   const W = innerWidth, H = innerHeight, modal = document.querySelector(':modal');
   const opacity = el => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || s.contentVisibility === 'hidden') return 0; o *= +s.opacity; } return o; };
   const name = el => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}`;
-  const component = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'DIALOG' && n.open) return n; const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky' || (p === 'absolute' && n.offsetParent === document.body)) return n; } return document.body; };
+  const component = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'DIALOG' && n.open) return n; const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky' || (p === 'absolute' && (n.offsetParent === document.body || n.offsetParent?.id === 'island-walk'))) return n; } return document.body; };
   const ownText = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
   // What of a box is on screen: cut by every ancestor that clips its overflow (a scrolling panel, a round lens).
   const seen = (el, r) => { let left = r.left, top = r.top, right = r.right, bottom = r.bottom; for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const b = n.getBoundingClientRect(); left = Math.max(left, b.left); top = Math.max(top, b.top); right = Math.min(right, b.right); bottom = Math.min(bottom, b.bottom); } return {left, top, right, bottom, width: right - left, height: bottom - top}; };
@@ -87,7 +88,8 @@ function measure({phone, dive}) {
     const share = w * h / Math.min(a.r.width * a.r.height, b.r.width * b.r.height);
     if (share > .1) overlaps.push(`${name(a.c)} "${a.text || a.name}" over ${name(b.c)} "${b.text || b.name}" (${Math.round(share * 100)}%)`);
   }
-  const targets = phone ? leaves.filter(l => l.control && !l.el.closest('p,li,dd') && (l.box.width < 40 || l.box.height < 40)).map(l => `${l.name} "${l.text}" ${Math.round(l.box.width)}x${Math.round(l.box.height)}`) : [];
+  // A mark on the site map is drawn small so the chart reads; its touch area is a 40px circle around it (dive-plan.css).
+  const targets = phone ? leaves.filter(l => l.control && !l.el.closest('p,li,dd,.plan-marks') && (l.box.width < 40 || l.box.height < 40)).map(l => `${l.name} "${l.text}" ${Math.round(l.box.width)}x${Math.round(l.box.height)}`) : [];
   const scroll = [];
   if (document.scrollingElement.scrollWidth > W + 1) scroll.push(`page is ${document.scrollingElement.scrollWidth}px wide`);
   if (modal) for (const el of modal.querySelectorAll('*')) { const s = getComputedStyle(el); if (/(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1 && !el.matches('[role=tablist],[data-scroll-x]')) scroll.push(`${name(el)} scrolls sideways`); }
@@ -179,6 +181,39 @@ async function run(profileName) {
   });
   await step('reading-glance', async () => { await page.evaluate(() => oceanArchive.open('glance')); await state('reading-glance'); });
   await step('reading-project', async () => { await page.evaluate(() => oceanArchive.open('projects', 'rae')); await state('reading-project'); await page.evaluate(() => oceanArchive.close()); });
+  // The site map (dive-plan.js). Its chart has to be on the screen: a row of chips once set the board's width on a
+  // phone and laid the chart out off the left edge, with nothing to show for it but an empty sheet.
+  await step('site-map', async () => {
+    await page.evaluate(() => window.oceanPlan.open());
+    await page.waitForFunction(() => document.querySelector('#dive-plan canvas')?.dataset.source, null, {timeout: 10000});
+    await state('site-map');
+    const chart = await page.evaluate(() => { const r = document.querySelector('#dive-plan canvas').getBoundingClientRect(); return [r.left, r.right, innerWidth]; });
+    if (chart[0] < 0 || chart[1] > chart[2] + 1) throw Error(`the chart is off the screen (${Math.round(chart[0])} to ${Math.round(chart[1])} of ${chart[2]}px)`);
+    await page.evaluate(() => window.oceanPlan.close());
+    await page.waitForFunction(() => !document.querySelector('#dive-plan').open, null, {timeout: 5000});
+  });
+  // Above the water: the island picker, then the island's own bar and dock (island-walk.js) exploring, with the journal
+  // open, placing a camp, at camp and at the sailboat's helm. Time is stepped, so a slow renderer still walks there.
+  await step('islands', async () => {
+    const advance = seconds => page.evaluate(t => oceanControls.step(t, 1 / 15), seconds);
+    await press(page.locator('#visit-shore'));
+    await state('islands');
+    await press(page.locator('[data-visit="0"]')); await advance(1);
+    if (!await page.evaluate(() => window.oceanShore.state.land)) throw Error('did not come ashore on Palm Island');
+    await state('island');
+    await press(page.locator('#shore-log')); await state('island-journal'); await press(page.locator('#shore-log'));
+    await press(page.locator('#shore-camp')); await advance(14);
+    if (!await page.evaluate(() => window.oceanShore.state.placing)) throw Error('the camp preview did not open');
+    await state('island-camp-placing');
+    await press(page.locator('#camp-place')); await advance(.5); await state('island-camp');
+    await press(page.locator('#camp-pack')); await advance(.5);
+    await press(page.locator('#shore-boat')); await advance(26);
+    if (!await page.evaluate(() => window.oceanShore.state.boat.riding)) throw Error('did not board the sailboat');
+    await state('island-helm');
+    await press(page.locator('#leave-boat')); await advance(.4);
+    await press(page.locator('#leave-shore')); await advance(1);
+    if (await page.evaluate(() => window.oceanShore.state.active)) throw Error('Back did not return to the surface');
+  });
   await step('dive', async () => {
     await page.evaluate(() => oceanControls.startDive({capture: false}));
     await page.waitForFunction(() => oceanDiagnostics.submerged && !oceanControls.getTransition() && oceanControls.getMode() === 'diver', null, {timeout: 120000});
