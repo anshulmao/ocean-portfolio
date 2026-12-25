@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCall, reach} from '../ocean-refined/shore-glint.js';
+import {entries, progress, recovered, trail} from '../ocean-refined/island-journal.js';
 
 const shell = {name: 'shell'}, bell = {name: 'bell'};
 // Walk through distances one second apart and return what was heard at each.
@@ -33,4 +34,19 @@ test('the notes come from the side it lies on', () => {
   const at = side => createCall()(shell, 10, side, 5);
   assert.deepEqual([0, 1.5, -1.5, 3].map(side => at(side).where), ['ahead', 'on your left', 'on your right', 'behind you']);
   assert.ok(at(1.5).pan < -.6 && at(-1.5).pan > .6 && Math.abs(at(0).pan) < .01);
+});
+
+test('the journal names what is found and only hints at the rest', () => {
+  recovered.clear();
+  const all = trail.filter(item => item.isle === 0), [first, ...rest] = all, text = () => JSON.stringify(entries(0));
+  assert.equal(progress(0), 'Four things to find');
+  assert.ok(all.every(item => !text().includes(item.name)), 'nothing is named before it is found');
+  recovered.add(first.name);
+  assert.equal(progress(0), 'One of four found');
+  assert.ok(text().includes(first.name) && rest.every(item => !text().includes(item.name)));
+  assert.ok(entries(0).every(({where}) => where.length > 8), 'everything has a place or a hint');
+  for (const item of rest) recovered.add(item.name);
+  assert.equal(progress(0), 'All four found');
+  assert.equal(progress(1), 'Three things to find');
+  recovered.clear();
 });

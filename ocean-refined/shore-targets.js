@@ -14,7 +14,7 @@ export function shoreTargets(coast,open){
   const targets=coast.shores.map((shore,index)=>{
     const pin=document.createElement('button');
     pin.className='landing';pin.type='button';pin.dataset.island=index;
-    pin.innerHTML='<i></i><span>Visit '+islands[index]+' <b>↗</b></span>';
+    pin.innerHTML='<i></i><span class="w-btn"><b class="w-key">F</b>Visit '+islands[index]+'</span>';
     pin.setAttribute('aria-label','Visit '+islands[index]);
     pin.hidden=true;document.body.append(pin);
     const point=shore.localToWorld(index?new T.Vector3(-65,3,shoreZ(-65,.21,true)):new T.Vector3(-78,3.4,43));

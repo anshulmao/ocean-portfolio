@@ -10,7 +10,7 @@ import {createShoreCamera} from './shore-camera.js';
 import {createCall,createGlint,reach} from './shore-glint.js';
 import {createShoreHud} from './shore-hud.js';
 import {createIslandProps} from './island-props.js';
-import {islands,trail,recover,recovered} from './island-journal.js';
+import {entries,islands,numbers,progress,recover,recovered,trail} from './island-journal.js';
 import {findIcons,shoreIcon,shoreKeys} from './shore-controls.js';
 
 // On foot, in the water and at the helm. Only the visitor's own keys, stick or gamepad move them: everything else answers
@@ -18,7 +18,6 @@ import {findIcons,shoreIcon,shoreKeys} from './shore-controls.js';
 const clamp=T.MathUtils.clamp;
 const cue=detail=>dispatchEvent(new CustomEvent('islandcue',{detail}));
 const swing=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
-const numbers=['None','One','Two','Three','Four','Five','Six','Seven'];
 export function createIslandWalk({coast,materials,wake,onChange}){
   const landings=shoreTargets(coast,i=>open(window.oceanControls.getCamera(),i));
   const hud=createShoreHud({act,back,jump,turnCamp,cancelCamp,rows,page}),{ui,el,note}=hud;
@@ -367,25 +366,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       {id:'settings',icon:'settings',label:'Settings',run(){releaseMouse();reset();window.oceanHud?.setMenu?.(true);}}
     ].filter(Boolean);
   }
-  // The journal: what was found, and for the rest a hint in words. A place whose own words change keeps those.
-  const hints={
-    'At the first pair of palms':'Low on the beach, by the first palms','On the thatched jetty':'Out of the sun, over the water',
-    'Up the sandy path to the lookout':'High ground, out of the shade','On the far beach':'The far beach, above the tide line',
-    'By the driftwood on North Cay':'Among the driftwood','On the ridge above the cay':'The top of the ridge, open to the sky',
-    'At the western end of the cay':'The western end, where the sand runs out'
-  };
-  const guesses=['Something the tide left','Something that rings','Something that tells the time','Something that drifted in'];
-  const tally=isle=>{const finds=trail.filter(f=>f.isle===isle);return [finds,finds.filter(f=>recovered.has(f.name)).length];};
   function page(isle=leaf){
     leaf=isle;
-    const [finds,found]=tally(isle),[others,seen]=tally(1-isle),all=numbers[finds.length].toLowerCase();
     return {
-      title:islands[isle],
-      lead:found===finds.length?'All '+all+' found.':(found?numbers[found]+' of '+all+' found. ':'')+'Walk the shore and look for what does not belong to the sand.',
-      entries:finds.map(({name,hint,kind})=>recovered.has(name)
-        ?{icon:findIcons[kind],found:true,name,where:'Found '+hint[0].toLowerCase()+hint.slice(1)}
-        :{icon:findIcons[kind],found:false,name:guesses[kind],where:hints[hint]??hint}),
-      other:{icon:'palm',label:islands[1-isle],sub:(seen?numbers[seen]:'None')+' of '+numbers[others.length].toLowerCase()+' found',stay:true,run:focus=>openJournal(1-isle,focus)}
+      title:islands[isle],lead:progress(isle)+'. Walk the shore and look for what does not belong to the sand.',
+      entries:entries(isle).map(entry=>({...entry,icon:findIcons[entry.kind]})),
+      other:{icon:'palm',label:islands[1-isle],sub:progress(1-isle),stay:true,run:focus=>openJournal(1-isle,focus)}
     };
   }
   function openJournal(isle=here,focus=true){reset();hud.open('journal',{focus,isle});}
