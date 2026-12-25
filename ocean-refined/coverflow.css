@@ -21,7 +21,7 @@
   width: var(--cf-width) !important; height: var(--cf-height) !important;
   padding: 0 !important; margin: 0 !important;
   min-width: 0 !important; max-width: none !important; flex: none !important;
-  transform: translate(calc(-50% + var(--cf-x) + var(--cf-drag,0px)), -50%) perspective(1050px) rotateY(var(--cf-angle)) scale(var(--cf-scale));
+  transform: translate(calc(-50% + var(--cf-x) + var(--cf-drag,0px)), -50%) scale(var(--cf-scale)) scaleX(var(--cf-foreshorten)) skewY(var(--cf-angle));
   transform-origin: center;
   z-index: var(--cf-layer); opacity: var(--cf-opacity);
   transition: transform 420ms cubic-bezier(.22,.7,.22,1), opacity 300ms ease-out;
@@ -32,14 +32,14 @@
 [data-coverflow] > [data-coverflow-current] > :is(.screen-view,.media-full) {
   display: block !important; width: 100% !important; height: 100% !important;
   max-width: none !important; max-height: none !important; aspect-ratio: auto !important;
-  padding: 0 !important; overflow: visible !important; isolation: auto;
+  padding: 0 !important; overflow: hidden;
   box-shadow: 0 9px 26px #00132340 !important;
 }
 [data-coverflow] > [data-coverflow-current] img {
   display: block; width: 100% !important; height: 100% !important;
   max-width: none !important; max-height: none !important;
   object-fit: contain !important;
-  border-radius: inherit;
+  border-radius: 10px;
   scale: 1 !important;
   -webkit-user-drag: none;
 }

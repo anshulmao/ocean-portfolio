@@ -52,14 +52,15 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
       // Place the projected inner edge outside the front image, leaving a real
       // visual gap even after rotation and perspective foreshortening.
       const scale = ratio[i] >= 1.25 ? (distance > 1 ? .52 : .72) : (distance > 1 ? .78 : .91);
-      const half = size.width * scale / 2, angle = 51 * Math.PI / 180;
+      const foreshorten = distance ? .65 : 1, half = size.width * scale * foreshorten / 2;
       const gap = narrow ? 7.5 : 24;
       const inner = center.width / 2 + gap + Math.max(0,distance-1)*width*.23;
-      const x = sign * (inner + half*Math.cos(angle)*1050/(1050+half*Math.sin(angle)));
+      const x = sign * (inner + half);
       slide.style.setProperty('--cf-width', size.width.toFixed(2) + 'px');
       slide.style.setProperty('--cf-height', size.height.toFixed(2) + 'px');
       slide.style.setProperty('--cf-x', distance ? x.toFixed(2) + 'px' : '0px');
-      slide.style.setProperty('--cf-angle', (-sign * 51) + 'deg');
+      slide.style.setProperty('--cf-angle', (-sign * 9) + 'deg');
+      slide.style.setProperty('--cf-foreshorten', foreshorten);
       slide.style.setProperty('--cf-scale', distance ? scale : 1);
       slide.style.setProperty('--cf-layer', String(count + 3 - distance));
       slide.style.setProperty('--cf-opacity', distance === 0 ? '1' : distance === 1 ? '.83' : distance === 2 ? '.44' : '0');

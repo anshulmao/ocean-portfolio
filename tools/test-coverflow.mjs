@@ -112,7 +112,11 @@ try{
      const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
      await measure(page,num,kind);
      const before=await screenshot(page,`${width}-${id}-day`);
-     
+     if(id==='rae'&&width>=1000&&shots){
+       // Keep an actual viewport capture as well as the gallery crop so the
+       // visible angled neighbours can be reviewed in both browser engines.
+       await page.screenshot({path:path.join(shots,`${width}-${id}-viewport.png`),scale:'css'});
+     }
      await track.press('ArrowLeft');await waitIndex(page,num-1,num);await page.waitForTimeout(450);await screenshot(page,`${width}-${id}-wrapped`);await measure(page,num,kind);
      await track.press('ArrowRight');await waitIndex(page,0,num);await page.waitForTimeout(450);
      await track.press('ArrowRight');await waitIndex(page,1,num);await page.waitForTimeout(450);await measure(page,num,kind);
