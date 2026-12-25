@@ -5,6 +5,7 @@ import test from 'node:test';
 import {DataTexture,MeshStandardMaterial,PlaneGeometry,RedFormat,ShaderLib} from '../ocean-refined/vendor/three.module.min.js';
 import {stylize} from '../ocean-refined/ocean-look.js';
 import {createSeabed} from '../ocean-refined/seabed-surface.js';
+import {waterFragment} from '../ocean-refined/shaders.js';
 
 // A material's own source once its hooks have run. The renderer's chunks stay unresolved, so only the reads added here count.
 function compiled(material) {
@@ -36,4 +37,25 @@ test('A lit surface under the water takes three texture reads a pixel, coral as 
     const {fragmentShader} = compiled(stylize(new MeshStandardMaterial({roughness: .8}), options));
     assert.ok(reads(fragmentShader) <= 3, `${reads(fragmentShader)} texture reads a pixel with ${JSON.stringify(options)}`);
   }
+});
+
+// The lines of a shader that a program with these defines keeps. Only #if(n)def blocks, which is all the water has.
+function variant(source, ...defines) {
+  const open = [];
+  return source.split('\n').filter(line => {
+    const [, word, name] = line.match(/^\s*#(ifdef|ifndef|else|endif)\b\s*(\w*)/) || [];
+    if (word === 'ifdef' || word === 'ifndef') open.push(defines.includes(name) === (word === 'ifdef'));
+    else if (word === 'else') open.push(!open.pop());
+    else if (word === 'endif') open.pop();
+    return !word && !open.includes(false);
+  }).join('\n');
+}
+
+test('Each face of the water has a program that reads only what that face shows', () => {
+  const read = source => source.slice(source.indexOf('void main')).match(/\b(texture2D|textureLod|valueNoise|skyBase)\(/g).length;
+  const top = variant(waterFragment), under = variant(waterFragment, 'WATER_UNDER');
+  assert.ok(!top.includes('oceanBackdrop(-view') && !under.includes('uSeaMirror,'), 'neither carries the other face');
+  // By day four of the six: the last two are the plankton of the night.
+  assert.ok(read(top) <= 6, `${read(top)} reads from above`);
+  assert.ok(read(under) <= 6, `${read(under)} reads from below`);
 });
