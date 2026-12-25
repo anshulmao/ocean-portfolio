@@ -16,7 +16,7 @@
 .diver-profile .diver-profile-note{margin-top:8px}
 .diver-profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
 .diver-profile-links{display:flex;gap:16px;flex-basis:100%}
-.diver-profile-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--w-quiet);font-size:14px;text-underline-offset:4px;text-decoration-color:var(--w-line)}
+.diver-profile-links a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:var(--w-quiet);font-size:14px;text-underline-offset:4px;text-decoration-color:var(--w-line)}
 .diver-profile-links a:hover{color:var(--w-ink)}
 .diver-profile-links a:focus-visible{outline:2px solid var(--w-mark);outline-offset:2px}
 /* The tail points down at the diver's head; it hides when the card had to sit over them. */

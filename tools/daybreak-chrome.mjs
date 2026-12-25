@@ -14,6 +14,7 @@ const assetName = (name) => {
 };
 const styleFiles = ['portfolio-ui.css', 'common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css'];
 const styles = Object.fromEntries(styleFiles.map(name => [name, `<link rel="stylesheet" href="${assetName(name)}">`]));
+const coverflowStyle = '<link rel="stylesheet" href="/coverflow.css?v=' + createHash('sha256').update(readFileSync(new URL('../ocean-refined/coverflow.css', import.meta.url))).digest('hex').slice(0, 12) + '">';
 export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surface.js')}" defer></script>`;
 
 const SKY_SWITCH = '<button class="site-bar-tool daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="daybreak-switch-day"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="daybreak-switch-night" d="M20 15.4A8.7 8.7 0 0 1 8.6 4a8.7 8.7 0 1 0 11.4 11.4Z"/></svg></button>';
@@ -39,7 +40,7 @@ export function daybreakFooter({contactLinks = []} = {}) {
 }
 
 export function daybreakStyles({project = false} = {}) {
-  return styles['portfolio-ui.css'] + styles['common.css'] + styles['daybreak.css'] + (project ? styles['daybreak-project.css'] : '') + styles['daybreak-controls.css'];
+  return styles['portfolio-ui.css'] + styles['common.css'] + styles['daybreak.css'] + (project ? styles['daybreak-project.css'] + coverflowStyle : '') + styles['daybreak-controls.css'];
 }
 
 // Utility documents share the reading-site chrome and palette without loading the interactive Ocean.

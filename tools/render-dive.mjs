@@ -59,12 +59,12 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const newTab = url => url.startsWith('https:') ? '<span class="sr-only"> (opens a new tab)</span>' : '';
   const linkIcon = link => link.icon ?? (link.download ? 'download' : link.url.startsWith('mailto:') ? 'mail' : /github/.test(link.url) ? 'code' : /linkedin/.test(link.url) ? 'users' : 'diagonal');
   // The sheet's pill: filled for the action the page is for.
-  const pill = (link, prefix, primary = false) => {
+  const pill = (link, prefix, primary = false, stripDiagonal = false) => {
     const url = localURL(link.url, prefix); if (!url) return '';
-    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}><span>${escape(link.label)}</span>${icon(linkIcon(link))}${newTab(url)}</a>`;
+    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}><span>${escape(link.label)}</span>${!stripDiagonal || linkIcon(link) !== 'diagonal' ? icon(linkIcon(link)) : ''}${newTab(url)}</a>`;
   };
-  const pills = (links, prefix, label, primaryFirst = false) => {
-    const items = (links ?? []).map((link, i) => pill(link, prefix, primaryFirst && i === 0)).filter(Boolean);
+  const pills = (links, prefix, label, primaryFirst = false, stripDiagonal = false) => {
+    const items = (links ?? []).map((link, i) => pill(link, prefix, primaryFirst && i === 0, stripDiagonal)).filter(Boolean);
     return items.length ? `<div class="dv-pills" role="group" aria-label="${escape(label)}">${items.join('')}</div>` : '';
   };
   const sourceSet = (asset, prefix) => (asset?.responsive ?? []).map(({src, width}) => `${localURL(src, prefix)} ${width}w`).join(', ');
@@ -166,21 +166,21 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const slides = screens.map((id, i) => {
       const asset = media[id], portrait = asset.height > asset.width;
       return `<figure data-screen-slide${portrait ? ' data-screen-portrait' : ''}>
-        <a class="screen-view" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(captionFor(id))}">${picture(id, prefix, {eager: !i, sizes: portrait ? '(max-width: 550px) 58vw, 340px' : '(max-width: 1320px) 88vw, 1156px'})}<span class="screen-zoom" aria-hidden="true">${icon('diagonal')}<span>Enlarge</span></span></a>
+        <a class="screen-view" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(captionFor(id))}">${picture(id, prefix, {eager: !i, sizes: portrait ? '(max-width: 550px) 58vw, 340px' : '(max-width: 960px) 90vw, 920px'})}</a>
         <figcaption><strong>${escape(captionFor(id))}</strong>${asset.description ? `<span>${escape(asset.description)}</span>` : ''}</figcaption></figure>`;
     }).join('');
-    const controls = screens.length > 1 ? `<div class="screen-controls" hidden>
+    const controls = screens.length > 1 ? `<div class="screen-controls coverflow-controls-sr" hidden>
       <output aria-label="Image position">1 / ${screens.length}</output>
       <div class="screen-arrows"><button type="button" data-screen-step="-1" aria-label="Previous image">&#8592;</button><button type="button" data-screen-step="1" aria-label="Next image">&#8594;</button></div>
       <div class="screen-thumbs" role="group" aria-label="Choose an image">${screens.map((id, i) =>
-        `<button type="button" data-screen-to="${i}" aria-label="Image ${i + 1}: ${escape(captionFor(id))}"${i ? '' : ' aria-current="true"'}><img src="${escape(localURL(media[id].responsive?.[0]?.src ?? media[id].src, prefix))}" width="84" height="54" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>`).join('')}</div></div>` : '';
+        `<button type="button" data-screen-to="${i}" aria-label="Image ${i + 1}: ${escape(captionFor(id))}"${i ? '' : ' aria-current="true"'}>${i + 1}</button>`).join('')}</div></div>` : '';
     const lightbox = screens.length ? `<dialog class="screen-lightbox" aria-labelledby="screen-lightbox-caption">
-      <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original ${icon('diagonal')}</a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
+      <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original </a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
     </dialog>` : '';
     const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
     const playable = rimRush ? links.shift() : null;
-    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true)}</div>` : '';
+    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true, true)}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     const first = media[screens[0]];
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
@@ -191,9 +191,9 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
         <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
       </div>
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
-        <div class="screen-heading"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
+        <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
         <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
-      <section class="dv-project-links" data-reading-section="project-links"><h2>Links</h2>${pills(links, prefix, entry.title + ' links', !rimRush)}</section>
+      <section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', !rimRush, true)}</section>
     </article>`;
   };
 

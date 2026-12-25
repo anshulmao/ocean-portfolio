@@ -56,6 +56,12 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build
       - run: npm run smoke
+      - name: Native emulated touchscreen coverflow swipe
+        run: node tools/test-coverflow.mjs
+        env:
+          COVERFLOW_BROWSER: chromium
+          COVERFLOW_WIDTHS: 320,390
+          COVERFLOW_CASES: rae,wattmana
       - name: Guided return and replay
         run: node tools/test-guided-return-browser.mjs
       - run: npm run test:services:browser
@@ -102,6 +108,11 @@ jobs:
         env:
           HERO_BROWSER: webkit
           HERO_SHOTS: hero-motion
+      - name: Responsive coverflow image gallery
+        run: node tools/test-coverflow.mjs
+        env:
+          COVERFLOW_BROWSER: webkit
+          COVERFLOW_SHOTS: coverflow-gallery
       # For the PR that removes the old sibling ring, reproduce the exact old UI
       # too. Once this fix lands, the base stops matching and this step is skipped.
       - name: Verify the original overlap against the PR base
@@ -125,6 +136,7 @@ jobs:
           path: |
             faq-loading
             hero-motion
+            coverflow-gallery
 
   # Phone, landscape and desktop layout (tools/test-mobile-layout.mjs). Software WebGL makes it the slowest job; keep it
   # out of the required checks until it has proved steady on GitHub's runners.
