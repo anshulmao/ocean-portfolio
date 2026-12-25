@@ -217,14 +217,16 @@ void main(){
   vec3 color=mix(vec3(.70,.565,.40),vec3(.84,.725,.555),smoothstep(-.3,.35,blot+.12*sin(y*3.)));
   float litter;vec3 bump=vec3(0.);
   if(near>.002){
-    vec2 q=p*.43,g=mat2(.8,.6,-.6,.8)*p;
-    vec4 sand=texture(uSurfaces,vec3(q,0.)),fine=texture(uSurfaces,vec3(g*1.9+.37,0.));
+    // Grain, ripples and lace are only read where they will show.
+    vec2 q=p*.43,g=mat2(.8,.6,-.6,.8)*p*1.9+.37,w=(mat2(.93,.36,-.36,.93)*p+blot*.9)*vec2(.52,.7),gx=dFdx(g),gy=dFdy(g),wx=dFdx(w),wy=dFdy(w);
+    vec4 sand=texture(uSurfaces,vec3(q,0.)),fine=vec4(.498),ripple=vec4(.498);
+    if(close>.01)fine=textureGrad(uSurfaces,vec3(g,0.),gx,gy);
     // Ripples only on open sand: low ones across the damp slope, sharper ones where the wind crosses the dry shelf.
     float open=(1.-map.g)*(1.-map.a)*(1.-shade),windy=open*smoothstep(.56,.8,mid)*smoothstep(1.,1.6,y)*.55,tidal=open*(1.-smoothstep(.0,.26,abs(y-.55)))*smoothstep(.5,.7,mid)*.3;
-    vec4 ripple=texture(uSurfaces,vec3((mat2(.93,.36,-.36,.93)*p+blot*.9)*vec2(.52,.7),1.));
-    float loose=mix(1.,.16,damp);
-    bump.xz=(sand.rg-.498)*1.5*loose*near+(fine.rg-.498)*mix(.75,.3,damp)*close+(ripple.rg-.498)*max(windy,tidal)*near;
-    color*=1.+near*((sand.b-.5)*mix(.5,.25,damp)+(ripple.b-.5)*.22*max(windy,tidal))+close*(fine.b-.5)*.85;
+    float loose=mix(1.,.16,damp),crests=max(windy,tidal);
+    if(crests>.01)ripple=textureGrad(uSurfaces,vec3(w,1.),wx,wy);
+    bump.xz=(sand.rg-.498)*1.5*loose*near+(fine.rg-.498)*mix(.75,.3,damp)*close+(ripple.rg-.498)*crests*near;
+    color*=1.+near*((sand.b-.5)*mix(.5,.25,damp)+(ripple.b-.5)*.22*crests)+close*(fine.b-.5)*.85;
     // Fallen leaves under the trees, small creeping leaves where it is greener: whichever there is more of.
     litter=smoothstep(.3,.55,map.g+blot*.45);float green=smoothstep(.34,.6,map.b+blot*.7);
     if(max(litter,green)>.01){
@@ -282,9 +284,11 @@ void main(){
   }
   color+=glint;
   // The lace a wave leaves at the top of its run.
-  float lip=y-vWash.x+blot*.05,lace=texture2D(uNoise,p*.61+blot).r;
-  float foam=smoothstep(.0,.03,.05-abs(lip-.012))*smoothstep(.34,.62,lace+.25*(vWash.x-vWash.z)*8.);
-  color=mix(color,(skyLight(vn)+sum*.6)*vec3(.92,.96,.96),foam*.62*uDetail);
+  float lip=y-vWash.x+blot*.05,edge=smoothstep(.0,.03,.05-abs(lip-.012))*uDetail;
+  if(edge>.01){
+    float lace=textureLod(uNoise,p*.61+blot,0.).r;
+    color=mix(color,(skyLight(vn)+sum*.6)*vec3(.92,.96,.96),edge*smoothstep(.34,.62,lace+.25*(vWash.x-vWash.z)*8.)*.62);
+  }
   gl_FragColor=vec4(mix(color,vHaze.rgb,vHaze.a),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -314,14 +318,14 @@ void main(){
   float layer=floor(vSurf.x*255.+.5),near=uDetail*(1.-smoothstep(18.,60.,range)),gloss=vSurf.y,shade=vTint.a;
   if(layer>.5&&layer<1.5){
     // Stone is wrapped on from the sides it faces, each fading out before the next takes over.
-    float up=abs(n.y);vec3 w=max(abs(n)-.45,0.);w*=w;w/=w.x+w.y+w.z;
+    float up=abs(n.y);vec3 w=max(abs(n)-.45,0.);w*=w*w;w/=w.x+w.y+w.z;
     float stain=texture2D(uNoise,vec2(vWorld.x+vWorld.z*.7,vWorld.y*.16)*.11).r,patch2=texture2D(uNoise,vec2(vWorld.x+vWorld.y*.6,vWorld.z-vWorld.y*.8)*.043).r;
     vec3 p=vWorld*.46,dx=dFdx(p),dy=dFdy(p),bump=vec3(0.);vec4 stone=vec4(.5);
     if(near>.002){
       stone=vec4(0.);
-      if(w.x>.01){vec4 s=textureGrad(uSurfaces,vec3(p.zy,2.),dx.zy,dy.zy);stone+=s*w.x;bump.zy+=(s.rg-.498)*w.x;}
-      if(w.y>.01){vec4 s=textureGrad(uSurfaces,vec3(p.xz,2.),dx.xz,dy.xz);stone+=s*w.y;bump.xz+=(s.rg-.498)*w.y;}
-      if(w.z>.01){vec4 s=textureGrad(uSurfaces,vec3(p.xy,2.),dx.xy,dy.xy);stone+=s*w.z;bump.xy+=(s.rg-.498)*w.z;}
+      if(w.x>.03){vec4 s=textureGrad(uSurfaces,vec3(p.zy,2.),dx.zy,dy.zy);stone+=s*w.x;bump.zy+=(s.rg-.498)*w.x;}
+      if(w.y>.03){vec4 s=textureGrad(uSurfaces,vec3(p.xz,2.),dx.xz,dy.xz);stone+=s*w.y;bump.xz+=(s.rg-.498)*w.y;}
+      if(w.z>.03){vec4 s=textureGrad(uSurfaces,vec3(p.xy,2.),dx.xy,dy.xy);stone+=s*w.z;bump.xy+=(s.rg-.498)*w.z;}
       n=normalize(n+bump*1.5*near);
     }
     color*=(1.+(stone.b-.52)*1.5*near)*(.78+.44*patch2);
@@ -381,14 +385,16 @@ void main(){
 }
 `;
 
-const layered=(data,size,layers,color)=>{
+const layered=(data,size,layers,color,sharp=1)=>{
   const texture=new THREE.DataArrayTexture(data,size,size,layers);
   texture.format=THREE.RGBAFormat;texture.type=THREE.UnsignedByteType;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;texture.anisotropy=4;
+  texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;texture.anisotropy=sharp;
   if(color)texture.colorSpace=THREE.SRGBColorSpace;
   texture.needsUpdate=true;return texture;
 };
-export function createIslandLook({skyMap}){
+// Filtering at a slant costs a phone more than it shows there.
+export function createIslandLook({skyMap,economy=false}){
+  const [leafSharp,groundSharp]=economy?[1,2]:[4,4];
   const flat=layered(new Uint8Array(4*SURFACE_LAYERS).fill(127),1,SURFACE_LAYERS,false),blank=new THREE.DataTexture(new Uint8Array(4),1,1);blank.needsUpdate=true;
   const shared={uCoastSky:skyMap??{value:blank},uTime:{value:0},uWind:{value:1},uNight:{value:0},uSea:{value:new THREE.Vector4(1,1,0,0)},
     uLeaves:{value:layered(new Uint8Array(4*LEAF_LAYERS),1,LEAF_LAYERS,true)},uLeafSize:{value:1},uSurfaces:{value:flat},uNoise:{value:valueTexture()},uDetail:{value:0},
@@ -407,8 +413,8 @@ export function createIslandLook({skyMap}){
       const deep=Math.sqrt(map.length/16),texture=new THREE.DataTexture(map,deep*4,deep);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
       material.uniforms.uMap.value?.dispose();material.uniforms.uMap.value=texture;
     },
-    setLeaves(data,size){const old=shared.uLeaves.value;shared.uLeaves.value=layered(data,size,LEAF_LAYERS,true);shared.uLeafSize.value=size;old.dispose();},
-    setSurfaces(data,size){const old=shared.uSurfaces.value;shared.uSurfaces.value=layered(data,size,SURFACE_LAYERS,false);old.dispose();look.detailed=true;},
+    setLeaves(data,size){const old=shared.uLeaves.value;shared.uLeaves.value=layered(data,size,LEAF_LAYERS,true,leafSharp);shared.uLeafSize.value=size;old.dispose();},
+    setSurfaces(data,size){const old=shared.uSurfaces.value;shared.uSurfaces.value=layered(data,size,SURFACE_LAYERS,false,groundSharp);old.dispose();look.detailed=true;},
     detailed:false,calm:false,
     update(elapsed,dt,night,calm){
       look.calm=calm;if(!calm)shared.uTime.value=elapsed;

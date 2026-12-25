@@ -97,7 +97,7 @@ export function screwpines(plan,set=leafSet()){
   return set.done();
 }
 
-// Grass, creepers, ferns, seedlings, fallen fronds and loose leaves, sorted along the shore.
+// Grass, creepers, ferns, seedlings, fallen fronds and loose leaves, and the screw-pines that stand among them.
 export function undergrowth(plan,economy,ground){
   const {cay}=plan,set=leafSet(),rand=seededRandom(cay?9311:8117),scale=islandScale(cay),lift=cay?.68:1,items=[];
   const inside=(x,z,k)=>plan.shrubs.some(s=>Math.hypot(s.x-x,s.z-z)*scale<s.r*k)||plan.stones.some(s=>s.r>.2&&Math.hypot(s.x-x,s.z-z)*scale<s.r*1.05);

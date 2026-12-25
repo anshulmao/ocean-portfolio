@@ -155,14 +155,15 @@ function cargoShip(){
 export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   const root=new THREE.Group();root.name='Distant islands and passing ships';
   const bank=preparedBank??openingShore(economy),{coast}=bank,plans=[bank,coast.cay].map(geometry=>geometry.userData.plan);
-  const look=createIslandLook({skyMap});
-  const add=(set,material,name,parent=root)=>{const mesh=staticMesh(set,material,name);parent.add(mesh);return mesh;};
-  add(highlands(economy),look.solid,'Far ridges');
+  const look=createIslandLook({skyMap,economy});
+  // Drawn from near to far as far as that is known: stones, leaves, the sand under them, the ridges. What is covered is not shaded.
+  const add=(set,material,name,parent=root)=>{const mesh=staticMesh(set,material,name);mesh.renderOrder=material===look.solid?-6:-5;parent.add(mesh);return mesh;};
+  add(highlands(economy),look.solid,'Far ridges').renderOrder=0;
   const jetty=add(landing(),look.solid,'Lagoon jetty');
 
   const shores=[bank,coast.cay].map((geometry,isle)=>{
     const mesh=new THREE.Mesh(geometry,look.ground(geometry.coast.map));
-    mesh.name=isle?'North cay':'Coconut palms and coral sand';mesh.userData.look=look;root.add(mesh);
+    mesh.name=isle?'North cay':'Coconut palms and coral sand';mesh.userData.look=look;mesh.renderOrder=-1;root.add(mesh);
     if(isle){mesh.scale.set(.64,.68,.64);mesh.rotation.y=Math.PI+.23;mesh.position.set(-18,0,-167);}
     return mesh;
   });
@@ -176,6 +177,7 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
     for(const s of plan.shrubs)Object.assign(s,{isle,place:{root:[...toWorld(plan.cay,s.x,s.y,s.z),s.r],form:[s.h,s.kind,s.seed*.999+Math.floor(s.tone*16),1],lie:s.lie}});
   });
   const plants=createPlants(plans,look,economy);root.add(...plants.meshes);
+  plants.meshes.forEach((mesh,i)=>{mesh.renderOrder=i%3-5;});
   const isles=[bank,coast.cay].map((geometry,isle)=>{
     const set={stones:add(geometry.coast.stones,look.solid,'Weathered granite '+isle),pines:null,near:null};
     const box=new THREE.Box3().setFromObject(shores[isle]);

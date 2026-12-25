@@ -52,7 +52,7 @@ export function tropicalShore(economy,cay=false){
 
 // What the plan does to the sand, painted over the whole island at about a third of a metre: r contact and canopy
 // shade, g leaf litter, b green cover, a trodden path. Read by the ground shader.
-export const MAP=[512,128];
+const MAP=[512,128];
 export function groundMap(plan,[w,h]=MAP){
   const {cay}=plan,scale=islandScale(cay),data=new Float32Array(w*h*4);
   const edge=new Float32Array(w),deep=new Float32Array(w);
@@ -87,7 +87,7 @@ export function groundMap(plan,[w,h]=MAP){
   for(const s of plan.logs)for(let t=-1;t<=1;t+=.25)dab(s.x+Math.cos(s.yaw)*s.length*.5*t/scale,s.z-Math.sin(s.yaw)*s.length*.5*t/scale,s.girth*2.6,0,.5,.3);
   const out=new Uint8Array(w*h*4);
   for(let k=0;k<out.length;k++)out[k]=Math.min(1,Math.max(0,data[k]))*255;
-  // Nobody rakes leaves off a path either, but feet keep most of it clear.
+  // Feet keep most leaves and all growth off a path.
   for(let k=0;k<out.length;k+=4){const f=1-out[k+3]/255*.82;out[k+1]*=f;out[k+2]*=1-out[k+3]/255;}
   return out;
 }
