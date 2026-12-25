@@ -165,7 +165,7 @@ export function createIslandProps(root,shores,materials){
       // From forty metres a find is a speck: it stays out of the drawing without passing for one already collected.
       entry.obj.layers.mask=d<40?1:0;for(const part of entry.obj.children)part.layers.mask=entry.obj.layers.mask;
       if(d<range){range=d;near=entry;}
-      if(d<20&&entry.item.name==='Harbour bell'){entry.obj.quaternion.copy(rest[i]).multiply(swing.setFromAxisAngle(box.set(1,0,0),.012*Math.sin(time*1.7)));entry.obj.updateMatrix();}
+      if(d<20&&entry.item.name==='Harbour bell'&&!look.calm){entry.obj.quaternion.copy(rest[i]).multiply(swing.setFromAxisAngle(box.set(1,0,0),.012*Math.sin(time*1.7)));entry.obj.updateMatrix();}
     });
     uGlint.value.w=0;
     if(!near)return;

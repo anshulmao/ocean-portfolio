@@ -409,9 +409,9 @@ export function createIslandLook({skyMap}){
     },
     setLeaves(data,size){const old=shared.uLeaves.value;shared.uLeaves.value=layered(data,size,LEAF_LAYERS,true);shared.uLeafSize.value=size;old.dispose();},
     setSurfaces(data,size){const old=shared.uSurfaces.value;shared.uSurfaces.value=layered(data,size,SURFACE_LAYERS,false);old.dispose();look.detailed=true;},
-    detailed:false,
+    detailed:false,calm:false,
     update(elapsed,dt,night,calm){
-      if(!calm)shared.uTime.value=elapsed;
+      look.calm=calm;if(!calm)shared.uTime.value=elapsed;
       shared.uWind.value=calm?.5:Math.min(2.6,.9+(sea.gain-1)*1.6+sea.swell*1.4);
       shared.uNight.value=night;shared.uSea.value.set(sea.gain,sea.chop,sea.swell,sea.shift);
       if(look.detailed&&shared.uDetail.value<1)shared.uDetail.value=calm?1:Math.min(1,shared.uDetail.value+dt*1.4);

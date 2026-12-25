@@ -59,7 +59,16 @@ Main modules: `world.js` (rendering/transitions), `exploration.js` (controls), `
 
 Open **Scene controls → Lighting → Increase brightness** to brighten the underwater scene (0–100%). The setting is saved locally. Sun/moon altitude and lunar illumination influence underwater light, shafts and sand caustics; depth still darkens water.
 
-`underwater-life.js` adds turtles, jellyfish, starfish and urchins using fourteen instanced batches. `distant-scenery.js` adds four islands and two ships in ten meshes. Imported landmarks and coral now use terrain-sampled final grounding; atlas arrivals and labels derive from their final bounds. All fifteen coral habitats are visible.
+`underwater-life.js` adds turtles, jellyfish, starfish and urchins using fourteen instanced batches. `distant-scenery.js` draws the coast: two islands that can be walked on, the far ridges, the jetty and two ships. Imported landmarks and coral now use terrain-sampled final grounding; atlas arrivals and labels derive from their final bounds. All fifteen coral habitats are visible.
+
+### The islands
+
+Everything on the two islands is made from code; nothing is downloaded.
+
+- `island-plan.js` decides what grows and lies where. Plants, stones, driftwood, the shade on the sand and the walker's obstacles all come from this one list.
+- `island-stone.js` and `island-flora.js` turn the plan into geometry; `island-paint.js` paints the leaf, bark, sand, rock and timber textures. `tropical-shore.js` runs all of it in a worker: ground and far stones first, leaves a moment later, and the close-up set only when someone heads for an island.
+- `island-look.js` holds the shaders, the levels of detail and the shadow map of the island being visited.
+- `island-props.js` makes the seven finds of `island-journal.js`. To move one, change its row there: stones or a log set around it are placed in `island-plan.js`, and `newqa/island-finds.mjs` checks that it is on the ground and can be reached.
 
 ### Expanded ecology
 

@@ -70,7 +70,7 @@ export function islandPlan(cay,economy,ground){
   front.forEach(([x,v,h,heading,reach],i)=>{if(i<kept)palm(x,v,h,heading,reach);else rand();});
   for(let n=0,tries=0;n<(economy?8:16)&&tries<400;tries++){
     const x=-56-rand()*112,v=.4+rand()*.46,z=shoreZ(x,v,cay);
-    if(laneDistance(x,v,cay)<1.5||camp(x,z)<6||nearFind(x,z)<2.4||palms.some(p=>Math.hypot(p.x-x,p.z-z)*scale<3.4))continue;
+    if(ground(x,z)*lift<1.2||laneDistance(x,v,cay)<1.5||camp(x,z)<6||nearFind(x,z)<2.4||palms.some(p=>Math.hypot(p.x-x,p.z-z)*scale<3.4))continue;
     palm(x,v,(8.5+rand()*9)*(cay?.8:1),rand()*360,1+rand()*2.4);n++;
   }
 
