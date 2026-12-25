@@ -3,7 +3,7 @@
 .dive-explorer{padding:0;width:min(1020px,calc(100vw - 72px));max-height:calc(100dvh - 72px);border-radius:19px;border:1px solid #90d9ce80;background:linear-gradient(135deg,#12424df5,#081e30fa);color:#e2f7ef;box-shadow:0 30px 120px #00131e90,inset 0 0 0 5px #071f2c55;overflow:auto}
 .dive-explorer::backdrop{background:#001e32b3}.dive-explorer .dialog-close{position:static;flex:none;width:36px;height:36px;cursor:pointer}
 
-.dive-explorer h2{font:500 clamp(28px,3.5vw,42px)/1.1 Montserrat,system-ui,sans-serif;letter-spacing:-.045em;margin:0;overflow-wrap:anywhere}
+.dive-explorer h2{font:500 clamp(28px,3.5vw,42px)/1.1 var(--o-display);letter-spacing:-.045em;margin:0;overflow-wrap:anywhere}
 
 .dive-explorer button:focus-visible,.dive-explorer select:focus-visible,.dive-explorer a:focus-visible{outline:2px solid #d1ffe4;outline-offset:4px}
 
@@ -21,7 +21,7 @@
 
 .dive-explorer .dialog-close{background:#6ab4bc12;border-color:#8bccd846;font-size:23px}
 
-.dive-explorer h2{font-family:Outfit,Montserrat,system-ui,sans-serif;font-size:clamp(32px,3.2vw,46px);letter-spacing:-.035em;font-weight:500;color:#edfdf9}
+.dive-explorer h2{font-family:var(--o-display);font-size:clamp(32px,3.2vw,46px);letter-spacing:-.035em;font-weight:500;color:#edfdf9}
 
 @media(max-width:600px){
 
