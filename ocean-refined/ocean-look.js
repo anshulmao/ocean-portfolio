@@ -259,12 +259,12 @@ reflectedLight.directDiffuse = lookIrradiance * diffuseColor.rgb * ( RECIPROCAL_
 // the two now differ by under one grey level in 255 on average.
 const SHEEN = '.07';
 
-const fragmentTint = /* glsl */ `#include <color_fragment>
-diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uLookSaturation) * uLookTint;
+const fragmentTint = grain => /* glsl */ `#include <color_fragment>
+diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uLookSaturation) * uLookTint;${grain ? `
 vec2 lookUV = vLookLocal.xz + vec2(.63,-.81) * vLookLocal.y;
 float patina = texture2D(uLookGrain, lookUV * .029).r - .5;
 float pores = texture2D(uLookGrain, lookUV * .36).r - .5;
-diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
+diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);` : ''}`;
 
 /**
  * Patch one MeshStandardMaterial. Existing onBeforeCompile hooks are kept.
@@ -272,8 +272,9 @@ diffuseColor.rgb *= 1. + (.19 * patina + .15 * pores) * (1. - metalness);`;
  * tint/saturation harmonise imported textures with the reef palette.
  * glow: how the local glows reach it. false: not at all (most of the reef is out of their reach); 'vertex' (or true):
  * per vertex; 'flat': one colour for the whole surface, kept current in glowColor by the caller (see lookGlowAt).
+ * grain: the pigment's patina and pores; false for a surface that brings its own.
  */
-export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false, characterFill = null } = {}) {
+export function stylize(material, { toon = .5, rim = .32, caustics = 1, tint = '#ffffff', saturation = 1, glow = false, glowColor = null, coral = false, characterFill = null, grain = true } = {}) {
   if (!material?.isMeshStandardMaterial || material.userData.oceanLook) return material;
   material.userData.oceanLook = true;
   // Under water the look paints its own haze and the scene fog is switched off (density 0), yet every pixel still
@@ -304,13 +305,13 @@ ${coral ? 'varying float vReefBloom;' : ''}
 uniform float uLookToon; uniform float uLookRim; uniform float uLookCaustic; uniform vec3 uLookTint; uniform float uLookSaturation;${glows === 'flat' ? ' uniform vec3 uLookGlowFlat;' : ''}
 ${characterFill ? 'uniform vec3 uLookCharacterFill;' : ''}
 ${causticGLSL}`)
-      .replace('#include <color_fragment>', fragmentTint)
+      .replace('#include <color_fragment>', fragmentTint(grain))
       .replace('#include <opaque_fragment>', fragmentShade(matte, glows, coral, characterFill));
     if (matte) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_fragment>', fragmentMatte).replace('#include <lights_fragment_begin>', '')
       .replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   };
-  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}${characterFill ? 'f' : ''}`;
+  material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|ocean-look-v14${coral ? 'c' : ''}${matte ? 'm' : 'g'}${glows ? glows[0] : ''}${characterFill ? 'f' : ''}${grain ? '' : 'p'}`;
   material.needsUpdate = true;
   return material;
 }
