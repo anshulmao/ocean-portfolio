@@ -6,15 +6,14 @@
    animations inside @supports, so a browser without them shows the finished page. Only transform and opacity move, except
    the one-off clip of the portrait. prefers-reduced-motion removes all of it. */
 
-@font-face{font-family:Outfit;src:url('./assets/fonts/outfit-400.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Outfit;src:url('./assets/fonts/outfit-500.woff2') format('woff2');font-weight:500;font-display:swap}
 
+@font-face{font-family:Manrope;src:url('./assets/fonts/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
 /* 1. Tokens ------------------------------------------------------------------------------------------------------- */
 :root{
   --text:#e8f3f7;--text-2:#c6d6e2;--muted:#9fb3c8;--dim:#7d91a8;
   --sheet:#0a1725;--rule:#c8dcff1f;--ring:#c8dcff26;--ring-hover:#c8dcff40;--card:#ffffff08;--well:#030609;
   --pill:#e0f1e9;--pill-ink:#17434d;--pill-2:#ffffff0e;--pill-2-line:#ffffff24;
-  --font:Outfit,system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+  --font:Manrope,system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;
   --tint:#7ff0cf;--accent:var(--tint);
   --r-box:16px;--r-el:10px;
   --page:1120px;--gut:clamp(20px,5vw,64px);--band:max(var(--gut),calc((100% - var(--page)) / 2));

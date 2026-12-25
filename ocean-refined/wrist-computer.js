@@ -6,7 +6,7 @@ import { toDisplayDepth, DISPLAY_MAX_DEPTH } from './depth-metrics.js';
 // The face echoes the 2D dive computer (dive-hud.js, hud.css, hologram.css): the same record, palette and
 // words. 512 x 342 matches the screen's aspect; about half of it reaches the display, so nothing is under 18 px.
 const W = 512, H = 342, INK = '#eefdff', HOLO = '#8ff4ff', DIM = '#8ff4ffa6', FAINT = '#8ff4ff38', AMBER = '#ffcf7a', CORAL = '#ff9d8a', MINT = '#7ff0cf';
-const SANS = 'Outfit,system-ui,sans-serif', MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+const SANS = 'Manrope,system-ui,sans-serif', MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 const LABEL = `500 20px ${SANS}`, STRONG = `600 20px ${SANS}`, PLACE = `500 22px ${SANS}`, UNIT = `500 30px ${SANS}`;
 const DEPTH = `600 92px ${MONO}`, LIMIT = `600 46px ${MONO}`, CLOCK = `600 40px ${MONO}`, ROW = `600 34px ${MONO}`;
 // What the no-stop cell and the tank say in each state. Colour never carries it alone.
