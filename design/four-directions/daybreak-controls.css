@@ -1,5 +1,5 @@
 /* Brushed, rounded controls shared by the Daybreak landing, case studies and utilities.
-   Ordinary text links, the FAQ send arrow, and the bookshelf's illustrated spines stay flat. */
+   Ordinary text links, the FAQ send/stop control, and the bookshelf's illustrated spines stay flat. */
 .daybreak.home {
   --button-radius: 999px;
   --metal-base: #dae7e9;
@@ -29,7 +29,7 @@
   --metal-solid-edge: #a8c7ca;
   --metal-focus: #d3f3fb;
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] button[type="submit"])), .daybreak-action,
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original, .screen-zoom) {
   border: 1px solid var(--metal-edge);
   border-radius: var(--button-radius);
@@ -42,12 +42,12 @@
   color: var(--metal-solid-ink);
   background: var(--metal-solid) var(--metal-solid-base);
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] button[type="submit"])), .daybreak-action,
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):not(:disabled,[aria-disabled="true"]):hover {
   filter: brightness(1.07);
   text-decoration: none;
 }
-.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] button[type="submit"])), .daybreak-action,
+.daybreak.home :is(.review .daybreak-switch, button:not(.daybreak-book, :where([data-faq-ai] form button)), .daybreak-action,
   .daybreak-contact-link, .daybreak-resume-download, .dv-pill, .screen-original):focus-visible {
   outline: 2px solid var(--metal-focus);
   outline-offset: 3px;

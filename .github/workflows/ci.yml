@@ -74,6 +74,48 @@ jobs:
             .taste-skill/guided-return
           include-hidden-files: true
 
+  faq-mobile:
+    name: FAQ mobile WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run build
+      - name: Loading, cancel, retry, streaming and fallback on mobile WebKit
+        run: node tools/test-faq-loading.mjs
+        env:
+          FAQ_BROWSER: webkit
+          FAQ_LOADING_SHOTS: faq-loading
+      # For the PR that removes the old sibling ring, reproduce the exact old UI
+      # too. Once this fix lands, the base stops matching and this step is skipped.
+      - name: Verify the original overlap against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FAQ_BROWSER: webkit
+          FAQ_EXPECT_ORIGINAL: '1'
+          FAQ_LOADING_SHOTS: faq-loading
+        run: |
+          prompt=design/four-directions/faq/beui/components/agents/prompt-input.tsx
+          if git show "$BASE_SHA:$prompt" | grep 'key="working"' >/dev/null; then
+            git restore --source="$BASE_SHA" -- "$prompt" design/four-directions/daybreak-controls.css design/four-directions/faq/faq.css
+            npm run build
+            node tools/test-faq-loading.mjs
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faq-loading-webkit
+          path: faq-loading
+
   # Phone, landscape and desktop layout (tools/test-mobile-layout.mjs). Software WebGL makes it the slowest job; keep it
   # out of the required checks until it has proved steady on GitHub's runners.
   layout:
