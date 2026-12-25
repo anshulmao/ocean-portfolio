@@ -3,7 +3,7 @@ html body[data-submerged="true"] :is(.calm-card,.wildlife-note){
   background:var(--w-ground);border:0;border-radius:var(--w-corner);box-shadow:var(--w-drop);
 }
 html body[data-submerged="true"] .calm-depth-gauge i{background:var(--w-mark);box-shadow:none}
-html body[data-submerged="true"] .calm-depth[data-alert="true"]{border-color:var(--holo-coral)}
+html body[data-submerged="true"] .calm-depth[data-alert="true"]{box-shadow:inset 0 0 0 1px var(--holo-coral),var(--w-drop)}
 .wildlife-note{
   display:flex;align-items:center;gap:10px;
   position:fixed;bottom:168px;left:var(--pad);z-index:var(--o-z-hud);pointer-events:none;
