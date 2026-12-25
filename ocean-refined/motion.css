@@ -38,12 +38,12 @@
    The entry motion runs once on page load, so ready does not replay the copy. */
 .surface-copy h1 em{display:inline-block}
 html.js body:not([data-ready="true"],[data-fallback="true"]) :is(.view-controls,.scene-footer){animation:motion-hold 9s linear backwards}
-:is(.menu-toggle,.wordmark,.surface-copy>*,.dive-button,.portfolio-options,.portfolio-links){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
+:is(.surface-copy>*,.dive-button,.portfolio-options,.portfolio-links){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
 body[data-ready="true"] :is(.view-controls,.scene-footer){animation:motion-rise var(--journey-standard) var(--journey-in) var(--arrive,0ms) backwards}
 .surface-copy h1{--rise:26px;animation-duration:var(--journey-slow)}
 .surface-copy h1 em{--rise:.16em;animation:motion-rise var(--journey-slow) var(--journey-in) 110ms backwards}
-.surface-copy .eyebrow{--arrive:60ms}.surface-copy .lede{--arrive:120ms}.dive-button{--arrive:190ms}.explore-button,.menu-toggle{--arrive:250ms}.wordmark{--arrive:300ms}.view-controls{--arrive:420ms}.scene-footer{--arrive:450ms}
-:is(.menu-toggle,.wordmark,.view-controls,.scene-footer){--rise:10px}
+.surface-copy .eyebrow{--arrive:60ms}.surface-copy .lede{--arrive:120ms}.dive-button{--arrive:190ms}.explore-button{--arrive:250ms}.view-controls{--arrive:420ms}.scene-footer{--arrive:450ms}
+:is(.view-controls,.scene-footer){--rise:10px}
 .status{transition:opacity var(--journey-standard) var(--journey-ease),translate var(--journey-standard) var(--journey-in)}
 .status:has(#status-text:empty){translate:0 8px;transition-duration:var(--motion-exit);transition-timing-function:var(--journey-out)}
 /* The loading fish: one leap every 1.9 s. It crosses at a steady pace while rising and falling as a thrown thing does

@@ -3,7 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {renderDaybreakHome} from './render-daybreak.mjs';
 import {renderBookshelf} from './render-bookshelf.mjs';
-import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_ASSETS, DAYBREAK_SURFACE_SCRIPT} from './daybreak-chrome.mjs';
+import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_ASSETS, DAYBREAK_SURFACE_SCRIPT, SHARED_STYLES} from './daybreak-chrome.mjs';
 import {buildPortfolioFaq} from './build-portfolio-faq.mjs';
 
 const assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../design/four-directions');
@@ -25,6 +25,8 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   for (const name of ['common.css', 'daybreak.css', 'daybreak-project.css', 'daybreak-controls.css', 'fonts', 'daybreak-media', 'daybreak-surface.js', 'portfolio-entry.js', 'landing-analytics.js']) {
     await fs.cp(path.join(assets, name), path.join(target, name), {recursive: true});
   }
+  // Its one relative address is the font, which both halves load from the same place.
+  await fs.writeFile(path.join(target, 'portfolio-ui.css'), (await fs.readFile(SHARED_STYLES, 'utf8')).replaceAll('./assets/', '/assets/'));
   await buildPortfolioFaq(path.join(assets, 'faq'), target);
   const overview = content.about.entries.find((v) => v.id === 'overview') ?? content.about.entries[0];
   const person = {'@context': 'https://schema.org', '@type': 'Person', '@id': origin + '/#person', name: 'Anshul Ramprasad',

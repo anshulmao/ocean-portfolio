@@ -7,7 +7,7 @@
   --holo-tint:#06283a38;--holo-tint-solid:#082b3de8;
   --holo-mint:#8af2db;--holo-amber:#ffe2a4;--holo-violet:#c9a2ff;--holo-coral:#ff9d8a;
   --holo-glow:0 0 14px #61e3cd33;--holo-text-glow:0 0 2px #021d2ab8,0 0 9px #61e3cd70;
-  --holo-font:Outfit,system-ui,sans-serif;--holo-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --holo-font:var(--ui-font);--holo-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   /* Shared by the HUD controls: a dark halo that keeps thin light readable over bright water, the fill of a
      control at rest, under the pointer and switched on, and the focus ring. */
   --holo-halo:drop-shadow(0 0 1.5px #021d2ad9);--holo-fill:#06283a52;--holo-fill-hover:#8af2db26;--holo-fill-on:#8af2db38;--holo-focus:#f2feff;

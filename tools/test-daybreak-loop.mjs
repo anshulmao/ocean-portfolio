@@ -48,13 +48,24 @@ try {
   browser = await launchBrowser();
   function assertPageStructure(page) {
     return page.evaluate(() => ({
+      bar: (() => {
+        const {left, right} = document.querySelector('.site-bar').getBoundingClientRect();
+        const targets = [...document.querySelectorAll('.site-bar :is(a, button)')].filter((node) => node.offsetWidth);
+        const boxes = targets.map((node) => node.getBoundingClientRect());
+        return {
+          labels: targets.filter((node) => node.closest('nav')).map((node) => node.textContent),
+          offCentre: Math.abs(left - (document.documentElement.clientWidth - right)),
+          contained: boxes.every((box) => box.left >= left && box.right <= right),
+          rows: new Set(boxes.map((box) => Math.round(box.top))).size,
+          smallest: Math.min(...boxes.flatMap((box) => [box.width, box.height])),
+        };
+      })(),
       sections: [...document.querySelectorAll('.daybreak-reading > section')].map((section) => section.id),
       aboutPortrait: document.querySelector('#about .daybreak-portrait img')?.getAttribute('alt'),
       aboutCta: document.querySelector('#about a'),
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
-      wordmark: document.querySelector('header .brand').textContent.trim(),
-      wordmarkIcons: document.querySelectorAll('header .brand svg').length,
-      switchPaint: getComputedStyle(document.querySelector('[data-daybreak-switch]')).backgroundImage,
+      header: document.querySelector('header').textContent,
+      barPaint: getComputedStyle(document.querySelector('.site-bar')).backgroundImage,
     }));
   }
 
@@ -84,6 +95,51 @@ try {
     }
   }
 
+  // The mark in the bar follows the section on the page, and is absent while the page is still at the surface.
+  async function verifySectionMark(page) {
+    assert.equal(await page.locator('.site-bar [aria-current]').count(), 0);
+    for (const id of ['about', 'projects', 'experience', 'contact']) {
+      await page.locator(`.site-bar a[href="#${id}"]`).click();
+      await page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id);
+      const gap = await page.evaluate(() => {
+        const link = document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
+        const bead = document.querySelector('.site-bar-bead').getBoundingClientRect();
+        const bar = document.querySelector('.site-bar').getBoundingClientRect();
+        const heading = document.querySelector(location.hash + ' h2').getBoundingClientRect();
+        return {bead: Math.max(Math.abs(link.left - bead.left), Math.abs(link.width - bead.width)), heading: heading.top - bar.bottom};
+      });
+      assert.ok(gap.bead <= 1, `the mark misses ${id} by ${gap.bead}px`);
+      assert.ok(gap.heading >= 0, `the bar covers the ${id} heading by ${-gap.heading}px`);
+    }
+    // Its own link keeps a focus ring that shows on the mark behind it.
+    await page.locator('.site-bar [aria-current]').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const ring = await page.locator('.site-bar [aria-current]').evaluate((link) => {
+      const {outlineStyle, outlineColor, color} = getComputedStyle(link);
+      return {outlineStyle, outlineColor, color};
+    });
+    assert.deepEqual(ring, {outlineStyle: 'solid', outlineColor: ring.color, color: ring.color}, 'the focus ring is lost on the section being read');
+    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    await page.waitForFunction(() => !document.querySelector('.site-bar [aria-current]'));
+  }
+
+  // On a window taller than a section, the mark still names the one asked for, the last one at the end of the page, and
+  // the one above it on the way back.
+  async function verifyTallWindow() {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, reducedMotion: 'reduce' });
+    const marked = (id) => page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id, { timeout: 5000 })
+      .catch(async () => assert.fail(`expected ${id} to be marked, found ${await page.evaluate(() => document.querySelector('.site-bar [aria-current]')?.hash)}`));
+    await page.goto(base, { waitUntil: 'networkidle' });
+    for (const id of ['about', 'projects', 'contact']) {
+      await page.locator(`.site-bar a[href="#${id}"]`).click();
+      await marked(id);
+    }
+    await page.evaluate(() => scrollBy({ top: -80, behavior: 'instant' }));
+    await marked('experience');
+    await page.close();
+  }
+
   async function verifyFooter(page, home = true) {
     const row = page.locator(home ? '.daybreak-utilities' : '.daybreak-subpage-footer');
     const feedback = row.getByRole('button', {name:'Share feedback', exact:true});
@@ -93,7 +149,7 @@ try {
     if (home) {
       assert.equal(await row.locator('a').count(), 0);
       assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
-      assert.equal(await page.locator('.daybreak-privacy a').getAttribute('href'), '/privacy.html');
+      assert.deepEqual(await page.locator('.daybreak-privacy a').evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/bookshelf/', '/privacy.html']);
     }
     assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
     await feedback.click();
@@ -156,9 +212,14 @@ try {
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
-    assert.equal(structure.wordmark, 'Anshul Ramprasad');
-    assert.equal(structure.wordmarkIcons, 0);
-    assert.match(structure.switchPaint, /^linear-gradient/);
+    // The bar holds the page's sections in reading order and nothing else: one centred row, no name.
+    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', ...(width >= 760 ? ['Bookshelf'] : [])]);
+    assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);
+    assert.ok(structure.bar.contained && structure.bar.rows === 1, `bar does not hold its links in one row at ${width}px`);
+    assert.ok(structure.bar.smallest >= 40, `a ${structure.bar.smallest}px target in the bar at ${width}px`);
+    assert.doesNotMatch(structure.header, /Anshul/);
+    assert.match(structure.barPaint, /^linear-gradient/);
+    if (width === 390 || width === 1440) await verifySectionMark(page);
     assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
       nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
     assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
@@ -184,7 +245,7 @@ try {
     const nightPalette = await palette(page);
     assert.notEqual(nightPalette.sea, dayPalette.sea);
     assert.ok(colourContrast(nightPalette.ink, nightPalette.sea) > 4.5);
-    assert.notEqual(await nightSwitch.evaluate(node => getComputedStyle(node, '::before').transform), 'none');
+    assert.deepEqual(await nightSwitch.locator('svg > *').evaluateAll(marks => marks.map(mark => getComputedStyle(mark).opacity)), ['0', '1'], 'the switch shows the moon at night');
     assert.equal(await page.locator('video source').count(), 0, 'reduced motion should never fetch a clip');
     assert.equal(await page.getByRole('button', { name: 'Pause ocean motion' }).count(), 0);
     const cases = [390, 1440].includes(width) ? links : [links[1]];
@@ -254,6 +315,7 @@ try {
     await page.close();
   }
 
+  await verifyTallWindow();
   const routes = await browser.newPage({ reducedMotion: 'reduce' });
   for (const [from, to, anchor] of [
     ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],
@@ -421,6 +483,17 @@ try {
     });
     assert.ok(offset < 1, 'send arrow aligns with FAQ chevrons, offset ' + offset + 'px');
   }
+  async function checkFlatArrow(arrow) {
+    const paint = await arrow.evaluate(node => {
+      const style = getComputedStyle(node);
+      return {image: style.backgroundImage, shadow: style.boxShadow, border: style.borderTopWidth,
+        width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height};
+    });
+    assert.equal(paint.image, 'none', 'FAQ arrow has no gradient');
+    assert.equal(paint.shadow, 'none', 'FAQ arrow has no metallic bevel or shadow');
+    assert.equal(paint.border, '0px', 'FAQ arrow has no surrounding border');
+    assert.ok(paint.width >= 44 && paint.height >= 44, 'FAQ arrow keeps a 44px tap target');
+  }
   const accordion = page.locator('#faq');
   await accordion.getByText('Where are you based, and are you open to relocation?', {exact: true}).click();
   assert.equal(await accordion.locator('details[open]').count(), 1);
@@ -463,8 +536,11 @@ try {
   assert.ok(await input.evaluate(node => node === document.activeElement));
   assert.ok(Math.abs((await input.boundingBox()).y - row.y) < 22, 'input is inline with the other questions');
   assert.equal(await ai.locator('summary').count(), 0);
+  await checkFlatArrow(ai.getByRole('button', {name: 'Send question'}));
+  assert.equal(await ai.getByRole('button', {name: 'Reset', exact: true}).count(), 0);
   await input.fill(question);
   assert.equal(await input.inputValue(), question);
+  await checkFlatArrow(ai.getByRole('button', {name: 'Send question'}));
   await checkArrowAlignment(page);
   await input.press('Enter');
   await ai.getByText('Reading Anshul’s experience…', {exact: true}).waitFor();
@@ -482,7 +558,9 @@ try {
   await ai.getByRole('button', {name: 'Helpful', exact: true, pressed: true}).waitFor();
   await feedbackSaved;
   assert.deepEqual(rating, {id: questionId, feedback: 'up'});
-  await ai.getByRole('button', {name: 'Reset'}).click();
+  assert.equal(await ai.getByRole('button', {name: 'Retry response'}).count(), 0);
+  assert.equal(await ai.getByRole('button', {name: 'Reset', exact: true}).count(), 1);
+  await ai.getByRole('button', {name: 'Reset', exact: true}).click();
   assert.equal(await input.inputValue(), '');
   await accordion.getByText('What are your hobbies?', {exact: true}).click();
   await accordion.getByRole('link', {name: 'bookshelf', exact: true}).click();
@@ -539,8 +617,40 @@ try {
   await phone.getByRole('textbox', {name: 'Question about Anshul'}).waitFor();
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'open FAQ stays within the phone viewport');
   await checkArrowAlignment(phone);
+  const phoneFaq = phone.locator('[data-faq-ai]');
+  const phoneInput = phoneFaq.getByRole('textbox', {name: 'Question about Anshul'});
+  const phoneQuestions = [];
+  await phone.route('**/api/ask', route => {
+    phoneQuestions.push(route.request().postDataJSON());
+    return phoneQuestions.length === 1
+      ? route.fulfill({status: 503, json: {error: 'The FAQ is temporarily unavailable. Please try again later.'}})
+      : route.fulfill({contentType: 'application/x-ndjson', body:
+        JSON.stringify({type: 'delta', text: 'That detail is not in the portfolio.'}) + '\n' +
+        JSON.stringify({type: 'complete', id: questionId, sources: []}) + '\n'});
+  });
+  await phoneInput.fill('How old is he');
+  await phoneFaq.getByRole('button', {name: 'Send question'}).click();
+  await phoneFaq.locator('.faq-ai-error').waitFor();
+  assert.match(await phoneFaq.locator('.faq-ai-error').textContent(), /temporarily unavailable/);
+  assert.equal(await phoneFaq.getByRole('link', {name: 'projects', exact: true}).getAttribute('href'), '#projects');
+  assert.equal(await phoneFaq.getByRole('link', {name: 'experience', exact: true}).getAttribute('href'), '#experience');
+  const retryArrow = phoneFaq.getByRole('button', {name: 'Retry question'});
+  await checkFlatArrow(retryArrow);
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Retry response'}).count(), 0);
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).count(), 1);
+  await retryArrow.click();
+  await phoneFaq.getByText('That detail is not in the portfolio.', {exact: true}).waitFor();
+  assert.equal(await phoneFaq.locator('.faq-ai-fallback').count(), 0);
+  assert.deepEqual(phoneQuestions, [
+    {question: 'How old is he', previous: []},
+    {question: 'How old is he', previous: []},
+  ]);
+  await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).click();
+  assert.equal(await phoneInput.inputValue(), '');
+  assert.ok(await phoneInput.evaluate(node => node === document.activeElement));
+  assert.equal(await phoneFaq.getByRole('button', {name: 'Reset', exact: true}).count(), 0);
   if (shotFolder) await phone.locator('[data-faq-ai]').screenshot({path: path.join(shotFolder, 'phone-generative-faq.png')});
-  await phone.locator('#bookshelf-link').click();
+  await phone.locator('#contact').getByRole('link', {name: 'Bookshelf', exact: true}).click();
   await phone.waitForURL(entry + 'bookshelf/');
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   if (shotFolder) await phone.screenshot({path: path.join(shotFolder, 'phone-bookshelf-page.png')});

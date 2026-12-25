@@ -93,7 +93,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
-      <div class="shore-copy"><p>AI product manager · Kuala Lumpur</p><h1 id="daybreak-title"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
+      <div class="shore-copy"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
       </div>
     </section>
@@ -128,6 +128,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner" data-drift="contact">
     <div class="daybreak-contact-summary"><h2>Contact</h2><p>Email is the quickest way to reach me about AI product work.</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-utilities"><span data-daybreak-feedback-slot></span></div><div class="bound daybreak-privacy"><a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a></div>${auroraFooter()}</footer>`;
   return { main, contact };
 }

@@ -650,3 +650,63 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
   gallery.dataset.galleryReady = '';
   controls.hidden = false;
 }
+
+// The section bar's bead sits behind the section being read, and stays away while the page is still at the surface.
+const sectionNav = document.querySelector('.site-bar nav');
+if (sectionNav) {
+  const bead = sectionNav.querySelector('.site-bar-bead');
+  const links = [...sectionNav.querySelectorAll('a')];
+  let current = links.find((link) => link.hasAttribute('aria-current'));
+  const place = () => {
+    if (!current) return;
+    bead.style.setProperty('--bead-x', current.offsetLeft + 'px');
+    bead.style.setProperty('--bead-w', current.offsetWidth + 'px');
+  };
+  const mark = (link) => {
+    if (link === current) return;
+    const appearing = !current;
+    current?.removeAttribute('aria-current');
+    current = link;
+    if (appearing) bead.style.transition = 'none';
+    place();
+    if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
+    current?.setAttribute('aria-current', 'location');
+    sectionNav.dataset.bead = current ? 'on' : 'off';
+  };
+  place();
+  sectionNav.dataset.bead = current ? 'on' : 'off';
+  if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
+  else window.addEventListener('resize', place);
+  const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
+    .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
+  if (targets.size && typeof IntersectionObserver === 'function') {
+    const last = [...targets.keys()].pop();
+    if (shore) targets.set(shore, undefined);
+    const order = [...targets.keys()].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    const held = new Set();
+    let ended = false, reading, asked = 0;
+    const settle = () => {
+      const section = ended ? last : order.filter((each) => held.has(each)).pop();
+      if (section) mark(targets.get(section));
+    };
+    // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
+    // its link is pressed: on a tall window, any lower and it would already lie on the next one.
+    const watch = () => {
+      reading?.disconnect();
+      held.clear();
+      const line = Math.round(Math.min(innerHeight * .38, sectionNav.getBoundingClientRect().bottom + 160));
+      reading = new IntersectionObserver((entries) => {
+        for (const entry of entries) held[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+        settle();
+      }, { rootMargin: `${-line}px 0px ${line + 1 - innerHeight}px 0px` });
+      for (const section of order) reading.observe(section);
+    };
+    watch();
+    window.addEventListener('resize', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(watch); });
+    // At the end of the page the last section may be too short to reach the line.
+    new IntersectionObserver((entries) => {
+      ended = entries.pop().intersectionRatio >= .99;
+      settle();
+    }, { threshold: .99 }).observe(last);
+  }
+}

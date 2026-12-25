@@ -21,6 +21,7 @@
   </script>
   <script>document.documentElement.classList.add('js');if (!matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches) try{window.oceanGpuProbe=new Promise(function(done){var worker=new Worker(URL.createObjectURL(new Blob(["try{var gl=new OffscreenCanvas(1,1).getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');postMessage(String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||''));var lose=gl.getExtension('WEBGL_lose_context');lose&&lose.loseContext()}catch(error){postMessage(null)}close()"],{type:'text/javascript'})));worker.onmessage=function(event){done(event.data)};worker.onerror=function(){done(null)};setTimeout(function(){done(null)},2000)})}catch(error){}</script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./portfolio-ui.css"><link rel="stylesheet" href="./world-ui.css">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./dive-hud.css">
@@ -44,12 +45,8 @@
   <link rel="stylesheet" href="./dive-calm.css">
   <link rel="stylesheet" media="screen" href="./ui-system.css">
   <link rel="stylesheet" media="screen" href="./guided-dive.css">
-  <!-- The four faces the first view is set in: requested with the stylesheets, not after the first layout. -->
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-500.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/outfit-300.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/montserrat-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/montserrat-500.woff2">
+  <!-- The face the first view is set in: requested with the stylesheets, not after the first layout. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/manrope.woff2">
   <!-- Every module the scripts below import statically, so they download side by side instead of being discovered
        one level of imports at a time. Deepest and largest first. Keep in step with the import statements; a module
        missing from this list still loads, only later. -->
@@ -106,15 +103,11 @@
   <div class="scene-shade" aria-hidden="true"></div>
   <div class="underwater-tint" aria-hidden="true"></div>
   <div class="mask-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
-  <header class="masthead">
-    <div class="masthead-start">
-      <div class="wordmark">Anshul Ramprasad<span>Forward deployed AI</span></div>
-    </div>
-    <div class="masthead-end">
-      <nav class="surface-nav" aria-label="Portfolio"><a href="#finds">Work</a><a href="#profile">About</a><a href="#log">Experience</a><a href="#resume">Résumé</a><a href="mailto:anshulramprasad@gmail.com">Contact</a></nav>
-      <button id="menu-toggle" class="menu-toggle settings-toggle" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="Open settings menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-    </div>
-  </header>
+  <!-- The same section bar as the reading pages (portfolio-ui.css). Underwater only its settings button stays. -->
+  <header class="masthead"><div class="site-bar">
+    <nav class="surface-nav" aria-label="Portfolio"><a href="#profile">About</a><a href="#finds">Projects</a><a href="#log">Experience</a><a href="#profile/contact">Contact</a></nav>
+    <button id="menu-toggle" class="menu-toggle settings-toggle site-bar-tool" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="Open settings menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div></header>
   <aside id="settings-menu" class="settings-menu holo holo--reading" aria-label="Settings" hidden>
     <header class="settings-head"><span class="holo-label">Settings</span><button type="button" class="settings-close" aria-label="Close settings menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <button id="settings-surface-now" class="settings-surface" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5M4 3h16"/></svg>Return to the surface</button>
