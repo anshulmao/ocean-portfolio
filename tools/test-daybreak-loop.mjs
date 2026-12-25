@@ -650,8 +650,7 @@ try {
   await cssSurface.waitForFunction(() => document.querySelector('[data-surface-running]'));
   const glint = () => cssSurface.locator('[data-scene=dawn]').evaluate(node => getComputedStyle(node, '::after').transform);
   const firstGlint = await glint();
-  await cssSurface.waitForTimeout(550);
-  assert.notEqual(await glint(), firstGlint);
+  await cssSurface.waitForFunction(first => getComputedStyle(document.querySelector('[data-scene=dawn]'), '::after').transform !== first, firstGlint, {timeout:5000});
   assert.equal(await cssSurface.locator('.shore-motion.is-playing').count(), 0);
   await cssSurface.evaluate(() => scrollTo(0, document.querySelector('#projects').offsetTop));
   await cssSurface.waitForFunction(() => !document.querySelector('[data-surface-running]'));
@@ -668,6 +667,8 @@ try {
   await dataSaver.locator('[data-daybreak-switch]').waitFor();
   await dataSaver.waitForTimeout(300);
   assert.equal(await dataSaver.locator('.shore-motion.is-playing').count(), 0, 'Save-Data should keep the still surfaces');
+  assert.equal(await dataSaver.locator('[data-surface-paused]').count(), 1);
+  assert.equal(await dataSaver.locator('[data-scene=dawn]').evaluate(node => getComputedStyle(node, '::after').animationName), 'none', 'Save-Data also pauses the CSS reflection');
   await dataSaver.close();
 
   const sightingPreview = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });

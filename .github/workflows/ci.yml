@@ -94,6 +94,11 @@ jobs:
         env:
           FAQ_BROWSER: webkit
           FAQ_LOADING_SHOTS: faq-loading
+      - name: Daybreak mobile hero rendered pixels and lifecycle
+        run: node tools/test-daybreak-mobile-motion.mjs
+        env:
+          HERO_BROWSER: webkit
+          HERO_SHOTS: hero-motion
       # For the PR that removes the old sibling ring, reproduce the exact old UI
       # too. Once this fix lands, the base stops matching and this step is skipped.
       - name: Verify the original overlap against the PR base
@@ -114,7 +119,9 @@ jobs:
         if: always()
         with:
           name: faq-loading-webkit
-          path: faq-loading
+          path: |
+            faq-loading
+            hero-motion
 
   # Phone, landscape and desktop layout (tools/test-mobile-layout.mjs). Software WebGL makes it the slowest job; keep it
   # out of the required checks until it has proved steady on GitHub's runners.

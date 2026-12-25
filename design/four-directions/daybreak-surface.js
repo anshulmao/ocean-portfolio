@@ -55,6 +55,7 @@ if (shore && skySwitch && air && ambient) {
   function createSurface(scene, name) {
     const canvas = scene.canvas;
     if (innerWidth > 1000) { canvas.width = 1440; canvas.height = 900; }
+    scene.triedWebGL = true;
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) return null;
     const compile = (type, code) => {
@@ -146,8 +147,21 @@ if (shore && skySwitch && air && ambient) {
   // Paint the existing poster in shallow, progressively shifting water bands;
   // this needs neither a video download nor a media autoplay permission.
   function createSurfaceFallback(scene) {
-    const oldCanvas = scene.canvas;
-    const canvas = oldCanvas.cloneNode(false);
+    // A normal touch device has never requested WebGL. Paint directly into its
+    // attached canvas rather than creating a detached 2D surface and replacing
+    // its compositing layer during startup. A lost or already-typed canvas is
+    // the exception: attach a fresh element before obtaining its context.
+    let canvas = scene.canvas;
+    if (scene.triedWebGL || scene.replaceCanvas) {
+      const replacement = canvas.cloneNode(false);
+      replacement.classList.remove('is-playing');
+      delete replacement.dataset.motionRenderer;
+      delete replacement.dataset.motionTime;
+      canvas.replaceWith(replacement);
+      canvas = scene.canvas = replacement;
+      watchCanvas(scene, canvas);
+      scene.triedWebGL = scene.replaceCanvas = false;
+    }
     canvas.width = 960;
     canvas.height = 600;
     canvas.classList.remove('is-playing');
@@ -167,23 +181,21 @@ if (shore && skySwitch && air && ambient) {
     source.drawImage(scene.poster, 0, 0, width, height);
     const horizon = Math.round(height * .51);
     const bandHeight = 6;
-    const inset = width * .021;
+    const inset = width * .033;
     const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
     const depthAt = (y) => Math.max(0, (y - horizon) / (height - horizon));
-    oldCanvas.replaceWith(canvas);
-    scene.canvas = canvas;
     return (seconds) => {
       ctx.drawImage(water, 0, 0);
       const sourceY = (y) => {
         const depth = depthAt(y);
-        return y + Math.sin(seconds * 1.7 - depth * 7) * 6 * smooth(depth) * Math.sin(Math.PI * depth);
+        return y + Math.sin(seconds * 2.1 - depth * 7) * 9 * smooth(depth) * Math.sin(Math.PI * depth);
       };
       for (let y = horizon; y < height; y += bandHeight) {
         const end = Math.min(y + bandHeight, height);
         const depth = depthAt(y);
         const amount = smooth(depth);
         const crop = inset * amount;
-        const shiftX = Math.sin(seconds * 2.1 - depth * 9) * crop * .79;
+        const shiftX = Math.sin(seconds * 2.3 - depth * 9) * crop * .79;
         const startY = sourceY(y), endY = sourceY(end);
         ctx.drawImage(water, crop + shiftX, startY, width - 2 * crop, endY - startY, 0, y, width, end - y);
       }
@@ -191,24 +203,39 @@ if (shore && skySwitch && air && ambient) {
     };
   }
 
-  function register(node, name) {
-    const poster = node.querySelector('.shore-image');
-    const canvas = node.querySelector('.shore-motion');
-    const loaded = () => poster.complete ? Promise.resolve() : new Promise(resolve => {
-      poster.addEventListener('load', resolve, { once: true });
-      poster.addEventListener('error', resolve, { once: true });
-    });
-    const ready = typeof poster.decode === 'function'
-      ? poster.decode().catch(loaded)
-      : loaded();
-    const scene = { poster, canvas, ready, seconds: 0 };
-    canvas.addEventListener('webglcontextlost', (event) => {
+  function watchCanvas(scene, canvas) {
+    const lost = (event) => {
       event.preventDefault();
       if (scene.canvas !== canvas) return;
       canvas.classList.remove('is-playing');
       scene.useFallback = true;
+      scene.replaceCanvas = true;
       scene.draw = undefined;
-      void playback();
+      // The CSS reflection continues even if memory pressure prevents another
+      // canvas from being allocated. Resume on the next visible lifecycle.
+      if (event.type === 'webglcontextlost') void playback();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('contextlost', lost);
+    canvas.addEventListener('contextrestored', () => {
+      if (scene.canvas === canvas) void playback();
+    });
+  }
+
+  function register(node, name) {
+    const poster = node.querySelector('.shore-image');
+    const canvas = node.querySelector('.shore-motion');
+    // The responsive poster is already drawable when load fires. In mobile
+    // WebKit decode() can wait for a compositing/visibility change even after
+    // the image is available. Don't put the hero behind that promise.
+    const ready = poster.complete ? Promise.resolve() : new Promise(resolve => {
+      poster.addEventListener('load', resolve, { once: true });
+      poster.addEventListener('error', resolve, { once: true });
+    });
+    const scene = { poster, canvas, ready, seconds: 0 };
+    watchCanvas(scene, canvas);
+    poster.addEventListener('load', () => {
+      if (active === name && scene.draw == null) void playback();
     });
     scenes.set(name, scene);
     return scene;
@@ -240,12 +267,18 @@ if (shore && skySwitch && air && ambient) {
       // change. Keep the independently animated CSS surface in that case.
       scene.canvas.classList.remove('is-playing');
       scene.draw = null;
+      scene.useFallback = true;
+      scene.replaceCanvas = true;
       return false;
     }
   }
   async function playback() {
     const allow = mayAnimate(), currentRequest = ++request;
     air.toggleAttribute('data-surface-running', allow);
+    // CSS starts on first paint, even before this script is downloaded or the
+    // image is decoded. Explicitly pause it only when lifecycle/accessibility
+    // state requires that the surface be still.
+    air.toggleAttribute('data-surface-paused', !allow);
     syncAmbient();
     if (motionFrame) cancelAnimationFrame(motionFrame);
     motionFrame = 0;
@@ -257,7 +290,7 @@ if (shore && skySwitch && air && ambient) {
     const scene = scenes.get(active);
     await scene.ready;
     if (currentRequest !== request || !mayAnimate()) return;
-    if (scene.draw === undefined) {
+    if (scene.draw == null) {
       try { scene.draw = preferCanvas2D || scene.useFallback ? null : createSurface(scene, active); }
       catch { scene.draw = null; }
       if (!scene.draw) {
