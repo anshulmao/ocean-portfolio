@@ -63,6 +63,8 @@
 }
 .faq-ai-row form button { background: #edf8f61a; color: var(--faq-text); }
 .faq-ai-row form button:hover:enabled { background: #edf8f62a; }
+.faq-ai-row form button[type="submit"] { background: none; border-radius: 8px; box-shadow: none; }
+.faq-ai-row form button[type="submit"]:hover:enabled { background: none; color: var(--faq-accent); }
 .faq-ai-row form button:disabled { background: transparent; color: var(--faq-soft); opacity: .65; }
 .faq-ai-row form button svg { width: 16px; height: 16px; }
 .faq-ai-row form button svg.lucide-square { width: 12px; height: 12px; }
@@ -70,7 +72,7 @@
 .faq-ai-turns { padding: 16px 0 0; font-size: 14px; line-height: 1.65; }
 .faq-ai-turn { min-width: 0; overflow-wrap: anywhere; }
 .faq-ai .faq-ai-error { color: #ffd8be; margin-top: 8px; }
-.faq-ai-reset { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 13px; color: var(--faq-soft); }
+.faq-ai-reset { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; margin-top: 10px; font-size: 13px; color: var(--faq-soft); }
 .faq-ai-reset:hover { color: var(--faq-text); }
 .faq-ai-turn :is(ul,ol) { padding-inline-start: 20px; }
 .faq-ai-turn pre { max-width: 100%; overflow-x: auto; }

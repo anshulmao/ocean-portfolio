@@ -128,6 +128,8 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
   }
 
   const unchanged = turn?.question === draft.trim();
+  // Sending the unchanged question already replaces the last turn.
+  const retrying = unchanged && (turn?.status === 'error' || turn?.status === 'cancelled');
   return (
     <div className="faq-ai" data-ph-no-capture>
       <div className="faq-ai-row" ref={form}>
@@ -146,7 +148,7 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
           loading={running}
           onSubmit={question => ask(question, unchanged)}
           onStop={() => active.current?.abort()}
-          labels={{label: 'Question about Anshul', send: 'Send question'}}
+          labels={{label: 'Question about Anshul', send: retrying ? 'Retry question' : 'Send question'}}
         />
       </div>
       <span className="sr-only" role="status">{announcement}</span>
@@ -157,7 +159,6 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
               announce={false}
               status={turn.status === 'cancelled' ? 'error' : turn.status}
               copyText={turn.status === 'complete' ? turn.answer : undefined}
-              onRetry={!running ? () => void ask(turn.question, true) : undefined}
               sources={turn.sources?.map(source => ({...source, icon: <BookOpen size={14} />}))}
               feedback={turn.feedback ?? null}
               onFeedbackChange={turn.id ? feedback => void rate(turn, feedback) : undefined}
