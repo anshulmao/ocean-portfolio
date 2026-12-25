@@ -227,7 +227,7 @@ function overhead(camera) {
 function comeUp() {
   if (!under) return;
   const [x, , z] = window.oceanDiagnostics.playerPosition, section = sectionAt(under.down);
-  remember('diving', [Math.min(1, Math.max(0, seaToPage(x, z)[0])), under.down, 0]);
+  remember('diving', [Math.min(1, Math.max(0, seaToPage(x, z)[0])), under.down, 0]); sent = 9;
   const wash = document.createElement('div');
   wash.style.cssText = 'position:fixed;inset:0;z-index:var(--o-z-toast);background:var(--w-lift);opacity:0;transition:opacity .42s ease-in';
   document.body.append(wash); void wash.offsetWidth; wash.style.opacity = '1';
@@ -254,6 +254,7 @@ function showTag(camera, dt) {
   ray.copy(steady).project(camera);
   if (!under.close || looked < .35) { tag.hidden = true; return; }
   if (tag.hidden || label.textContent !== name || ray.z > 1 || Math.abs(ray.x) > .72 || Math.abs(ray.y) > .72) {
+    tag.firstElementChild.style.display = document.documentElement.dataset.input === 'touch' ? 'none' : '';
     tag.hidden = false; steady.copy(spot); ray.copy(steady).project(camera);
     if (label.textContent !== name) { label.textContent = name; tag.setAttribute('aria-label', `Come up and read ${name}`); }
   }

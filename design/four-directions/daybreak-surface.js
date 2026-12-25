@@ -801,3 +801,6 @@ if (sectionNav) {
     }, { threshold: .99 }).observe(last);
   }
 }
+
+// The diver under the home page is a picture behind the words: fetched once everything else has settled.
+if (document.querySelector('.daybreak-reading')) addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(() => import('./under-page.js'), { timeout: 6000 }));
