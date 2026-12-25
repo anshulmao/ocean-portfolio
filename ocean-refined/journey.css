@@ -334,8 +334,13 @@ body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artif
   html body section.tour-card[data-state="intro"] .tour-stations button::before{top:calc(var(--level) * 22 / 36)}
 }
 @media (max-width:599px) and (min-height:500px){
-  /* Use the gap above the stick without taking space from its touch target. */
-  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 14px)}
+  /* The welcome stands just over the thumbs' keys (controls.css) and is kept short, so the middle of the dive stays clear. */
+  html body section.tour-card.holo--reading[data-state="intro"]{bottom:calc(var(--o-sheet-bottom) - 7px)}
+  html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{padding-bottom:6px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-head{min-height:40px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-stations button{min-height:40px;padding:19px 0 3px}
+  html body section.tour-card.holo--reading[data-state="intro"] .tour-teach{margin-top:4px;font-size:13px;line-height:17px}
+  html body section.tour-card.holo--reading[data-state="intro"][data-tip="true"]:not([data-more="true"]) footer{margin-top:4px}
 }
 @media (min-width:600px) and (min-height:500px){
   html[data-input="touch"] body section.tour-card.holo--reading[data-show="true"]{bottom:calc(170px + var(--o-safe-b));max-height:calc(100dvh - 220px)}
