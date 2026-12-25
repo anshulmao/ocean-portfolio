@@ -57,17 +57,22 @@
 }
 .faq-ai-row textarea::placeholder { color: var(--faq-soft); opacity: 1; }
 .faq-ai-row form > div:last-of-type { display: flex; flex: none; margin: 0; margin-inline-end: var(--faq-action-offset); }
+/* One flat 44px hit target, with the visible glyph centered on the chevron column.
+   The loading arc is inside the button, not an offset sibling. */
 .faq-ai-row form button {
-  display: inline-grid; place-items: center; width: var(--faq-action-size); height: var(--faq-action-size);
-  flex: none; border-radius: 50%; border: 0; padding: 0;
+  position: relative; display: inline-grid; place-items: center;
+  width: var(--faq-action-size); height: var(--faq-action-size); flex: none;
+  padding: 0; border: 0; border-radius: 8px; appearance: none; -webkit-appearance: none;
+  background: transparent; box-shadow: none; color: var(--faq-text);
 }
-.faq-ai-row form button { background: #edf8f61a; color: var(--faq-text); }
-.faq-ai-row form button:hover:enabled { background: #edf8f62a; }
-.faq-ai-row form button[type="submit"] { background: none; border-radius: 8px; box-shadow: none; }
-.faq-ai-row form button[type="submit"]:hover:enabled { background: none; color: var(--faq-accent); }
-.faq-ai-row form button:disabled { background: transparent; color: var(--faq-soft); opacity: .65; }
-.faq-ai-row form button svg { width: 16px; height: 16px; }
-.faq-ai-row form button svg.lucide-square { width: 12px; height: 12px; }
+.faq-ai-row form button:hover:enabled { background: transparent; color: var(--faq-accent); }
+.faq-ai-row form button:disabled { color: var(--faq-soft); opacity: .65; }
+.faq-ai-row form button svg { width: var(--faq-icon-size); height: var(--faq-icon-size); }
+.faq-ai-row form button svg.lucide-square { width: 8px; height: 8px; }
+.faq-ai-row form button [data-slot="prompt-input-progress"] {
+  position: absolute; inset: 0; margin: auto; pointer-events: none;
+  width: var(--faq-icon-size); height: var(--faq-icon-size); color: var(--faq-accent);
+}
 .faq-ai button:focus-visible { outline: 2px solid var(--faq-accent); outline-offset: 2px; }
 .faq-ai-turns { padding: 16px 0 0; font-size: 14px; line-height: 1.65; }
 .faq-ai-turn { min-width: 0; overflow-wrap: anywhere; }
