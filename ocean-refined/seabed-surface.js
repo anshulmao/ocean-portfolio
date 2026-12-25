@@ -12,19 +12,28 @@ import { valueTexture } from './shaders.js';
 //   grit   a tile of fine grain. r: 32 cells a side (flecks of shell; the seams of a rock face, read wider),
 //          g: 160 cells (sand grains), b: 256 (pores), a: 18 (patina)
 const BED_RANGE = 1.5;
-// The part of the lattice a diver can come near. The coarse skirt beyond it, always in haze, repeats the maps mirrored.
+// The part of the lattice a diver can come near. The coarse skirt round it (see SEABED_SKIRT in reef.js) is only seen from
+// afar, while a diver breaks the surface and the haze is thin: it is squeezed into a narrow border of the maps.
 const FRAME = { x: -216, z: -254, width: 344, depth: 360 };
 const GRIT_CELLS = 18;
 
 const f = value => value.toFixed(4);
 const colour = hex => { const c = new THREE.Color(hex); return `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`; };
 
+// A vertex's place in the maps. Worked out per vertex when the maps are drawn and when they are read, so both agree.
+const seat = /* glsl */ `vec2 seat(vec2 at) {
+  vec2 t = (at - vec2(${f(FRAME.x)}, ${f(FRAME.z)})) / vec2(${f(FRAME.width)}, ${f(FRAME.depth)}), inner = clamp(t, 0., 1.);
+  return .03 + .94 * inner + .062 * (t - inner);
+}`;
+
 const mapVertex = /* glsl */ `
 in vec3 position; in vec3 normal;
+uniform highp int uMap;
 out vec3 vAt; out vec3 vUp; out vec2 vTile;
+${seat}
 void main() {
   vAt = position; vUp = normal;
-  vTile = (position.xz - vec2(${f(FRAME.x)}, ${f(FRAME.z)})) / vec2(${f(FRAME.width)}, ${f(FRAME.depth)});
+  vTile = uMap == 2 ? position.xy + .5 : seat(position.xz);
   gl_Position = vec4(vTile * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
@@ -133,20 +142,20 @@ export function createSeabed(geometry, contacts, { economy = false } = {}) {
     map.texture.wrapS = map.texture.wrapT = wrap;
     return map;
   };
-  const targets = [target(economy ? 1024 : 1536, THREE.MirroredRepeatWrapping), target(economy ? 512 : 768, THREE.MirroredRepeatWrapping), target(512, THREE.RepeatWrapping)];
+  const targets = [target(economy ? 1024 : 1536, THREE.ClampToEdgeWrapping), target(economy ? 512 : 768, THREE.ClampToEdgeWrapping), target(512, THREE.RepeatWrapping)];
   const material = new THREE.MeshStandardMaterial({ roughness: .93, metalness: 0 });
   material.onBeforeCompile = shader => {
     shader.uniforms.uSandBed = { value: targets[0].texture };
     shader.uniforms.uSandField = { value: targets[1].texture };
     shader.uniforms.uSandGrit = { value: targets[2].texture };
-    shader.vertexShader = `varying vec3 vSandP; varying vec3 vSandUV;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = `varying vec3 vSandP; varying vec3 vSandUV;\n${seat}\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
 vSandP = transformed;
 float cavePool = exp(-dot(transformed.xz - vec2(84., -53.), transformed.xz - vec2(84., -53.)) * .067);
-vSandUV = vec3((transformed.xz - vec2(${f(FRAME.x)}, ${f(FRAME.z)})) / vec2(${f(FRAME.width)}, ${f(FRAME.depth)}), 1.25 * cavePool / (1. + 3.75 * cavePool));`);
+vSandUV = vec3(seat(transformed.xz), 1.25 * cavePool / (1. + 3.75 * cavePool));`);
     shader.fragmentShader = `varying vec3 vSandP; varying vec3 vSandUV; uniform sampler2D uSandBed, uSandField, uSandGrit;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', bedColour);
   };
-  material.customProgramCacheKey = () => 'seabed-maps-v1';
+  material.customProgramCacheKey = () => 'seabed-maps-v2';
   stylize(material, { toon: .14, rim: .05, caustics: 1.25, glow: true, grain: false });
   material.addEventListener('dispose', () => targets.forEach(map => map.dispose()));
   const sand = new THREE.Mesh(geometry, material);
@@ -156,7 +165,7 @@ vSandUV = vec3((transformed.xz - vec2(${f(FRAME.x)}, ${f(FRAME.z)})) / vec2(${f(
   const mapMaterial = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
     uniforms: { uMap: { value: 0 }, uValue: { value: valueTexture() }, uGrain: look.uLookGrain, uContacts: { value: contacts } },
     vertexShader: mapVertex, fragmentShader: mapFragment });
-  const maps = new THREE.Mesh(geometry, mapMaterial), tile = new THREE.PlaneGeometry(FRAME.width, FRAME.depth).rotateX(-Math.PI / 2).translate(FRAME.x + FRAME.width / 2, 0, FRAME.z + FRAME.depth / 2);
+  const maps = new THREE.Mesh(geometry, mapMaterial), tile = new THREE.PlaneGeometry();
   maps.name = 'Seabed maps'; maps.visible = false; maps.frustumCulled = false; sand.add(maps);
   // Drawn ahead of the seabed's first draw, whenever that comes: the warm-up at the surface, or a dive that went first.
   sand.onBeforeRender = renderer => {
