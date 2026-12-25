@@ -54,6 +54,15 @@ async function pageFor({pathName='/',mode='normal',reduce=false,desktop=false}={
       return draw.apply(this,args);
     };
   });
+  if(mode==='black-backing')await context.addInitScript(()=>{
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(...args){
+      if(this.canvas.matches('.shore-motion')){
+        this.fillStyle='#000';this.fillRect(0,0,this.canvas.width,this.canvas.height);return;
+      }
+      return draw.apply(this,args);
+    };
+  });
   if(mode==='decode-stalled')await context.addInitScript(()=>{
     const decode=HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode=function(){
@@ -99,7 +108,7 @@ async function visibleMotion(page,label,{expected=true}={}){
 async function waitCanvas(page,theme){
   await page.waitForFunction(selector=>{
     const canvas=document.querySelector(selector);
-    return canvas?.classList.contains('is-playing')&&canvas.dataset.motionRenderer==='2d'&&Number(canvas.dataset.motionTime)>.2;
+    return canvas?.dataset.motionRenderer==='css'||(canvas?.classList.contains('is-playing')&&canvas.dataset.motionRenderer==='2d'&&Number(canvas.dataset.motionTime)>.2);
   },canvasScene(theme),{timeout:10000});
 }
 async function switchNight(page){
@@ -108,7 +117,17 @@ async function switchNight(page){
   await page.waitForTimeout(650);
 }
 async function verifySingleHorizon(page,theme){
-  const bands=await page.locator(canvasScene(theme)).evaluate(canvas=>{
+  const canvas=page.locator(canvasScene(theme));
+  if(await canvas.getAttribute('data-motion-renderer')==='css'){
+    // An actual compositor may expose canvas but paint/read back an empty
+    // frame. In that case the correctly aligned original image stays visible
+    // and the independent light layer must still animate real screen pixels.
+    const state=await canvas.evaluate(node=>({playing:node.classList.contains('is-playing'),poster:getComputedStyle(node.parentElement.querySelector('img')).visibility,opacity:getComputedStyle(node).opacity}));
+    assert.deepEqual(state,{playing:false,poster:'visible',opacity:'0'},'never cover the poster with a failed canvas');
+    console.log(theme+' horizon preserved by CSS fallback',JSON.stringify(state));
+    return;
+  }
+  const bands=await canvas.evaluate(canvas=>{
     const original=document.createElement('canvas');original.width=canvas.width;original.height=canvas.height;
     const ctx=original.getContext('2d');ctx.drawImage(canvas.parentElement.querySelector('img'),0,0,original.width,original.height);
     const actual=canvas.getContext('2d');
@@ -164,13 +183,16 @@ try{
     const gl=await pageFor({mode:'no-webgl',desktop:true});
     await waitCanvas(gl.page,'day');await verifySingleHorizon(gl.page,'day');
     await visibleMotion(gl.page,'no-webgl-day');await switchNight(gl.page);await waitCanvas(gl.page,'night');await verifySingleHorizon(gl.page,'night');await visibleMotion(gl.page,'no-webgl-night');await close(gl);
-    for(const mode of ['no-canvas','stalled-texture','decode-stalled']){
+    for(const mode of ['no-canvas','stalled-texture','decode-stalled','black-backing']){
       const f=await pageFor({mode});
-      if(mode!=='no-canvas')await waitCanvas(f.page,'day');
-      else assert.equal(await f.page.locator('.shore-motion.is-playing').count(),0);
+      await waitCanvas(f.page,'day');
+      if(mode==='no-canvas'||mode==='black-backing')assert.equal(await f.page.locator(canvasScene('day')).getAttribute('data-motion-renderer'),'css');
+      await verifySingleHorizon(f.page,'day');
       await visibleMotion(f.page,mode+'-day');
       await switchNight(f.page);
-      if(mode!=='no-canvas')await waitCanvas(f.page,'night');
+      await waitCanvas(f.page,'night');
+      if(mode==='no-canvas'||mode==='black-backing')assert.equal(await f.page.locator(canvasScene('night')).getAttribute('data-motion-renderer'),'css');
+      await verifySingleHorizon(f.page,'night');
       await visibleMotion(f.page,mode+'-night');
       await close(f);
     }

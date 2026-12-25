@@ -131,7 +131,8 @@
 .shore-image, .shore-motion { object-fit: cover; object-position: 54% 50%; }
 .shore-motion { opacity: 0; }
 .shore-motion.is-playing { opacity: 1; }
-.shore-scene:has(.shore-motion.is-playing) .shore-image { visibility: hidden; }
+/* Keep the original same-sized poster beneath the opaque, validated canvas.
+   Hiding its decoded layer can discard WebKit texture backing after startup. */
 /* A silent compositor-driven reflection starts on first paint, independently
    of JavaScript, image decoding and canvas frames. Only light moves here, never
    a second island or copy of the horizon. Keep it below the waterline. */
