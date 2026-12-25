@@ -102,9 +102,10 @@ function openingSet(economy){
   });
 }
 const leafSet=plans=>({leaves:paintLeaves(LEAVES_FAR,true),size:LEAVES_FAR,pines:plans.map(plan=>screwpines(plan))});
-// Everything that only matters on foot, for one visit.
-export function closeSet(plans,economy,ground){
-  return plans.map((plan,i)=>({map:groundMap(plan),stones:boulders(plan,economy?1:2),debris:shoreDebris(plan,economy,ground[i]),undergrowth:undergrowth(plan,economy,ground[i])}));
+// Everything on one island that only matters on foot.
+export function closeSet(geo,economy){
+  const {plan}=geo.userData,ground=(x,z)=>groundAt(geo,x,z);
+  return {map:groundMap(plan),stones:boulders(plan,economy?1:2),debris:shoreDebris(plan,economy,ground),undergrowth:undergrowth(plan,economy,ground)};
 }
 
 const pack=geo=>({attributes:Object.entries(geo.attributes).map(([name,a])=>[name,a.array,a.itemSize]),index:geo.index.array,grid:geo.userData});
@@ -125,7 +126,7 @@ const buffers=(value,found=[])=>{
 if(globalThis.WorkerGlobalScope&&self instanceof globalThis.WorkerGlobalScope&&self.name==='shore'){
   let economy=false,opening=null;
   self.onmessage=({data})=>{
-    if(!data?.close){
+    if(!data?.leaves){
       economy=data;
       const fields=surfaceFields();
       self.postMessage({fields},fields.map(a=>a.buffer));
@@ -137,10 +138,12 @@ if(globalThis.WorkerGlobalScope&&self instanceof globalThis.WorkerGlobalScope&&s
       self.postMessage(late,buffers(late));
       return;
     }
-    const near=closeSet(opening.map(set=>set.geo.userData.plan),economy,opening.map(set=>(x,z)=>groundAt(set.geo,x,z)));
-    self.postMessage({near},buffers(near));
+    // The island being visited comes first, the other last.
+    const send=isle=>{const near=closeSet(opening[isle].geo,economy);self.postMessage({isle,near},buffers(near));};
+    send(data.isle);
     const surfaces=paintSurfaces(data.surfaces);self.postMessage({surfaces,size:data.surfaces},[surfaces.buffer]);
     const leaves=paintLeaves(data.leaves);self.postMessage({leaves,size:data.leaves},[leaves.buffer]);
+    send(1-data.isle);
     self.close();
   };
 }
@@ -158,11 +161,11 @@ export function prepareShore(economy){
     timer=setTimeout(()=>finish(null),1800);
     worker.onerror=()=>finish(null);
     worker.onmessage=({data})=>{
+      if(!data.fields&&!data.islands){if(listen)listen(data);else early.push(data);return;}
       try{
         if(data.fields){
           installSurfaceFields(data.fields);receiveFields(true);return;
         }
-        if(!data.islands){if(listen)listen(data);else early.push(data);return;}
         const [palm,cay]=data.islands.map(({map,stones,...set})=>Object.assign(unpack(set),{coast:{map,stones}}));
         Object.assign(palm.coast,{cay,ask:request=>worker.postMessage(request),on(listener){listen=listener;early.splice(0).forEach(listener);}});
         finish(palm);
@@ -175,11 +178,12 @@ export function prepareShore(economy){
 // Without the worker the same sets are built here, on the main thread, one piece at a time. The large textures are
 // left out: they would hold the page still.
 export function openingShore(economy){
-  const [palm,cay]=openingSet(economy).map(({geo,...set})=>Object.assign(geo,{coast:set})),plans=[palm,cay].map(geo=>geo.userData.plan);
+  const grounds=openingSet(economy).map(({geo,...set})=>Object.assign(geo,{coast:set})),[palm,cay]=grounds;
   let listen;const later=make=>setTimeout(()=>listen(make()));
-  Object.assign(palm.coast,{cay,on(listener){listen=listener;later(()=>leafSet(plans));},ask(){
-    later(()=>({near:closeSet(plans,economy,[palm,cay].map(geo=>(x,z)=>groundAt(geo,x,z)))}));
+  Object.assign(palm.coast,{cay,on(listener){listen=listener;later(()=>leafSet(grounds.map(geo=>geo.userData.plan)));},ask({isle}){
+    later(()=>({isle,near:closeSet(grounds[isle],economy)}));
     later(()=>({leaves:paintLeaves(LEAVES_FAR),size:LEAVES_FAR}));later(()=>({surfaces:paintSurfaces(LEAVES_FAR),size:LEAVES_FAR}));
+    later(()=>({isle:1-isle,near:closeSet(grounds[1-isle],economy)}));
   }});
   return palm;
 }

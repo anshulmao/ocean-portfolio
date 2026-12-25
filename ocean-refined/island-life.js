@@ -85,13 +85,13 @@ export function createIslandLife(parent,shores,economy){
     batch.frustumCulled=false;batch.count=0;parent.add(batch);groups.push({kind,actors,batch});
   }
   const place=new T.Vector3();
-  function update(time,calm,eye){
+  function update(time,calm,eye,sees){
     for(const {kind,actors,batch} of groups){
       let shown=0;
       for(const {shore,index,x,v,seed,scale} of eye?actors:[]){
         const t=calm?0:time*.67,phase=t+seed,crab=kind==='crab',step=crab?Math.sin(phase):Math.sin(phase*.83)*.72,px=x+step*1.65;
         place.set(px,.5,shoreZ(px,v,index));shore.localToWorld(place);
-        const near=Math.hypot(place.x-eye.x,place.z-eye.z);if(near>24)continue;
+        const near=Math.hypot(place.x-eye.x,place.z-eye.z);if(near>24||!sees(place.x,1.5,place.z,2.5))continue;
         // Crabs keep to the wet sand and slip down to the water as someone walks up.
         const z=shoreZ(px,v+.009*Math.sin(phase*1.39)-(crab?.05*(1-T.MathUtils.smoothstep(near,1.6,5)):0),index),y=groundAt(shore.geometry,px,z);
         // Body rests on the rendered ground; crabs move side-on.

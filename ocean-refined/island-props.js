@@ -74,7 +74,7 @@ function bell(set){
   const from=set.count,wall=[[.142,0],[.146,.012],[.131,.03],[.108,.062],[.094,.105],[.087,.15],[.083,.182],[.066,.207],[.032,.221],[0,.224]];
   const paint=low=>(u,v)=>{const a=v*6.2832;return aged(Math.cos(a)*.1,u*.24,Math.sin(a)*.1,low-.2+(Math.abs(u-.42)<.03?.7:0));};
   turned(set,wall,28,paint(0));
-  turned(set,[[.02,.19],[.07,.17],[.082,.1],[.098,.055],[.136,.002]].reverse().map(([r,y])=>[r,y]),20,(u,v)=>[dim(paint(.4)(u,v)[0],.45),{shade:.4}],()=>1);
+  turned(set,[[.02,.19],[.07,.17],[.082,.1],[.098,.055],[.136,.002]].reverse(),20,(u,v)=>[dim(paint(.4)(u,v)[0],.45),{shade:.4}]);
   tube(set,Array.from({length:9},(_,i)=>{const a=i/8*3.1416;return [Math.cos(a)*.034,.215+Math.sin(a)*.05,0];}),Array(9).fill(.009),6,bronze,{layer:BARE,gloss:.6,cap:false});
   tube(set,[[0,.18,0],[.004,.02,0],[.006,-.03,0]],[.007,.01,.022],7,dim(bronze,.6),{layer:BARE,gloss:.4});
   tube(set,[[.006,-.05,0],[.01,-.17,.004],[.004,-.29,0]],[.008,.008,.009],6,[.62,.53,.38],{grain:9});
@@ -161,7 +161,10 @@ export function createIslandProps(root,shores,materials){
     let near=null,range=16;
     items.forEach((entry,i)=>{
       if(!entry.obj.visible)return;
-      const d=entry.point.distanceTo(position);if(d<range){range=d;near=entry;}
+      const d=entry.point.distanceTo(position);
+      // From forty metres a find is a speck: it stays out of the drawing without passing for one already collected.
+      entry.obj.layers.mask=d<40?1:0;for(const part of entry.obj.children)part.layers.mask=entry.obj.layers.mask;
+      if(d<range){range=d;near=entry;}
       if(d<20&&entry.item.name==='Harbour bell'){entry.obj.quaternion.copy(rest[i]).multiply(swing.setFromAxisAngle(box.set(1,0,0),.012*Math.sin(time*1.7)));entry.obj.updateMatrix();}
     });
     uGlint.value.w=0;

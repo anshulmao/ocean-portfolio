@@ -442,7 +442,7 @@ export function createPlants(plans,look,economy){
   const trees=[economy?1:0,2,3].map((cut,level)=>tier(palmTemplate(cut),look.palm,palms.length,'Coconut palms '+level));
   const bushes=[[economy?84:110,true],[economy?40:52,false],[22,false]].map(([cards,bulged],level)=>Object.assign(tier(shrubTemplate(cards,bulged),look.shrub,shrubs.length,'Beach scrub '+level,{root:4,form:4,lie:2}),{cards}));
   const near=economy?17:24,mid=economy?48:70,frustum=new THREE.Frustum(),ball=new THREE.Sphere(),projection=new THREE.Matrix4(),last=new THREE.Matrix4();
-  let drawn=null;
+  let drawn=false;
   function fill(tiers){for(const mesh of tiers){mesh.geometry.instanceCount=0;mesh.visible=false;}}
   function add(mesh,plant){
     const {geometry}=mesh,i=geometry.instanceCount++;mesh.visible=true;
@@ -451,7 +451,8 @@ export function createPlants(plans,look,economy){
   function flush(tiers){
     for(const {geometry} of tiers)if(geometry.instanceCount)for(const a of Object.values(geometry.attributes))if(a.isInstancedBufferAttribute){a.clearUpdateRanges();a.addUpdateRange(0,geometry.instanceCount*a.itemSize);a.needsUpdate=true;}
   }
-  return {meshes:[...trees,...bushes],palms,shrubs,
+  return {meshes:[...trees,...bushes],
+    sees:(x,y,z,r)=>{ball.center.set(x,y,z);ball.radius=r;return !drawn||frustum.intersectsSphere(ball);},
     // Until there are leaves to draw, one empty mesh of each stays in the scene so that its shader is compiled in time.
     update(eye,camera,leafy){
       if(!leafy)return;
@@ -487,7 +488,7 @@ export function createPlants(plans,look,economy){
 export function castingPalms(plan,look){
   const mesh=tier(palmTemplate(3),look.palm,plan.palms.length,'Palm shadows'),{root,form}=mesh.geometry.attributes;
   plan.palms.forEach((p,i)=>{root.array.set(p.place.root,i*4);form.array.set(p.place.form,i*4);});
-  mesh.visible=true;mesh.count=plan.palms.length;return mesh;
+  mesh.count=plan.palms.length;return mesh;
 }
 // The sun's own shadows of palms, stones and timber on the island being visited: everything is flattened along the light
 // into one small map, redrawn only when the light has moved a fraction of a degree. No extra program: the same materials
@@ -498,13 +499,13 @@ export function createShade(look,economy){
   target.isXRRenderTarget=true;target.texture.colorSpace=THREE.SRGBColorSpace;target.texture.internalFormat='RGBA8';
   const {shared}=look,sun=new THREE.Vector3(),clear=new THREE.Color(),drawn=new THREE.Vector2(1e9,0);let place=-1,level=0;
   shared.uCast.value=target.texture;
-  return {target,
+  return {
     get place(){return place;},
-    // slant = how far a shadow runs for each metre of height.
-    aim(light,strength){
+    // Shadows run this far for each metre of height, and fade as the light nears the horizon.
+    aim(light){
       sun.copy(light).normalize();const flat=Math.max(.16,sun.y);
       shared.uCastSun.value.x=sun.x/flat;shared.uCastSun.value.y=sun.z/flat;
-      level=strength*THREE.MathUtils.smoothstep(sun.y,.03,.14);
+      level=THREE.MathUtils.smoothstep(sun.y,.03,.14);
     },
     stale(isle){const s=shared.uCastSun.value;return level>0&&(isle!==place||Math.hypot(s.x-drawn.x,s.y-drawn.y)>.012*(1+s.x*s.x+s.y*s.y));},
     fade(isle){shared.uCastAmount.value=isle===place?level:0;},

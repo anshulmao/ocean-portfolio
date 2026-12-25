@@ -177,8 +177,7 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   });
   const plants=createPlants(plans,look,economy);root.add(...plants.meshes);
   const isles=[bank,coast.cay].map((geometry,isle)=>{
-    const {stones}=geometry.coast,middle=shores[isle].localToWorld(new THREE.Vector3(-112,0,66));
-    const set={middle,stones:add(stones,look.solid,'Weathered granite '+isle),pines:null,near:null};
+    const set={stones:add(geometry.coast.stones,look.solid,'Weathered granite '+isle),pines:null,near:null};
     const box=new THREE.Box3().setFromObject(shores[isle]);
     set.box=[box.min.x-6,box.min.z-8,box.max.x+6,box.max.z+4];
     set.trees=castingPalms(plans[isle],look);root.add(set.trees);
@@ -199,15 +198,15 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   // large textures) is made once, when someone comes near an island. Until it arrives the opening set stands in.
   let asked=false,leafy=false,camera=null,here=-1,lastTime=0;
   const place=mesh=>{mesh.visible=false;mesh.updateMatrixWorld(true);return mesh;};
-  coast.on(({leaves,surfaces,size,pines,near})=>{
+  coast.on(({leaves,surfaces,size,pines,isle,near})=>{
     if(leaves){look.setLeaves(leaves,size);leafy=true;}
     if(surfaces)look.setSurfaces(surfaces,size);
-    pines?.forEach((set,isle)=>{isles[isle].pines=place(add(set,look.still,'Screw-pines '+isle));});
-    near?.forEach((set,isle)=>{
-      look.setMap(shores[isle].material,set.map);
-      isles[isle].marks=set.debris.marks;
-      isles[isle].near=[[set.stones,look.solid,'Granite and driftwood '],[set.debris,look.solid,'Shells and husks '],[set.undergrowth,look.still,'Undergrowth ']].map(([parts,material,name])=>place(add(parts,material,name+isle)));
-    });
+    pines?.forEach((set,i)=>{isles[i].pines=place(add(set,look.still,'Screw-pines '+i));});
+    if(near){
+      look.setMap(shores[isle].material,near.map);
+      isles[isle].marks=near.debris.marks;
+      isles[isle].near=[[near.stones,look.solid,'Granite and driftwood '],[near.debris,look.solid,'Shells and husks '],[near.undergrowth,look.still,'Undergrowth ']].map(([parts,material,name])=>place(add(parts,material,name+isle)));
+    }
   });
   // Only a stretch of shore around the visitor carries its small things.
   const spot=new THREE.Vector3(),back=shores.map(shore=>shore.matrixWorld.clone().invert());
@@ -229,24 +228,24 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
     if(!root.visible)return;
     const dt=Math.min(.1,Math.max(0,elapsed-lastTime));lastTime=elapsed;look.update(elapsed,dt,night,calm);
     here=-1;
-    if(eye)isles.forEach(({middle},isle)=>{
+    if(eye)isles.forEach((set,isle)=>{
       // Distance from the island's long axis, not its middle: both are a hundred metres long and more.
       spot.copy(eye).applyMatrix4(back[isle]);const k=islandScale(isle),d=Math.hypot(Math.max(0,Math.abs(spot.x+112)-62),spot.z-66)*k;
       if(d<34)here=isle;
-      if(d<62&&!asked){asked=true;coast.ask({close:true,leaves:512,surfaces:economy?256:512});}
+      if(d<62&&!asked){asked=true;coast.ask({isle,leaves:512,surfaces:economy?256:512});}
     });
     isles.forEach((set,isle)=>{
-      const close=isle===here&&set.near;
+      const close=isle===here&&Boolean(set.near);
       set.stones.visible=!close;set.trees.visible=isle===here&&shade.place!==isle;if(set.pines)set.pines.visible=!close;
       if(!set.near)return;
       for(const mesh of set.near)mesh.visible=close;
       if(close){spot.copy(eye).applyMatrix4(back[isle]);windowed(set.near[1],set.marks,(economy?17:24)/islandScale(isle),spot.x);}
     });
     const sun=root.parent?.children.find(node=>node.isDirectionalLight);
-    if(sun){shade.aim(light.copy(sun.position).sub(sun.target.position),1);shade.fade(here);}
+    if(sun){shade.aim(light.copy(sun.position).sub(sun.target.position));shade.fade(here);}
     camera?.updateMatrixWorld();
     plants.update(eye,camera,leafy);
-    life.update(elapsed,calm,here<0?null:eye);
+    life.update(elapsed,calm,here<0?null:eye,plants.sees);
     yacht.position.set(boat.x,0,boat.z);
     yacht.rotation.y=boat.yaw-Math.PI/2;
     // Very slow bounded crossings avoid jumps on long-running previews.
@@ -262,5 +261,5 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   update(0,0,0);
   root.updateMatrixWorld(true);
   root.traverse(node=>{if(node!==yacht&&node!==freighter)node.matrixAutoUpdate=false;});
-  return {root,update,counts,shores,boat,look,shade};
+  return {root,update,counts,shores,boat};
 }

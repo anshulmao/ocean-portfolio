@@ -18,7 +18,7 @@ export function laneDistance(x,v,cay){
   return Math.min(crest,cut)*islandScale(cay);
 }
 // Trunks stand in families, thrown outwards from a shared foot and drawn towards the open light over the water.
-// [x, v, height, heading of the lean in degrees from seaward, reach of the lean]; the last third are left out on phones.
+// [x, v, height, heading of the lean in degrees from seaward, reach of the lean]; the last quarter is left out on phones.
 const PALMS=[[
   [-49,.30,11,52,5],[-51.6,.27,15,25,3.4],[-54,.34,13,-35,3.2],[-58.5,.30,16.5,-22,3],[-61.3,.31,12.5,34,3.7],[-69.4,.29,14,-26,3.2],
   [-71.9,.34,18.5,15,2.2],[-82.2,.32,19.5,18,3.1],[-101.6,.28,13,-15,4.6],[-103.6,.34,19.5,22,3.2],[-106.4,.27,7.6,-10,6.4],[-111.6,.30,23,12,3.4],
