@@ -81,8 +81,8 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
 #shore-stills button:disabled{opacity:.36}
 #island-walk{position:fixed;inset:0;z-index:101;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair;background:linear-gradient(#021e3233,transparent 24%,transparent 76%,#021b3066);outline:none}
 
-/* A fixed toolbar and a movement/action deck, like the dive. Context
-   changes the cue and availability, never the names or order of the keys. */
+/* Three standing controls at the top (Back to start, Finds, Photo) and More; below, one labelled main action and only
+   the extras that work where the visitor stands (island-walk.js syncDeck). */
 #island-walk{
   --shore-right:calc(14px + var(--o-safe-r));--shore-bottom:calc(14px + var(--o-safe-b));
   --shore-width:min(540px,calc(100vw - 28px - var(--o-safe-l) - var(--o-safe-r)));
@@ -127,18 +127,26 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
 #island-walk > footer{
   position:absolute;display:grid;gap:6px;width:var(--shore-width);bottom:var(--shore-bottom);right:var(--shore-right)
 }
-#shore-context{
-  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:6px;pointer-events:none;
-  margin:0;border:1px solid var(--edge);border-radius:var(--ui-radius);padding:6px 10px;
-  min-height:34px;background:var(--shore-glass);font-variant-numeric:tabular-nums
+/* The main button carries this caption itself; the copy here is for screen readers. */
+#shore-context{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#island-walk .shore-actions{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:6px}
+#island-walk .shore-actions button{min-height:48px;padding:8px 14px;gap:7px;font-size:14px}
+#island-walk .shore-actions #shore-action{font-weight:700;font-size:15px;padding-inline:18px}
+#shore-menu{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:3;display:grid;gap:4px;min-width:210px;padding:6px;
+  background:#072536fa;border:1px solid var(--glass-edge);border-radius:var(--ui-sheet)
 }
-#shore-context span{color:var(--current);text-transform:uppercase;letter-spacing:.10em;font-size:9px;white-space:nowrap}
-#shore-context strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#island-walk .shore-actions{display:grid;grid-template-columns:repeat(6,minmax(44px,1fr)) minmax(76px,1.3fr);gap:5px}
-#island-walk .shore-actions button{display:grid;grid-template-rows:19px 1fr;gap:3px;justify-items:center;min-height:57px;padding:6px 4px}
-#island-walk .shore-actions button kbd{position:absolute;top:3px;right:3px}
+#island-walk #shore-menu .shore-key{justify-content:flex-start;gap:10px;padding:8px 12px;font-size:14px;border-color:transparent;background:none}
+#island-walk #shore-menu .shore-key:is(:hover,:focus-visible){background:#17505b}
+#island-walk #shore-menu .shore-key kbd{margin-left:auto}
+#island-walk #shore-menu .coast-roll:disabled{display:none}
+#island-walk #shore-menu .coast-roll[data-count]::after{position:static;margin-left:auto}
+#island-walk #shore-sound[aria-pressed=false]{opacity:.7}
+#island-walk #shore-sound span::after{content:": on"}
+#island-walk #shore-sound[aria-pressed=false] span::after{content:": off"}
+#island-walk #shore-more svg{fill:currentColor;stroke:none}
 @media(pointer:fine) and (min-width:820px){
-  #island-walk .shore-actions button kbd{display:block;font-size:8px}
+  #island-walk .shore-actions button kbd,#shore-menu kbd{display:inline-block}
 }
 #island-walk #shore-action:not(:disabled),#island-walk #camp-place:not(:disabled),#island-walk #leave-boat{
   background:var(--current);color:var(--lagoon);border-color:#d4fff8
@@ -150,7 +158,7 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
   text-align:center;pointer-events:none;width:max-content;max-width:90vw;background:var(--shore-glass);
   font-variant-numeric:tabular-nums;font-size:14px;padding:7px 13px;border-radius:var(--ui-radius)
 }
-#trail strong{font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--current);text-transform:uppercase}
+#trail strong{font-size:12px;font-weight:500;color:var(--current)}
 #trail span{display:block;font-size:15px;margin-top:2px}
 #shore-note{top:auto;left:calc(14px + var(--o-safe-l));transform:none;bottom:var(--shore-bottom);font-weight:400;max-width:calc(100vw - var(--shore-width) - 48px)}
 #shore-note:empty{display:none}
@@ -162,7 +170,7 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
   display:grid;gap:5px;padding:6px;border:1px solid var(--glass-edge);border-radius:var(--ui-radius);
   background:var(--shore-glass);box-sizing:border-box
 }
-#island-walk .shore-mode-label{padding:0 3px;margin:0;color:var(--current);letter-spacing:.13em;text-transform:uppercase;font-size:9px}
+#island-walk .shore-mode-label{padding:0 3px;margin:0;color:var(--current);font-size:12px}
 #island-walk #camp-placement{width:258px}
 #island-walk #camp-placement output,#island-walk #sailing-panel output{padding:0 3px;color:var(--current);font-variant-numeric:tabular-nums}
 #island-walk #camp-placement[data-valid=false] output{color:#ffc6ae}
@@ -185,7 +193,6 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
 #island-walk #shore-controls-help .shore-help-heading{display:flex;justify-content:space-between;gap:14px;align-items:start}
 #island-walk #shore-controls-help h2{margin:0;font-size:23px}
 #island-walk #shore-controls-help p{margin:8px 0;color:#bfe4e8}
-#island-walk #shore-controls-help .shore-help-heading p{color:var(--current);font-size:10px;letter-spacing:.14em;margin:0}
 #island-walk #shore-controls-help dl{margin:12px 0 0}
 #island-walk #shore-controls-help dl div{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:6px;border-top:1px solid var(--edge);padding:7px 0}
 #island-walk #shore-controls-help dd{margin:0}
@@ -198,9 +205,9 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
   }
   #island-walk > header{left:calc(8px + var(--o-safe-l));top:calc(8px + var(--o-safe-t))}
   html[data-input="touch"] #island-walk #shore-stick{display:block}
-  #island-walk .shore-actions{grid-template-columns:repeat(4,minmax(44px,1fr));gap:4px}
-  #island-walk .shore-actions button{min-height:48px;padding:3px 2px;font-size:12px}
-  #island-walk .shore-actions #shore-action{grid-column:span 2}
+  #island-walk .shore-actions{gap:6px}
+  #island-walk .shore-actions button{padding:8px 12px;font-size:13px}
+  #island-walk .shore-actions #shore-action{flex:1 0 100%;order:-1}
   #island-walk #shore-note{left:50%;transform:translateX(-50%);top:calc(122px + var(--o-safe-t));bottom:auto;max-width:90vw}
   #island-walk:is([data-camp],[data-sailing]) #shore-note{top:calc(61px + var(--o-safe-t))}
   #island-walk #camp-placement{width:var(--shore-width)}
@@ -211,7 +218,7 @@ body[data-exploring=true]:not([data-explore=surface]) #coast-tools,body:has(dial
   #island-walk .shore-utility-tools{gap:3px}
   #island-walk > header{gap:4px}
   #island-walk > header .shore-key{padding:6px}
-  #island-walk > header .shore-key span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #island-walk > header .shore-utility-tools .shore-key svg,#island-walk > header #leave-shore svg{display:none}
   #island-walk #shore-rest{grid-template-columns:repeat(2,minmax(0,1fr))}
   #island-walk #shore-rest button{font-size:12px;padding:4px}
   #island-list{right:3vw}

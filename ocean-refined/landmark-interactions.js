@@ -218,7 +218,7 @@ function update() {
   const touch = document.documentElement.dataset.input === 'touch', key = eligible && `${eligible.id}|${touch}`;
   if (eligible && key !== prompted) {
     prompted = key;
-    // The same words as the site's card (site-cards.js: Open it), which this stands in for when the card is not up.
+    // The same words as the site's card (site-cards.js: Read more), which this stands in for when the card is not up.
     promptLabel.textContent = `Open ${eligible.title}`;
     prompt.setAttribute('aria-label', touch ? `Open ${eligible.title}` : `Open ${eligible.title}. Press F.`);
   }

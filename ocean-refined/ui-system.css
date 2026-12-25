@@ -171,7 +171,7 @@ html body .tour-card footer{gap:6px}
 html body .tour-card footer button{min-height:36px;padding:0 12px;border:1px solid var(--tour-line);border-radius:var(--ui-radius);background:var(--tour-key);font-size:13.5px;font-weight:500}
 html body .tour-card footer button:hover{border-color:#d6f2f066;background:var(--tour-key-hover)}
 /* The action the moment calls for carries the stop's colour; Exit is only a word. */
-html body .tour-card footer :is([data-tour="read"],[data-tour="next"],[data-tour="rejoin"],[data-tour="surface"]){border-color:color-mix(in srgb,var(--signal,#9adbd5) 65%,transparent);background:color-mix(in srgb,var(--signal,#9adbd5) 15%,transparent)}
+html body .tour-card footer :is([data-tour="read"],[data-tour="rejoin"],[data-tour="surface"]){border-color:color-mix(in srgb,var(--signal,#9adbd5) 65%,transparent);background:color-mix(in srgb,var(--signal,#9adbd5) 15%,transparent)}
 html body .tour-card footer [data-tour="exit"]{border-color:transparent;background:none;opacity:.78}
 html body .tour-card footer [data-tour="exit"]:hover{opacity:1;background:var(--tour-key)}
 html body .tour-card footer kbd{border-color:var(--tour-line);border-radius:3px;font-size:10px}

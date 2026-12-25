@@ -5,7 +5,7 @@ export const EVENT_PROPERTIES = {
   reading_section_reached:['section','project_id','progress'],
   reading_scroll_depth:['project_id','progress'],
   reading_cta_clicked:['action','project_id','target_project','section'],
-  reading_performance:['ready_ms'],
+  reading_performance:['ready_ms','lcp_ms','lcp_el','cls','inp_ms'],
   faq_question_submitted:[], faq_answer_completed:[], faq_answer_failed:[],
   intake_failed:['route','reason','status'],
   project_link_clicked:['destination','project_id','experience','link_position'], resume_clicked:['action'], contact_clicked:['channel'],

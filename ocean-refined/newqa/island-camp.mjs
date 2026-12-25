@@ -49,7 +49,7 @@ try {
     await fit('#island-walk');
     const start=await deck();
     const existed=(await state()).pitched;
-    await tap('#shore-camp');await step(12);
+    await tap('#shore-more');await tap('#shore-camp');await step(12);
     if(!existed){
       const initial=await state();
       assert.ok(initial.placing&&!initial.pitched,'walking to the clearing opens the preview, not a pitched camp');
@@ -104,7 +104,7 @@ try {
   for(const [width,height] of [[320,568],[375,667],[844,390]]){
     await page.setViewportSize({width,height});await step(1);await fit('#island-walk');
     await tap('#camp-walk');await step(.5);await fit('#island-walk');
-    await tap('#shore-camp');await step(2);assert.ok((await state()).camping);
+    await tap('#shore-more');await tap('#shore-camp');await step(2);assert.ok((await state()).camping);
   }
   await fit('#island-walk');await tap('#camp-walk');await step(1);
   assert.ok((await state()).pitched&&!(await state()).lit);
@@ -148,7 +148,7 @@ try {
   assert.equal(await page.innerText('#shore-stills-title'),'Palm Island');
   await tap('.coast-done');
   await camp(0);await tap('#camp-pack');await step(.5);await fit('#island-walk');
-  await tap('#shore-camp');await step(12);assert.ok((await state()).placing);
+  await tap('#shore-more');await tap('#shore-camp');await step(12);assert.ok((await state()).placing);
   await tap('#camp-cancel');await step(.5);assert.ok(!(await state()).placing&&!(await state()).pitched);
   assert.deepEqual(errors,[]);
   console.log('Tablet: both orientations, swimming, album and pack up passed');

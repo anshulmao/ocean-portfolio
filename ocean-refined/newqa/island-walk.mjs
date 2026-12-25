@@ -11,7 +11,12 @@ try {
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,250));});
     await page.addInitScript(()=>Object.defineProperty(document,'hidden',{get:()=>true,configurable:true}));
     const ready=()=>page.waitForFunction(()=>window.oceanDiagnostics?.ready,null,{timeout:90000});
-    const act=selector=>touch?page.tap(selector,{timeout:5000}):page.click(selector,{timeout:5000});
+    // The occasional tools sit behind More, which closes on a choice.
+    const act=async selector=>{
+      const press=target=>touch?page.tap(target,{timeout:5000}):page.click(target,{timeout:5000});
+      if(await page.evaluate(s=>{const menu=document.querySelector('#shore-menu');return Boolean(menu?.hidden&&menu.querySelector(s));},selector))await press('#shore-more');
+      return press(selector);
+    };
     const step=t=>page.evaluate(seconds=>window.oceanControls.step(seconds,1/12),t);
     const state=()=>page.evaluate(()=>window.oceanShore.state);
     const track=async i=>{

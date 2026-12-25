@@ -85,11 +85,6 @@ html[data-input="touch"] .touch-actions .touch-key{
 }
 html[data-input="touch"] .touch-actions .touch-key svg{filter:none}
 html[data-input="touch"] .touch-actions .touch-key:is(:active,[aria-pressed="true"]){color:#0a3041;background:#8af2db}
-html[data-input="touch"] .touch-actions [data-photo]{
-  display:flex;align-items:center;justify-content:center;gap:6px;min-width:calc(2 * var(--key) + var(--key-gap));width:auto;
-  font:500 13px/1 var(--o-display)
-}
-html[data-input="touch"] .touch-actions [data-photo]::after{content:"Photo"}
 html[data-input="touch"] .touch-stick-base{box-shadow:none;background:radial-gradient(closest-side,#092c37b3 58%,#8af2db66 60%,#092c37aa 62%)}
 html[data-input="touch"] .touch-stick-knob{background:#9fe9d7b0;border-color:#ddfffa;box-shadow:none}
 @media(pointer:coarse) and (min-width:740px) and (min-height:650px){

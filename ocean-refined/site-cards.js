@@ -17,7 +17,7 @@ import { track } from './analytics.js';
 const SITES = {
   about: { name: 'The Helmet', section: 'About', short: 'Anshul, AI PM and diver in KL.', note: 'I’m Anshul, an AI product manager and diver in Kuala Lumpur.', signal: '#7ff0cf', hover: 2, lift: 1.25 },
   experience: { name: 'The Nautilus', section: 'Experience', short: 'How I came to lead Rae.', note: 'From customer research to leading Rae at Twimbit.', signal: '#ffcf7a', hover: 2.4, lift: 2 },
-  projects: { name: 'The Wreck', section: 'Projects', short: 'Rae, Sage and more.', note: 'Six builds, from Rae to this reef.', signal: '#c9a2ff', hover: 8, lift: 3.6 },
+  projects: { name: 'The Wreck', section: 'Projects', short: 'Rae, Sage and more.', note: 'Seven builds, from Rae to this reef.', signal: '#c9a2ff', hover: 8, lift: 3.6 },
   resume: { name: 'The Slate', section: 'Résumé', short: 'Read here or get the PDF.', note: 'Read my résumé here or take the PDF with you.', signal: '#f4e3b5', hover: 1, lift: .9 }
 };
 // How far its card reaches (round 15, the owner's notes): it comes up only within RANGE m of the site itself, measured to
@@ -56,7 +56,7 @@ card.innerHTML = `<button type="button" class="site-card-close" aria-label="Clos
   <figure class="site-card-shot"><img alt="" decoding="async" width="800" height="500"></figure>
   <div class="site-card-text"><p class="site-card-kicker"></p><h2 class="site-card-title"></h2><p class="site-card-note"></p>
     <div class="site-card-work" role="group" aria-label="Projects in the wreck" hidden>${WORK.map((entry, i) => `<button type="button" data-work="${i}">${entry.title}</button>`).join('')}<kbd title="Tab turns to the next project">Tab</kbd></div></div>
-  <footer class="site-card-actions"><button type="button" data-site="read">Open it <kbd>F</kbd></button><button type="button" data-site="next">Continue <kbd>N</kbd></button></footer>
+  <footer class="site-card-actions"><button type="button" data-site="read">Read more <kbd>F</kbd></button><button type="button" data-site="next">Next <kbd>N</kbd></button></footer>
   <i class="site-card-tail" aria-hidden="true"></i>`;
 document.body.append(card);
 const part = selector => card.querySelector(selector), image = part('img');
@@ -122,9 +122,12 @@ function fill(id, controls) {
   card.setAttribute('aria-live', showcase ? 'off' : 'polite');
   if (showcase) { siteLine = fingers() ? `${site.section} · ${depth} m` : `${site.name} · ${site.section} · ${depth} m`; workAt = clock; paintWork(); return; }
   image.src = `./assets/portfolio/sites/${id}.jpg`; image.alt = `${site.name}, on the reef`;
-  part('.site-card-kicker').textContent = `${site.section} · ${depth} m`;
-  part('.site-card-title').textContent = site.name;
-  part('.site-card-note').textContent = compact.matches ? site.short ?? site.note : site.note;
+  // At a stop of the guided dive the card is the stop: which one it is, and what it has to say (guided-script.js).
+  const tour = window.oceanTour, stops = tour?.status === 'dwell' && tourSite() === id ? tour.STEPS.filter(step => step.chapter) : [];
+  const at = stops.findIndex(step => step.landmark === id), step = stops[at];
+  part('.site-card-kicker').textContent = step ? `Stop ${at + 1} of ${stops.length} · ${step.chapter}` : `${site.section} · ${depth} m`;
+  part('.site-card-title').textContent = step ? step.title : site.name;
+  part('.site-card-note').textContent = step ? compact.matches ? step.short ?? step.line : step.line : compact.matches ? site.short ?? site.note : site.note;
   card.setAttribute('aria-label', `${site.name}. ${site.note}`);
 }
 // The project the wreck's card shows now. The next one's picture is fetched ahead, so the turn does not flash.
@@ -190,15 +193,16 @@ onFrame((dt, controls, state, diving) => {
   const live = clock - hotAt < .3;
   const key = `${shown}|${why}|${live}|${waiting === shown}|${window.oceanTour?.status}|${touch()}|${compact.matches}`;
   if (key !== drawn) {
+    if (card.dataset.work !== 'true') fill(shown, controls);
     drawn = key; card.dataset.hot = String(live); card.dataset.why = why;
     // Continue at a stop the tour waits at; at its ending, Surface (the owner's notes, round 14: with only Read it on the
     // résumé's card there was no way up from it once the résumé was closed).
     const status = window.oceanTour?.status, next = part('[data-site="next"]');
     const ending = shown === 'resume' && status === 'done';
     const readButton = part('[data-site="read"]');
-    readButton.firstChild.textContent = ending ? 'Open résumé ' : shown === 'projects' && compact.matches ? 'Open projects ' : 'Open it ';
+    readButton.firstChild.textContent = ending ? 'Open résumé ' : shown === 'projects' && compact.matches ? 'See all seven ' : 'Read more ';
     next.hidden = waiting !== shown || (status !== 'dwell' && status !== 'done');
-    next.dataset.act = status === 'done' ? 'surface' : 'next'; next.firstChild.textContent = status === 'done' ? 'Surface ' : 'Continue ';
+    next.dataset.act = status === 'done' ? 'surface' : 'next'; next.firstChild.textContent = status === 'done' ? 'Surface ' : 'Next ';
     for (const kbd of card.querySelectorAll('kbd')) kbd.hidden = touch();
   }
   if (card.dataset.show !== 'true') { card.dataset.show = 'true'; card.inert = false; place(camera); workAt = clock; }

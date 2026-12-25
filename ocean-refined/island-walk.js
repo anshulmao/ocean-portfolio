@@ -19,11 +19,18 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   ui.id='island-walk';ui.hidden=true;ui.tabIndex=-1;ui.setAttribute('aria-label','Island exploration');
   ui.innerHTML=`<div class="crosshair" aria-hidden="true"><i></i><b></b></div>
     <header class="shore-utility">
-      ${shoreButton('leave-shore','back','Back','','aria-label="Back to the surface"')}
+      ${shoreButton('leave-shore','back','Back to start')}
       <div class="shore-utility-tools" role="group" aria-label="Shore tools">
+        ${shoreButton('shore-log','journal','Finds','I','aria-expanded="false" aria-controls="island-list"')}
+        ${shoreButton('shore-more','more','More','','aria-expanded="false" aria-controls="shore-menu"')}
+      </div>
+      <div id="shore-menu" role="group" aria-label="More" hidden>
         ${shoreButton('shore-help','help','Controls','?','aria-haspopup="dialog"')}
-        ${shoreButton('check-gear','check','Check','Q','aria-label="Check gear" aria-haspopup="dialog"')}
-        ${shoreButton('shore-log','journal','Journal','I','aria-expanded="false" aria-controls="island-list"')}
+        ${shoreButton('shore-sound','sound','Sound','','aria-pressed="true"')}
+        ${shoreButton('shore-camp','camp','Set up camp','B')}
+        ${shoreButton('gear','gear','Leave gear','G')}
+        ${shoreButton('check-gear','check','Check your gear','Q','aria-haspopup="dialog"')}
+        ${shoreButton('shore-jump','jump','Jump','Space')}
       </div>
     </header>
     ${shoreHelp}
@@ -39,7 +46,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       </form>
     </dialog>
     <div id="trail"><strong></strong><span></span></div>
-    <div id="island-list" hidden><h2>Island journal</h2><p>Choose a destination to swim or walk there. Steer to take over.</p></div>
+    <div id="island-list" hidden><h2>Island finds</h2><p>Pick one and I’ll take you there. Move at any time to take over.</p></div>
     <output id="shore-note" role="status"></output>
     ${shoreStick}
     <div id="shore-rest" class="shore-mode-panel" role="group" aria-label="At camp" hidden>
@@ -67,15 +74,12 @@ export function createIslandWalk({coast,materials,wake,onChange}){
       ${shoreButton('leave-boat','back','Step off','F')}
     </div>
     <footer>
-      <p id="shore-context"><span>Field action</span><strong></strong></p>
+      <p id="shore-context"><strong></strong></p>
       <div class="shore-actions" role="group" aria-label="Travel and equipment">
-        ${shoreButton('surface-swim','water','Cross','T','aria-label="Cross the shoreline"')}
-        ${shoreButton('shore-jump','jump','Jump','Space')}
+        ${shoreButton('surface-swim','water','Swim out','T')}
         ${shoreButton('shore-dive','dive','Dive','Shift')}
-        ${shoreButton('gear','gear','Gear','G')}
-        ${shoreButton('shore-camp','camp','Camp','B')}
         ${shoreButton('shore-boat','boat','Boat','R')}
-        ${shoreButton('shore-action','interact','Interact','F','aria-describedby="shore-context"')}
+        ${shoreButton('shore-action','interact','Follow the trail','F')}
       </div>
     </footer>`;
   document.body.append(ui);
@@ -86,6 +90,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const camp=el('#shore-camp'),rest=el('#shore-rest'),flame=el('#camp-fire'),seat=el('#camp-seat');
   const placement=el('#camp-placement'),place=el('#camp-place'),boatButton=el('#shore-boat'),sailing=el('#sailing-panel');
   const boat=coast.boat,dockPoint={point:new T.Vector3(-62.1,1.58,42.05),item:{name:'Sailboat mooring',isle:0}};
+  const more=el('#shore-more'),menu=el('#shore-menu'),sound=el('#shore-sound');
   let camps=null,camping=null,placing=null,seated=false,framing=false,enteredFromDock=false;
   const position=new T.Vector3(),local=new T.Vector3(),target=new T.Vector3();
   const keys=new Set(),stick={x:0,y:0},look={id:null};
@@ -97,41 +102,62 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   const note=text=>{write(el('#shore-note'),text);noticeUntil=clock+4;};
   const distance=p=>Math.hypot(position.x-p.x,position.z-p.z);
   const reset=()=>{diveShift=null;keys.clear();stick.id=null;stick.x=stick.y=0;look.id=null;delete el('#shore-stick').dataset.held;el('#shore-stick i').style.transform='';};
+  const label=(button,text)=>write(button.querySelector('span'),text);
+  // Everything a visitor needs now and then sits behind More; it closes on a choice, on Esc and on a press outside it.
+  const setMore=open=>{
+    menu.hidden=!open;more.setAttribute('aria-expanded',String(open));
+    if(open)sound.setAttribute('aria-pressed',String(window.oceanAudio?.enabled!==false));
+  };
   let deckState='',diveShift=null;
   const activeDepth=()=>!land&&canDive();
   function syncDeck(){
     const dock=canBoard(),go=Boolean(goal),equipped=Boolean(atGear());
     const busy=placing?'placing':boat.riding?'sailing':camping?'camp':'';
     const caption=busy==='placing'?'Position the camp, then confirm':busy==='sailing'?'Steer with A/D or the stick':busy==='camp'?'Tend the fire or take a seat':
-      go?'Stop route':near?'Collect '+near.item.name:activeDepth()?wearing?'Dive here':'Dive locked · Gear ashore':point?'Follow trail':'Open journal';
+      go?'Stop here':near?'Collect '+near.item.name:activeDepth()?wearing?'Dive here':'Dive locked · Gear ashore':point?'Follow the trail':'See your finds';
     const signature=[busy,go,dock,equipped,land,wearing,here,jumpY!==null,atBerth(),Boolean(camps?.[here]?.pitched),caption,goal===dockPoint,goal===camps?.[here],settings.keyboardMode].join('|');
     if(deckState===signature)return;
     deckState=signature;
     write(context,caption);
-    write(ad,settings.keyboardMode==='turn'?'Turn (also the left and right arrows)':'Strafe (left and right arrows turn)');
+    write(ad,settings.keyboardMode==='turn'?'Turn (also the left and right arrows)':'Move sideways (left and right arrows turn)');
     deck.dataset.mode=busy|| (land?'land':'water');
-    action.disabled=Boolean(busy);
+    // Only what can be done here is on screen. The keys keep their order, and every shortcut keeps working.
+    action.disabled=action.hidden=Boolean(busy);label(action,caption);
     diveButton.disabled=Boolean(busy)||land||jumpY!==null||!activeDepth();
     // A locked dive is still actionable so a visitor learns why it is blocked.
+    diveButton.hidden=diveButton.disabled||!wearing||caption==='Dive here';
     diveButton.title=wearing?'Dive when clear of shore':'Dive locked: retrieve your gear first';
     leap.disabled=Boolean(busy)||!land||jumpY!==null;
-    swim.disabled=Boolean(busy);swim.title=land?'Swim out into the lagoon':'Swim ashore';
+    leap.hidden=leap.disabled;
+    swim.disabled=swim.hidden=Boolean(busy);label(swim,land?'Swim out':'Swim ashore');swim.title=land?'Swim out into the lagoon':'Swim ashore';
     camp.disabled=Boolean(busy)||!land||jumpY!==null;
+    camp.hidden=camp.disabled;label(camp,camps?.[here]?.pitched?'Back to camp':'Set up camp');
     camp.title=goal===camps?.[here]?'Stop walking':camps?.[here]?.pitched?'Return to camp':'Walk to a clearing and set up camp';
     const ashore=here===0&&atBerth()&&land;
     boatButton.disabled=Boolean(busy)||!(dock||ashore);
+    boatButton.hidden=boatButton.disabled;
     boatButton.title=goal===dockPoint?'Stop walking':dock?'Board sailboat':ashore?'Walk to sailboat':'Move closer to the sailboat';
     kit.disabled=Boolean(busy)||wearing&&!land;
+    kit.hidden=kit.disabled;label(kit,wearing?'Leave gear':equipped?'Put on gear':'Get gear');
     kit.title=wearing?'Leave gear on the sand':equipped?'Put on gear':'Go to your gear';
     check.disabled=Boolean(busy)||!land||(!wearing&&!equipped);
+    check.hidden=check.disabled;
     journal.disabled=Boolean(busy);
   }
   const cameraTools=createShoreCamera({
     visit:i=>open(window.oceanControls.getCamera(),i,true),prepare:reset,header:el('.shore-utility-tools'),
     location:()=>boat.riding?'Palm lagoon sailboat':!active||!land?'Open water':islands[here]
   });
+  // The roll is only worth a control once there is a photo in it, and then it belongs with the occasional tools.
+  menu.append(ui.querySelector('.shore-utility-tools .coast-roll'));
+  more.before(ui.querySelector('.shore-utility-tools .coast-snap'));
+  more.onclick=()=>setMore(menu.hidden);
+  sound.onclick=()=>window.oceanAudio?.toggle();
+  menu.addEventListener('click',e=>{if(e.target.closest('button'))setMore(false);});
+  ui.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#shore-menu, #shore-more'))setMore(false);},true);
   function close(){
     if(!active)return;
+    setMore(false);
     if(document.pointerLockElement===ui)document.exitPointerLock();
     if(dialog.open)dialog.close();
     if(help.open)help.close();
@@ -411,7 +437,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
   function toggleJournal(){
     if(document.pointerLockElement===ui)document.exitPointerLock();
     if(journal.disabled)return;
-    reset();list.hidden=!list.hidden;journal.setAttribute('aria-expanded',String(!list.hidden));
+    setMore(false);reset();list.hidden=!list.hidden;journal.setAttribute('aria-expanded',String(!list.hidden));
     if(list.hidden)return;
     list.querySelectorAll('button').forEach(b=>b.remove());
     for(const entry of propsReady.items){
@@ -528,6 +554,7 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     }
     if(code==='Escape'){
       take();if(!first)return;
+      if(!menu.hidden){setMore(false);more.focus({preventScroll:true});return;}
       if(document.pointerLockElement===ui)document.exitPointerLock();
       else if(!list.hidden)toggleJournal();else close();
       return;
@@ -728,8 +755,8 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     const arrow=Math.cos(turn)>.94?'↑':Math.sin(turn)>0?'←':'→';
     write(el('#trail strong'),(land?islands[here]:'Open water')+(wearing?'':' · Gear ashore'));
     write(el('#trail span'),selected?arrow+' '+selected.item.name+' · '+Math.round(range)+' m':'All seven island finds collected');
-    const journalTitle='Journal '+recovered.size+'/'+trail.length;
-    if(journal.getAttribute('aria-label')!==journalTitle)journal.setAttribute('aria-label',journalTitle);
+    const journalTitle='Finds '+recovered.size+'/'+trail.length;
+    label(journal,journalTitle);
     syncDeck();
     if(clock>noticeUntil)write(el('#shore-note'),'');
   }
