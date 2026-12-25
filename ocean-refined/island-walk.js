@@ -5,7 +5,7 @@ import * as T from './vendor/three.module.min.js';
 import {groundAt,shoreZ} from './tropical-shore.js';
 import {waveHeight} from './shaders.js';
 import {campPlacement,createBeachCamp} from './beach-camp.js';
-import {berth,boatRange,tickSailing} from './lagoon-sailing.js';
+import {berth,boatRange,overTheBow,tickSailing} from './lagoon-sailing.js';
 import {createShoreCamera} from './shore-camera.js';
 import {createCall,createGlint,reach} from './shore-glint.js';
 import {createShoreHud} from './shore-hud.js';
@@ -540,15 +540,10 @@ export function createIslandWalk({coast,materials,wake,onChange}){
     if(clock>=ashoreAt){ashoreAt=clock+.3;ashore=footing();}
     hud.reading({speed:(speed*1.94).toFixed(1),where:boat.blocked?'Shallows. Turn away':heading()});
   }
-  // The island over the bow, and how far its landing is; open water when neither is.
   const harbour=[0,1].map(i=>{const x=i?-84:-78;return coast.shores[i].localToWorld(new T.Vector3(x,0,shoreZ(x,.12,i)));});
   function heading(){
-    let name='Open water',least=.72;
-    harbour.forEach((p,i)=>{
-      const off=Math.abs(swing(boat.yaw,Math.atan2(p.x-boat.x,p.z-boat.z)));
-      if(off<least){least=off;const d=boatRange(boat,p.x,p.z);name=islands[i]+', '+(d<20?Math.round(d):Math.round(d/10)*10)+' m';}
-    });
-    return name;
+    const bound=overTheBow(boat,harbour);
+    return bound?islands[bound.index]+', '+bound.metres+' m':'Open water';
   }
   function walk(camera,dt,time,calm,pad){
     let forward=pressed('KeyW')-pressed('KeyS')+stick.y+pad.y;

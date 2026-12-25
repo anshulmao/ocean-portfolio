@@ -1,9 +1,10 @@
-// How the island's finds are noticed, without a browser: node --test tools/test-island-finds.mjs
+// How the islands answer the visitor, without a browser: node --test tools/test-island-finds.mjs
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCall, reach} from '../ocean-refined/shore-glint.js';
 import {entries, progress, recovered, trail} from '../ocean-refined/island-journal.js';
 import {fade, flight, lanterns, life} from '../ocean-refined/shore-lanterns.js';
+import {makeSailingState, overTheBow} from '../ocean-refined/lagoon-sailing.js';
 
 const shell = {name: 'shell'}, bell = {name: 'bell'};
 // Walk through distances one second apart and return what was heard at each.
@@ -63,4 +64,16 @@ test('a lantern for each find rises, leaves and is gone; with reduced motion the
   }
   assert.equal(new Set(Array.from({length: lanterns}, (_, i) => flight(i, 0, false).side.toFixed(2))).size, lanterns, 'side by side, not in each other');
   assert.deepEqual([fade(2, false), fade(life, false), fade(0, true), fade(5, true), fade(life, true)], [1, 0, 0, 1, 0]);
+});
+
+test('the helm names the island over the bow, and open water otherwise', () => {
+  const boat = {...makeSailingState(), x: 0, z: 0, yaw: 0}, places = [{x: 0, z: 140}, {x: 10, z: -212}];
+  assert.equal(overTheBow(boat, places).index, 0);
+  assert.equal(overTheBow(boat, places).metres % 10, 0, 'by tens from afar');
+  boat.yaw = Math.PI;
+  assert.equal(overTheBow(boat, places).index, 1, 'the other way round, the other island');
+  boat.yaw = Math.PI / 2;
+  assert.equal(overTheBow(boat, places), null, 'neither is ahead');
+  Object.assign(boat, {yaw: 0, z: 128});
+  assert.ok(overTheBow(boat, places).metres < 13, 'to the metre close in');
 });
