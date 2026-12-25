@@ -59,9 +59,9 @@ html body section.tour-card footer [data-tour="next"] kbd{color:inherit;border-c
 /* The welcome asks one thing: start. The controls to try are one quiet line under it; the stops are on the rail later. */
 html body section.tour-card[data-state="intro"] :is(.tour-stations,.tour-keys){display:none}
 /* While the guide leads, the free-dive tools stand down. They come back when the visitor takes over or leaves. */
-html body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) :is(.heading-indicator,#dive-computer-toggle,.finds-tool,.bloom,.wildlife-note){display:none}
+html body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) :is(.heading-indicator,#dive-computer-toggle,.finds-tool:not(.touch-key),.bloom:not(.touch-key),.wildlife-note){display:none}
 /* On the touch deck they leave their places empty, so the keys under the thumb do not move. */
-html[data-input="touch"] body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) .touch-actions :is(.finds-tool,.bloom){display:flex;visibility:hidden}
+html body:is([data-tour="travel"],[data-tour="dwell"],[data-tour="done"]) .touch-actions :is(.finds-tool,.bloom){visibility:hidden}
 /* A phone recomputes a live blur over the water every frame; the tint carries the text by itself. */
 @media(pointer:coarse){html body :is(section.tour-card,.site-card){-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--ui-deep) 90%,transparent)}}
 @media (max-width:599px),(pointer:coarse) and (max-height:499px){
@@ -72,4 +72,12 @@ html[data-input="touch"] body:is([data-tour="travel"],[data-tour="dwell"],[data-
 @media (pointer:coarse) and (max-height:499px){
   html body section.tour-card.holo--reading[data-state="intro"][data-sheet="expanded"]{grid-template-areas:"title actions" "body body"}
   html body section.tour-card[data-state="intro"] .tour-head{display:none}
+}
+/* On a phone a stop's card is its words: the picture gives its room to the line that carries the proof. */
+@media (max-width:599px),(pointer:coarse) and (max-height:499px){
+  html body .site-card[data-why="tour"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "actions";width:min(310px,calc(100vw - 32px))}
+  html body .site-card[data-why="tour"] .site-card-shot{display:none}
+  html body .site-card[data-why="tour"] .site-card-text{padding-left:4px}
+  html body .site-card[data-why="tour"] .site-card-note{-webkit-line-clamp:3;line-clamp:3}
+  html body section.tour-card[data-state="done"] .tour-count{display:none}
 }

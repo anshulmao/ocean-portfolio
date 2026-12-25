@@ -308,7 +308,7 @@ function paint() {
   if (visible) document.body.dataset.sheet = card.dataset.sheet; else delete document.body.dataset.sheet;
   card.inert = !visible; card.style.setProperty('--signal', status === 'free' ? HOLD_SIGNAL : step.signal ?? HOLD_SIGNAL);
   const count = index ? `${index} of ${chapters.length}` : `${chapters.length} stops · 4 min`;
-  const label = status === 'free' ? 'Guide on hold' : status === 'dwell' ? `Stop ${index} · ${step.chapter}` : moving ? (paused ? 'Paused · ' : 'Next: ') + step.chapter
+  const label = status === 'free' ? 'Guide on hold' : status === 'done' ? 'That’s the tour' : moving ? (paused ? 'Paused · ' : 'Next: ') + step.chapter
     : intro ? 'Guided dive' : step.chapter ?? step.place;
   part('.tour-count').textContent = count;
   part('.tour-kicker').textContent = label;
