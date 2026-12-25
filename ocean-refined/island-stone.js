@@ -129,7 +129,7 @@ export function driftwood(set,log,cay,detail=1){
 }
 // The standing stones and logs. Level 0 is the island from the water, 1 and 2 are for walking up to on a phone and a desktop.
 export function boulders(plan,level){
-  const set=solidSet(),grade=[[3,2,0],[4,2,1],[6,3,2]][level];
+  const set=solidSet(),grade=[[3,1,0],[4,2,1],[6,3,2]][level];
   for(const stone of plan.stones){
     // A find is looked at closely, and so are the stones it lies between.
     const f=stone.sunk!==undefined&&level?2+level*2:grade[stone.r>.95?0:stone.r>.3?1:2];

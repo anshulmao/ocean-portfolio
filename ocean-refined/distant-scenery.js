@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {closeSet,groundAt,openingShore,LEAVES_FAR,MAP} from './tropical-shore.js';
+import {openingShore} from './tropical-shore.js';
 import {createIslandLife} from './island-life.js';
 import {makeSailingState} from './lagoon-sailing.js';
 import {waveHeight,sea} from './shaders.js';
@@ -155,13 +155,13 @@ function cargoShip(){
 export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   const root=new THREE.Group();root.name='Distant islands and passing ships';
   const bank=preparedBank??openingShore(economy),{coast}=bank,plans=[bank,coast.cay].map(geometry=>geometry.userData.plan);
-  const look=createIslandLook({skyMap,leaves:coast.leaves,leafSize:LEAVES_FAR});
+  const look=createIslandLook({skyMap});
   const add=(set,material,name,parent=root)=>{const mesh=staticMesh(set,material,name);parent.add(mesh);return mesh;};
   add(highlands(economy),look.solid,'Far ridges');
   const jetty=add(landing(),look.solid,'Lagoon jetty');
 
   const shores=[bank,coast.cay].map((geometry,isle)=>{
-    const mesh=new THREE.Mesh(geometry,look.ground({data:geometry.coast.map,width:MAP[0],height:MAP[1]}));
+    const mesh=new THREE.Mesh(geometry,look.ground(geometry.coast.map));
     mesh.name=isle?'North cay':'Coconut palms and coral sand';mesh.userData.look=look;root.add(mesh);
     if(isle){mesh.scale.set(.64,.68,.64);mesh.rotation.y=Math.PI+.23;mesh.position.set(-18,0,-167);}
     return mesh;
@@ -177,8 +177,8 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   });
   const plants=createPlants(plans,look,economy);root.add(...plants.meshes);
   const isles=[bank,coast.cay].map((geometry,isle)=>{
-    const {stones,pines}=geometry.coast,middle=shores[isle].localToWorld(new THREE.Vector3(-112,0,66));
-    const set={middle,stones:add(stones,look.solid,'Weathered granite '+isle),pines:add(pines,look.still,'Screw-pines '+isle),near:null};
+    const {stones}=geometry.coast,middle=shores[isle].localToWorld(new THREE.Vector3(-112,0,66));
+    const set={middle,stones:add(stones,look.solid,'Weathered granite '+isle),pines:null,near:null};
     const box=new THREE.Box3().setFromObject(shores[isle]);
     set.box=[box.min.x-6,box.min.z-8,box.max.x+6,box.max.z+4];
     set.trees=castingPalms(plans[isle],look);root.add(set.trees);
@@ -195,27 +195,20 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
   const counts={islands:ridges.length+2,ships:2,meshes:0,triangles:0,shoreWildlife:life.counts};
   root.traverse(object=>{if(object.isMesh){counts.meshes++;counts.triangles+=(object.geometry.index?.count??object.geometry.attributes.position.count)/3;}});
 
-  // The close-up set (undergrowth, shells, finely cut stones, large textures) is made once, in the shore worker, when
-  // someone comes near an island. Until it arrives the opening set stands in; without a worker it always does for textures.
-  let asked=false,camera=null,here=-1,lastTime=0;
-  function settle(near){
-    near.forEach((set,isle)=>{
-      const mine=isles[isle];
-      mine.near=[add(set.stones,look.solid,'Granite and driftwood '+isle),add(set.debris,look.solid,'Shells and husks '+isle),add(set.undergrowth,look.still,'Undergrowth '+isle)];
-      mine.marks=set.debris.marks;
-      for(const mesh of mine.near){mesh.visible=false;mesh.updateMatrixWorld(true);}
+  // Leaves come a moment after the ground; plants wait for them. The close-up set (undergrowth, shells, finely cut stones,
+  // large textures) is made once, when someone comes near an island. Until it arrives the opening set stands in.
+  let asked=false,leafy=false,camera=null,here=-1,lastTime=0;
+  const place=mesh=>{mesh.visible=false;mesh.updateMatrixWorld(true);return mesh;};
+  coast.on(({leaves,surfaces,size,pines,near})=>{
+    if(leaves){look.setLeaves(leaves,size);leafy=true;}
+    if(surfaces)look.setSurfaces(surfaces,size);
+    pines?.forEach((set,isle)=>{isles[isle].pines=place(add(set,look.still,'Screw-pines '+isle));});
+    near?.forEach((set,isle)=>{
+      look.setMap(shores[isle].material,set.map);
+      isles[isle].marks=set.debris.marks;
+      isles[isle].near=[[set.stones,look.solid,'Granite and driftwood '],[set.debris,look.solid,'Shells and husks '],[set.undergrowth,look.still,'Undergrowth ']].map(([parts,material,name])=>place(add(parts,material,name+isle)));
     });
-  }
-  function closeUp(){
-    asked=true;
-    if(!coast.worker){settle(closeSet(plans,economy,shores.map(shore=>(x,z)=>groundAt(shore.geometry,x,z))));return;}
-    coast.worker.onmessage=({data})=>{
-      if(data.near)settle(data.near);
-      if(data.surfaces)look.setSurfaces(data.surfaces,economy?256:512);
-      if(data.leaves)look.setLeaves(data.leaves,512);
-    };
-    coast.worker.postMessage({close:true,leaves:512,surfaces:economy?256:512});
-  }
+  });
   // Only a stretch of shore around the visitor carries its small things.
   const spot=new THREE.Vector3(),back=shores.map(shore=>shore.matrixWorld.clone().invert());
   function windowed(mesh,marks,reach,x){
@@ -230,7 +223,7 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
     if(isle!==here)return;
     if(shade.stale(isle))shade.draw(renderer,scene,view,isle,isles[isle].box,isles[isle].casters);
   };});
-  const light=new THREE.Vector3(),shown=[true,true];
+  const light=new THREE.Vector3();
   function update(elapsed,night,underwater,eye,calm=false){
     root.visible=underwater<.4;
     if(!root.visible)return;
@@ -240,11 +233,11 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
       // Distance from the island's long axis, not its middle: both are a hundred metres long and more.
       spot.copy(eye).applyMatrix4(back[isle]);const k=islandScale(isle),d=Math.hypot(Math.max(0,Math.abs(spot.x+112)-62),spot.z-66)*k;
       if(d<34)here=isle;
-      if(d<62&&!asked)closeUp();
+      if(d<62&&!asked){asked=true;coast.ask({close:true,leaves:512,surfaces:economy?256:512});}
     });
     isles.forEach((set,isle)=>{
       const close=isle===here&&set.near;
-      set.stones.visible=set.pines.visible=!close;set.trees.visible=isle===here&&shade.place!==isle;
+      set.stones.visible=!close;set.trees.visible=isle===here&&shade.place!==isle;if(set.pines)set.pines.visible=!close;
       if(!set.near)return;
       for(const mesh of set.near)mesh.visible=close;
       if(close){spot.copy(eye).applyMatrix4(back[isle]);windowed(set.near[1],set.marks,(economy?17:24)/islandScale(isle),spot.x);}
@@ -252,7 +245,7 @@ export function createDistantScenery({economy=false,skyMap,preparedBank}={}){
     const sun=root.parent?.children.find(node=>node.isDirectionalLight);
     if(sun){shade.aim(light.copy(sun.position).sub(sun.target.position),1);shade.fade(here);}
     camera?.updateMatrixWorld();
-    plants.update(eye,camera,shown);
+    plants.update(eye,camera,leafy);
     life.update(elapsed,calm,here<0?null:eye);
     yacht.position.set(boat.x,0,boat.z);
     yacht.rotation.y=boat.yaw-Math.PI/2;

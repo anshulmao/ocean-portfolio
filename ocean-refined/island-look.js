@@ -313,18 +313,20 @@ void main(){
   vec3 toEye=cameraPosition-vWorld;float range=length(toEye);vec3 eye=toEye/range,n=normalize(vNormal2),color=vTint.rgb;
   float layer=floor(vSurf.x*255.+.5),near=uDetail*(1.-smoothstep(18.,60.,range)),gloss=vSurf.y,shade=vTint.a;
   if(layer>.5&&layer<1.5){
-    // Stone is read from two sides at once, along the axes it faces most.
-    vec3 a=abs(n);vec2 p1,p2;float w;vec3 t1,t2;
-    if(a.y>a.x&&a.y>a.z){p1=vWorld.xz;t1=vec3(1.,0.,0.);t2=vec3(0.,0.,1.);w=a.y;}
-    else if(a.x>a.z){p1=vWorld.zy;t1=vec3(0.,0.,1.);t2=vec3(0.,1.,0.);w=a.x;}
-    else{p1=vWorld.xy;t1=vec3(1.,0.,0.);t2=vec3(0.,1.,0.);w=a.z;}
-    float stain=texture2D(uNoise,vec2(vWorld.x+vWorld.z*.7,vWorld.y*.16)*.11).r,patch2=texture2D(uNoise,p1*.043).r;
-    vec2 dx=dFdx(p1),dy=dFdy(p1);
-    vec4 stone=near>.002?textureGrad(uSurfaces,vec3(p1*.46,2.),dx*.46,dy*.46):vec4(.5);
-    n=normalize(n+(t1*(stone.r-.498)+t2*(stone.g-.498))*1.5*near);
+    // Stone is wrapped on from the sides it faces, each fading out before the next takes over.
+    float up=abs(n.y);vec3 w=max(abs(n)-.45,0.);w*=w;w/=w.x+w.y+w.z;
+    float stain=texture2D(uNoise,vec2(vWorld.x+vWorld.z*.7,vWorld.y*.16)*.11).r,patch2=texture2D(uNoise,vec2(vWorld.x+vWorld.y*.6,vWorld.z-vWorld.y*.8)*.043).r;
+    vec3 p=vWorld*.46,dx=dFdx(p),dy=dFdy(p),bump=vec3(0.);vec4 stone=vec4(.5);
+    if(near>.002){
+      stone=vec4(0.);
+      if(w.x>.01){vec4 s=textureGrad(uSurfaces,vec3(p.zy,2.),dx.zy,dy.zy);stone+=s*w.x;bump.zy+=(s.rg-.498)*w.x;}
+      if(w.y>.01){vec4 s=textureGrad(uSurfaces,vec3(p.xz,2.),dx.xz,dy.xz);stone+=s*w.y;bump.xz+=(s.rg-.498)*w.y;}
+      if(w.z>.01){vec4 s=textureGrad(uSurfaces,vec3(p.xy,2.),dx.xy,dy.xy);stone+=s*w.z;bump.xy+=(s.rg-.498)*w.z;}
+      n=normalize(n+bump*1.5*near);
+    }
     color*=(1.+(stone.b-.52)*1.5*near)*(.78+.44*patch2);
     // Rain runs dark down the flanks; pale lichen keeps to the tops.
-    color*=1.-.34*smoothstep(.5,.78,stain)*(1.-a.y)*smoothstep(.4,1.4,vWorld.y);
+    color*=1.-.34*smoothstep(.5,.78,stain)*(1.-up)*smoothstep(.4,1.4,vWorld.y);
     color=mix(color,vec3(.50,.50,.43),smoothstep(.6,.8,patch2+.12*(stone.b-.5))*smoothstep(.1,.8,vNormal2.y)*.4*smoothstep(1.,1.8,vWorld.y));
     // Between the tides: green-black weed low down, a dark wet band, a pale crust of barnacles above it.
     float tide=vWorld.y+(patch2-.5)*.5+(stain-.5)*.3;
@@ -360,9 +362,10 @@ void main(){
   if(gloss>.02||vSurf.w>.02){
     vec3 r=reflect(-eye,n);r.y=abs(r.y);vec2 s=r.xz/(abs(r.x)+r.y+abs(r.z));
     vec3 sky=texture2D(uCoastSky,vec2(s.x+s.y,s.x-s.y)*.498047+.5).rgb;sky*=sky*4.;
-    float f=.04+.96*pow(1.-max(0.,dot(eye,n)),5.);
+    // The rougher the surface, the less of the sky it gives back at a slant, and the paler.
+    float f=.04+max(gloss-.04,0.)*pow(1.-max(0.,dot(eye,n)),5.);vec3 pale=mix(vec3(dot(sky,vec3(.3,.55,.15))),sky,.25+.75*gloss*gloss);
     // Old metal mirrors a blur of all that surrounds it, tinted by the metal itself.
-    color=mix(color,sky,f*gloss*.7*shade)+mix(skyLight(vn),sky,.22)*base*vSurf.w*shade*1.3;glint=mix(glint,glint*base*2.6,vSurf.w);
+    color=mix(color,pale,f*gloss*.8*shade)+mix(skyLight(vn),sky,.22)*base*vSurf.w*shade*1.3;glint=mix(glint,glint*base*2.6,vSurf.w);
   }
   color+=glint;
   color+=vTint.rgb*vSurf.z*vec3(.65+3.3*uNight,.39+.28*uNight,.1-.04*uNight)*1.3;
@@ -385,10 +388,10 @@ const layered=(data,size,layers,color)=>{
   if(color)texture.colorSpace=THREE.SRGBColorSpace;
   texture.needsUpdate=true;return texture;
 };
-export function createIslandLook({skyMap,leaves,leafSize}){
+export function createIslandLook({skyMap}){
   const flat=layered(new Uint8Array(4*SURFACE_LAYERS).fill(127),1,SURFACE_LAYERS,false),blank=new THREE.DataTexture(new Uint8Array(4),1,1);blank.needsUpdate=true;
   const shared={uCoastSky:skyMap??{value:blank},uTime:{value:0},uWind:{value:1},uNight:{value:0},uSea:{value:new THREE.Vector4(1,1,0,0)},
-    uLeaves:{value:layered(leaves,leafSize,LEAF_LAYERS,true)},uLeafSize:{value:leafSize},uSurfaces:{value:flat},uNoise:{value:valueTexture()},uDetail:{value:0},
+    uLeaves:{value:layered(new Uint8Array(4*LEAF_LAYERS),1,LEAF_LAYERS,true)},uLeafSize:{value:1},uSurfaces:{value:flat},uNoise:{value:valueTexture()},uDetail:{value:0},
     uCast:{value:blank},uCasting:{value:0},uCastAmount:{value:0},uCastBox:{value:new THREE.Vector4(0,0,1,1)},uCastSun:{value:new THREE.Vector4()},uReach:{value:30},uGlint:{value:new THREE.Vector4()}};
   const make=(name,vertexShader,fragmentShader,extra={},settings={})=>new THREE.ShaderMaterial({name,vertexShader,fragmentShader,lights:true,fog:false,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),...shared,...extra},...settings}),both={side:THREE.DoubleSide};
   const look={shared,blank,
@@ -398,7 +401,12 @@ export function createIslandLook({skyMap,leaves,leafSize}){
     solid:make('Island stone and timber',solidVertex,solidFragment),
     // Bottle glass and the soft shade under small things.
     clear:make('Island glass and shade',solidVertex,solidFragment,{},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
-    ground:map=>{const texture=new THREE.DataTexture(map.data,map.width,map.height);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;return make('Island sand',groundVertex,groundFragment,{uMap:{value:texture}});},
+    ground(map){const material=make('Island sand',groundVertex,groundFragment,{uMap:{value:null}});look.setMap(material,map);return material;},
+    // Ground maps are four times as wide as deep.
+    setMap(material,map){
+      const deep=Math.sqrt(map.length/16),texture=new THREE.DataTexture(map,deep*4,deep);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
+      material.uniforms.uMap.value?.dispose();material.uniforms.uMap.value=texture;
+    },
     setLeaves(data,size){const old=shared.uLeaves.value;shared.uLeaves.value=layered(data,size,LEAF_LAYERS,true);shared.uLeafSize.value=size;old.dispose();},
     setSurfaces(data,size){const old=shared.uSurfaces.value;shared.uSurfaces.value=layered(data,size,SURFACE_LAYERS,false);old.dispose();look.detailed=true;},
     detailed:false,
@@ -424,7 +432,7 @@ export const tier=(template,material,capacity,name,widths={root:4,form:4})=>{
   geometry.setIndex(new THREE.BufferAttribute(template.index,1));
   for(const [key,width] of Object.entries(widths)){const a=new THREE.InstancedBufferAttribute(new Float32Array(capacity*width),width);a.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute(key,a);}
   geometry.instanceCount=0;
-  const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;
+  const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
   return mesh;
 };
 // Every palm and bush of both islands, sorted each frame into three levels of detail and out of the view altogether.
@@ -434,7 +442,7 @@ export function createPlants(plans,look,economy){
   const trees=[economy?1:0,2,3].map((cut,level)=>tier(palmTemplate(cut),look.palm,palms.length,'Coconut palms '+level));
   const bushes=[[economy?84:110,true],[economy?40:52,false],[22,false]].map(([cards,bulged],level)=>Object.assign(tier(shrubTemplate(cards,bulged),look.shrub,shrubs.length,'Beach scrub '+level,{root:4,form:4,lie:2}),{cards}));
   const near=economy?17:24,mid=economy?48:70,frustum=new THREE.Frustum(),ball=new THREE.Sphere(),projection=new THREE.Matrix4(),last=new THREE.Matrix4();
-  let first=true;
+  let drawn=null;
   function fill(tiers){for(const mesh of tiers){mesh.geometry.instanceCount=0;mesh.visible=false;}}
   function add(mesh,plant){
     const {geometry}=mesh,i=geometry.instanceCount++;mesh.visible=true;
@@ -444,13 +452,14 @@ export function createPlants(plans,look,economy){
     for(const {geometry} of tiers)if(geometry.instanceCount)for(const a of Object.values(geometry.attributes))if(a.isInstancedBufferAttribute){a.clearUpdateRanges();a.addUpdateRange(0,geometry.instanceCount*a.itemSize);a.needsUpdate=true;}
   }
   return {meshes:[...trees,...bushes],palms,shrubs,
-    update(eye,camera,shown){
-      if(camera){projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);if(!first&&projection.equals(last)&&!shown.changed)return;last.copy(projection);frustum.setFromProjectionMatrix(projection);}
-      first=false;
+    // Until there are leaves to draw, one empty mesh of each stays in the scene so that its shader is compiled in time.
+    update(eye,camera,leafy){
+      if(!leafy)return;
+      if(camera){projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);if(drawn&&projection.equals(last))return;last.copy(projection);frustum.setFromProjectionMatrix(projection);}
+      drawn=true;
       const stands=[[],[],[]],clumps=[[],[],[]];
       for(const p of palms){
         const [x,y,z,high]=p.place.root,[lx,lz]=p.place.form;
-        if(!shown[p.isle])continue;
         ball.center.set(x+lx*.6,y+high*.62,z+lz*.6);ball.radius=high*.42+5.2;
         if(camera&&!frustum.intersectsSphere(ball))continue;
         const d=eye?Math.hypot(eye.x-x,eye.z-z):200;
@@ -458,7 +467,6 @@ export function createPlants(plans,look,economy){
       }
       for(const s of shrubs){
         const [x,y,z,wide]=s.place.root,[high]=s.place.form;
-        if(!shown[s.isle])continue;
         ball.center.set(x,y+high*.5,z);ball.radius=wide*1.4+.6;
         if(camera&&!frustum.intersectsSphere(ball))continue;
         // Cards wanted: enough to cover the bush close up, thinning smoothly with distance.

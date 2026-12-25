@@ -271,11 +271,18 @@ export function paintSurfaces(size){
   }
   // Granite: interlocked crystals, weather pits, hairline joints.
   {
-    const height=field(size,83,[[4,.3],[11,.3],[29,.22],[61,.18]]),pits=field(size,89,[[23,.6],[47,.5]]),fine=field(size,101,[[128,.6],[256,.5]]),bend=field(size,107,[[3,.7],[9,.25],[31,.08]]),stain=field(size,109,[[3,.6],[8,.45],[21,.25]]),tone=new Float32Array(n);
+    const height=field(size,83,[[4,.3],[11,.3],[29,.22],[61,.18]]),pits=new Float32Array(n),fine=field(size,101,[[128,.6],[256,.5]]),bend=field(size,107,[[3,.7],[9,.25],[31,.08]]),stain=field(size,109,[[3,.6],[8,.45],[21,.25]]),tone=new Float32Array(n);
+    for(let i=0;i<420;i++){
+      const x=rand()*size,y=rand()*size,r=(1.3+7*Math.pow(rand(),4))*size/512,long=1+rand(),a=rand()*3.1416,cs=Math.cos(a),sn=Math.sin(a),R=Math.ceil(r*long);
+      for(let v=-R;v<=R;v++)for(let u=-R;u<=R;u++){
+        const d=Math.hypot((u*cs+v*sn)/long,v*cs-u*sn)/r,o=(y+v+size|0)%size*size+(x+u+size|0)%size;
+        if(d<1)pits[o]=Math.max(pits[o],1-d*d);
+      }
+    }
     for(let o=0;o<n;o++){
       // Two sets of old fractures, nearly straight, each opening and closing along its length.
       const x=o%size/size,y=(o/size|0)/size,a=x+2*y+.09*bend[o],b=2*x-y+.13*bend[o]+.31,gape=(q,m)=>smooth(-.1,.3,m)*(1-smooth(.003,.011,Math.abs(q-Math.floor(q)-.5)));
-      const pit=smooth(.36,.86,pits[o]),line=Math.max(gape(a,stain[o]),gape(b,-stain[o]-.12)),h=height[o];
+      const pit=pits[o]*(.6+.4*stain[o]),line=Math.max(gape(a,stain[o]),gape(b,-stain[o]-.12)),h=height[o];
       height[o]=h*.62-pit*.34-line*.3+fine[o]*.05;
       const crystal=fine[o]>.5?.11:fine[o]<-.52?-.17:0;
       tone[o]=.52+.15*stain[o]+.1*h-.22*pit-.24*line+crystal+.05*fine[o];

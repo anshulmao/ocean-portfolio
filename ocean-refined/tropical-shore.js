@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {surfaceFields,installSurfaceFields} from './shaders.js';
 import {beach,shoreZ,shoreWidth,islandHeight} from './reef-regions.js';
-import {islandPlan,laneDistance,wander,islandScale} from './island-plan.js';
+import {islandPlan,cuts,wander,islandScale} from './island-plan.js';
 import {boulders,shoreDebris} from './island-stone.js';
 import {screwpines,undergrowth} from './island-flora.js';
 import {paintLeaves,paintSurfaces} from './island-paint.js';
@@ -53,8 +53,8 @@ export function tropicalShore(economy,cay=false){
 // What the plan does to the sand, painted over the whole island at about a third of a metre: r contact and canopy
 // shade, g leaf litter, b green cover, a trodden path. Read by the ground shader.
 export const MAP=[512,128];
-export function groundMap(plan){
-  const [w,h]=MAP,{cay}=plan,scale=islandScale(cay),data=new Float32Array(w*h*4);
+export function groundMap(plan,[w,h]=MAP){
+  const {cay}=plan,scale=islandScale(cay),data=new Float32Array(w*h*4);
   const edge=new Float32Array(w),deep=new Float32Array(w);
   for(let i=0;i<w;i++){const x=-200+169*(i+.5)/w;edge[i]=shoreZ(x,0,cay);deep[i]=shoreWidth(x,cay);}
   // Every mark is a soft disc in metres; near its rim it thins out unevenly.
@@ -70,11 +70,15 @@ export function groundMap(plan){
       }
     }
   }
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const x=-200+169*(i+.5)/w,v=(j+.5)/h,k=(j*w+i)*4,broad=Math.sin(x*.19+v*7)+Math.sin(x*.43-v*11)*.6;
-    const back=T.MathUtils.smoothstep(v+broad*.018,.31,.47),lane=laneDistance(x+wander(x,v),v,cay);
-    data[k+1]=back*(.6-.12*broad);data[k+2]=back*(.56+.16*broad);
-    data[k+3]=v>.24?1-T.MathUtils.smoothstep(lane+.16*broad,.35,1.25):0;
+  for(let i=0;i<w;i++){
+    const x=-200+169*(i+.5)/w;
+    for(let j=0;j<h;j++){
+      const v=(j+.5)/h,k=(j*w+i)*4,broad=Math.sin(x*.19+v*7)+Math.sin(x*.43-v*11)*.6,back=T.MathUtils.smoothstep(v+broad*.018,.31,.47);
+      data[k+1]=back*(.6-.12*broad);data[k+2]=back*(.56+.16*broad);
+      if(v<=.24)continue;
+      const at=x+wander(x,v),lane=Math.min(Math.abs(v-.57)*deep[i],v<.6?Math.min(Math.abs(at-cuts[0]),Math.abs(at-cuts[1]),Math.abs(at-cuts[2])):99)*scale;
+      data[k+3]=1-T.MathUtils.smoothstep(lane+.16*broad,.35,1.25);
+    }
   }
   for(const p of plan.palms){dab(p.x,p.z,.95,0,.62,.3);dab(p.x,p.z,3.4,1,.62,.1);dab(p.x+p.dx/scale,p.z+p.dz/scale,4.6,0,.2,0);}
   for(const s of plan.shrubs){dab(s.x,s.z,s.r*1.32,0,.8,.5);dab(s.x,s.z,s.r*1.75,1,.75,.35);dab(s.x,s.z,s.r*1.5,2,.3,.4);}
@@ -88,16 +92,19 @@ export function groundMap(plan){
   return out;
 }
 
-// The first view of both islands: ground, its map, the plan for the plants and the stones as seen from the water.
+// The first view of both islands, which the page waits for: ground, a small map of it, the plan for the plants and the
+// stones as they look from the water.
+const MAP_FAR=[256,64],LEAVES_FAR=128;
 function openingSet(economy){
   return [false,true].map(cay=>{
     const geo=tropicalShore(economy,cay),{plan}=geo.userData;
-    return {geo,map:groundMap(plan),stones:boulders(plan,0),pines:screwpines(plan)};
+    return {geo,map:groundMap(plan,MAP_FAR),stones:boulders(plan,0)};
   });
 }
+const leafSet=plans=>({leaves:paintLeaves(LEAVES_FAR,true),size:LEAVES_FAR,pines:plans.map(plan=>screwpines(plan))});
 // Everything that only matters on foot, for one visit.
 export function closeSet(plans,economy,ground){
-  return plans.map((plan,i)=>({stones:boulders(plan,economy?1:2),debris:shoreDebris(plan,economy,ground[i]),undergrowth:undergrowth(plan,economy,ground[i])}));
+  return plans.map((plan,i)=>({map:groundMap(plan),stones:boulders(plan,economy?1:2),debris:shoreDebris(plan,economy,ground[i]),undergrowth:undergrowth(plan,economy,ground[i])}));
 }
 
 const pack=geo=>({attributes:Object.entries(geo.attributes).map(([name,a])=>[name,a.array,a.itemSize]),index:geo.index.array,grid:geo.userData});
@@ -112,7 +119,6 @@ const buffers=(value,found=[])=>{
   else if(value&&typeof value==='object')for(const item of Object.values(value))buffers(item,found);
   return found;
 };
-export const LEAVES_FAR=128;
 // Send the exact texture fields first: sky/water shader work can start
 // on the main thread while the worker is still generating the shore mesh.
 // The worker then waits, idle, until someone heads for an island and the close-up set is wanted.
@@ -124,21 +130,25 @@ if(globalThis.WorkerGlobalScope&&self instanceof globalThis.WorkerGlobalScope&&s
       const fields=surfaceFields();
       self.postMessage({fields},fields.map(a=>a.buffer));
       opening=openingSet(economy);
-      const islands=opening.map(({geo,...set})=>({...pack(geo),...set})),leaves=paintLeaves(LEAVES_FAR,true);
+      const islands=opening.map(({geo,...set})=>({...pack(geo),...set}));
       // The walker's grid is copied out, not moved: the close-up set is laid on the same triangles later.
-      self.postMessage({islands,leaves},[leaves.buffer,...islands.flatMap(({map,stones,pines})=>buffers([map,stones,pines]))]);
+      self.postMessage({islands},islands.flatMap(({map,stones})=>buffers([map,stones])));
+      const late=leafSet(opening.map(set=>set.geo.userData.plan));
+      self.postMessage(late,buffers(late));
       return;
     }
     const near=closeSet(opening.map(set=>set.geo.userData.plan),economy,opening.map(set=>(x,z)=>groundAt(set.geo,x,z)));
     self.postMessage({near},buffers(near));
-    const surfaces=paintSurfaces(data.surfaces);self.postMessage({surfaces},[surfaces.buffer]);
-    const leaves=paintLeaves(data.leaves);self.postMessage({leaves},[leaves.buffer]);
+    const surfaces=paintSurfaces(data.surfaces);self.postMessage({surfaces,size:data.surfaces},[surfaces.buffer]);
+    const leaves=paintLeaves(data.leaves);self.postMessage({leaves,size:data.leaves},[leaves.buffer]);
     self.close();
   };
 }
+// Resolves to the ground of Palm Island. Its `coast` holds the cay, the small maps, the far stones and two ways to talk
+// on: `on` takes a listener for whatever is finished later, `ask` orders the close-up set.
 export function prepareShore(economy){
-  let receiveFields,receiveGeometry,worker,timer;
-  const fields=new Promise(resolve=>{receiveFields=resolve;});
+  let receiveFields,receiveGeometry,worker,timer,listen=null;
+  const early=[],fields=new Promise(resolve=>{receiveFields=resolve;});
   const geometry=new Promise(resolve=>{receiveGeometry=resolve;});
   function finish(geo){
     clearTimeout(timer);if(!geo)worker?.terminate();receiveFields(false);receiveGeometry(geo);
@@ -152,8 +162,9 @@ export function prepareShore(economy){
         if(data.fields){
           installSurfaceFields(data.fields);receiveFields(true);return;
         }
-        const [palm,cay]=data.islands.map(({map,stones,pines,...set})=>Object.assign(unpack(set),{coast:{map,stones,pines}}));
-        palm.coast.cay=cay;palm.coast.leaves=data.leaves;palm.coast.worker=worker;
+        if(!data.islands){if(listen)listen(data);else early.push(data);return;}
+        const [palm,cay]=data.islands.map(({map,stones,...set})=>Object.assign(unpack(set),{coast:{map,stones}}));
+        Object.assign(palm.coast,{cay,ask:request=>worker.postMessage(request),on(listener){listen=listener;early.splice(0).forEach(listener);}});
         finish(palm);
       }catch{finish(null);}
     };
@@ -161,9 +172,14 @@ export function prepareShore(economy){
   }catch{finish(null);}
   return {fields,geometry};
 }
-// Without the worker the same opening set is built here, on the main thread.
+// Without the worker the same sets are built here, on the main thread, one piece at a time. The large textures are
+// left out: they would hold the page still.
 export function openingShore(economy){
-  const [palm,cay]=openingSet(economy).map(({geo,...set})=>Object.assign(geo,{coast:set}));
-  palm.coast.cay=cay;palm.coast.leaves=paintLeaves(LEAVES_FAR,true);
+  const [palm,cay]=openingSet(economy).map(({geo,...set})=>Object.assign(geo,{coast:set})),plans=[palm,cay].map(geo=>geo.userData.plan);
+  let listen;const later=make=>setTimeout(()=>listen(make()));
+  Object.assign(palm.coast,{cay,on(listener){listen=listener;later(()=>leafSet(plans));},ask(){
+    later(()=>({near:closeSet(plans,economy,[palm,cay].map(geo=>(x,z)=>groundAt(geo,x,z)))}));
+    later(()=>({leaves:paintLeaves(LEAVES_FAR),size:LEAVES_FAR}));later(()=>({surfaces:paintSurfaces(LEAVES_FAR),size:LEAVES_FAR}));
+  }});
   return palm;
 }
