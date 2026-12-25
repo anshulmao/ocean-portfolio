@@ -179,13 +179,14 @@ async function run(profileName) {
     await page.waitForFunction(() => !document.querySelector('#dive-summary').open && !document.body.dataset.menu, null, {timeout: 5000});
   });
   // Ashore: arriving, a find on its tag, the menu, the journal, a camp being placed, its fire, the helm and deep water.
-  await step('island', async () => {
+  // A tag rides on its thing, and a find bobs, so a click that waits for it to stand still never comes: F acts here.
+  await step('island', async () => { try {
     const stand = spot => page.evaluate(spot => {
       const {finds, clearing, fire, boat} = window.oceanShore.things, near = (p, d, k) => { const x = p.x + d * Math.sin(k), z = p.z + d * Math.cos(k); window.oceanShore.place(x, z, Math.atan2(p.x - x, p.z - z), -.18); };
       if (spot === 'find') near(finds[0], 2.3, 3.6); if (spot === 'shelf') near(clearing, 5, 3.3); if (spot === 'fire') near(fire, 2.8, 3.3);
       if (spot === 'boat') window.oceanShore.place(boat.x - 6.4, boat.z + .35, 1.4, -.1); if (spot === 'sea') window.oceanShore.place(-60, 12, 2.6, -.05);
     }, spot);
-    const offered = verb => page.waitForFunction(verb => window.oceanShore.state.offer === verb, verb, {timeout: 20000}), act = () => press(page.locator(phone ? '#shore-act' : '#shore-tag'));
+    const offered = verb => page.waitForFunction(verb => window.oceanShore.state.offer === verb, verb, {timeout: 20000}), act = () => phone ? press(page.locator('#shore-act')) : page.keyboard.press('f');
     await press(page.locator('#visit-shore')); await state('island-picker'); await press(page.locator('[data-visit="0"]'));
     await page.waitForFunction(() => window.oceanShore.state.land, null, {timeout: 20000}); await state('island-arrival');
     await stand('find'); await offered('Pick up Sun shell'); await state('island-find'); await act(); await state('island-found');
@@ -196,7 +197,10 @@ async function run(profileName) {
     await stand('boat'); await offered('Board the sailboat'); await state('island-boat'); await act(); await offered('Step ashore'); await state('island-helm'); await press(page.locator('#leave-shore'));
     await stand('sea'); await offered('Dive'); await state('island-water');
     await press(page.locator('#leave-shore')); await page.waitForFunction(() => !window.oceanShore.active, null, {timeout: 10000});
-  });
+  } finally {
+    // The states after this one start from the surface, whatever happened ashore.
+    await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (window.oceanShore.active) window.oceanShore.close(); });
+  } });
   await step('reading-glance', async () => { await page.evaluate(() => oceanArchive.open('glance')); await state('reading-glance'); });
   await step('reading-project', async () => { await page.evaluate(() => oceanArchive.open('projects', 'rae')); await state('reading-project'); await page.evaluate(() => oceanArchive.close()); });
   await step('dive', async () => {
