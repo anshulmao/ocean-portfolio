@@ -20,7 +20,6 @@ html body .tour-card .tour-teach {font-size:14px;line-height:1.45}
 html body .tour-card .tour-keys li {font-size:13px;border:0;background:#193b45;padding:6px 9px;opacity:1}
 html body .tour-card .tour-keys li[data-next="true"] {background:#275660}
 html body .tour-card [data-tour="tutorial"] {background:transparent;text-decoration:underline;text-underline-offset:3px}
-html body .tour-card [data-tour="next"] {background:#d0eeea;color:#102b34}
 html body .tour-card .tour-head {background:transparent}
 html body .tour-card .tour-kicker {color:#b9e3e1}
 html body .tour-card .tour-count {color:#c3d9dd;font-size:13px;font-variant-numeric:tabular-nums}
