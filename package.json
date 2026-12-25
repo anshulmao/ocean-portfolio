@@ -31,6 +31,7 @@
     "smoke": "node tools/smoke.mjs && npm run test:daybreak",
     "test:daybreak": "node tools/test-daybreak-loop.mjs && node tools/test-feedback-csat.mjs",
     "check": "npm run lint && npm test && npm run test:build && npm run smoke && npm run test:services:browser && npm run test:banking && npm run test:ui && npm run test:tour",
+    "check:ci": "npm run lint && npm run test:services && npm run test:unit && node --test tools/test-ocean-textures.mjs && node --test ocean-refined/newqa/reef-residents.mjs && npm run test:build && git status --porcelain && test -z \"$(git status --porcelain)\" && npm run build && npm run smoke && node tools/test-guided-return-browser.mjs && npm run test:services:browser && npm run test:banking && node tools/test-ocean-sound.mjs && npm run test:ui && npm run test:tour && node tools/test-memory-reef-browser.mjs",
     "test:editorial": "node tools/test-editorial-audit.mjs",
     "test:profile": "node tools/test-profile-free-look.mjs",
     "test:surface": "node tools/test-surface-controls.mjs",
