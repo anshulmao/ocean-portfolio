@@ -168,8 +168,8 @@ body:is([data-clear-ui="true"],[data-safety-stop="true"]) .tour-caption{visibili
 body[data-tour-flyby="true"] #reef-labels{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.tour-caption,.tour-caption[data-show="true"]{translate:-50% 0}}
 /* The scooter reads as held while the guide runs it, and a control tried while a fly-by asked for it presses in once. */
-body[data-guide-scooter="true"] .touch-tray [data-swim="KeyE"]{color:var(--w-go-ink);background:var(--w-go)}
-body[data-tour-cheer="scooter"] .touch-tray [data-swim="KeyE"],body[data-tour-cheer="photo"] .touch-keys [data-photo],body[data-tour-cheer="lamp"] .touch-tray [data-lamp]{animation:tour-tap 420ms var(--journey-ease)}
+body[data-guide-scooter="true"] .touch-keys [data-swim="KeyE"]{scale:.93;outline:3px solid color-mix(in srgb,var(--w-go) 45%,transparent);outline-offset:0}
+body[data-tour-cheer="scooter"] .touch-keys [data-swim="KeyE"],body[data-tour-cheer="photo"] .touch-keys [data-photo],body[data-tour-cheer="lamp"] .touch-tray [data-lamp]{animation:tour-tap 420ms var(--journey-ease)}
 @keyframes tour-tap{0%,100%{transform:none}30%{transform:scale(.9)}}
 @media (prefers-reduced-motion:reduce){body[data-tour-cheer] .touch-actions button{animation:none}}
 /* On a desktop the tour card takes the bottom-right corner, where the Ahead card sits: the tour names the sites itself. */
@@ -310,7 +310,7 @@ html body .tour-caption{
 }
 html body .tour-caption small{color:#9adbd5}
 body[data-tour-teach="pulse"] .bloom,body[data-tour-teach="finds"] .finds-tool,
-body[data-tour-teach="scooter"] .touch-tray [data-swim="KeyE"],body[data-tour-teach="photo"] .touch-keys [data-photo],body[data-tour-teach="lamp"] .touch-tray [data-lamp],
+body[data-tour-teach="scooter"] .touch-keys [data-swim="KeyE"],body[data-tour-teach="photo"] .touch-keys [data-photo],body[data-tour-teach="lamp"] .touch-tray [data-lamp],
 body[data-tour-teach="chart"] #map-expand,body[data-tour-teach="collect"] .artifact-prompt{
   outline:2px solid var(--w-mark);outline-offset:3px;
 }

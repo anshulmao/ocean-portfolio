@@ -6,12 +6,12 @@ const buttons=[];
 const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.5"/><path d="M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
 const pulseLabel='Light pulse · Reveal finds and wildlife. In open water, swim through the ring.';
 for(const touch of [true,false]){
-  // On touch the pulse is the deck's large button and the finds wait in its tray (index.html, controls.css).
-  const anchor=document.querySelector(touch?'.touch-keys [data-action="interact"]':'#dive-photo'),tray=touch&&document.querySelector('.touch-tray');
+  // On touch both wait in the deck's tray (index.html, controls.css): the pulse at its foot, nearest the thumb.
+  const anchor=document.querySelector(touch?'.touch-tray':'#dive-photo');
   if(!anchor)continue;
   const button=document.createElement('button');
   button.type='button';
-  button.className=touch?'w-act bloom':'bloom';
+  button.className=touch?'w-btn bloom':'bloom';
   button.title=pulseLabel;
   button.setAttribute('aria-label',button.title);
   if(!touch)button.setAttribute('aria-keyshortcuts','B');
@@ -26,7 +26,7 @@ for(const touch of [true,false]){
   if(!touch)bag.setAttribute('aria-keyshortcuts','I');
   bag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l5-5h8l5 5-9 12zM3 9h18M8 9l4 12 4-12-4-5z"/></svg><span>Finds</span><b data-find-count>0/11</b>'+(touch?'':'<kbd>I</kbd>');
   bag.addEventListener('click',()=>window.oceanExpedition?.openInventory());
-  if(tray){tray.prepend(bag);anchor.after(button);}else anchor.after(bag,button);
+  if(touch){anchor.prepend(bag);anchor.append(button);}else anchor.after(bag,button);
   buttons.push(button);
 }
 addEventListener('keydown',event=>{

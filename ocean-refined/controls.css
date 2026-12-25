@@ -1,5 +1,5 @@
-/* The touch deck (index.html, touch-controls.js): a stick for the left thumb; for the right, one large button that says
-   what it does, three small ones round it and one that opens the rest. Its parts are the kit's (.w-thumb, .w-act, .w-btn
+/* The touch deck (index.html, touch-controls.js): a stick for the left thumb; for the right, the scooter as one large
+   button to hold, three small ones round it and one that opens the rest. Its parts are the kit's (.w-thumb, .w-act, .w-btn
    in world-ui.css); this file only places them. Everything else on the water is a drag to look.
    It is drawn only while touch is the input in use (<html data-input="touch">, kept by touch-controls.js).
    The measures sit on the root so what stands above the deck can read them: --keys-bottom and --keys-top are where the
@@ -26,12 +26,12 @@ html[data-input="touch"] .swim-controls.touch-deck:not([hidden]){display:block}
 .touch-keys>.w-act{grid-area:act;justify-self:end;width:var(--key-big);height:var(--key-big)}
 .touch-keys>.touch-more{grid-area:more}.touch-keys>[data-photo]{grid-area:photo}.touch-keys>[data-swim="Space"]{grid-area:rise}.touch-keys>[data-swim="ShiftLeft"]{grid-area:sink}
 .touch-more svg{stroke-width:3}
-/* Something to open takes the large button from the pulse. On a guided dive the guide's card opens the sites. */
-.touch-keys [data-action="interact"]:not([data-ready="true"]),.touch-keys [data-ready="true"]~.bloom{display:none}
-body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-keys [data-action="interact"]{display:none}
-body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-keys .bloom{display:grid}
+/* Something to open gets a button of its own above the others: the scooter is held, and must not change under a thumb. It
+   stands back for the tray, for a site's own card, and on a guided dive, where the guide's card opens the sites. */
+.touch-open{position:absolute;right:0;bottom:calc(100% + var(--key-gap))}
+.touch-open:not([data-ready="true"]),[data-more="true"]>.touch-actions .touch-open,body:is([data-site-card],[data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-open{display:none}
 /* The pulse gathers its light again from the foot up. */
-.touch-keys .bloom[aria-disabled="true"]{color:var(--w-ink);background:linear-gradient(0deg,color-mix(in srgb,var(--w-go) 38%,transparent) var(--charge,100%),transparent 0),var(--w-ground)}
+.touch-tray .bloom[aria-disabled="true"]{color:var(--w-ink);background:linear-gradient(0deg,color-mix(in srgb,var(--w-go) 38%,transparent) var(--charge,100%),transparent 0),var(--w-ground)}
 
 .touch-tray{position:absolute;right:0;bottom:calc(100% + var(--key-gap));display:none;flex-direction:column;align-items:flex-end;gap:8px}
 .touch-tray>*{touch-action:none}
@@ -41,7 +41,7 @@ body:is([data-tour="intro"],[data-tour="travel"],[data-tour="dwell"]) .touch-key
 .touch-deck[data-taught]:not([data-more="true"]) .touch-more{visibility:hidden}
 .touch-deck[data-taught]:not([data-more="true"]) .touch-tray>*{display:none;width:var(--key);min-width:0;height:var(--key);padding:0}
 .touch-deck[data-taught]:not([data-more="true"]) .touch-tray :is(span,b){display:none}
-.touch-deck:not([data-more="true"]) .touch-tray>:is([data-taught="scooter"] [data-swim="KeyE"],[data-taught="lamp"] [data-lamp],[data-taught="finds"] .finds-tool){display:inline-flex}
+.touch-deck:not([data-more="true"]) .touch-tray>:is([data-taught="pulse"] .bloom,[data-taught="lamp"] [data-lamp],[data-taught="finds"] .finds-tool){display:inline-flex}
 
 /* On its side a phone has no height to spare above the deck and plenty beside it. */
 @media(pointer:coarse) and (max-height:499px){.touch-deck[data-more="true"] .touch-tray{right:calc(100% + var(--key-gap));bottom:0}}

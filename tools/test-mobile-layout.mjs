@@ -209,6 +209,14 @@ async function run(profileName) {
     await state('dive-arrival', true);                                    // the location splash is up now
     await page.waitForTimeout(5000); await state('dive', true);
   });
+  // The scooter is the large button; the rest wait in the tray, which a tool puts away again.
+  if (phone) await step('dive-tools', async () => {
+    const pulse = page.locator('.touch-tray .bloom');
+    if (!await page.locator('.touch-keys .w-act[data-swim="KeyE"]').isVisible() || await pulse.isVisible()) throw Error('at rest the deck should show the scooter, not the light pulse');
+    await press(page.locator('.touch-more')); await state('dive-tools', true);
+    await press(pulse);
+    if (await pulse.isVisible() || !await page.evaluate(() => oceanControls.bloomRemaining > 0)) throw Error('the light pulse should fire and put the tray away');
+  });
   if (phone) await step('atlas', async () => {
     await press(page.locator('#map-expand'));
     await page.waitForFunction(() => {

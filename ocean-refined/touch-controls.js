@@ -63,20 +63,20 @@ export function createTouchControls({ root, stick, deadZone = () => .14, onEngag
     listen(document, 'visibilitychange', () => { if (document.hidden) letGo(); });
   }
 
-  // What the large button and the small ones round it leave out waits behind one more button. The tray closes once a
-  // tool is chosen or the water is touched; the scooter is held, so it stays open under the thumb.
+  // What the scooter and the small buttons round it leave out waits behind one more button. The tray closes once a tool
+  // is chosen or the water is touched.
   const tray = root.querySelector('.touch-tray'), more = root.querySelector('.touch-more');
   let holding = false, putAway = 0;
   if (tray && more) {
     const open = on => { root.dataset.more = String(on); more.setAttribute('aria-expanded', String(on)); };
     listen(more, 'click', () => open(root.dataset.more !== 'true'));
-    listen(tray, 'click', event => { const tool = event.target.closest('button'); if (tool && !tool.dataset.swim) open(false); });
+    listen(tray, 'click', event => { const tool = event.target.closest('button'); if (tool) open(false); });
     listen(window, 'pointerdown', event => { if (!root.contains(event.target)) open(false); }, { passive: true });
     listen(tray, 'pointerdown', () => { holding = true; }, { passive: true });
     for (const type of ['pointerup', 'pointercancel']) listen(window, type, () => { holding = false; }, { passive: true });
     // A tool the guide is teaching (body[data-tour-teach]) stands in the deck itself, in the tray button's place. It is
     // put back a little after the lesson, and never while a thumb is on it.
-    const taught = ['scooter', 'lamp', 'finds'], body = document.body;
+    const taught = ['pulse', 'lamp', 'finds'], body = document.body;
     const teach = () => {
       clearTimeout(putAway);
       if (taught.includes(body.dataset.tourTeach)) root.dataset.taught = body.dataset.tourTeach;
@@ -95,7 +95,7 @@ export function createTouchControls({ root, stick, deadZone = () => .14, onEngag
   const mirror = (source, attribute, apply) => { if (!source) return; const observer = new MutationObserver(apply); observer.observe(source, { attributes: true, attributeFilter: [attribute] }); observers.push(observer); apply(); };
   const interact = root.querySelector('[data-action="interact"]'), camera = root.querySelector('[data-action="camera"]');
   const prompt = document.getElementById('interact-prompt'), cameraToggle = document.getElementById('camera-toggle');
-  // The large button is the pulse until something can be opened; then it opens that, named as the prompt names it.
+  // Shown while something can be opened, and named as the prompt names it.
   if (interact) mirror(prompt, 'hidden', () => {
     interact.dataset.ready = String(!prompt.hidden); interact.setAttribute('aria-disabled', String(prompt.hidden));
     interact.setAttribute('aria-label', prompt.querySelector('span')?.textContent || 'Open');

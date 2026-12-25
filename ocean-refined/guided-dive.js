@@ -41,7 +41,7 @@ const CONTROLS = {
     tip: ['Press Q to check your depth on your dive computer.', 'Tap Dive computer to check your depth.'] },
   interact: { key: 'F', name: 'Open a site', touch: 'Open it' },
   pulse: { key: 'B', name: 'Light pulse', touch: 'Light pulse',
-    tip: ['Press B to send a pulse across the sand.', 'Tap Light pulse to see what glows.'] },
+    tip: ['Press B to send a pulse across the sand.', 'Tap the light pulse button to see what glows.'] },
   collect: { key: 'F', name: 'Compass saved', touch: 'Compass saved',
     tip: ['Press F when Collect appears.', 'Tap Collect as we pass.'] },
   finds: { key: 'I', name: 'Reef finds', touch: 'Reef finds',
