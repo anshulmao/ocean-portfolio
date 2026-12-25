@@ -4,7 +4,6 @@
    portfolio-entry.css, hud.css and motion.css. No backdrop blur anywhere over the moving scene. */
 
 /* Brightness lives in Settings → General → Lighting; the floating quick panel is retired. */
-.brightness-quick{display:none!important}
 
 /* The section bar (portfolio-ui.css) belongs to the surface. Anywhere else only its settings button stays, in the HUD's corner. */
 .masthead .site-bar{pointer-events:auto}
@@ -13,9 +12,6 @@ body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"
 body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .site-bar{position:static;margin:0 0 0 auto;padding:0;border:0;background:none;box-shadow:none}
 body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .site-bar .settings-toggle{border:1px solid var(--holo-dim);border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam)}
 /* Settings opens under its button: below the section bar at the surface, in the corner elsewhere. */
-@media(min-width:601px){html body .settings-menu{left:auto;right:var(--pad)}html body:not([data-submerged="true"],[data-exploring="true"]) .settings-menu{inset-inline:0;margin-inline:auto}html body[data-submerged="true"] .settings-menu{right:calc(var(--pad) + var(--map-size,136px) + 12px)}}
-
-html body:not([data-submerged="true"],[data-exploring="true"]) .settings-menu:not(#_){top:calc(var(--ui-bar-end) + 8px);max-height:calc(100dvh - var(--ui-bar-end) - 24px - var(--o-safe-b))}
 
 /* Keep the headline readable over bright sky without boxing it */
 html body:not([data-submerged="true"]) .scene-shade{background:var(--o-wash),linear-gradient(180deg,#ffffff0d,transparent 32%,transparent 70%,#022f455e)}
@@ -53,7 +49,6 @@ html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-l
 .portfolio-links .hero-link:hover{text-decoration-color:currentColor}
 .portfolio-links .hero-link:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:3px}
 
-
 /* Availability never waits for motion: the actions and navigation lift into place
    without starting transparent, including the replay when the world becomes ready. */
 @keyframes surface-lift{from{translate:0 10px}}
@@ -66,9 +61,6 @@ html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,
 html body:not([data-submerged="true"]) .scene-footer{bottom:var(--hud-top);min-height:42px}
 html body:not([data-submerged="true"]) .view-controls{left:auto;right:var(--pad);bottom:calc(var(--hud-top) + 2px);opacity:.5;transition:opacity 200ms var(--ease)}
 html body:not([data-submerged="true"]) .view-controls:is(:hover,:focus-within){opacity:1}
-
-
-
 
 @media(max-width:900px){
   html body:not([data-submerged="true"]) .view-controls{display:none}

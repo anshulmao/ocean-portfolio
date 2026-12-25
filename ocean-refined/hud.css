@@ -8,29 +8,29 @@
 @media(max-width:600px){:root{--tape-width:150px;--map-size:100px;--hud-top:14px}}
 
 /* 0. One recipe for every control: a faint fill, a thin lit edge, a brighter state when switched on. */
-:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt){border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
-:is(.view-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
-:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle):is([aria-pressed="true"],[aria-expanded="true"]),:is(.weather-picker,.theme-control)>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on);box-shadow:inset 0 0 14px #5fe9ff38,var(--holo-glow)}
-:is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt,.dialog-close):focus-visible,:is(.view-controls,.map-heading,.map-legend,.map-chart,.movement-actions,.weather-picker,.theme-control)>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
+:is(.menu-toggle,.map-expand,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt){border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
+:is(.view-controls,.map-heading,.map-legend)>button{border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font-family:var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
+:is(.menu-toggle,.map-expand,.archive-toggle,.dive-computer-toggle):is([aria-pressed="true"],[aria-expanded="true"]){border-color:var(--holo-strong);background:var(--holo-fill-on);box-shadow:inset 0 0 14px #5fe9ff38,var(--holo-glow)}
+:is(.menu-toggle,.map-expand,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt,.dialog-close):focus-visible,:is(.view-controls,.map-heading,.map-legend,.map-chart)>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
 @media(hover:hover){
-  :is(.menu-toggle,.time-cycle,.map-expand,.settings-close,.movement-close,.camera-toggle,.motion-control,.movement-toggle,.credits-toggle,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt):hover{border-color:var(--holo);background:var(--holo-fill-hover)}
-  :is(.view-controls,.map-heading,.map-legend,.movement-actions,.weather-picker,.theme-control)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
+  :is(.menu-toggle,.map-expand,.archive-toggle,.dive-computer-toggle,.capture-hint,.interact-prompt):hover{border-color:var(--holo);background:var(--holo-fill-hover)}
+  :is(.view-controls,.map-heading,.map-legend)>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}
 }
-.menu-toggle svg,.time-cycle svg,.weather-glyph svg,.map-expand svg{filter:var(--holo-halo)}
+.menu-toggle svg,.map-expand svg{filter:var(--holo-halo)}
 
 /* 1. Top row. */
 .masthead{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:var(--hud-top) var(--pad) 0;pointer-events:none}
 .sky-cluster{display:flex;align-items:center;gap:14px;pointer-events:auto}
 .sky-cluster{gap:6px}
 body[data-submerged="true"] .masthead{padding-right:calc(var(--pad) + var(--map-size) + 12px)}
-.menu-toggle,.time-cycle{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0}
+.menu-toggle{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0}
 .menu-toggle svg{width:20px;height:20px}
 .menu-toggle path{transform-box:fill-box;transform-origin:center}
 .menu-toggle[aria-expanded="true"] path:nth-child(1){translate:0 5px;rotate:45deg}
 .menu-toggle[aria-expanded="true"] path:nth-child(2){opacity:0;scale:.2 1}
 .menu-toggle[aria-expanded="true"] path:nth-child(3){translate:0 -5px;rotate:-45deg}
 /* The sun / moon button: one glyph whose parts trade places with the sky preset. */
-.time-cycle{border-radius:50%}
+
 .sky-glyph{width:24px;height:24px;overflow:visible}
 .sky-glyph g{transform-box:view-box;transform-origin:50% 50%;opacity:0}
 .sky-glyph .sky-day{scale:.5;translate:0 5px}
@@ -41,120 +41,18 @@ html[data-sky-preset="day"] .sky-glyph .sky-day,html:not([data-sky-preset],[data
 html:is([data-sky-preset="dawn"],[data-sky-preset="dusk"]) .sky-glyph .sky-low{opacity:1;translate:0 0}
 html[data-sky-preset="dawn"] .sky-glyph .sky-up,html[data-sky-preset="dusk"] .sky-glyph .sky-down{opacity:1}
 html[data-sky-preset="night"] .sky-glyph .sky-night,html:not([data-sky-preset])[data-theme="night"] .sky-glyph .sky-night{opacity:1;translate:0 0;rotate:0deg}
-.weather-glyph{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;color:var(--holo-ink)}
-.weather-glyph svg{width:21px;height:21px;overflow:visible}
-.weather-glyph g{transform-box:view-box;transform-origin:50% 50%;opacity:0;scale:.8}
-.weather-glyph[data-weather="clear"] g[data-w="clear"],.weather-glyph[data-weather="rain"] g[data-w="rain"],.weather-glyph[data-weather="storm"] g[data-w="storm"]{opacity:1;scale:1}
+
 /* A small padlock appears on either glyph while its lock is on. */
 .lock-pip{position:absolute;right:-1px;bottom:1px;width:8px;height:6px;border-radius:1px;background:var(--holo-amber);box-shadow:0 0 0 1px #021d2a99,0 0 6px #ffcf7a99;opacity:0;scale:.4;pointer-events:none}
 .lock-pip::before{content:"";position:absolute;left:1px;top:-4px;width:6px;height:5px;box-sizing:border-box;border:1.5px solid var(--holo-amber);border-bottom:0;border-radius:3px 3px 0 0}
 [data-locked="true"]>.lock-pip{opacity:1;scale:1}
-.weather-glyph .lock-pip{right:0;bottom:2px}
 
 /* 2. Settings menu, under the menu button. */
-.settings-menu{position:absolute;top:calc(var(--hud-top) + 50px);left:var(--pad);z-index:11;display:flex;flex-direction:column;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - var(--hud-top) - 66px);text-shadow:none;color-scheme:dark;--holo-tint-solid:var(--ui-deep)}
-.settings-head{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 10px 10px 16px;border-bottom:1px solid var(--holo-faint)}
-.settings-head .holo-label{font-size:11px;text-shadow:var(--holo-text-glow)}
-.settings-close{display:grid;place-items:center;width:30px;height:30px;padding:0}
-.settings-close svg{width:14px;height:14px}
-.settings-body{--settings-gap:10px;--settings-section:14px;min-height:0;padding:0 16px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--holo-dim) #0000}
-.settings-group{padding:16px 0;border-bottom:1px solid var(--holo-faint)}
-.settings-group:last-child{padding-bottom:4px;border-bottom:0}
-.settings-folder>summary{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:24px;padding:0 22px 0 0;color:var(--holo);font:500 11px/1.3 var(--holo-font);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;list-style:none}
-.settings-folder>summary::-webkit-details-marker{display:none}
-.settings-folder>summary::after{content:'+';position:absolute;right:2px;font:400 16px/1 var(--holo-mono);color:var(--holo)}
-.settings-folder[open]>summary::after{content:'−'}
-.settings-folder>summary:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-.settings-group-body{padding-top:var(--settings-gap)}
-.settings-group h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:var(--holo)}
-.settings-subgroup{padding:12px 0 0;border-top:1px solid var(--holo-faint)}
-.settings-subgroup+.settings-subgroup{margin-top:14px}
-.settings-inline-control{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;color:var(--holo-ink);font:500 13px/1.2 var(--holo-font)}
-.settings-inline-control .time-cycle{width:36px;height:36px}
-.theme-control{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-width:0;margin:0;padding:0;border:0}
-.time-scrubber{grid-column:1/-1}
-.time-title{display:flex;justify-content:space-between;align-items:baseline;font:500 10px/1 var(--holo-font);letter-spacing:.14em;color:var(--holo-strong)}
-#time-reading{font:500 16px/1 var(--holo-mono);letter-spacing:.06em;color:var(--holo-ink);text-shadow:var(--holo-text-glow)}
-.time-track{position:relative;margin:3px 6px 0;padding-top:15px}
-#time-orb{position:absolute;top:0;width:11px;height:11px;border-radius:50%;background:var(--holo-amber);box-shadow:0 0 10px #ffcf7aa6;transform:translate(-50%,var(--rise,0px));pointer-events:none}
-#time-orb[data-kind="moon"]{background:none;box-shadow:inset -3px -1px 0 0 var(--holo-strong)}
-:is(#time-slider,.movement-field input[type="range"]){appearance:none;width:100%;height:24px;margin:0;background:none;cursor:ew-resize}
-:is(#time-slider,.movement-field input[type="range"])::-webkit-slider-runnable-track{height:2px;background:var(--holo-dim)}
-:is(#time-slider,.movement-field input[type="range"])::-webkit-slider-thumb{appearance:none;width:8px;height:18px;margin-top:-8px;border:1px solid var(--holo-strong);border-radius:1px;background:#0a3a4f;box-shadow:0 0 8px #5fe9ff80}
-:is(#time-slider,.movement-field input[type="range"])::-moz-range-track{height:2px;background:var(--holo-dim)}
-:is(#time-slider,.movement-field input[type="range"])::-moz-range-thumb{width:7px;height:17px;border:1px solid var(--holo-strong);border-radius:1px;background:#0a3a4f}
-:is(#time-slider,.movement-field input[type="range"]):focus-visible{outline:2px solid var(--holo-focus);outline-offset:2px}
-.time-labels{display:flex;justify-content:space-between;margin:1px 0 9px;font:400 9px/1 var(--holo-mono);letter-spacing:.06em;color:var(--holo)}
-.theme-control>button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:6px 4px;font-size:10px;letter-spacing:.01em;white-space:nowrap}
-.theme-control>button svg{width:14px;height:14px;flex:none}
-.sky-clock{margin-top:10px;font:400 10px/1 var(--holo-mono);letter-spacing:.1em;color:var(--holo)}
-.holo-switch{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 12px;margin-top:12px;cursor:pointer}
-.holo-switch input{position:absolute;left:0;top:50%;width:38px;height:22px;margin:-11px 0 0;opacity:0;cursor:pointer}
-.holo-switch i{grid-row:1/3;position:relative;width:38px;height:20px;border:1px solid var(--holo-dim);border-radius:10px;background:var(--holo-fill)}
-.holo-switch i::before{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--holo)}
-.holo-switch input:checked+i{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-.holo-switch input:checked+i::before{translate:18px 0;background:var(--holo-ink);box-shadow:0 0 8px var(--holo)}
-.holo-switch input:focus-visible+i{outline:2px solid var(--holo-focus);outline-offset:3px}
-.holo-switch span{font:500 13px/1.2 var(--holo-font);color:var(--holo-ink)}
-.holo-switch small{grid-column:2;font:400 11px/1.3 var(--holo-font);color:var(--holo)}
-.weather-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.weather-picker>button{position:relative;min-height:36px;padding:6px 2px;font-size:11px;letter-spacing:.02em}
-.weather-picker>button[data-current="true"]::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:var(--holo-mint);box-shadow:0 0 6px var(--holo-mint)}
-.weather-picker>button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:36px;padding:6px 4px;font-size:10px;letter-spacing:0;white-space:nowrap}
-.weather-picker svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.weather-glyph[data-weather="auto"] g[data-w="auto"],.weather-orb[data-weather="auto"] g[data-w="auto"],.weather-orb[data-weather="clear"] g[data-w="clear"],.weather-orb[data-weather="rain"] g[data-w="rain"],.weather-orb[data-weather="storm"] g[data-w="storm"]{opacity:1;scale:1}
-.weather-track{position:relative;height:44px;margin:2px 0 8px}
-.weather-track::before{content:"";position:absolute;top:21px;left:13px;right:13px;height:2px;background:var(--holo-dim)}
-#weather-slider{position:relative;z-index:1;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;outline-offset:2px}
-#weather-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:26px;height:32px;border:0;background:transparent}
-#weather-slider::-moz-range-thumb{width:26px;height:32px;border:0;background:transparent}
-.weather-orb{position:absolute;top:9px;left:calc(100% - 13px);width:26px;height:26px;transform:translateX(-50%);color:var(--holo-strong);pointer-events:none;transition:left .18s ease}
-.weather-orb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;filter:drop-shadow(0 0 5px #b1eaf55c)}
-.weather-orb g{opacity:0;transform-origin:center;transition:opacity .18s ease}
-#settings-weather-title output{display:block;font:400 11px/1.4 var(--holo-font);letter-spacing:0;text-transform:none;margin-top:5px;color:var(--holo-ink)}
-#settings-weather-title{display:flex;align-items:baseline;gap:10px}
+
 /* General has one spacing system: 10 px within a section, 14 px on either
    side of its divider. Native switches and presets keep their touch targets. */
-#settings-general-content{display:grid;gap:0}
-#settings-general-content>.settings-subgroup{display:grid;gap:var(--settings-gap);padding:var(--settings-section) 0;margin:0;border-top:1px solid var(--holo-faint)}
-#settings-general-content>#brightness-settings{padding-top:0;border-top:0}
-#settings-general-content>.settings-subgroup:last-child{padding-bottom:0}
-#settings-general-content :is(h3,.settings-inline-control,.holo-switch,.sky-clock,.sound-volume){margin:0}
-#settings-general-content .settings-inline-control{min-height:32px}
-#settings-general-content h3{line-height:1.4}
-#settings-general-content .holo-switch{min-height:36px;column-gap:10px}
-#general-brightness .movement-field{padding:0;gap:8px 12px}
-#general-brightness .movement-field p{margin:0}
-#settings-general-content .time-scrubber{display:grid;gap:4px}
-#settings-general-content .time-track{margin:0 6px;padding-top:18px}
-#settings-general-content .time-track input{display:block}
-#settings-general-content #time-orb{top:8px}
-#settings-general-content .time-labels{margin:0}
-#settings-general-content .weather-track{margin:0}
-#settings-general-content .sound-volume{padding:0;gap:8px 12px}
-#settings-general-content #settings-weather-title{justify-content:flex-start}
-#settings-general-content #settings-weather-title output{margin:0}
-.settings-surface{justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;margin:0 0 16px;padding:7px 12px;border:1px solid var(--holo-dim);border-radius:4px;background:var(--holo-fill);color:var(--holo-strong);font:500 11px/1.3 var(--holo-font)}
-.settings-surface[hidden]{display:none}
-.settings-surface svg{width:15px;height:15px}
-.settings-surface:hover{border-color:var(--holo-strong);background:var(--holo-fill-hover)}
-.settings-surface:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-.brightness-quick{position:fixed;top:var(--hud-top);right:var(--pad);z-index:7;width:155px;padding:10px 12px;background:#092835e8}
-.brightness-quick>div{display:flex;align-items:center;justify-content:space-between;font:500 11px/1.4 var(--holo-font)}
-.brightness-quick output{font-variant-numeric:tabular-nums;color:var(--holo-strong)}
-.brightness-quick input{display:block;width:100%;height:24px;margin:5px 0 0;accent-color:var(--holo-strong);cursor:pointer}
-body[data-submerged="true"] .brightness-quick{right:calc(var(--pad) + var(--map-size,136px) + 18px)}
-body:is([data-menu="open"],[data-clear-ui="true"],[data-safety-stop="true"],[data-dialog="open"]) .brightness-quick{display:none}
-@media(max-width:600px){.brightness-quick{width:112px;padding:8px 10px}body[data-submerged="true"] .brightness-quick{right:var(--pad);top:calc(var(--hud-top) + 176px)}}
-@media(prefers-reduced-motion:reduce){.weather-orb,.weather-orb g{transition:none}}
-.settings-actions{display:grid;gap:6px}
-.settings-actions>button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 12px;font-size:13px;text-align:left}
-.settings-actions>button svg{flex:none;width:15px;height:15px}
-.key-reference{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0}
-.key-reference div{display:flex;align-items:center;gap:9px;min-width:0}
-.key-reference dt{display:flex;flex:none;gap:3px;min-width:51px}
-.key-reference dd{margin:0;font:400 12px/1.25 var(--holo-font);color:var(--holo-ink)}
-:is(.settings-menu,.interact-prompt,.dive-computer-toggle) kbd{min-width:23px;height:22px;padding:0 5px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-strong);font:500 10px/1 var(--holo-mono);opacity:1}
+
+:is(.interact-prompt,.dive-computer-toggle) kbd{min-width:23px;height:22px;padding:0 5px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-strong);font:500 10px/1 var(--holo-mono);opacity:1}
 
 /* 3. Compass. A dive compass card read edge-on: hud.js slides .heading-tape under the fixed lubber line and
    keeps a bezel marker (.heading-bug, on the card) on the bearing of the nearest site not yet found, with a
@@ -408,32 +306,6 @@ body[data-submerged="true"] .dive-button:focus-visible{outline:2px solid var(--h
 body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(--button)}
 
 /* 10. Scene controls: live tuning inside the settings menu. */
-.movement-panel{color-scheme:dark}
-.movement-content{padding-top:9px}
-.movement-intro{margin:0 0 8px;font:400 12px/1.6 var(--holo-font);color:#c4e9f1}
-.movement-fields{min-height:0;padding:0 0 8px}
-.movement-fields details{margin:0;border-top:1px solid var(--holo-faint)}
-.movement-fields summary{display:flex;justify-content:space-between;align-items:center;padding:13px 0;font:500 11px/1 var(--holo-font);letter-spacing:.16em;text-transform:uppercase;color:var(--holo-strong);cursor:pointer;list-style:none}
-.movement-fields summary::-webkit-details-marker{display:none}
-.movement-fields summary::after{content:'+';font:400 16px/1 var(--holo-mono);color:var(--holo)}
-.movement-fields details[open]>summary::after{content:'\2212'}
-.movement-field{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:8px 0 12px;font:400 13px/1.4 var(--holo-font)}
-.movement-field label{align-self:center;color:var(--holo-ink)}
-.movement-output{align-self:center;font:500 11px/1 var(--holo-mono);color:var(--holo);white-space:nowrap}
-.movement-number-controls{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 74px;align-items:center;gap:14px}
-.movement-field input[type="number"],.movement-field select{width:100%;min-width:0;min-height:32px;padding:5px 7px;border:1px solid var(--holo-dim);border-radius:2px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-mono)}
-.movement-field select{width:140px;font-family:var(--holo-font)}
-.movement-panel select option{background:#062434;color:#eefdff}
-.movement-field input[type="checkbox"]{appearance:none;position:relative;align-self:center;width:38px;height:20px;margin:0;border:1px solid var(--holo-dim);border-radius:10px;background:var(--holo-fill);cursor:pointer}
-.movement-field input[type="checkbox"]::before{content:'';position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--holo)}
-.movement-field input[type="checkbox"]:checked{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-.movement-field input[type="checkbox"]:checked::before{translate:18px 0;background:var(--holo-ink);box-shadow:0 0 8px var(--holo)}
-.movement-field p{grid-column:1/-1;margin:0 0 2px;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
-.movement-fields :is(input,select,summary):focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-.movement-footer{padding:12px 0 0;border-top:1px solid var(--holo-faint)}
-.movement-actions{display:flex;justify-content:space-between;gap:8px}
-.movement-actions>button{min-height:34px;padding:7px 12px;font-size:12px}
-.movement-save-status{min-height:12px;margin:9px 0 0;font:400 9px/1.4 var(--holo-mono);letter-spacing:.06em;color:var(--holo)}
 
 /* 11. Model credits. Scoped to the credits dialog: the archive dialog has its own stylesheet. */
 .credits-dialog{width:min(560px,calc(100vw - 32px));padding:40px 30px 26px;border:1px solid var(--holo-dim);border-radius:3px;background:linear-gradient(#04202feb,#04202feb),repeating-linear-gradient(0deg,#8ff4ff0a 0 1px,#0000 1px 3px);box-shadow:inset 0 0 28px #5fe9ff14,var(--holo-glow);color:var(--holo-ink);font-family:var(--holo-font);scrollbar-width:thin;scrollbar-color:var(--holo-dim) #0000}
@@ -448,14 +320,14 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
 
 /* 12. Narrow and short viewports. */
 @media(max-width:600px){
-  .menu-toggle,.time-cycle{width:40px;height:40px}
-  .weather-glyph{width:24px;height:24px}
-.settings-menu{left:12px;width:auto;right:12px}
-  .settings-close{width:40px;height:40px}
-  .settings-actions>button{min-height:42px}
-  .holo-switch{min-height:40px}
-  .weather-picker>button,.theme-control>button{min-height:44px}
-  #settings-general-content .holo-switch,.settings-surface{min-height:44px}
+  .menu-toggle{width:40px;height:40px}
+  
+
+  
+  
+  
+  
+  
   body[data-submerged="true"] .heading-indicator{left:calc((100% - var(--map-size) - 12px)/2)}
   .heading-indicator{top:calc(var(--hud-top) + 54px)}
   .heading-readout{margin-top:11px}
@@ -501,9 +373,9 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
   .interact-prompt{bottom:236px;padding:9px 14px 9px 10px}
   .status{bottom:172px}
   .view-controls>button{min-height:44px;min-width:44px}
-  .movement-field input[type="number"],.movement-field select{min-height:40px}
-  :is(#time-slider,.movement-field input[type="range"]){height:40px}
-  .movement-actions>button{min-height:42px}.movement-fields summary{min-height:44px}
+  
+  
+  
   .credits-dialog{padding:40px 22px 22px}
 }
 @media(max-width:900px) and (min-width:601px){.look-hint{display:none}}
@@ -515,7 +387,7 @@ body:not([data-submerged="true"]) .dive-button:focus-visible{outline-color:var(-
   .depth{display:none}
   .capture-hint{bottom:56px}.interact-prompt{bottom:112px}.status{bottom:auto;top:calc(var(--hud-top) + 76px)}
   .view-controls{bottom:58px}
-  .movement-intro{margin-bottom:6px;font-size:11px;line-height:1.5}
+  
   .computer-profile{display:none}
 }
 /* The settings menu covers the headline and left-hand instruments; the settings folder shares that state. */
@@ -524,8 +396,6 @@ body:is([data-menu="open"],[data-movement-panel="open"]) :is(.hero,.archive-togg
 body[data-menu="open"] .hero *{pointer-events:none}
 @media(max-width:600px){body:is([data-menu="open"],[data-movement-panel="open"]) .heading-indicator{opacity:0}}
 /* A distinct, always reachable return action, even with General collapsed. */
-#settings-surface-now{flex-shrink:0;align-self:stretch;margin:10px 14px 0;padding:12px 14px;min-height:44px;justify-content:center;color:#fff3da;background:#725137;border:1px solid #e6b77a8c;box-shadow:0 3px 16px #051a2522}
-#settings-surface-now:hover{background:#896141}
 
 /* 13. Touch: a finger has no F key and no pointer to hint about. What can be opened is on the site's own card and on
    the deck's large button (controls.css). */
@@ -538,7 +408,7 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
    screen are rows in the menu (hud.js); projected labels drop their second line and step aside while the sheet is
    open or an announcement is up (body[data-sheet] and body[data-announce], kept by the guided dive). Tablets and
    desktops keep the arrangement above. */
-.map-bearing,.settings-quick{display:none}
+.map-bearing{display:none}
 @media(max-width:599px),(pointer:coarse) and (max-height:499px){
   html body .reef-map[data-view="full"]{width:min(340px,calc(100vw - 2*var(--o-pad)));border-radius:12px;background:#072833f5}
   html body .reef-map[data-view="full"] .map-heading>span{font:600 14px/1.2 var(--o-display)}
@@ -577,18 +447,18 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
   .reef-map[data-view="full"] .map-expand{right:6px;top:4px;width:var(--o-tap);height:var(--o-tap)}
   .map-heading{padding-right:52px}.map-heading>button{min-height:var(--o-tap)}
   /* The menu drops from the bar and fits the view; every row in it takes a finger. */
-  html body .settings-menu:not(#_){top:var(--o-under-bar);left:calc(var(--o-pad) + var(--o-safe-l));right:calc(var(--o-pad) + var(--o-safe-r));width:auto;max-height:calc(100dvh - var(--o-under-bar) - var(--o-pad) - var(--o-safe-b));z-index:var(--o-z-menu)}
-  .settings-quick:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none;margin:10px 14px 0}
-  .settings-quick>button{display:flex;align-items:center;gap:10px;min-height:var(--o-tap);padding:8px 12px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 13px/1.2 var(--holo-font);text-align:left;text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14}
-  .settings-quick>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-  .settings-quick>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-  .settings-quick :is(.hud-icon,svg){width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--holo)}
+  
+  
+  
+  
+  
+  
   #clear-ui-settings{display:none}
-  .settings-close,.settings-inline-control .time-cycle{width:var(--o-tap);height:var(--o-tap)}
-  .settings-folder>summary,.movement-fields summary,.settings-surface,.holo-switch,#settings-general-content .holo-switch{min-height:var(--o-tap)}
-  :is(.weather-picker,.theme-control,.settings-actions,.movement-actions)>button{min-height:var(--o-tap)}
-  .movement-field input[type="number"],.movement-field select{min-height:var(--o-tap)}
-  :is(#time-slider,.movement-field input[type="range"]){height:var(--o-tap)}
+  
+  
+  
+  
+  
   body[data-menu="open"] :is(.reef-map,.interact-prompt,.artifact-prompt,.waypoint,#reef-labels,#sky-labels){visibility:hidden}
   /* Projected labels: the lowest layer, one line each, and out of the way of the sheet and announcements. */
   #reef-labels,#sky-labels,body .waypoint{z-index:var(--o-z-labels)}
@@ -603,10 +473,10 @@ html[data-input="touch"] :is(.capture-hint,.look-hint){display:none!important}
 /* On its side the phone has room beside the scope: the strip and the face stand under the bar on the left, and the
    prompt keeps to the column beside the sheet. */
 @media(pointer:coarse) and (max-height:499px){
-  html body .settings-menu:not(#_){left:auto;width:min(420px,calc(100vw - 2*var(--o-pad)))}
-  .settings-quick:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
-  .settings-quick>button{padding:5px 3px;justify-content:center;font-size:12px}
-  .settings-quick>button svg{display:none}
+  
+  
+  
+  
   .air-gauge,.dive-computer{top:var(--o-under-bar);left:calc(var(--o-pad) + var(--o-safe-l));right:auto}
 }
 

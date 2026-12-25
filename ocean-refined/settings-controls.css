@@ -1,32 +1,93 @@
-/* Compact settings retain 44px touch targets; spacing comes out of the gutters. */
-html body #settings-menu .settings-body{--settings-gap:4px;--settings-section:8px}
-#settings-menu .settings-group-body{padding-top:4px;padding-bottom:8px}
-#settings-menu .settings-folder>summary{padding-top:9px;padding-bottom:9px}
-#settings-menu .settings-primary-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0 8px}
-#settings-menu .settings-primary-quick>button{display:flex;align-items:center;justify-content:center;width:100%;height:44px;border:1px solid var(--holo-dim);border-radius:var(--ui-radius);background:var(--holo-fill);color:var(--holo-strong)}
-#settings-menu .settings-primary-quick svg{width:24px;height:24px}
-#settings-menu .settings-main-volume{padding:0 0 4px}
-#settings-menu .settings-surface-controls{display:grid;gap:8px;padding:8px 0;border-block:1px solid var(--holo-faint)}
-#settings-menu .settings-surface-controls .settings-subgroup{display:grid;gap:4px}
-#settings-menu #settings-general-content>.settings-subgroup{padding:8px 0;gap:4px}
-#settings-menu .movement-field{gap:2px 8px;padding:4px 0}
-#settings-menu .movement-number-controls{display:block;grid-column:1/-1}
-#settings-menu input[type="range"]{width:100%;min-width:0;height:44px;touch-action:pan-y}
-#settings-menu .movement-output,#settings-menu #time-reading,#settings-menu #weather-reading{display:none}
-#settings-menu .movement-field p{margin:0;font-size:10px;line-height:1.35}
-#settings-menu .movement-field input[type="range"]::-webkit-slider-thumb{transition:box-shadow .16s ease,background .16s ease}
-#settings-menu .movement-field input[type="range"]:active::-webkit-slider-thumb{background:var(--holo-strong);box-shadow:0 0 12px var(--holo)}
-#settings-menu .movement-field input[type="range"]::-moz-range-thumb{transition:box-shadow .16s ease,background .16s ease}
-#settings-menu .movement-field input[type="range"]:active::-moz-range-thumb{background:var(--holo-strong);box-shadow:0 0 12px var(--holo)}
-.settings-slider-value{position:fixed;z-index:1000;pointer-events:none;transform:translateX(-50%) translateY(3px);padding:5px 8px;border:1px solid var(--holo-dim);border-radius:4px;background:#082b3a;color:var(--holo-ink);font:500 11px/1.2 var(--holo-mono);white-space:nowrap;opacity:0;transition:opacity .15s ease,transform .15s ease}
-.settings-slider-value.is-visible{opacity:1;transform:translateX(-50%) translateY(0)}
-@media(prefers-reduced-motion:reduce){#settings-menu .settings-slider-value,#settings-menu input[type="range"]{transition:none}}
+/* Settings (index.html, settings-controls.js): one sheet on the kit's card. Sections fold, rows are ruled by hairlines, a
+   choice is a short row of buttons and a level is a slider. It opens under the button that opens it. */
+.settings-menu{
+  --w-ground:var(--w-sheet);
+  position:absolute;top:calc(var(--hud-top) + 54px);right:var(--pad);z-index:var(--o-z-menu);display:flex;flex-direction:column;
+  width:min(360px,calc(100vw - 2*var(--pad)));max-height:calc(100dvh - var(--hud-top) - 54px - var(--pad));padding:20px 20px 8px;
+}
+.settings-menu[hidden]{display:none}
+body[data-submerged="true"] .settings-menu{right:calc(var(--pad) + var(--map-size,136px) + 12px)}
+body:not([data-submerged="true"],[data-exploring="true"]) .settings-menu{inset-inline:0;top:calc(var(--ui-bar-end) + 8px);max-height:calc(100dvh - var(--ui-bar-end) - 24px - var(--o-safe-b));margin-inline:auto}
+.settings-body{min-height:0;margin:0 -20px;padding:0 20px 8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--w-line) #0000}
+.settings-group+.settings-group,.settings-subgroup+.settings-subgroup,.settings-surface-controls~.settings-subgroup{border-top:1px solid var(--w-line)}
+.settings-menu summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;color:var(--w-ink);font:var(--ui-strong) 16px/1.25 var(--ui-font);letter-spacing:-.02em;cursor:pointer;list-style:none}
+.settings-menu summary::-webkit-details-marker{display:none}
+.settings-menu summary::after{content:"";flex:none;width:7px;height:7px;margin-right:6px;border:solid var(--w-quiet);border-width:0 1.8px 1.8px 0;rotate:45deg;translate:0 -2px}
+.settings-menu details[open]>summary::after{rotate:-135deg;translate:0 2px}
+.settings-group-body{padding-bottom:14px}
+.settings-subgroup{display:grid;gap:8px;padding:12px 0}
+.settings-menu :is(h3,legend){margin:0;padding:0;color:var(--w-quiet);font:560 14px/1.4 var(--ui-font);letter-spacing:-.01em}
+.settings-inline-control{display:flex;align-items:center;justify-content:space-between}
+/* The pickers below say the same by name. */
+.settings-menu :is(.time-cycle,.settings-change-value,.time-title label,.movement-output,#weather-reading,.weather-track,.brightness-help){display:none}
 
-/* Keep quick-control names above their buttons and briefly show the selected value below. */
-.settings-inline-control.setting-quick-control{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
-.settings-inline-control.setting-quick-control>.holo-label{margin:0;text-align:center}
-.settings-inline-control.setting-quick-control>.time-cycle{flex:none}
-.settings-change-value{display:block;min-height:1.25em;margin:0;color:var(--holo-strong);font:500 12px/1.25 var(--o-display,system-ui,sans-serif);text-align:center;opacity:0;translate:0 -3px;transition:opacity 160ms ease,translate 160ms ease}
-.settings-change-value[data-visible="true"]{opacity:1;translate:0 0}
-@media(prefers-reduced-motion:reduce){.settings-change-value{transition:none}}
-.settings-inline-control.setting-quick-control>.quick-setting-title{display:block!important;visibility:visible!important;opacity:1!important;width:100%;margin:0;color:var(--holo-strong,#eef6f5);font:600 13px/1.25 var(--o-display,system-ui,sans-serif);text-align:center}
+/* A choice of a few: one row, the chosen one solid. */
+:is(.theme-control,.weather-picker,.movement-preset-row){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0;margin:0;padding:0;border:0}
+.movement-preset-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.theme-control,.weather-picker,.movement-preset-row)>button{min-height:44px;padding:0 4px;border:0;border-radius:var(--ui-radius);color:var(--w-ink);background:var(--w-lift);font:var(--ui-strong) 13px/1.1 var(--ui-font);letter-spacing:-.02em;cursor:pointer}
+:is(.theme-control,.weather-picker)>button svg{display:none}
+:is(.theme-control,.weather-picker,.movement-preset-row)>button[aria-pressed="true"]{color:var(--w-go-ink);background:var(--w-go)}
+.time-scrubber{grid-column:1/-1}
+.time-title{display:flex;justify-content:flex-end}
+#time-reading{color:var(--w-ink);font:var(--ui-strong) 14px/1.4 var(--ui-font);font-variant-numeric:tabular-nums}
+#time-orb{display:none}
+.time-labels,.sky-clock{display:flex;justify-content:space-between;color:var(--w-quiet);font:var(--ui-text) 12px/1.4 var(--ui-font);font-variant-numeric:tabular-nums}
+
+/* A level. */
+.settings-menu input[type="range"]{appearance:none;display:block;width:100%;min-width:0;height:44px;margin:0;background:none;cursor:ew-resize;touch-action:pan-y}
+.settings-menu input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:color-mix(in srgb,var(--w-ink) 20%,transparent)}
+.settings-menu input[type="range"]::-moz-range-track{height:4px;border-radius:4px;background:color-mix(in srgb,var(--w-ink) 20%,transparent)}
+.settings-menu input[type="range"]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-9px;border:0;border-radius:50%;background:var(--w-go)}
+.settings-menu input[type="range"]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--w-go)}
+.settings-slider-value{position:fixed;z-index:1000;padding:6px 10px;border-radius:var(--ui-radius);color:var(--w-go-ink);background:var(--w-go);font:var(--ui-strong) 13px/1.2 var(--ui-font);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transform:translateX(-50%);transition:opacity .15s ease}
+.settings-slider-value.is-visible{opacity:1}
+
+/* On or off. */
+.holo-switch{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;min-height:44px;cursor:pointer}
+.holo-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.holo-switch span,.movement-field label{color:var(--w-ink);font:var(--ui-strong) 15px/1.3 var(--ui-font);letter-spacing:-.02em}
+.holo-switch small,.movement-field p,.movement-intro,.movement-preset-note,.movement-save-status{grid-column:1;margin:0;color:var(--w-quiet);font:var(--ui-text) 13px/1.45 var(--ui-font)}
+.holo-switch i,.movement-field input[type="checkbox"]{appearance:none;position:relative;grid-area:1/2/span 2;width:46px;height:28px;margin:0;border-radius:var(--ui-pill);background:color-mix(in srgb,var(--w-ink) 20%,transparent);cursor:pointer}
+.holo-switch i::before,.movement-field input[type="checkbox"]::before{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--w-knob);box-shadow:0 1px 3px #0b1d3366}
+:is(.holo-switch input:checked+i,.movement-field input[type="checkbox"]:checked){background:var(--w-go)}
+:is(.holo-switch input:checked+i,.movement-field input[type="checkbox"]:checked)::before{translate:18px 0;background:var(--w-go-ink)}
+.holo-switch input:focus-visible+i,.settings-menu :is(button,input,select,summary):focus-visible{outline:2px solid var(--w-mark);outline-offset:3px}
+
+/* How it swims. */
+.movement-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:8px 0}
+.movement-field p{grid-column:1/-1}
+.movement-number-controls{display:block;grid-column:1/-1}
+.movement-field>input[type="range"]{grid-column:1/-1}
+.movement-field input[type="number"]{display:none}
+.movement-field select{min-height:44px;padding:0 12px;border:0;border-radius:var(--ui-radius);color:var(--w-ink);background:var(--w-lift);font:var(--ui-strong) 14px/1 var(--ui-font)}
+.movement-field option{color:#152540;background:#fffbf2}
+.movement-presets{margin:12px 0;padding:0;border:0;min-width:0}
+.movement-presets legend{padding-bottom:8px}
+.movement-preset-note{margin-top:8px}
+.movement-fields details{border-top:1px solid var(--w-line)}
+
+/* Things to do: the kit's rows. */
+.settings-actions,.settings-quick{display:grid}
+:is(.settings-actions,.settings-quick,.movement-actions)>button,.settings-surface{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 2px;border:0;border-radius:var(--ui-radius);color:var(--w-ink);background:none;font:var(--ui-strong) 15px/1.25 var(--ui-font);letter-spacing:-.02em;text-align:left;cursor:pointer}
+:is(.settings-actions,.settings-quick,.movement-actions)>button+button{border-top:1px solid var(--w-line);border-radius:0}
+:is(.settings-actions,.settings-quick,.movement-actions)>button:hover,.settings-surface:hover{color:var(--w-mark)}
+:is(.settings-actions,.settings-quick)>button[aria-pressed="true"]::after{content:"On";margin-left:auto;color:var(--w-mark)}
+.settings-menu [hidden]{display:none}
+.settings-menu :is(.settings-actions,.settings-quick,.settings-surface) svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.settings-menu kbd{color:var(--w-quiet);font:640 12px/1 var(--ui-font)}
+.settings-actions>button kbd{margin-left:auto}
+.key-reference{display:grid;gap:10px;margin:0}
+.key-reference div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
+.key-reference dt{display:flex;gap:6px}
+.key-reference dt kbd{color:var(--w-ink);line-height:1.5}
+.key-reference dd{margin:0;color:var(--w-quiet);font:var(--ui-text) 14px/1.35 var(--ui-font)}
+
+/* The dive's own buttons stand in the row of tools on a desktop; on a phone they are the first rows here. */
+.settings-quick{display:none}
+@media(max-width:599px),(pointer:coarse) and (max-height:499px){
+  .settings-menu,body:not([data-submerged="true"],[data-exploring="true"]) .settings-menu,body[data-submerged="true"] .settings-menu{inset-inline:calc(var(--o-pad) + var(--o-safe-l)) calc(var(--o-pad) + var(--o-safe-r));width:auto}
+  .settings-menu{top:var(--o-under-bar);max-height:calc(100dvh - var(--o-under-bar) - var(--o-pad) - var(--o-safe-b));padding:16px 16px 6px}
+  .settings-body{margin:0 -16px;padding:0 16px 6px}
+  .settings-quick:not([hidden]){display:grid}
+}
+@media(pointer:coarse) and (max-height:499px){.settings-menu,body[data-submerged="true"] .settings-menu{left:auto;width:min(420px,calc(100vw - 2*var(--o-pad)))}}

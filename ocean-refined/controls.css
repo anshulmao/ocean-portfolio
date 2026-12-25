@@ -52,13 +52,4 @@ html[data-input="touch"] body[data-submerged="true"]{overscroll-behavior:none}
 html[data-input="touch"] #world{touch-action:none}
 
 /* Control feel: three presets above the individual sliders in the scene controls panel. */
-.movement-presets{margin:0 0 6px;padding:0 0 12px;border:0;min-width:0}
-.movement-presets legend{padding:0 0 9px;font:500 11px/1 var(--holo-font);letter-spacing:.16em;text-transform:uppercase;color:var(--holo-strong)}
-.movement-preset-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.movement-preset-row>button{min-height:36px;padding:7px 6px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);color:var(--holo-ink);font:500 12px/1 var(--holo-font);text-shadow:var(--holo-text-glow);box-shadow:inset 0 0 12px #5fe9ff14;cursor:pointer}
-.movement-preset-row>button[aria-pressed="true"]{border-color:var(--holo-strong);background:var(--holo-fill-on)}
-.movement-preset-row>button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:3px}
-@media(hover:hover){.movement-preset-row>button:hover{border-color:var(--holo);background:var(--holo-fill-hover)}}
-.movement-preset-note{margin:9px 0 0;font:400 11px/1.55 var(--holo-font);color:#a9d8e3}
-@media(max-width:600px){.movement-preset-row>button{min-height:42px}}
-@media(max-width:599px),(pointer:coarse){.movement-preset-row>button{min-height:var(--o-tap)}}
+
