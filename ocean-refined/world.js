@@ -48,7 +48,9 @@ const intoFloats=(array,offset,e)=>{for(let i=0;i<16;i++)array[offset+i]=e[i];re
 THREE.Matrix4.prototype.toArray=function(array=[],offset=0){return array instanceof Float32Array?intoFloats(array,offset,this.elements):matrixToArray.call(this,array,offset);};
 const $=s=>document.querySelector(s), canvas=$('#world'), status=$('#status-text');
 const themeMedia=matchMedia('(prefers-color-scheme: dark)'), motionMedia=matchMedia('(prefers-reduced-motion: reduce)');
-let selectedNight=false;
+// Day or night is one choice for both halves: the reading site keeps it under this name for the tab (daybreak-surface.js).
+const sharedNight=()=>{try{return sessionStorage.getItem('daybreak:sky')==='night';}catch{return false;}};
+let selectedNight=sharedNight();
 // Respect the system by default, but let a visitor explicitly resume the ocean.
 let motionPreference=null;
 try{const saved=localStorage.getItem('ocean-motion');if(saved==='full'||saved==='reduced')motionPreference=saved;}catch{}
@@ -595,6 +597,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
 function paintTheme(isNight,preset=isNight?'night':'day'){
   const theme=isNight?'night':'day';selectedNight=isNight;
   document.documentElement.dataset.theme=theme;
+  try{sessionStorage.setItem('daybreak:sky',isNight?'night':'dawn');}catch{}
   for(const id of ['dawn','day','dusk','night'])$('#'+id).setAttribute('aria-pressed',String(id===preset));
   document.documentElement.dataset.skyPreset=preset;diagnostic.skyPreset=preset;
   $('meta[name="theme-color"]').content=isNight?'#10213b':'#b9dfea';diagnostic.theme=theme;
@@ -693,6 +696,8 @@ $('#dive').addEventListener('click',()=>{
   if(reducedMotion){dive=diveTarget;status.textContent='';}canvas.focus({preventScroll:true});wake();
 });
 addEventListener('keydown',event=>{if((event.code==='ShiftLeft'||event.code==='ShiftRight')&&!event.repeat&&diagnostic.ready&&getMode()==='surface'&&!interfaceOpen&&!movementPanelOpen&&!event.target.closest?.('input,textarea,select,[contenteditable="true"]')){event.preventDefault();$('#dive').click();}});
+// Back from the reading site to a page the browser kept: take up whatever was chosen there.
+addEventListener('pageshow',event=>{if(event.persisted&&sharedNight()!==selectedNight)setTheme(sharedNight(),false);});
 themeMedia.addEventListener('change',e=>{let stored;try{stored=localStorage.getItem('ocean-theme');}catch{}if(!stored)setTheme(e.matches,false);});
 motionMedia.addEventListener('change',e=>{if(motionPreference)return;reducedMotion=e.matches;paused=reducedMotion;updateMotionUI();wake();});
 addEventListener('resize',()=>{if(renderer){resize();wake();}});
@@ -1520,7 +1525,7 @@ async function boot(){
     setPhase:value=>{phase=skySystem.onCurrentDay(value,phase);phaseTarget=null;wake();},
     frameSurface:()=>returnSurfaceView(phase)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
-  phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
+  phase=selectedNight?skySystem.presets.night:skySystem.openingPhase;paintTheme(selectedNight);diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}
   early(skySystem.root);for(const material of skySystem.prepare(renderer))linking.add(material);
   await stage('sky');
