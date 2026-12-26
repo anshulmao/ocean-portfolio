@@ -38,7 +38,7 @@ async function checkReadingPage(page, route) {
     const links = [...nav.querySelectorAll('a')];
     const switcher = document.querySelector('.daybreak-switch');
     const text = document.querySelector('.journal h1')?.getBoundingClientRect();
-    const prose = [...document.querySelectorAll('.journal :is(h1,h2,p)')].filter(el => !el.closest('.case-gallery')).map(el => el.getBoundingClientRect());
+    const prose = [...document.querySelectorAll('.journal :is(h1,h2,p)')].filter(el => !el.closest('.case-gallery, .journal-post-link--thumbnail')).map(el => el.getBoundingClientRect());
     const width = document.documentElement.clientWidth;
     return {
       padding: links.map(link => getComputedStyle(link).padding),
@@ -65,6 +65,21 @@ async function checkReadingPage(page, route) {
       assert.ok(Math.abs(gutters[1] - layout.gutters[1]) <= 1, route);
     }
     assert.equal(await page.getByText("Review draft", {exact:false}).count(), 0, route);
+    if (route === "/blog/") {
+      const thumbnail = page.locator('.journal-thumbnail');
+      await thumbnail.waitFor();
+      assert.equal(await thumbnail.getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
+      await thumbnail.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector('.journal-thumbnail').naturalWidth > 0);
+      const geometry = await thumbnail.evaluate(el => {
+        const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
+        return {width:box.width, height:box.height, radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
+      });
+      assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail');
+      assert.ok(geometry.radius > 0, 'rounded blog thumbnail');
+      assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
+      assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
+    }
     if (route === "/blog/rim-rush/") {
       assert.equal(await page.locator("meta[name=robots][content=noindex]").count(), 0);
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");

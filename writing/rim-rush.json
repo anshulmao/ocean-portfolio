@@ -4,6 +4,12 @@
   "date": "2026-12-26",
   "draft": false,
   "project": "rim-rush",
+  "thumbnail": {
+    "src": "/assets/portfolio/rim-rush-home.jpg",
+    "width": 1400,
+    "height": 900,
+    "alt": "Rim Rush title screen with its two basketball players and main menu."
+  },
   "blocks": [
     {
       "p": "When I was young and in school, my friends and I would occasionally play this game called Basketball Legends during our computer lab classes. It was a 2D multiplayer game where you could control these bobblehead-like characters and play basketball against each other."

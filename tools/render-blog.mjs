@@ -10,17 +10,29 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'long', timeZone
 const httpsURL = value => hasText(value) && URL.canParse(value) && new URL(value).protocol === 'https:';
 const imageName = /^[a-z0-9][a-z0-9_-]*\.(webp|jpg|jpeg|png|avif)$/i;
 
+function resolveImage({src, width, height, alt}, {esc, file, media}) {
+  const local = hasText(src) && imageName.test(src);
+  const portfolio = hasText(src) && src.startsWith('/assets/portfolio/') && imageName.test(src.slice('/assets/portfolio/'.length));
+  if ((!local && !portfolio) || ![width, height].every(size => Number.isInteger(size) && size > 0) || !hasText(alt)) {
+    throw new Error('Invalid image: ' + file);
+  }
+  if (local) media.add(src);
+  return {url: esc(local ? '/blog/media/' + src : src), width, height, alt: esc(alt)};
+}
+
+function renderThumbnail(thumbnail, options) {
+  if (!thumbnail) return '';
+  const {url, width, height, alt} = resolveImage(thumbnail, options);
+  return `<img class="journal-thumbnail" src="${url}" width="${width}" height="${height}" alt="${alt}" loading="lazy" decoding="async">`;
+}
+
 function renderImages(images, {esc, file, media, position}) {
   const id = 'blog-image-caption-' + position;
   const figures = images.map(({src, width, height, alt, caption, source}) => {
-    const local = hasText(src) && imageName.test(src);
-    const portfolio = src?.startsWith('/assets/portfolio/') && imageName.test(src.slice('/assets/portfolio/'.length));
-    if ((!local && !portfolio) || ![width, height].every(size => Number.isInteger(size) && size > 0) ||
-        !hasText(alt) || !hasText(caption) || (source && (!httpsURL(source.url) || !hasText(source.label)))) {
+    if (!hasText(caption) || (source && (!httpsURL(source.url) || !hasText(source.label)))) {
       throw new Error('Invalid image: ' + file);
     }
-    if (local) media.add(src);
-    const url = esc(local ? '/blog/media/' + src : src);
+    const {url} = resolveImage({src, width, height, alt}, {esc, file, media});
     return `<figure data-screen-slide>
 <a class="screen-view" href="${url}"><img src="${url}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${esc(alt)}"></a>
 <figcaption><strong>${esc(caption)}</strong>${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
@@ -61,16 +73,17 @@ async function readPosts(esc) {
   for (const file of await readdir(folder)) {
     if (!file.endsWith('.json')) continue;
     const slug = file.slice(0, -5);
-    const {title, summary, date, draft = false, project, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
+    const {title, summary, date, draft = false, project, thumbnail, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
     if (draft && !preview) continue;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !hasText(title) || !hasText(summary) ||
         !Array.isArray(blocks) || !blocks.length) throw new Error('Invalid article: ' + file);
     if (!draft && (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
         new Date(date).toISOString().slice(0, 10) !== date)) throw new Error('Invalid date: ' + file);
     const media = new Set();
+    const thumbnailHTML = renderThumbnail(thumbnail, {esc, file, media});
     const body = blocks.map((block, position) => renderBlock(block, {esc, file, media, position})).join('\n');
     const label = draft ? 'Review draft · Anshul Ramprasad' : `<time datetime="${date}">${dateFormat.format(new Date(date))}</time>`;
-    posts.push({draft, project, media, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body});
+    posts.push({draft, project, media, thumbnail: thumbnailHTML, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body});
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -100,8 +113,8 @@ ${daybreakStyles({project: hasImages})}<link rel="stylesheet" href="/blog.css">$
 ${daybreakHeader({page: route === '/blog/' ? 'blog' : 'article'})}<main class="journal" id="main" tabindex="-1">${content}</main>
 ${daybreakFooter()}</body></html>`);
   }
-  const list = posts.map(post => `<li><a href="${post.route}"><small>${post.label}</small>
-    <h2>${post.title}</h2><p>${post.summary}</p></a></li>`).join('');
+  const list = posts.map(post => `<li><a class="journal-post-link${post.thumbnail ? ' journal-post-link--thumbnail' : ''}" href="${post.route}"><div class="journal-post-copy"><small>${post.label}</small>
+    <h2>${post.title}</h2><p>${post.summary}</p></div>${post.thumbnail}</a></li>`).join('');
   await page({route: '/blog/', title: 'Blog', summary: 'Essays and notes by Anshul Ramprasad.', draft: posts.some(post => post.draft)},
     `<small>Anshul Ramprasad</small><h1>Blog</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
   for (const post of posts) {

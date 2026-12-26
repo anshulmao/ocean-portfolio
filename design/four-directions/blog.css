@@ -37,3 +37,22 @@
 .journal .screen-strip:not([data-coverflow]) { gap: 1.5rem; }
 .journal .screen-view { cursor: zoom-in; }
 .journal :is(figcaption, .coverflow-caption) a { text-decoration: underline; text-underline-offset: .18em; }
+
+/* Shared blog index thumbnail: stable square, text remains left-aligned. */
+.journal li .journal-post-link--thumbnail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(82px, 26vw, 144px);
+  gap: clamp(12px, 3.5vw, 24px);
+  align-items: start;
+}
+.journal-post-copy { min-inline-size: 0; }
+.journal-thumbnail {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #00132333;
+}
