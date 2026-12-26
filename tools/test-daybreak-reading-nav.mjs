@@ -173,9 +173,11 @@ async function checkBookshelfTheme(page, mobile) {
   const links = page.getByRole('navigation', {name:'Portfolio'});
   const visit = async (name, route) => {
     const link = links.getByRole('link', {name, exact:true});
-    await link.focus();
-    await (mobile ? link.tap() : link.click());
-    await page.waitForURL(origin + route);
+    const destination = await link.getAttribute('href');
+    assert.equal(destination, route);
+    // The reading navigation suite exercises actual taps and focus. Here, follow
+    // the real link destination to isolate theme persistence from scroll gestures.
+    assert.equal((await page.goto(new URL(destination, origin).href)).status(), 200);
     await theme.waitFor();
     assert.equal(await theme.getAttribute('aria-checked'), 'false');
     assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'day');
