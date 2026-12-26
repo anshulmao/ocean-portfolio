@@ -726,11 +726,47 @@ if (sectionNav) {
   const bead = sectionNav.querySelector('.site-bar-bead');
   const links = [...sectionNav.querySelectorAll('a')];
   let current = links.find((link) => link.hasAttribute('aria-current'));
-  const place = () => {
-    if (!current) return;
-    bead.style.setProperty('--bead-x', current.offsetLeft + 'px');
-    bead.style.setProperty('--bead-w', current.offsetWidth + 'px');
+  const linkVisibility = (link) => {
+    const viewport = sectionNav.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    return {
+      outside: box.right <= viewport.left || box.left >= viewport.right,
+      clipped: box.left < viewport.left - 1 || box.right > viewport.right + 1,
+    };
   };
+  const reveal = (link, onlyPartial = false) => {
+    if (!link || sectionNav.scrollWidth <= sectionNav.clientWidth) return;
+    const {outside, clipped} = linkVisibility(link);
+    if (!clipped || (onlyPartial && outside)) return;
+    // Scroll the link row only. Focus and the page's vertical position stay where they are.
+    sectionNav.scrollLeft = link.offsetLeft - (sectionNav.clientWidth - link.offsetWidth) / 2;
+  };
+  const place = (link = current) => {
+    if (!link) return;
+    bead.style.setProperty('--bead-x', link.offsetLeft + 'px');
+    bead.style.setProperty('--bead-w', link.offsetWidth + 'px');
+  };
+  const layout = () => {
+    place();
+    const focused = document.activeElement;
+    reveal(links.includes(focused) ? focused : current);
+  };
+  const settleScroll = () => {
+    // Leave a pill that was swiped completely out of sight alone. Only correct a clipped rest position.
+    const focused = document.activeElement;
+    if (!links.includes(focused) || focused === current) reveal(current, true);
+  };
+  sectionNav.addEventListener('focusin', ({target}) => {
+    if (links.includes(target)) reveal(target);
+  });
+  if ('onscrollend' in sectionNav) sectionNav.addEventListener('scrollend', settleScroll);
+  else {
+    let idle;
+    sectionNav.addEventListener('scroll', () => {
+      clearTimeout(idle);
+      idle = setTimeout(settleScroll, 160);
+    }, {passive: true});
+  }
   const mark = (link) => {
     if (link === current) return;
     const appearing = !current;
@@ -740,12 +776,14 @@ if (sectionNav) {
     place();
     if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
     current?.setAttribute('aria-current', 'location');
+    reveal(current);
     sectionNav.dataset.bead = current ? 'on' : 'off';
   };
-  place();
+  layout();
   sectionNav.dataset.bead = current ? 'on' : 'off';
-  if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
-  else window.addEventListener('resize', place);
+  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(sectionNav);
+  else window.addEventListener('resize', layout);
+  document.fonts?.ready.then(layout);
   const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
     .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
   if (targets.size && typeof IntersectionObserver === 'function') {

@@ -355,6 +355,13 @@
   padding-top: clamp(30px,5vw,72px);
 }
 .daybreak-reading .letter p { margin-top: 14px; }
+/* Fragment navigation focuses About. Give keyboard focus a cue at the heading. */
+#about:focus { outline: none; }
+#about:focus-visible h2 {
+  text-decoration: underline;
+  text-decoration-thickness: .06em;
+  text-underline-offset: .14em;
+}
 .daybreak-reading .about-identity { font-weight:750; }
 .daybreak-reading .about-mission { font-weight:650; }
 .daybreak-portrait {
@@ -1023,14 +1030,22 @@
 .daybreak-track .dv-track-bar::before { content:""; position:absolute; inset:0; background:var(--frost,none); opacity:.42; }
 @media (max-width:900px) { .daybreak-roles li { grid-template-columns:minmax(0,1fr); } }
 
-/* Keep the theme control in place while the section links can move independently. */
-@media (max-width:759px) {
-  .daybreak-site-bar nav {
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .daybreak-site-bar nav > a { flex: none; }
-  .daybreak-site-bar .site-bar-wide { display: inline-grid; }
-  .daybreak-site-bar .daybreak-switch { flex: none; }
+/* The link row can shrink and scroll without moving either adjacent control. */
+.daybreak-site-bar {
+  max-width: calc(100% - 2 * max(8px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
 }
+.daybreak-site-bar nav {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.daybreak-site-bar nav > a {
+  flex: none;
+  padding: 8px clamp(8px, 1.35vw, 19px);
+}
+.daybreak-site-bar > .site-bar-tool { flex: none; }
+@media (max-width:759px) {
+  .daybreak-site-bar .site-bar-wide { display: inline-grid; }
+}
+.daybreak-site-bar nav::-webkit-scrollbar { display: none; }

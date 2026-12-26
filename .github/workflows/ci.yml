@@ -113,6 +113,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - run: npm run build
+        env:
+          BLOG_DRAFTS: '1'
+      - name: Daybreak reading navigation and gutters
+        run: node tools/test-daybreak-reading-nav.mjs
       - name: Loading, cancel, retry, streaming and fallback on mobile WebKit
         run: node tools/test-faq-loading.mjs
         env:

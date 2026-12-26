@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import {readFile, stat} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {extname, resolve, sep} from 'node:path';
+import {devices, webkit} from 'playwright';
+import {launchBrowser} from './browser.mjs';
+
+const root = resolve('dist');
+const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
+  '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml'};
+const server = createServer(async (request, response) => {
+  try {
+    const file = resolve(root, '.' + new URL(request.url, 'http://local.test').pathname);
+    if (!file.startsWith(root + sep) && file !== root) return response.writeHead(403).end();
+    const target = (await stat(file)).isDirectory() ? resolve(file, 'index.html') : file;
+    response.writeHead(200, {'Content-Type':mime[extname(target)] ?? 'application/octet-stream'}).end(await readFile(target));
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise(resolveListening => server.listen(0, '127.0.0.1', resolveListening));
+const origin = 'http://127.0.0.1:' + server.address().port;
+
+const waitForActiveLink = page => page.waitForFunction(() => {
+  const nav = document.querySelector('.daybreak-site-bar nav');
+  const active = nav.querySelector('a[aria-current]');
+  if (!active) return false;
+  const viewport = nav.getBoundingClientRect(), pill = active.getBoundingClientRect();
+  return pill.left >= viewport.left - 1 && pill.right <= viewport.right + 1;
+});
+
+async function checkReadingPage(page, route) {
+  assert.equal((await page.goto(origin + route)).status(), 200, route);
+  await page.evaluate(() => document.fonts.ready);
+  await waitForActiveLink(page);
+  const layout = await page.evaluate(() => {
+    const nav = document.querySelector('.daybreak-site-bar nav');
+    const links = [...nav.querySelectorAll('a')];
+    const switcher = document.querySelector('.daybreak-switch');
+    const text = document.querySelector('.journal h1')?.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    return {
+      padding: links.map(link => getComputedStyle(link).padding),
+      heights: links.map(link => Math.round(link.getBoundingClientRect().height)),
+      widths: links.map(link => Math.round(link.getBoundingClientRect().width)),
+      separateSwitch: nav.nextElementSibling === switcher && !nav.contains(switcher),
+      gutters: text && [text.left, width - text.right],
+      overflow: document.documentElement.scrollWidth - width,
+    };
+  });
+  assert.equal(new Set(layout.padding).size, 1, route);
+  assert.equal(new Set(layout.heights).size, 1, route);
+  assert.ok(new Set(layout.widths).size > 1, route);
+  assert.ok(layout.overflow <= 1, route);
+  if (route.startsWith('/blog/')) assert.ok(layout.separateSwitch, route);
+  if (layout.gutters) {
+    assert.ok(Math.abs(layout.gutters[0] - layout.gutters[1]) <= 1, route);
+    assert.ok(Math.min(...layout.gutters) >= 18, route);
+  }
+}
+
+async function aboutHasNoFrame(page) {
+  await page.waitForURL(url => url.hash === '#about');
+  const outline = await page.locator('#about').evaluate(el => getComputedStyle(el).outlineStyle);
+  assert.equal(outline, 'none');
+}
+
+let browser;
+try {
+  browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
+  for (const width of [320, 390, 430, 1440]) {
+    const mobile = width < 500;
+    const context = await browser.newContext({
+      ...(mobile ? devices['iPhone 15'] : {}),
+      viewport: {width, height:844},
+      reducedMotion: width === 390 ? 'reduce' : 'no-preference',
+    });
+    try {
+      const page = await context.newPage();
+      await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      await checkReadingPage(page, '/blog/');
+      const nav = page.getByRole('navigation', {name:'Portfolio'});
+      const theme = page.getByRole('switch', {name:'Night sky'});
+      const themeBox = await theme.boundingBox();
+      const active = nav.getByRole('link', {name:'Blog', exact:true});
+      await active.evaluate(link => {
+        const row = link.parentElement;
+        if (row.scrollWidth > row.clientWidth) row.scrollLeft = link.offsetLeft + link.offsetWidth - row.clientWidth - 10;
+      });
+      await waitForActiveLink(page);
+      assert.deepEqual(await theme.boundingBox(), themeBox);
+      const about = nav.getByRole('link', {name:'About', exact:true});
+      await about.focus();
+      assert.ok(await about.evaluate(link => {
+        const button = link.getBoundingClientRect(), row = link.parentElement.getBoundingClientRect();
+        return button.left >= row.left - 1 && button.right <= row.right + 1;
+      }));
+      await theme.click();
+      await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+      await checkReadingPage(page, '/blog/');
+      await checkReadingPage(page, '/blog/rim-rush/');
+      assert.equal(await theme.getAttribute('aria-checked'), 'true');
+      await checkReadingPage(page, '/bookshelf/');
+      await checkReadingPage(page, '/blog/rim-rush/');
+      await (mobile ? about.tap() : about.click());
+      await aboutHasNoFrame(page);
+      await page.goto(origin + '/');
+      const cue = page.getByRole('link', {name:'Scroll down to About'});
+      await (mobile ? cue.tap() : cue.click());
+      await aboutHasNoFrame(page);
+      await page.goto(origin + '/');
+      await cue.focus();
+      await page.keyboard.press('Enter');
+      await aboutHasNoFrame(page);
+      assert.equal(await page.locator('#about').evaluate(el => el === document.activeElement), true);
+      assert.equal(await page.locator('#about h2').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
+      console.log(`Daybreak reading nav passed at ${width}px in Day and Night`);
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser?.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
