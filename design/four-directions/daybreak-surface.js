@@ -726,20 +726,20 @@ if (sectionNav) {
   const bead = sectionNav.querySelector('.site-bar-bead');
   const links = [...sectionNav.querySelectorAll('a')];
   let current = links.find((link) => link.hasAttribute('aria-current'));
-  const linkVisibility = (link) => {
+  const isClipped = (link) => {
     const viewport = sectionNav.getBoundingClientRect();
     const box = link.getBoundingClientRect();
-    return {
-      outside: box.right <= viewport.left || box.left >= viewport.right,
-      clipped: box.left < viewport.left - 1 || box.right > viewport.right + 1,
-    };
+    return box.left < viewport.left - 1 || box.right > viewport.right + 1;
   };
-  const reveal = (link, onlyPartial = false) => {
-    if (!link || sectionNav.scrollWidth <= sectionNav.clientWidth) return;
-    const {outside, clipped} = linkVisibility(link);
-    if (!clipped || (onlyPartial && outside)) return;
-    // Scroll the link row only. Focus and the page's vertical position stay where they are.
-    sectionNav.scrollLeft = link.offsetLeft - (sectionNav.clientWidth - link.offsetWidth) / 2;
+  const reflectClipping = () => {
+    sectionNav.toggleAttribute('data-current-clipped', Boolean(current && isClipped(current)));
+  };
+  const reveal = (link) => {
+    if (link && sectionNav.scrollWidth > sectionNav.clientWidth && isClipped(link)) {
+      // Scroll the link row only. Focus and the page's vertical position stay where they are.
+      sectionNav.scrollLeft = link.offsetLeft - (sectionNav.clientWidth - link.offsetWidth) / 2;
+    }
+    reflectClipping();
   };
   const place = (link = current) => {
     if (!link) return;
@@ -751,22 +751,12 @@ if (sectionNav) {
     const focused = document.activeElement;
     reveal(links.includes(focused) ? focused : current);
   };
-  const settleScroll = () => {
-    // Leave a pill that was swiped completely out of sight alone. Only correct a clipped rest position.
-    const focused = document.activeElement;
-    if (!links.includes(focused) || focused === current) reveal(current, true);
-  };
   sectionNav.addEventListener('focusin', ({target}) => {
     if (links.includes(target)) reveal(target);
   });
-  if ('onscrollend' in sectionNav) sectionNav.addEventListener('scrollend', settleScroll);
-  else {
-    let idle;
-    sectionNav.addEventListener('scroll', () => {
-      clearTimeout(idle);
-      idle = setTimeout(settleScroll, 160);
-    }, {passive: true});
-  }
+  // Keep manual swipes free. If the current link crosses the edge, use an underline
+  // until it comes fully into view so the filled pill never stops halfway.
+  sectionNav.addEventListener('scroll', reflectClipping, {passive: true});
   const mark = (link) => {
     if (link === current) return;
     const appearing = !current;

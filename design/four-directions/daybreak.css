@@ -1049,3 +1049,13 @@
   .daybreak-site-bar .site-bar-wide { display: inline-grid; }
 }
 .daybreak-site-bar nav::-webkit-scrollbar { display: none; }
+/* Retain the current marker without painting a pill across the clipped edge. */
+.daybreak-site-bar nav[data-current-clipped] .site-bar-bead {
+  opacity: 0;
+  transition: none;
+}
+.daybreak-site-bar nav[data-current-clipped] a[aria-current] {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

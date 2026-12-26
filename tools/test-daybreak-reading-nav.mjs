@@ -78,16 +78,25 @@ try {
     try {
       const page = await context.newPage();
       await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       const nav = page.getByRole('navigation', {name:'Portfolio'});
       const theme = page.getByRole('switch', {name:'Night sky'});
       const themeBox = await theme.boundingBox();
       const active = nav.getByRole('link', {name:'Blog', exact:true});
-      await active.evaluate(link => {
+      const canClip = await active.evaluate(link => {
         const row = link.parentElement;
-        if (row.scrollWidth > row.clientWidth) row.scrollLeft = link.offsetLeft + link.offsetWidth - row.clientWidth - 10;
+        const clippedPosition = link.offsetLeft + link.offsetWidth - row.clientWidth - 10;
+        if (clippedPosition < 0) return false;
+        row.scrollLeft = clippedPosition;
+        return true;
       });
-      await waitForActiveLink(page);
+      if (canClip) {
+        await page.waitForFunction(() => document.querySelector('.daybreak-site-bar nav').hasAttribute('data-current-clipped'));
+        assert.equal(await active.evaluate(link => getComputedStyle(link).textDecorationLine), 'underline');
+        await active.focus();
+        await waitForActiveLink(page);
+      }
       assert.deepEqual(await theme.boundingBox(), themeBox);
       const about = nav.getByRole('link', {name:'About', exact:true});
       await about.focus();
@@ -102,6 +111,7 @@ try {
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
       await checkReadingPage(page, '/bookshelf/');
       await checkReadingPage(page, '/blog/rim-rush/');
+      await nav.evaluate(row => { row.scrollLeft = 0; });
       await (mobile ? about.tap() : about.click());
       await aboutHasNoFrame(page);
       await page.goto(origin + '/');
