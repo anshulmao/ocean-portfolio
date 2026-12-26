@@ -225,11 +225,11 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
 }
 
+const bookshelfOnly = process.argv.includes('--bookshelf');
 let browser;
 try {
+  browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
   for (const width of [320, 390, 430, 1440]) {
-    // Keep successive widths from sharing WebKit's rendering process after exercising the ocean hero.
-    browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
     const mobile = width < 500;
     const context = await browser.newContext({
       ...(mobile ? devices['iPhone 15'] : {}),
@@ -239,6 +239,16 @@ try {
     try {
       const page = await context.newPage();
       await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      if (bookshelfOnly) {
+        await checkReadingPage(page, '/blog/');
+        await page.getByRole('switch', {name:'Night sky'}).click();
+        await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+        if (width === 390) await checkBookshelfFirstPaint(page);
+        else await checkReadingPage(page, '/bookshelf/');
+        await checkBookshelfTheme(page, mobile);
+        console.log(`Bookshelf theme and navigation passed at ${width}px`);
+        continue;
+      }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {
@@ -277,10 +287,7 @@ try {
       const gallery = page.locator('.case-gallery .screen-controls').first();
       await gallery.locator('[data-screen-step="1"]').click();
       assert.match(await gallery.locator('output').innerText(), /^2 \/ /);
-      if (width === 390) await checkBookshelfFirstPaint(page);
       await checkReadingPage(page, '/bookshelf/');
-      await checkBookshelfTheme(page, mobile);
-      console.log(`Bookshelf theme and navigation passed at ${width}px`);
       if (mobile) {
         const book = page.locator('[data-book="game-frame"]');
         await book.tap();
@@ -347,8 +354,6 @@ try {
       console.log(`Daybreak reading nav passed at ${width}px in Day and Night`);
     } finally {
       await context.close();
-      await browser.close();
-      browser = undefined;
     }
   }
 } finally {
