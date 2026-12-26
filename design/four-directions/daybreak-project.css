@@ -101,7 +101,7 @@
 .screen-lightbox-bar button { background:#eaf6f5; color:#132733; cursor:pointer; }
 .screen-lightbox-content { display:grid; place-items:center; min-height:0; }
 .screen-lightbox-content img { width:auto; height:auto; max-height:100%; max-width:100%; object-fit:contain; }
-#screen-lightbox-caption { font-size:14px; text-align:center; }
+:is(#screen-lightbox-caption, [data-screen-caption]) { font-size:14px; text-align:center; }
 .dv-project-links { margin-top:clamp(28px,5vw,52px); }
 .dv-project-links h2 { margin-bottom:14px; }
 @media (max-width:700px) {
@@ -136,19 +136,19 @@
 
 
 /* Floating screenshots: only the artwork and its caption, no card shell. */
-.daybreak-project .case-gallery {
+:is(.daybreak-project, .daybreak-blog) .case-gallery {
   position:relative; margin-top:clamp(25px,4vw,42px); background:none; border:0;
   border-radius:0; box-shadow:none; --screen-padding:0px;
 }
-.daybreak-project .case-gallery .screen-strip { border-radius:0; }
-.daybreak-project .case-gallery .screen-heading { padding:0; }
-.daybreak-project .case-gallery .screen-view { border:0; background:none; }
-.daybreak-project .case-gallery .coverflow-caption { color:var(--ink); padding:4px clamp(16px,4vw,32px) 0; }
-.daybreak-project .coverflow-caption > span { color:var(--soft); }
-.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0; }
-.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-view { height:auto; width:fit-content; max-width:100%; margin:0 auto; }
-.daybreak-project .case-gallery:not([data-gallery-ready]) .screen-view img { width:auto; max-width:100%; height:auto; max-height:540px; box-shadow:0 9px 26px #00132340; }
-.daybreak-project .case-gallery:not([data-gallery-ready]) figcaption { text-align:center; margin:14px auto 0; padding:0 16px; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery .screen-strip { border-radius:0; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery .screen-heading { padding:0; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery .screen-view { border:0; background:none; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery .coverflow-caption { color:var(--ink); padding:4px clamp(16px,4vw,32px) 0; }
+:is(.daybreak-project, .daybreak-blog) .coverflow-caption > span { color:var(--soft); }
+:is(.daybreak-project, .daybreak-blog) .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery:not([data-gallery-ready]) .screen-view { height:auto; width:fit-content; max-width:100%; margin:0 auto; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery:not([data-gallery-ready]) .screen-view img { width:auto; max-width:100%; height:auto; max-height:540px; box-shadow:0 9px 26px #00132340; }
+:is(.daybreak-project, .daybreak-blog) .case-gallery:not([data-gallery-ready]) figcaption { text-align:center; margin:14px auto 0; padding:0 16px; }
 .daybreak-project .screen-zoom { display:none !important; }
 .daybreak-project .dv-case > header,.daybreak-project .case-notes h2 { text-align:center; }
 .daybreak-project .dv-case > header p { max-width:65ch; margin-inline:auto; }
@@ -160,4 +160,10 @@
 @media(max-width:700px) {
  .daybreak-project .case-gallery { width:calc(100% + 2 * var(--gap)); margin-inline:calc(-1 * var(--gap)); }
  .daybreak-project .case-gallery:not([data-gallery-ready]) .screen-strip figure { padding:0 16px; }
+}
+
+.daybreak-project .case-related-writing { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 16px; }
+.daybreak-project .case-related-writing a {
+  display:inline-flex; align-items:center; min-height:44px; color:var(--ink);
+  text-decoration:underline; text-underline-offset:.22em;
 }

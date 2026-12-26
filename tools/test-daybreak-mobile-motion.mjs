@@ -169,16 +169,13 @@ async function verifyHeroPlacement(){
         const p=await page.evaluate(()=>{
           const r=(name)=>document.querySelector(name).getBoundingClientRect();
           const hero=r('#top'),nav=r('.site-bar'),title=r('#daybreak-title'),actions=r('.shore-actions');
-          const name=r('.shore-identity'),mission=r('.shore-mission');
-          const waterY=hero.top+(matchMedia('(max-aspect-ratio: 3/4)').matches
-            ? hero.height*.5+Math.max(hero.height,innerWidth*2.1)*.09 : hero.height*.48);
+          const scroll=r('.shore-scroll');
           return {title:title.top,nav:nav.bottom,titleEnd:title.bottom,actionTop:actions.top,actionEnd:actions.bottom,
-            name:name.top,nameEnd:name.bottom,mission:mission.top,missionEnd:mission.bottom,waterY,heroEnd:hero.bottom,
-            contained:Math.max(title.right,actions.right,mission.right)<=innerWidth+1};
+            scrollTop:scroll.top,scrollEnd:scroll.bottom,heroEnd:hero.bottom,
+            contained:Math.max(title.right,actions.right,scroll.right)<=innerWidth+1};
         });
         assert.ok(p.title>=p.nav-1 && p.actionTop>=p.titleEnd-1 && p.actionTop-p.titleEnd<=32
-          && p.name>=Math.max(p.waterY,p.actionEnd)-1 && p.mission>=p.nameEnd-1
-          && p.missionEnd<=p.heroEnd && p.contained,JSON.stringify({viewport,theme,p}));
+          && p.scrollTop>=p.actionEnd && p.scrollEnd<=p.heroEnd && p.contained,JSON.stringify({viewport,theme,p}));
         await capture(page,'hero-layout-'+viewport.width+'x'+viewport.height+'-'+theme);
       }
     }finally{await close(f);}

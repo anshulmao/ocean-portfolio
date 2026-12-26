@@ -1,0 +1,119 @@
+import {copyFile, mkdir, readdir, readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_SURFACE_SCRIPT} from './daybreak-chrome.mjs';
+
+const folder = new URL('../writing/', import.meta.url);
+const tags = new Map([['p', 'p'], ['h2', 'h2'], ['quote', 'blockquote']]);
+const hasText = value => typeof value === 'string' && value.trim();
+const dateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'long', timeZone: 'UTC'});
+
+const httpsURL = value => hasText(value) && URL.canParse(value) && new URL(value).protocol === 'https:';
+const imageName = /^[a-z0-9][a-z0-9_-]*\.(webp|jpg|jpeg|png|avif)$/i;
+
+function renderImages(images, {esc, file, media, position}) {
+  const id = 'blog-image-caption-' + position;
+  const figures = images.map(({src, width, height, alt, caption, source}) => {
+    const local = hasText(src) && imageName.test(src);
+    const portfolio = src?.startsWith('/assets/portfolio/') && imageName.test(src.slice('/assets/portfolio/'.length));
+    if ((!local && !portfolio) || ![width, height].every(size => Number.isInteger(size) && size > 0) ||
+        !hasText(alt) || !hasText(caption) || (source && (!httpsURL(source.url) || !hasText(source.label)))) {
+      throw new Error('Invalid image: ' + file);
+    }
+    if (local) media.add(src);
+    const url = esc(local ? '/blog/media/' + src : src);
+    return `<figure data-screen-slide>
+<a class="screen-view" href="${url}"><img src="${url}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${esc(alt)}"></a>
+<figcaption><strong>${esc(caption)}</strong>${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
+</figure>`;
+  }).join('');
+  const controls = images.length > 1 ? `<div class="screen-controls coverflow-controls-sr" hidden>
+<button type="button" data-screen-step="-1" aria-label="Previous image">Previous</button>
+<button type="button" data-screen-step="1" aria-label="Next image">Next</button>
+<output aria-label="Image position">1 / ${images.length}</output>
+</div>` : '';
+  return `<div class="case-gallery" data-blog-gallery>
+<div class="screen-strip"${images.length > 1 ? ' tabindex="0" role="group" aria-label="Article screenshots"' : ''}>${figures}</div>${controls}
+<dialog class="screen-lightbox" aria-labelledby="${id}">
+<div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original</a>
+<form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
+<div class="screen-lightbox-content"></div><p id="${id}" data-screen-caption></p>
+</dialog></div>`;
+}
+
+function renderBlock(block, options) {
+  const {esc, file} = options;
+  const keys = Object.keys(block);
+  const [key] = keys;
+  const value = block[key];
+  if (keys.length === 1) {
+    if (tags.has(key) && hasText(value)) return `<${tags.get(key)}>${esc(value)}</${tags.get(key)}>`;
+    if (key === 'link' && hasText(value?.label) && httpsURL(value?.url)) {
+      return `<p><a href="${esc(value.url)}">${esc(value.label)}</a></p>`;
+    }
+    if (key === 'images' && Array.isArray(value) && value.length) return renderImages(value, options);
+  }
+  throw new Error('Invalid block: ' + file);
+}
+
+async function readPosts(esc) {
+  const posts = [];
+  const preview = process.env.VERCEL_ENV === 'preview' || (!process.env.VERCEL_ENV && process.env.BLOG_DRAFTS === '1');
+  for (const file of await readdir(folder)) {
+    if (!file.endsWith('.json')) continue;
+    const slug = file.slice(0, -5);
+    const {title, summary, date, draft = false, project, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
+    if (draft && !preview) continue;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !hasText(title) || !hasText(summary) ||
+        !Array.isArray(blocks) || !blocks.length) throw new Error('Invalid article: ' + file);
+    if (!draft && (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date)) throw new Error('Invalid date: ' + file);
+    const media = new Set();
+    const body = blocks.map((block, position) => renderBlock(block, {esc, file, media, position})).join('\n');
+    const label = draft ? 'Review draft · Anshul Ramprasad' : `<time datetime="${date}">${dateFormat.format(new Date(date))}</time>`;
+    posts.push({draft, project, media, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body});
+  }
+  return posts.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function renderBlog({out, write, origin, esc}) {
+  const posts = await readPosts(esc);
+  const media = new Set(posts.flatMap(post => [...post.media]));
+  if (media.size) {
+    const target = join(out, 'blog', 'media');
+    await mkdir(target, {recursive: true});
+    await Promise.all([...media].map(file => copyFile(new URL('media/' + file, folder), join(target, file))));
+  }
+  const routes = [];
+  function page({route, title, summary, draft, hasImages = false}, content) {
+    const url = esc(origin + route);
+    if (!draft || route === '/blog/') routes.push(route);
+    return write(route.slice(1) + 'index.html', `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · Anshul Ramprasad</title><meta name="description" content="${summary}">
+${draft ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" href="${url}">
+<meta property="og:title" content="${title}"><meta property="og:description" content="${summary}">
+<meta property="og:url" content="${url}"><meta property="og:type" content="${route === '/blog/' ? 'website' : 'article'}">
+<meta property="og:image" content="${esc(origin)}/assets/portfolio/daybreak-share.jpg">
+<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg">
+${daybreakStyles({project: hasImages})}<link rel="stylesheet" href="/blog.css">${DAYBREAK_SURFACE_SCRIPT}</head>
+<body class="reading-page daybreak home daybreak-subpage daybreak-blog"><a class="skip" href="#main">Skip to content</a>
+${daybreakHeader({page: route === '/blog/' ? 'blog' : 'article'})}<main class="journal" id="main" tabindex="-1">${content}</main>
+${daybreakFooter()}</body></html>`);
+  }
+  const list = posts.map(post => `<li><a href="${post.route}"><small>${post.label}</small>
+    <h2>${post.title}</h2><p>${post.summary}</p></a></li>`).join('');
+  await page({route: '/blog/', title: 'Blog', summary: 'Essays and notes by Anshul Ramprasad.', draft: posts.some(post => post.draft)},
+    `<small>Anshul Ramprasad</small><h1>Blog</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
+  for (const post of posts) {
+    await page(post, `<a href="/blog/">← Blog</a><article><small>${post.label}</small>
+      <h1>${post.title}</h1>${post.body}</article>`);
+  }
+  const relatedWriting = new Map();
+  for (const {project, route, title} of posts) {
+    if (!project) continue;
+    const links = relatedWriting.get(project) ?? [];
+    links.push({route, title});
+    relatedWriting.set(project, links);
+  }
+  return {routes, relatedWriting};
+}

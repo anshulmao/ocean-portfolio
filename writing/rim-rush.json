@@ -1,0 +1,128 @@
+{
+  "title": "Rim Rush: A full circle moment",
+  "summary": "A school computer lab favourite, a new basketball game, and playing with the same friends years later.",
+  "draft": true,
+  "project": "rim-rush",
+  "blocks": [
+    {
+      "p": "When I was young and in school, my friends and I would occasionally play this game called Basketball Legends during our computer lab classes. It was a 2D multiplayer game where you could control these bobblehead-like characters and play basketball against each other."
+    },
+    {
+      "p": "It was super fun, and I have so many memories of playing it. I remember wanting to master the game and get really good at it so that whenever I played against my friends, I could beat them."
+    },
+    {
+      "p": "So many years later, my friends and I got to play a new game I'd created, inspired by Basketball Legends, against each other online from completely different locations. It was such a wholesome and full circle moment for us."
+    },
+    {
+      "images": [
+        {
+          "src": "basketball-legends-2016.webp",
+          "width": 690,
+          "height": 414,
+          "alt": "Two big-headed players on an indoor basketball court with the score and clock overhead.",
+          "caption": "Basketball Legends (2016).",
+          "source": {
+            "url": "https://forum.y8.com/t/basketball-legends/1741",
+            "label": "Y8 launch announcement"
+          }
+        },
+        {
+          "src": "/assets/portfolio/rim-rush-gameplay.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Four players on Rim Rush’s rooftop court with shot controls along the bottom.",
+          "caption": "Rim Rush. A two-on-two match on the rooftop court."
+        }
+      ]
+    },
+    {
+      "h2": "Bringing more basketball into the game"
+    },
+    {
+      "p": "There was a real fun element to the simplicity of Basketball Legends. Unlike NBA 2K, which is a complex 3D game that really tries to emulate basketball, it was just a simple way to play as your favourite NBA players against your friends. The barrier to entry was a lot lower."
+    },
+    {
+      "p": "But as I played it over the years, I realised that while the game was amazing for its time, there were a couple of limitations I didn't really like. The game was a bit easy. You could master it pretty well, and you could almost always score a three-pointer if you did it the right way. The skill ceiling was very low."
+    },
+    {
+      "p": "As someone who's been playing basketball for over eight years, practising every week, following the NBA and learning more about the nuances of real basketball, I thought: why don't I bring those two things together? Why don't I use my experience of playing basketball and try to emulate some of that in the Basketball Legends environment?"
+    },
+    {
+      "p": "I wanted to build a new game that added to that experience with the capabilities I had, while addressing some of the pain points I'd felt myself. That's how Rim Rush came about."
+    },
+    {
+      "p": "One of the things I didn't like about Basketball Legends was that even though you could play 2v2, you could only control one player, and there was no passing. Why weren't you able to pass to your teammate?"
+    },
+    {
+      "p": "The AI that controlled your teammates and opponents was also quite rudimentary, and it was easy to figure out its tendencies. There were some cool controls we adopted for Rim Rush, such as stealing, super shots, jump shots and dunks. But we added more granular controls, defined skill moves and combos."
+    },
+    {
+      "p": "And because you can now pass to your teammate, you're able to do plays that you weren't able to do previously. You can set screens and have the screener pop for a shot or roll to the rim."
+    },
+    {
+      "p": "We also added offensive and defensive tactics that control how your teammates act during the game. You can control your player, but you also know what your teammate is doing. You can start setting up plays, throw alley-oops or lobs, do catch-and-shoot threes and set screens for each other. It just adds a whole lot of complexity."
+    },
+    {
+      "p": "The other thing I wanted to bring front and centre was the feeling that each player was different. Steph Curry might score threes really well, or Kevin Durant might be great at pull-up shots. Now each player has defined stats that are easy to see and actually affect gameplay in a meaningful way. That adds another layer of complexity and skill to the game."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/rim-rush-tactics.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Rim Rush tactics menu with separate options for your teammate and the opponent.",
+          "caption": "Rim Rush. Choose how your teammate plays on offence and defence."
+        },
+        {
+          "src": "/assets/portfolio/rim-rush-teams.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "A player card for Volt with stat bars and teammate choices in Rim Rush.",
+          "caption": "Rim Rush. Player ratings are visible when choosing a team."
+        }
+      ]
+    },
+    {
+      "p": "Basketball Legends didn't have online multiplayer, so I wanted to add that too. That was the part that let me bring back those memories with my friends."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/rim-rush-home.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Rim Rush main menu showing Quick Match and Play a Friend.",
+          "caption": "Rim Rush. Play a Friend is available from the main menu."
+        }
+      ]
+    },
+    {
+      "h2": "Playtesting and building at the same time"
+    },
+    {
+      "p": "Around this time, Astra 6.3 had come out and was doing really well on benchmarks and game creation. I was excited to see what I could do with it."
+    },
+    {
+      "p": "One of my friends and I were playtesting the online version of Rim Rush and had a couple of ideas for things we wanted to change. I sent those changes to Astra while we were still playing."
+    },
+    {
+      "p": "By the time the game was done, I could reload the page and Astra had already made the updates. We could immediately playtest them."
+    },
+    {
+      "p": "That sort of loop was really one of those aha moments for me. I was amazed by it and excited to think about what I could do in the future with that sort of workflow."
+    },
+    {
+      "p": "I've been playing Rim Rush every day since creating it about a week ago, working out the kinks and adding more characters. It's something I'm really hoping to share with my community and see what they think of it."
+    },
+    {
+      "p": "And if you also enjoy basketball and want to play, you can try it here:"
+    },
+    {
+      "link": {
+        "label": "Play Rim Rush",
+        "url": "https://anshulmao.github.io/rim-rush/"
+      }
+    }
+  ]
+}

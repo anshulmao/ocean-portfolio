@@ -103,15 +103,15 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="shore-copy bound"><div class="shore-intro"><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
         </div>
-        <div class="shore-details"><p class="shore-identity">Anshul Ramprasad · AI product manager · Kuala Lumpur</p><p class="shore-mission">${escape(daybreakMission)}</p></div>
       </div>
+      <a class="shore-scroll" href="#about" aria-label="Scroll down to About">${down}</a>
     </section>
   </div>
   <div class="daybreak-descent" aria-hidden="true"><div class="daybreak-descent-sea"></div><i></i></div>
   <div class="daybreak-clearing" aria-hidden="true"></div>
   <div class="bound daybreak-reading">
-    <section id="about" data-reading-section="about" class="letter" aria-labelledby="daybreak-about">
-      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p>I’m an AI product manager at Twimbit. I want more people to get something useful out of AI, through products that fit the way they work and make it clear when to trust the result.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
+    <section id="about" data-reading-section="about" class="letter" tabindex="-1" aria-labelledby="daybreak-about">
+      <div data-drift="section"><span class="daybreak-legacy-anchor" id="approach" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-short" aria-hidden="true"></span><span class="daybreak-legacy-anchor" id="in-the-work" aria-hidden="true"></span><h2 id="daybreak-about">About</h2><p class="about-identity">Anshul Ramprasad · AI product manager · Kuala Lumpur</p><p class="about-mission">${escape(daybreakMission)}</p><p>At Twimbit, I build products that make it clear when to trust the result.</p><p>I’ve been diving since I was ten. When I wanted to build a portfolio, I started with the place I feel most at home.</p><p>Away from my desk, I climb, play basketball and look for the next chance to get back underwater.</p></div>
       <figure class="daybreak-portrait" data-drift="portrait">${image('overview',false,'(max-width: 710px) 92vw, 420px')}</figure>
     </section>
     <section id="projects" data-reading-section="projects" aria-labelledby="daybreak-projects"><span class="daybreak-legacy-anchor" id="work" aria-hidden="true"></span><header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-projects" class="flush">Projects</h2></header>

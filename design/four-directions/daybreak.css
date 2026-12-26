@@ -95,47 +95,33 @@
 }
 .shore-copy {
   --shore-top: max(calc(var(--ui-bar-end, 64px) + clamp(16px,3svh,28px)), clamp(82px, 11svh, 146px));
-  --shore-gap: clamp(18px,3svh,30px);
-  --shore-details-start: calc(var(--daybreak-view) * .56);
-  padding: var(--shore-top) 0 max(20px,env(safe-area-inset-bottom,0px));
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  grid-template-rows: minmax(min-content,calc(var(--shore-details-start) - var(--shore-top) - var(--shore-gap))) auto;
-  row-gap: var(--shore-gap);
+  padding-top: var(--shore-top);
 }
-.shore-intro { min-width:0; align-self:start; }
-.shore-details {
-  min-width:0;
-  max-width: 48ch;
-  align-self:start;
-  color:#18373b;
-  text-shadow:0 0 5px #f7ecd4e0,0 1px 13px #f7ecd4aa;
+.shore-intro { min-width:0; }
+.shore-scroll {
+  position:absolute;
+  inset:auto 0 max(20px, calc(610px - 100svh + 16px), env(safe-area-inset-bottom)) 0;
+  margin-inline:auto;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  border:1px solid var(--control-line);
+  background:var(--control);
+  color:var(--nav-ink);
 }
-[data-daybreak-sky="night"] .shore-details {
-  color:#f5f4eb;
-  text-shadow:0 1px 5px #061625,0 0 13px #061625b5;
+.shore-scroll:hover { text-decoration:none; box-shadow:0 0 0 3px var(--control-line); }
+.shore-scroll:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+.shore-scroll svg { width:21px; height:21px; }
+@media (max-height:480px) {
+  .shore-scroll { inset-block-end:max(20px, env(safe-area-inset-bottom)); }
 }
-.shore-identity {
-  margin:0;
-  font-size: clamp(13px,1.2vw,17px);
-  font-weight: 750;
-  line-height:1.32;
-  letter-spacing: -.015em;
-}
-
 .shore h1 {
   font-size: clamp(64px,7.05vw,126px);
   line-height: .99;
   letter-spacing: -.075em;
   width: fit-content;
-  text-wrap: pretty;
-}
-.shore-details > .shore-mission {
-  max-width: 42ch;
-  margin: clamp(8px,1.15vw,13px) 0 0;
-  font-size: clamp(15px,1.5vw,20px);
-  font-weight: 650;
-  line-height: 1.38;
   text-wrap: pretty;
 }
 .shore-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: clamp(12px,2.1vw,22px); }
@@ -369,6 +355,8 @@
   padding-top: clamp(30px,5vw,72px);
 }
 .daybreak-reading .letter p { margin-top: 14px; }
+.daybreak-reading .about-identity { font-weight:750; }
+.daybreak-reading .about-mission { font-weight:650; }
 .daybreak-portrait {
   width: 100%;
   max-width: 420px;
@@ -595,9 +583,7 @@
 /* Upright screens have their own tall pictures (render-daybreak.mjs), framed for the middle. */
 @media (max-aspect-ratio:3/4) {
   .shore-image,.shore-motion { object-position:50% 50%; }
-  /* The 900×1890 poster meets the open water about 59% down. Centered cover scales its
-     height to max(view, 2.1 × width). Track that same crop, instead of anchoring to the island. */
-  .shore-copy { --shore-details-start: calc(var(--daybreak-view) * .5 + max(var(--daybreak-view), 210vw) * .09 + clamp(16px,3svh,28px)); }
+
 }
 [data-daybreak-ambient-on] .daybreak-ambient { opacity: 1; }
 [data-daybreak-sky="night"] .daybreak-ambient { visibility: hidden; }
@@ -1036,3 +1022,15 @@
 }
 .daybreak-track .dv-track-bar::before { content:""; position:absolute; inset:0; background:var(--frost,none); opacity:.42; }
 @media (max-width:900px) { .daybreak-roles li { grid-template-columns:minmax(0,1fr); } }
+
+/* Keep the theme control in place while the section links can move independently. */
+@media (max-width:759px) {
+  .daybreak-site-bar nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .daybreak-site-bar nav > a { flex: none; }
+  .daybreak-site-bar .site-bar-wide { display: inline-grid; }
+  .daybreak-site-bar .daybreak-switch { flex: none; }
+}
