@@ -26,8 +26,13 @@ function renderImages(images, {esc, file, media, position}) {
 <figcaption><strong>${esc(caption)}</strong>${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
 </figure>`;
   }).join('');
+  const controls = images.length > 1 ? `<div class="screen-controls coverflow-controls-sr" hidden>
+<button type="button" data-screen-step="-1" aria-label="Previous image">Previous</button>
+<button type="button" data-screen-step="1" aria-label="Next image">Next</button>
+<output aria-label="Image position">1 / ${images.length}</output>
+</div>` : '';
   return `<div class="case-gallery" data-blog-gallery>
-<div class="screen-strip"${images.length > 1 ? ' tabindex="0" role="group" aria-label="Article screenshots"' : ''}>${figures}</div>
+<div class="screen-strip"${images.length > 1 ? ' tabindex="0" role="group" aria-label="Article screenshots"' : ''}>${figures}</div>${controls}
 <dialog class="screen-lightbox" aria-labelledby="${id}">
 <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original</a>
 <form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>

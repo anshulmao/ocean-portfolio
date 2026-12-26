@@ -708,14 +708,14 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
       opener?.focus({preventScroll: true});
     });
   }
-  if (slides.length < 2 || (!controls && !gallery.hasAttribute('data-blog-gallery'))) continue;
+  if (!controls || slides.length < 2) continue;
   // The native figures are
   // still readable if a script or network request is unavailable.
   void import('/coverflow.js').then(({mountCoverflow}) => {
-    mountCoverflow({track:strip, slides, pickers:[...(controls?.querySelectorAll('[data-screen-to]') ?? [])],
-      steppers:[...(controls?.querySelectorAll('[data-screen-step]') ?? [])],counter:controls?.querySelector('output'),viewSelector:'.screen-view'});
+    mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
+      steppers:[...controls.querySelectorAll('[data-screen-step]')],counter:controls.querySelector('output'),viewSelector:'.screen-view'});
     gallery.dataset.galleryReady = '';
-    if (controls) controls.hidden = false;
+    controls.hidden = false;
   }).catch(() => {});
 
 }

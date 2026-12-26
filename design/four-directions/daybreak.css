@@ -114,6 +114,9 @@
 .shore-scroll:hover { text-decoration:none; box-shadow:0 0 0 3px var(--control-line); }
 .shore-scroll:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
 .shore-scroll svg { width:21px; height:21px; }
+@media (max-height:480px) {
+  .shore-scroll { inset-block-end:max(20px, env(safe-area-inset-bottom)); }
+}
 .shore h1 {
   font-size: clamp(64px,7.05vw,126px);
   line-height: .99;
