@@ -357,7 +357,7 @@
 .daybreak-reading .letter p { margin-top: 14px; }
 /* Fragment navigation focuses About. Give keyboard focus a cue at the heading. */
 #about:focus { outline: none; }
-#about:focus-visible h2 {
+#about[data-keyboard-arrival]:focus h2 {
   text-decoration: underline;
   text-decoration-thickness: .06em;
   text-underline-offset: .14em;

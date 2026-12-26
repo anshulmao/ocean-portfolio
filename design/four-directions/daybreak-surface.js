@@ -720,6 +720,31 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
 
 }
 
+// Fragment focus is native. Only keyboard activation adds a visible cue at About.
+const about = document.getElementById('about');
+const aboutArrivalKey = 'daybreak:about-keyboard-arrival';
+if (about && location.hash === '#about') {
+  try {
+    const arrival = Number(sessionStorage.getItem(aboutArrivalKey));
+    sessionStorage.removeItem(aboutArrivalKey);
+    if (Date.now() - arrival < 10000) about.setAttribute('data-keyboard-arrival', '');
+  } catch { /* Storage can be unavailable in private browsing. */ }
+}
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.('a[href="#about"], a[href="/#about"]');
+  if (!link) return;
+  const keyboard = event.detail === 0;
+  if (about && link.pathname === location.pathname) {
+    about.toggleAttribute('data-keyboard-arrival', keyboard);
+    return;
+  }
+  try {
+    if (keyboard) sessionStorage.setItem(aboutArrivalKey, String(Date.now()));
+    else sessionStorage.removeItem(aboutArrivalKey);
+  } catch { /* Keep fragment navigation functional without storage. */ }
+});
+
 // The section bar's bead sits behind the section being read, and stays away while the page is still at the surface.
 const sectionNav = document.querySelector('.site-bar nav');
 if (sectionNav) {

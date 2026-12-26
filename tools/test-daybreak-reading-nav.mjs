@@ -59,10 +59,12 @@ async function checkReadingPage(page, route) {
   }
 }
 
-async function aboutHasNoFrame(page) {
+async function checkAboutArrival(page, keyboard = false) {
   await page.waitForURL(url => url.hash === '#about');
-  const outline = await page.locator('#about').evaluate(el => getComputedStyle(el).outlineStyle);
-  assert.equal(outline, 'none');
+  const about = page.locator('#about');
+  assert.equal(await about.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  assert.equal(await about.locator('h2').evaluate(el => getComputedStyle(el).textDecorationLine), keyboard ? 'underline' : 'none');
+  if (keyboard) assert.equal(await about.evaluate(el => el === document.activeElement), true);
 }
 
 let browser;
@@ -113,17 +115,19 @@ try {
       await checkReadingPage(page, '/blog/rim-rush/');
       await nav.evaluate(row => { row.scrollLeft = 0; });
       await (mobile ? about.tap() : about.click());
-      await aboutHasNoFrame(page);
+      await checkAboutArrival(page);
       await page.goto(origin + '/');
       const cue = page.getByRole('link', {name:'Scroll down to About'});
       await (mobile ? cue.tap() : cue.click());
-      await aboutHasNoFrame(page);
+      await checkAboutArrival(page);
       await page.goto(origin + '/');
       await cue.focus();
       await page.keyboard.press('Enter');
-      await aboutHasNoFrame(page);
-      assert.equal(await page.locator('#about').evaluate(el => el === document.activeElement), true);
-      assert.equal(await page.locator('#about h2').evaluate(el => getComputedStyle(el).textDecorationLine), 'underline');
+      await checkAboutArrival(page, true);
+      await page.goto(origin + '/blog/rim-rush/');
+      await about.focus();
+      await page.keyboard.press('Enter');
+      await checkAboutArrival(page, true);
       console.log(`Daybreak reading nav passed at ${width}px in Day and Night`);
     } finally {
       await context.close();
