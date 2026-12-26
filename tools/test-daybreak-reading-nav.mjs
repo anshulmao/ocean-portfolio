@@ -125,6 +125,18 @@ async function checkBookshelfFirstPaint(page) {
 
 async function checkBookshelfTheme(page, mobile) {
   const theme = page.getByRole('switch', {name:'Night sky'});
+  const switchSky = async () => {
+    if (!mobile) return theme.click();
+    // This fixed control is already visible after scrolling. Tap the rendered target
+    // instead of letting the locator's WebKit helper scroll the page a second time.
+    const target = await theme.evaluate(button => {
+      const box = button.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return {x, y, hittable:button.contains(document.elementFromPoint(x, y))};
+    });
+    assert.ok(target.hittable, 'the fixed theme switch remains touchable while reading');
+    await page.touchscreen.tap(target.x, target.y);
+  };
   assert.equal(await theme.getAttribute('aria-checked'), 'true');
   await page.locator('[data-book-sound]').uncheck();
   const book = page.locator('[data-book="game-frame"]');
@@ -145,7 +157,7 @@ async function checkBookshelfTheme(page, mobile) {
   });
   const {scheme: nightScheme, ink: nightInk, ledge: nightLedge, detail: nightDetail, ...night} = await shelfState();
   const switchBox = await theme.boundingBox();
-  await (mobile ? theme.tap() : theme.click());
+  await switchSky();
   await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day');
   assert.equal(await theme.getAttribute('aria-checked'), 'false');
   const {scheme: dayScheme, ink: dayInk, ledge: dayLedge, detail: dayDetail, ...day} = await shelfState();
@@ -170,7 +182,7 @@ async function checkBookshelfTheme(page, mobile) {
   };
   await visit('Blog', '/blog/');
   await visit('Bookshelf', '/bookshelf/');
-  await (mobile ? theme.tap() : theme.click());
+  await switchSky();
   await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
   assert.equal(await theme.getAttribute('aria-checked'), 'true');
 }
