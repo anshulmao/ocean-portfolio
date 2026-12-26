@@ -13,7 +13,7 @@ html body:not([data-submerged=true]) .mobile-surface-hints span{border-radius:va
 
 /* A beach to go to: a dot on the shore, and its name once it is pointed at. F is its key only under the crosshair. */
 .landing{position:fixed;left:-23px;top:-23px;z-index:9;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
-.landing i{display:block;width:10px;height:10px;margin:auto;border-radius:50%;background:var(--w-knob);box-shadow:0 0 0 4px color-mix(in srgb,var(--w-knob) 40%,transparent),var(--w-drop)}
+.landing i{display:block;width:6px;height:6px;margin:auto;border-radius:50%;background:var(--w-knob);box-shadow:0 0 0 2px color-mix(in srgb,var(--w-knob) 40%,transparent),var(--w-drop)}
 .landing .w-btn{display:none;position:absolute;left:50%;bottom:calc(100% - 4px);transform:translateX(calc(-50% + var(--shift,0px)))}
 .landing:is(:focus-visible,[data-mode=aim],[data-armed]) .w-btn{display:inline-flex}
 @media(hover:hover){.landing[data-mode=free]:hover .w-btn{display:inline-flex}}
