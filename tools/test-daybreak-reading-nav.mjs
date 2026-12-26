@@ -227,8 +227,9 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
 
 let browser;
 try {
-  browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
   for (const width of [320, 390, 430, 1440]) {
+    // Keep successive widths from sharing WebKit's rendering process after exercising the ocean hero.
+    browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
     const mobile = width < 500;
     const context = await browser.newContext({
       ...(mobile ? devices['iPhone 15'] : {}),
@@ -279,6 +280,7 @@ try {
       if (width === 390) await checkBookshelfFirstPaint(page);
       await checkReadingPage(page, '/bookshelf/');
       await checkBookshelfTheme(page, mobile);
+      console.log(`Bookshelf theme and navigation passed at ${width}px`);
       if (mobile) {
         const book = page.locator('[data-book="game-frame"]');
         await book.tap();
@@ -345,6 +347,8 @@ try {
       console.log(`Daybreak reading nav passed at ${width}px in Day and Night`);
     } finally {
       await context.close();
+      await browser.close();
+      browser = undefined;
     }
   }
 } finally {
