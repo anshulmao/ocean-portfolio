@@ -22,7 +22,7 @@ const HOME_LINK = '<a class="site-bar-tool site-bar-home" href="/" aria-label="H
 
 // Static reading pages can paint the saved theme before their content and deferred controls load.
 // The home hero waits for the appropriate ocean scene before painting its theme.
-const READING_SKY_BOOT = '<script>try{document.body.dataset.daybreakSky=sessionStorage.getItem("daybreak:sky")==="night"?"night":"day"}catch{}</script>';
+export const DAYBREAK_READING_SKY_BOOT = '<script>try{document.body.dataset.daybreakSky=sessionStorage.getItem("daybreak:sky")==="night"?"night":"day"}catch{}</script>';
 
 // The section bar (portfolio-ui.css). A page other than home starts with the way back to it.
 export function daybreakHeader({page = 'home', switcher = true} = {}) {
@@ -31,7 +31,7 @@ export function daybreakHeader({page = 'home', switcher = true} = {}) {
   const shelf = `<a class="site-bar-wide" id="bookshelf-link" href="/bookshelf/"${page === 'bookshelf' ? ' aria-current="page"' : ''}>Bookshelf</a>`;
   const current = page === 'blog' ? ' aria-current="page"' : page === 'article' ? ' aria-current="location"' : '';
   const blog = `<a class="site-bar-wide" href="/blog/"${current}>Blog</a>`;
-  return `${!fromHome && switcher ? READING_SKY_BOOT : ''}<header class="site-bar daybreak-site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${blog}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
+  return `${!fromHome && switcher ? DAYBREAK_READING_SKY_BOOT : ''}<header class="site-bar daybreak-site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${blog}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
 }
 
 // A title that opens with a straight stem starts on the page's left line (.flush in common.css).

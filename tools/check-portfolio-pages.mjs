@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {DAYBREAK_READING_SKY_BOOT} from './daybreak-chrome.mjs';
 
 const decode=value=>value.replaceAll('&amp;','&').replaceAll('&quot;','"');
 export async function checkPortfolioPages({out,content,siteURL}){
@@ -29,7 +30,14 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.ok(sitemap.includes(`<loc>${siteURL}${route}</loc>`),'Page missing from sitemap: '+file);
     assert.equal([...html.matchAll(/<h1(?:\s|>)/g)].length,1,'Expected one page heading: '+file);
     assert.ok(/<html lang="en"[\s>]/.test(html)&&/<main id="main"[\s>]/.test(html),'Missing document landmarks: '+file);
+    if (file === 'bookshelf/index.html') {
+      const boot = html.indexOf(DAYBREAK_READING_SKY_BOOT);
+      const header = html.indexOf('<header class="site-bar daybreak-site-bar">');
+      assert.ok(boot >= 0 && boot < header, 'Bookshelf theme must be set before the reading chrome renders');
+      assert.ok(/<button\b[^>]*data-daybreak-switch/.test(html), 'Bookshelf theme switch missing');
+    }
     for(const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
+      if (file !== 'index.html' && script[0] === DAYBREAK_READING_SKY_BOOT) continue;
       if (script[1].includes('type="module"') && /src="\/analytics\.js"/.test(script[1])) continue;
       if (/src="\/assets\/daybreak\/(?:portfolio-entry|landing-analytics)\.js"/.test(script[1])) continue;
       const surface = /src="\/assets\/daybreak\/daybreak-surface\.js\?v=([a-f0-9]{12})"/.exec(script[1]);

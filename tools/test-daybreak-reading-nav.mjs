@@ -94,15 +94,13 @@ async function checkReadingPage(page, route) {
 }
 
 async function checkBookshelfFirstPaint(page) {
-  // Hold the deferred runtime so this checks the theme and control footprint at first paint.
+  // Block only the deferred runtime so the startup theme and control footprint can be tested in isolation.
   const surface = url => url.pathname.endsWith('/daybreak-surface.js');
-  let release;
-  const gate = new Promise(resume => { release = resume; });
-  const hold = async route => { await gate; await route.continue(); };
-  await page.route(surface, hold);
+  const block = route => route.abort();
+  await page.route(surface, block);
   let rowWidth;
   try {
-    assert.equal((await page.goto(origin + '/bookshelf/', {waitUntil:'commit'})).status(), 200);
+    assert.equal((await page.goto(origin + '/bookshelf/')).status(), 200);
     await page.getByRole('heading', {name:'Bookshelf', exact:true}).waitFor();
     assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'night');
     const pending = page.locator('[data-daybreak-switch]');
@@ -116,9 +114,9 @@ async function checkBookshelfFirstPaint(page) {
     assert.equal(layout.visibility, 'hidden');
     rowWidth = layout.rowWidth;
   } finally {
-    release();
-    await page.unroute(surface, hold);
+    await page.unroute(surface, block);
   }
+  assert.equal((await page.reload()).status(), 200);
   const ready = page.getByRole('switch', {name:'Night sky'});
   await ready.waitFor();
   assert.equal(await ready.evaluate(button => button.previousElementSibling.clientWidth), rowWidth);
