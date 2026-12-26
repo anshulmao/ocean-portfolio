@@ -266,10 +266,12 @@ try {
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
       if (link.endsWith('/rae/')) {
         assert.match(await page.locator('#story-what').textContent(), /350\+ enterprise users/);
+        assert.match(await page.locator('.case-outcome').textContent(), /Rae was directly responsible for RM 80M in TCV growth/);
         assert.match(await page.locator('.case-outcome').textContent(), /15 to 175 in two months/);
       }
       if (link.endsWith('/reengage/')) {
-        assert.match(await page.locator('.case-outcome').textContent(), /120 qualified leads per month and 400\+ leads in under four months/);
+        assert.match(await page.locator('.case-outcome').textContent(), /delivered RM 300K\+ in TCV and 120 qualified leads per month/);
+        assert.match(await page.locator('.case-outcome').textContent(), /400\+ leads in under four months/);
         assert.match(await page.locator('.case-outcome').textContent(), /earlier pilot/);
       }
       if (link.endsWith('/sage/')) assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);

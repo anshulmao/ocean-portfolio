@@ -194,6 +194,7 @@ const PROJECT_STORIES = {
       "Took features from discovery and prototyping through acceptance testing, launch and training. Wrote enablement content and worked with engineering and client stakeholders to support adoption."
     ],
     "outcome": [
+      "Rae was directly responsible for RM 80M in TCV growth.",
       "Analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months. This reflects the wider product and adoption effort, not a measured effect of routing alone.",
       "Retests and early user feedback indicated better responses. A comparable before-and-after quality score is not available."
     ]
@@ -208,7 +209,7 @@ const PROJECT_STORIES = {
       "Checked lead handoff: all 31 verified leads in the 10 September check had reached Salesforce."
     ],
     "outcome": [
-      "Reported outcomes include 120 qualified leads per month and 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
+      "I delivered RM 300K+ in TCV and 120 qualified leads per month. The agent captured 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
       "Lead rate among engaged visitors rose from 7.0% on the first journey to 18.1% on the latest. Form completion rose from 25% to 46% after the form was shortened. Average satisfaction was 4.4 out of 5.",
       "These are pilot and journey-analysis figures, not completed purchases. Conversations also exposed a gap: existing customers often needed billing or service help that the first journey did not support."
     ]
