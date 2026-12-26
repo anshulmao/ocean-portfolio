@@ -697,7 +697,7 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
       img.src = link.href;
       dialog.querySelector('.screen-original').href = link.href;
       dialog.querySelector('.screen-lightbox-content').replaceChildren(img);
-      dialog.querySelector('#screen-lightbox-caption').textContent = link.nextElementSibling.firstElementChild.textContent;
+      dialog.querySelector('[data-screen-caption], #screen-lightbox-caption').textContent = link.nextElementSibling.firstElementChild.textContent;
       opener = link;
       dialog.showModal();
       dialog.querySelector('[data-screen-close]').focus();
@@ -708,14 +708,14 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
       opener?.focus({preventScroll: true});
     });
   }
-  if (!controls || slides.length < 2) continue;
-  // Only project pages load this small shared module. The native figures are
+  if (slides.length < 2 || (!controls && !gallery.hasAttribute('data-blog-gallery'))) continue;
+  // The native figures are
   // still readable if a script or network request is unavailable.
   void import('/coverflow.js').then(({mountCoverflow}) => {
-    mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
-      steppers:[...controls.querySelectorAll('[data-screen-step]')],counter:controls.querySelector('output'),viewSelector:'.screen-view'});
+    mountCoverflow({track:strip, slides, pickers:[...(controls?.querySelectorAll('[data-screen-to]') ?? [])],
+      steppers:[...(controls?.querySelectorAll('[data-screen-step]') ?? [])],counter:controls?.querySelector('output'),viewSelector:'.screen-view'});
     gallery.dataset.galleryReady = '';
-    controls.hidden = false;
+    if (controls) controls.hidden = false;
   }).catch(() => {});
 
 }

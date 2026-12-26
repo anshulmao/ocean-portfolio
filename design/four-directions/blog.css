@@ -23,10 +23,8 @@
 .journal blockquote { margin: 2rem 0; border-inline-start: 3px solid var(--o-engage); padding-left: 1.2rem; font-size: 1.35rem; line-height: 1.5; }
 .journal article > p:first-of-type { margin-top: 1.75rem; }
 .journal article > p a, .journal figcaption a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
-.journal-figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-block: 2rem; }
-.journal figure { margin: 0; }
-.journal figure img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 9; object-fit: contain; background: #0c1823; border-radius: .6rem; }
-.journal figcaption { margin-top: .625rem; color: var(--soft); font-size: .875rem; line-height: 1.5; }
-@media (min-width: 38rem) {
-  .journal-figures:has(figure + figure) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* Spacing for the shared project gallery when it appears in a reading column. */
+.journal .case-gallery { margin-block: 2rem; }
+.journal .screen-strip:not([data-coverflow]) { gap: 1.5rem; }
+.journal .screen-view { cursor: zoom-in; }
+.journal :is(figcaption, .coverflow-caption) a { text-decoration: underline; text-underline-offset: .18em; }

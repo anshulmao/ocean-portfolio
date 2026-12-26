@@ -2,6 +2,7 @@
   "title": "Rim Rush: A full circle moment",
   "summary": "A school computer lab favourite, a new basketball game, and playing with the same friends years later.",
   "draft": true,
+  "project": "rim-rush",
   "blocks": [
     {
       "p": "When I was young and in school, my friends and I would occasionally play this game called Basketball Legends during our computer lab classes. It was a 2D multiplayer game where you could control these bobblehead-like characters and play basketball against each other."
@@ -13,9 +14,25 @@
       "p": "So many years later, my friends and I got to play a new game I'd created, inspired by Basketball Legends, against each other online from completely different locations. It was such a wholesome and full circle moment for us."
     },
     {
-      "figures": [
-        "legends",
-        "gameplay"
+      "images": [
+        {
+          "src": "basketball-legends-2016.webp",
+          "width": 690,
+          "height": 414,
+          "alt": "Two big-headed players on an indoor basketball court with the score and clock overhead.",
+          "caption": "Basketball Legends (2016).",
+          "source": {
+            "url": "https://forum.y8.com/t/basketball-legends/1741",
+            "label": "Y8 launch announcement"
+          }
+        },
+        {
+          "src": "/assets/portfolio/rim-rush-gameplay.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Four players on Rim Rush’s rooftop court with shot controls along the bottom.",
+          "caption": "Rim Rush. A two-on-two match on the rooftop court."
+        }
       ]
     },
     {
@@ -49,13 +66,36 @@
       "p": "The other thing I wanted to bring front and centre was the feeling that each player was different. Steph Curry might score threes really well, or Kevin Durant might be great at pull-up shots. Now each player has defined stats that are easy to see and actually affect gameplay in a meaningful way. That adds another layer of complexity and skill to the game."
     },
     {
-      "figures": [
-        "tactics",
-        "teams"
+      "images": [
+        {
+          "src": "/assets/portfolio/rim-rush-tactics.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Rim Rush tactics menu with separate options for your teammate and the opponent.",
+          "caption": "Rim Rush. Choose how your teammate plays on offence and defence."
+        },
+        {
+          "src": "/assets/portfolio/rim-rush-teams.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "A player card for Volt with stat bars and teammate choices in Rim Rush.",
+          "caption": "Rim Rush. Player ratings are visible when choosing a team."
+        }
       ]
     },
     {
       "p": "Basketball Legends didn't have online multiplayer, so I wanted to add that too. That was the part that let me bring back those memories with my friends."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/rim-rush-home.jpg",
+          "width": 1400,
+          "height": 900,
+          "alt": "Rim Rush main menu showing Quick Match and Play a Friend.",
+          "caption": "Rim Rush. Play a Friend is available from the main menu."
+        }
+      ]
     },
     {
       "h2": "Playtesting and building at the same time"
