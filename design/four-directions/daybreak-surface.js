@@ -775,9 +775,6 @@ if (sectionNav) {
   };
   const reflectClipping = () => {
     sectionNav.toggleAttribute('data-current-clipped', Boolean(current && isClipped(current)));
-    const maxScroll = sectionNav.scrollWidth - sectionNav.clientWidth;
-    sectionNav.toggleAttribute('data-more-before', maxScroll > 1 && sectionNav.scrollLeft > 1);
-    sectionNav.toggleAttribute('data-more-after', maxScroll > 1 && sectionNav.scrollLeft < maxScroll - 1);
   };
   const reveal = (link) => {
     if (link && sectionNav.scrollWidth > sectionNav.clientWidth && isClipped(link)) {
@@ -791,7 +788,9 @@ if (sectionNav) {
     bead.style.setProperty('--bead-x', link.offsetLeft + 'px');
     bead.style.setProperty('--bead-w', link.offsetWidth + 'px');
   };
+  let measuredWidth;
   const layout = () => {
+    measuredWidth = sectionNav.clientWidth;
     place();
     const focused = document.activeElement;
     reveal(links.includes(focused) ? focused : current);
@@ -816,8 +815,12 @@ if (sectionNav) {
   };
   layout();
   sectionNav.dataset.bead = current ? 'on' : 'off';
-  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(sectionNav);
-  else window.addEventListener('resize', layout);
+  if ('ResizeObserver' in window) {
+    // Its initial notification can run after a swipe. Only a real resize should recenter the row.
+    new ResizeObserver(() => {
+      if (sectionNav.clientWidth !== measuredWidth) layout();
+    }).observe(sectionNav);
+  } else window.addEventListener('resize', layout);
   document.fonts?.ready.then(layout);
   const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
     .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));

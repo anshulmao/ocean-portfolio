@@ -210,19 +210,21 @@ try {
         assert.equal(await selection.locator('[data-shelf-selection-title]').innerText(), lastTitle);
       }
       await checkReadingPage(page, '/blog/rim-rush/');
-      // Let the initial active-link layout finish before scrolling back to About.
-      // Wait for the real touch target to be painted inside the scroller, including on WebKit.
-      await nav.evaluate(row => new Promise(resolve => requestAnimationFrame(() => {
-        row.scrollLeft = 0;
-        resolve();
-      })));
-      await page.waitForFunction(() => {
-        const row = document.querySelector('.daybreak-site-bar nav');
-        const link = row.querySelector('a[href="/#about"]');
+      // Keep the same manual scroll as a visitor returning to About. Check the actual hit
+      // target after paint so a late layout cannot silently move the row back to Blog.
+      await nav.evaluate(row => { row.scrollLeft = 0; });
+      const target = await about.evaluate(async link => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const row = link.parentElement;
         const viewport = row.getBoundingClientRect(), box = link.getBoundingClientRect();
-        return box.left >= viewport.left - 1 && box.right <= viewport.right + 1 &&
-          link.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          visible: box.left >= viewport.left - 1 && box.right <= viewport.right + 1,
+          hittable: link.contains(hit), scroll: row.scrollLeft, left: box.left, top: box.top,
+          hit: hit?.tagName, href: hit?.closest('a')?.getAttribute('href'),
+        };
       });
+      assert.ok(target.visible && target.hittable, `About at ${width}px: ${JSON.stringify(target)}`);
       await (mobile ? about.tap() : about.click());
       await checkAboutArrival(page);
       await page.goto(origin + '/');

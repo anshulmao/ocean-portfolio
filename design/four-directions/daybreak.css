@@ -1096,13 +1096,6 @@
   overscroll-behavior-inline: contain;
   scrollbar-width: none;
 }
-/* The mask stays on the scrollport, even when the links are swiped to the end. */
-.daybreak-site-bar nav[data-more-before] { --fade-start: 18px; }
-.daybreak-site-bar nav[data-more-after] { --fade-end: 18px; }
-.daybreak-site-bar nav:is([data-more-before],[data-more-after]):not(:focus-within) {
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px),
-    #000 calc(100% - var(--fade-end, 0px)), transparent);
-}
 .daybreak-site-bar nav > a {
   flex: none;
   padding: 8px clamp(14px, 2.4vw, 19px);
