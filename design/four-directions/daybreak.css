@@ -558,6 +558,8 @@
   opacity: 0;
   transition: opacity .65s ease;
 }
+/* Upright screens have their own tall pictures (render-daybreak.mjs), framed for the middle. */
+@media (max-aspect-ratio:3/4) { .shore-image,.shore-motion { object-position:50% 50%; } }
 [data-daybreak-ambient-on] .daybreak-ambient { opacity: 1; }
 [data-daybreak-sky="night"] .daybreak-ambient { visibility: hidden; }
 .daybreak-sighting { position: absolute; inset: 0; width: 100%; height: 100%; }

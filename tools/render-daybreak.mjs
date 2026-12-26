@@ -66,7 +66,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const film = (preset) => {
     const prefix = assetRoute + 'daybreak-media/' + preset;
     return `<div class="shore-scene" data-scene="${preset}" aria-hidden="true">
-      <img class="shore-image" src="${prefix}.webp" srcset="${prefix}-small.webp 900w, ${prefix}.webp 1440w" sizes="(max-width: 760px) 900px, 100vw" alt="" width="1440" height="900"${preset==='dawn'?' fetchpriority="high"':''}>
+      <picture><source media="(max-aspect-ratio: 3/4)" srcset="${prefix}-tall.webp"><img class="shore-image" src="${prefix}.webp" srcset="${prefix}-small.webp 900w, ${prefix}.webp 1440w" sizes="(max-width: 760px) 900px, 100vw" alt="" width="1440" height="900"${preset==='dawn'?' fetchpriority="high"':''}></picture>
       <canvas class="shore-motion" data-daybreak-motion width="960" height="600" aria-hidden="true"></canvas>
     </div>`;
   };
