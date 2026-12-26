@@ -101,6 +101,48 @@ async function checkAboutArrival(page, keyboard = false) {
   if (keyboard) assert.equal(await about.evaluate(el => el === document.activeElement), true);
 }
 
+async function checkBlogIndexHeadlineReflow(page, rootSize) {
+  await page.goto(origin + '/blog/');
+  await page.evaluate(size => { document.documentElement.style.fontSize = size; }, rootSize);
+  await page.evaluate(() => document.fonts.ready);
+  const reading = await page.locator('.journal-post-link--thumbnail').evaluate(link => {
+    const copy = link.querySelector('.journal-post-copy');
+    const title = copy.querySelector('h2');
+    const date = copy.querySelector('small');
+    const thumbnail = link.querySelector('.journal-thumbnail');
+    const headline = document.createRange();
+    headline.selectNodeContents(title);
+    const bounds = element => {
+      const rect = element.getBoundingClientRect();
+      return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
+    };
+    return {
+      title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
+      ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
+      copyOverflow: getComputedStyle(copy).overflow,
+      headline: title.textContent.trim(), dateText: date.textContent.trim(),
+    };
+  });
+  assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
+  assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
+  // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
+  assert.equal(reading.titleOverflow, 'visible');
+  assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
+    `blog headline fully rendered at root ${rootSize}`);
+  assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
+  assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
+    `date fits copy at root ${rootSize}`);
+  assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
+  if (rootSize === '200%') {
+    assert.equal(reading.thumb.width, 0);
+    assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
+  } else {
+    assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
+      'thumbnail remains square during reflow');
+  }
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+}
+
 let browser;
 try {
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
@@ -116,6 +158,10 @@ try {
       await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
+      if (width === 320) {
+        await checkBlogIndexHeadlineReflow(page, '125%');
+        await checkBlogIndexHeadlineReflow(page, '200%');
+      }
       const nav = page.getByRole('navigation', {name:'Portfolio'});
       const theme = page.getByRole('switch', {name:'Night sky'});
       const themeBox = await theme.boundingBox();
@@ -145,7 +191,21 @@ try {
       await checkReadingPage(page, '/blog/');
       await checkReadingPage(page, '/blog/rim-rush/');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
+      const gallery = page.locator('.case-gallery .screen-controls').first();
+      await gallery.locator('[data-screen-step="1"]').click();
+      assert.match(await gallery.locator('output').innerText(), /^2 \/ /);
       await checkReadingPage(page, '/bookshelf/');
+      if (mobile) {
+        const book = page.locator('[data-book="game-frame"]');
+        await book.tap();
+        const selection = page.locator('[data-shelf-selection][data-active]');
+        assert.ok(await selection.isVisible());
+        assert.match(await selection.innerText(), /Game Frame/);
+        await book.focus();
+        await page.keyboard.press('End');
+        const lastTitle = await page.locator('[data-book]').last().getAttribute('data-title');
+        assert.equal(await selection.locator('[data-shelf-selection-title]').innerText(), lastTitle);
+      }
       await checkReadingPage(page, '/blog/rim-rush/');
       await nav.evaluate(row => { row.scrollLeft = 0; });
       await (mobile ? about.tap() : about.click());

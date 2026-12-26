@@ -29,14 +29,19 @@ export function renderBookshelf(escape) {
     </button>`;
   const groups = statuses.map(status => {
     const items = books.filter(book => book.status === status.id);
+    const active = items.includes(selectedBook);
     return `<section class="daybreak-shelf-group" aria-labelledby="shelf-${status.id}">
       <header class="daybreak-shelf-label"><h2 id="shelf-${status.id}">${status.label}</h2><span>${items.length} books</span></header>
       <div class="daybreak-shelf" role="group" aria-label="${status.label} books">${items.map(spine).join('')}</div>
+      <p class="daybreak-shelf-selection" data-shelf-selection aria-hidden="true"${active ? ' data-active' : ''}>
+        <span data-shelf-selection-title>${active ? escape(selectedBook.title) : ''}</span>
+        <span data-shelf-selection-author>${active ? escape(selectedBook.author) : ''}</span>
+      </p>
     </section>`;
   }).join('');
   return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title">
     <header class="daybreak-bookshelf-heading">
-      <div><h1 id="bookshelf-title" class="flush">Bookshelf</h1><p>What I'm reading and what I've finished.</p></div>
+      <div><h1 id="bookshelf-title" class="flush">Bookshelf</h1></div>
       <span class="daybreak-library-count">${books.length} books</span>
     </header>
     <div class="daybreak-library" data-bookshelf>
@@ -44,7 +49,7 @@ export function renderBookshelf(escape) {
         ${groups}
       </div>
       <div class="daybreak-bookshelf-controls">
-        <p>Click a spine to pull out a book. Arrow keys browse the shelf.</p>
+        <p>Select a book or use the arrow keys.</p>
         <label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label>
       </div>
       <aside class="daybreak-book-detail" aria-label="Selected book">

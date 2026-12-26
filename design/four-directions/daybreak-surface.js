@@ -635,9 +635,18 @@ if (shelf) {
   const coverTitle = cover.querySelector('[data-cover-title]');
   const coverAuthor = cover.querySelector('[data-cover-author]');
   const sound = document.querySelector('[data-book-sound]');
+  const shelfSelections = [...shelf.querySelectorAll('[data-shelf-selection]')];
   let audio, coverAnimation;
   function selectBook(book) {
     for (const item of books) item.setAttribute('aria-pressed', String(item === book));
+    for (const selection of shelfSelections) {
+      const active = selection.closest('.daybreak-shelf-group') === book.closest('.daybreak-shelf-group');
+      selection.toggleAttribute('data-active', active);
+      if (active) {
+        selection.querySelector('[data-shelf-selection-title]').textContent = book.dataset.title;
+        selection.querySelector('[data-shelf-selection-author]').textContent = book.dataset.author;
+      }
+    }
     captionTitle.textContent = coverTitle.textContent = book.dataset.title;
     captionAuthor.textContent = coverAuthor.textContent = book.dataset.author;
     captionStatus.textContent = book.dataset.status;
@@ -712,7 +721,7 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
   // The native figures are
   // still readable if a script or network request is unavailable.
   void import('/coverflow.js').then(({mountCoverflow}) => {
-    mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
+    mountCoverflow({track:strip, slides,
       steppers:[...controls.querySelectorAll('[data-screen-step]')],counter:controls.querySelector('output'),viewSelector:'.screen-view'});
     gallery.dataset.galleryReady = '';
     controls.hidden = false;
@@ -758,6 +767,9 @@ if (sectionNav) {
   };
   const reflectClipping = () => {
     sectionNav.toggleAttribute('data-current-clipped', Boolean(current && isClipped(current)));
+    const maxScroll = sectionNav.scrollWidth - sectionNav.clientWidth;
+    sectionNav.toggleAttribute('data-more-before', maxScroll > 1 && sectionNav.scrollLeft > 1);
+    sectionNav.toggleAttribute('data-more-after', maxScroll > 1 && sectionNav.scrollLeft < maxScroll - 1);
   };
   const reveal = (link) => {
     if (link && sectionNav.scrollWidth > sectionNav.clientWidth && isClipped(link)) {

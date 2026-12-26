@@ -6,7 +6,7 @@
 // depth-gauge fallback for browsers without scroll timelines or visitors who request reduced motion. Links, anchors and
 // disclosures work without JavaScript.
 import {readingIcon as icon} from './reading-icons.mjs';
-import {flush} from './daybreak-chrome.mjs';
+import {flush, galleryControls} from './daybreak-chrome.mjs';
 import {projectCopy} from './daybreak-copy.mjs';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 
@@ -169,11 +169,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
         <a class="screen-view" href="${escape(localURL(asset.src, prefix))}" target="_blank" rel="noopener noreferrer" aria-label="View full size: ${escape(captionFor(id))}">${picture(id, prefix, {eager: !i, sizes: portrait ? '(max-width: 550px) 58vw, 340px' : '(max-width: 960px) 90vw, 920px'})}</a>
         <figcaption><strong>${escape(captionFor(id))}</strong>${asset.description ? `<span>${escape(asset.description)}</span>` : ''}</figcaption></figure>`;
     }).join('');
-    const controls = screens.length > 1 ? `<div class="screen-controls coverflow-controls-sr" hidden>
-      <output aria-label="Image position">1 / ${screens.length}</output>
-      <div class="screen-arrows"><button type="button" data-screen-step="-1" aria-label="Previous image">&#8592;</button><button type="button" data-screen-step="1" aria-label="Next image">&#8594;</button></div>
-      <div class="screen-thumbs" role="group" aria-label="Choose an image">${screens.map((id, i) =>
-        `<button type="button" data-screen-to="${i}" aria-label="Image ${i + 1}: ${escape(captionFor(id))}"${i ? '' : ' aria-current="true"'}>${i + 1}</button>`).join('')}</div></div>` : '';
+    const controls = galleryControls(screens.length);
     const lightbox = screens.length ? `<dialog class="screen-lightbox" aria-labelledby="screen-lightbox-caption">
       <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original </a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>

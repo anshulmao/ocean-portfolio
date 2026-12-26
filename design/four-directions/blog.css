@@ -59,6 +59,7 @@
 
 /* On phones, the whole preview is a compact, equal-height pair. */
 @media (max-width:600px) {
+  .journal li { container-type: inline-size; }
   .journal li .journal-post-link--thumbnail {
     --journal-thumb-size: clamp(110px, 34vw, 144px);
     grid-template-columns: minmax(0, 1fr) var(--journal-thumb-size);
@@ -70,18 +71,17 @@
   }
   .journal-post-link--thumbnail .journal-post-copy {
     box-sizing: border-box;
-    block-size: var(--journal-thumb-size);
+    min-block-size: var(--journal-thumb-size);
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: .3rem;
-    overflow: hidden;
+    padding-block: .2rem;
   }
   .journal-post-link--thumbnail .journal-post-copy small {
     font-size: .75rem;
     line-height: 1.3;
   }
-  .journal-post-link--thumbnail .journal-post-copy h2,
   .journal-post-link--thumbnail .journal-post-copy p {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -92,9 +92,24 @@
   .journal-post-link--thumbnail .journal-post-copy h2 {
     font-size: clamp(1rem, 4.5vw, 1.2rem);
     line-height: 1.2;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
   .journal-post-link--thumbnail .journal-post-copy p {
     font-size: .85rem;
     line-height: 1.35;
   }
+}
+
+/* Keep index cards compact on narrow phones; let the headline grow with text zoom. */
+@media (max-width:380px) {
+  .journal-post-link--thumbnail .journal-post-copy p { display: none; }
+}
+
+/* A larger default font can leave too little room beside the picture for even the date. */
+@container (width < 12rem) {
+  .journal li .journal-post-link--thumbnail { grid-template-columns: 1fr; }
+  .journal-post-link--thumbnail .journal-thumbnail { display: none; }
+  .journal-post-link--thumbnail .journal-post-copy { min-block-size: 0; }
 }

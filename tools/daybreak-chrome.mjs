@@ -33,6 +33,17 @@ export function daybreakHeader({page = 'home', switcher = true} = {}) {
 // A title that opens with a straight stem starts on the page's left line (.flush in common.css).
 export const flush = (title) => /^[BDEFHIKLMNPR]/.test(title) ? ' class="flush"' : '';
 
+// Render only when a set can be browsed. The script reveals these after mounting the track.
+export function galleryControls(count) {
+  if (count < 2) return '';
+  const arrow = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
+  return `<div class="screen-controls" hidden>
+    <button type="button" data-screen-step="-1" aria-label="Previous image">${arrow}</button>
+    <output aria-label="Image position">1 / ${count}</output>
+    <button type="button" data-screen-step="1" aria-label="Next image">${arrow}</button>
+  </div>`;
+}
+
 export function daybreakFooter({contactLinks = []} = {}) {
   return `<footer class="bound daybreak-subpage-footer">
     <a href="/">Back to portfolio</a>
