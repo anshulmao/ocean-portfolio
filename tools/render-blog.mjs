@@ -47,11 +47,11 @@ ${sample ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" h
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg">
 ${daybreakStyles()}<link rel="stylesheet" href="/blog.css">${DAYBREAK_SURFACE_SCRIPT}</head>
 <body class="reading-page daybreak home daybreak-subpage"><a class="skip" href="#main">Skip to content</a>
-${daybreakHeader({page: 'blog'})}<main class="journal" id="main" tabindex="-1">${content}</main>
+${daybreakHeader({page: route === '/blog/' ? 'blog' : 'article'})}<main class="journal" id="main" tabindex="-1">${content}</main>
 ${daybreakFooter()}</body></html>`);
   }
   const list = posts.map(post => `<li><a href="${post.route}"><small>${post.label}</small>
-    <h2>${post.title} <span aria-hidden="true">↗</span></h2><p>${post.summary}</p></a></li>`).join('');
+    <h2>${post.title}</h2><p>${post.summary}</p></a></li>`).join('');
   await page({route: '/blog/', title: 'Blog', summary: 'Essays and notes by Anshul Ramprasad.'},
     `<small>Anshul Ramprasad</small><h1>Blog</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
   for (const post of posts) {
