@@ -51,11 +51,13 @@ try {
       bar: (() => {
         const {left, right} = document.querySelector('.site-bar').getBoundingClientRect();
         const targets = [...document.querySelectorAll('.site-bar :is(a, button)')].filter((node) => node.offsetWidth);
+        const nav = document.querySelector('.site-bar nav');
         const boxes = targets.map((node) => node.getBoundingClientRect());
+        const fixed = targets.filter((node) => !nav.contains(node)).map((node) => node.getBoundingClientRect());
         return {
           labels: targets.filter((node) => node.closest('nav')).map((node) => node.textContent),
           offCentre: Math.abs(left - (document.documentElement.clientWidth - right)),
-          contained: boxes.every((box) => box.left >= left && box.right <= right),
+          contained: [nav.getBoundingClientRect(), ...fixed].every((box) => box.left >= left && box.right <= right),
           rows: new Set(boxes.map((box) => Math.round(box.top))).size,
           smallest: Math.min(...boxes.flatMap((box) => [box.width, box.height])),
         };
@@ -195,25 +197,20 @@ try {
     assert.equal(await page.locator('main h1').count(), 1);
     assert.equal(await page.getByRole('heading', {level: 1, name: 'Between dives, I build AI products.'}).count(), 1);
     const mission = 'I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.';
-    assert.equal(await page.locator('.shore-mission').textContent(), mission);
+    assert.equal(await page.locator('#about .about-mission').textContent(), mission);
     assert.equal(await page.locator('meta[name=description]').getAttribute('content'), mission);
     const placement = await page.evaluate(() => {
       const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
       const nav = rect('.site-bar'), hero = rect('#top'), heading = rect('#daybreak-title');
-      const buttons = rect('.shore-actions'), name = rect('.shore-identity'), mission = rect('.shore-mission');
-      const waterline = hero.top + (matchMedia('(max-aspect-ratio: 3/4)').matches
-        ? hero.height * .5 + Math.max(hero.height,innerWidth * 2.1) * .09
-        : hero.height * .48);
+      const buttons = rect('.shore-actions'), scroll = rect('.shore-scroll');
       return {navBottom:nav.bottom, titleTop:heading.top, titleBottom:heading.bottom,
-        buttonsTop:buttons.top, buttonsBottom:buttons.bottom, nameTop:name.top, nameBottom:name.bottom,
-        missionTop:mission.top, missionBottom:mission.bottom, waterline, heroBottom:hero.bottom,
-        contained:mission.left >= hero.left && mission.right <= hero.right};
+        buttonsTop:buttons.top, buttonsBottom:buttons.bottom, scrollTop:scroll.top,
+        scrollBottom:scroll.bottom, heroBottom:hero.bottom};
     });
     assert.ok(placement.titleTop >= placement.navBottom - 1
       && placement.buttonsTop >= placement.titleBottom - 1 && placement.buttonsTop - placement.titleBottom <= 32
-      && placement.nameTop >= Math.max(placement.buttonsBottom, placement.waterline) - 1
-      && placement.missionTop >= placement.nameBottom - 1 && placement.missionBottom <= placement.heroBottom
-      && placement.contained, `title, actions, and open-water copy at ${width}px: ${JSON.stringify(placement)}`);
+      && placement.scrollTop >= placement.buttonsBottom && placement.scrollBottom <= placement.heroBottom,
+    `title, actions, and About link at ${width}px: ${JSON.stringify(placement)}`);
     assert.equal(await page.locator('#experience .daybreak-resume-download').count(), 0);
     assert.equal(await page.locator('#contact .daybreak-resume-download').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
@@ -233,8 +230,8 @@ try {
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
-    // The bar holds the page's sections in reading order and nothing else: one centred row, no name.
-    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', ...(width >= 760 ? ['Bookshelf'] : [])]);
+    // The section and reading links share one row. The theme switch stays in the bar.
+    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', 'Blog', 'Bookshelf']);
     assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);
     assert.ok(structure.bar.contained && structure.bar.rows === 1, `bar does not hold its links in one row at ${width}px`);
     assert.ok(structure.bar.smallest >= 40, `a ${structure.bar.smallest}px target in the bar at ${width}px`);

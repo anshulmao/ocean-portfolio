@@ -155,7 +155,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   const home = hero + work + about + experience + resumeSection + contact;
 
   // --- A project: what it is, my part, the screens, then the story in blocks ----------------------------------------
-  const project = index => {
+  const project = (index, stories = []) => {
     const entry = projects[index], prefix = '../../';
     const copy = projectCopy[entry.id];
     const rimRush = entry.id === 'rim-rush';
@@ -181,11 +181,13 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
     const playable = rimRush ? links.shift() : null;
     const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true, true)}</div>` : '';
+    const related = stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
+      `<a href="${escape(route)}" aria-label="Read the story: ${title}">${stories.length === 1 ? 'Read the story' : title}</a>`).join('')}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     const first = media[screens[0]];
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}</header>
+      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}${related}</header>
       <div class="case-notes">
         <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
         <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>

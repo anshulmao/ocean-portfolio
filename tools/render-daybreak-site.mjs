@@ -1,3 +1,4 @@
+import {renderBlog} from './render-blog.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -65,5 +66,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   for (const file of ['directions.html', ...Array.from({length: 5}, (_, i) => `direction-0${i + 1}.html`), 'design-lab/index.html']) {
     await write(file, redirectPage({origin, destination: '/', name: 'Portfolio', reading: true}));
   }
-  return ['/bookshelf/'];
+  await fs.copyFile(path.join(assets, 'blog.css'), path.join(out, 'blog.css'));
+  const {routes, relatedWriting} = await renderBlog({out, write, origin, esc});
+  return {routes: ['/bookshelf/', ...routes], relatedWriting};
 }

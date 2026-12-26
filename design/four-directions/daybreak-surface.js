@@ -697,7 +697,7 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
       img.src = link.href;
       dialog.querySelector('.screen-original').href = link.href;
       dialog.querySelector('.screen-lightbox-content').replaceChildren(img);
-      dialog.querySelector('#screen-lightbox-caption').textContent = link.nextElementSibling.firstElementChild.textContent;
+      dialog.querySelector('[data-screen-caption], #screen-lightbox-caption').textContent = link.nextElementSibling.firstElementChild.textContent;
       opener = link;
       dialog.showModal();
       dialog.querySelector('[data-screen-close]').focus();
@@ -709,7 +709,7 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
     });
   }
   if (!controls || slides.length < 2) continue;
-  // Only project pages load this small shared module. The native figures are
+  // The native figures are
   // still readable if a script or network request is unavailable.
   void import('/coverflow.js').then(({mountCoverflow}) => {
     mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
@@ -720,17 +720,68 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
 
 }
 
+// Fragment focus is native. Only keyboard activation adds a visible cue at About.
+const about = document.getElementById('about');
+const aboutArrivalKey = 'daybreak:about-keyboard-arrival';
+if (about && location.hash === '#about') {
+  try {
+    const arrival = Number(sessionStorage.getItem(aboutArrivalKey));
+    sessionStorage.removeItem(aboutArrivalKey);
+    if (Date.now() - arrival < 10000) about.setAttribute('data-keyboard-arrival', '');
+  } catch { /* Storage can be unavailable in private browsing. */ }
+}
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.('a[href="#about"], a[href="/#about"]');
+  if (!link) return;
+  const keyboard = event.detail === 0;
+  if (about && link.pathname === location.pathname) {
+    about.toggleAttribute('data-keyboard-arrival', keyboard);
+    return;
+  }
+  try {
+    if (keyboard) sessionStorage.setItem(aboutArrivalKey, String(Date.now()));
+    else sessionStorage.removeItem(aboutArrivalKey);
+  } catch { /* Keep fragment navigation functional without storage. */ }
+});
+
 // The section bar's bead sits behind the section being read, and stays away while the page is still at the surface.
 const sectionNav = document.querySelector('.site-bar nav');
 if (sectionNav) {
   const bead = sectionNav.querySelector('.site-bar-bead');
   const links = [...sectionNav.querySelectorAll('a')];
   let current = links.find((link) => link.hasAttribute('aria-current'));
-  const place = () => {
-    if (!current) return;
-    bead.style.setProperty('--bead-x', current.offsetLeft + 'px');
-    bead.style.setProperty('--bead-w', current.offsetWidth + 'px');
+  const isClipped = (link) => {
+    const viewport = sectionNav.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    return box.left < viewport.left - 1 || box.right > viewport.right + 1;
   };
+  const reflectClipping = () => {
+    sectionNav.toggleAttribute('data-current-clipped', Boolean(current && isClipped(current)));
+  };
+  const reveal = (link) => {
+    if (link && sectionNav.scrollWidth > sectionNav.clientWidth && isClipped(link)) {
+      // Scroll the link row only. Focus and the page's vertical position stay where they are.
+      sectionNav.scrollLeft = link.offsetLeft - (sectionNav.clientWidth - link.offsetWidth) / 2;
+    }
+    reflectClipping();
+  };
+  const place = (link = current) => {
+    if (!link) return;
+    bead.style.setProperty('--bead-x', link.offsetLeft + 'px');
+    bead.style.setProperty('--bead-w', link.offsetWidth + 'px');
+  };
+  const layout = () => {
+    place();
+    const focused = document.activeElement;
+    reveal(links.includes(focused) ? focused : current);
+  };
+  sectionNav.addEventListener('focusin', ({target}) => {
+    if (links.includes(target)) reveal(target);
+  });
+  // Keep manual swipes free. If the current link crosses the edge, use an underline
+  // until it comes fully into view so the filled pill never stops halfway.
+  sectionNav.addEventListener('scroll', reflectClipping, {passive: true});
   const mark = (link) => {
     if (link === current) return;
     const appearing = !current;
@@ -740,12 +791,14 @@ if (sectionNav) {
     place();
     if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
     current?.setAttribute('aria-current', 'location');
+    reveal(current);
     sectionNav.dataset.bead = current ? 'on' : 'off';
   };
-  place();
+  layout();
   sectionNav.dataset.bead = current ? 'on' : 'off';
-  if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
-  else window.addEventListener('resize', place);
+  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(sectionNav);
+  else window.addEventListener('resize', layout);
+  document.fonts?.ready.then(layout);
   const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
     .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
   if (targets.size && typeof IntersectionObserver === 'function') {
@@ -756,7 +809,7 @@ if (sectionNav) {
     let ended = false, reading, asked = 0;
     const settle = () => {
       const section = ended ? last : order.filter((each) => held.has(each)).pop();
-      if (section) mark(targets.get(section));
+      mark(section ? targets.get(section) : undefined);
     };
     // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
     // its link is pressed: on a tall window, any lower and it would already lie on the next one.
