@@ -38,24 +38,37 @@ async function checkReadingPage(page, route) {
     const links = [...nav.querySelectorAll('a')];
     const switcher = document.querySelector('.daybreak-switch');
     const text = document.querySelector('.journal h1')?.getBoundingClientRect();
+    const prose = [...document.querySelectorAll('.journal :is(h1,h2,p)')].filter(el => !el.closest('.case-gallery')).map(el => el.getBoundingClientRect());
     const width = document.documentElement.clientWidth;
     return {
       padding: links.map(link => getComputedStyle(link).padding),
+      horizontalPadding: links.map(link => parseFloat(getComputedStyle(link).paddingInlineStart)),
       heights: links.map(link => Math.round(link.getBoundingClientRect().height)),
       widths: links.map(link => Math.round(link.getBoundingClientRect().width)),
       separateSwitch: nav.nextElementSibling === switcher && !nav.contains(switcher),
       gutters: text && [text.left, width - text.right],
+      proseGutters: prose.map(box => [box.left, width - box.right]),
       overflow: document.documentElement.scrollWidth - width,
     };
   });
   assert.equal(new Set(layout.padding).size, 1, route);
+  assert.ok(layout.horizontalPadding.every(value => value >= 14), route);
   assert.equal(new Set(layout.heights).size, 1, route);
   assert.ok(new Set(layout.widths).size > 1, route);
   assert.ok(layout.overflow <= 1, route);
   if (route.startsWith('/blog/')) assert.ok(layout.separateSwitch, route);
   if (layout.gutters) {
     assert.ok(Math.abs(layout.gutters[0] - layout.gutters[1]) <= 1, route);
-    assert.ok(Math.min(...layout.gutters) >= 18, route);
+    assert.ok(Math.min(...layout.gutters) >= 24, route);
+    for (const gutters of layout.proseGutters) {
+      assert.ok(Math.abs(gutters[0] - layout.gutters[0]) <= 1, route);
+      assert.ok(Math.abs(gutters[1] - layout.gutters[1]) <= 1, route);
+    }
+    assert.equal(await page.getByText("Review draft", {exact:false}).count(), 0, route);
+    if (route === "/blog/rim-rush/") {
+      assert.equal(await page.locator("meta[name=robots][content=noindex]").count(), 0);
+      assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
+    }
   }
 }
 

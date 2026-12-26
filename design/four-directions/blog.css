@@ -1,9 +1,11 @@
 .journal {
-  --journal-gutter: max(1.25rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --journal-gutter: max(clamp(1.5rem, 7vw, 2.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
   align-self: center;
   inline-size: 100%;
   max-inline-size: calc(41rem + 2 * var(--journal-gutter));
   margin-block: clamp(2rem, 7vw, 6rem);
+  margin-inline: auto;
   padding-inline: var(--journal-gutter);
   text-align: start;
   color: var(--ink);
@@ -17,7 +19,9 @@
 }
 .journal h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.06; margin: .65rem 0 1.5rem; text-wrap: balance; }
 .journal h2 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; margin: 2.5rem 0 1rem; }
-.journal p { max-inline-size: none; font-size: clamp(1.0625rem, 2vw, 1.1875rem); line-height: 1.72; margin-block: 1em; }
+.journal article { inline-size: 100%; max-inline-size: none; margin-inline: 0; }
+.journal :is(h1, h2, p) { inline-size: 100%; max-inline-size: none; margin-inline: 0; }
+.journal p { font-size: clamp(1.0625rem, 2vw, 1.1875rem); line-height: 1.72; margin-block: 1em; }
 .journal ul { list-style: none; padding: 0; margin: 2.5rem 0; }
 .journal li { border-block-start: 1px solid var(--control-line); }
 .journal li a { display: block; padding-block: 1.6rem; color: inherit; }

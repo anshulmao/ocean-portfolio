@@ -1042,10 +1042,11 @@
 }
 .daybreak-site-bar nav > a {
   flex: none;
-  padding: 8px clamp(8px, 1.35vw, 19px);
+  padding: 8px clamp(14px, 2.4vw, 19px);
 }
 .daybreak-site-bar > .site-bar-tool { flex: none; }
 @media (max-width:759px) {
+  .daybreak-site-bar nav > a { font-size: clamp(13px, 3.2vw, 14px); }
   .daybreak-site-bar .site-bar-wide { display: inline-grid; }
 }
 .daybreak-site-bar nav::-webkit-scrollbar { display: none; }
