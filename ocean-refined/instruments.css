@@ -41,7 +41,6 @@ dialog.dive-prompt{padding-left:24px}
    rewrites that line's text. */
 .ascent-status.holo{padding-left:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eefdff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3m0 10V11l3.5-7.5c1.6 0 2.5 1.2 2.5 2.6V10h4.6a1.9 1.9 0 0 1 1.9 2.3l-1.3 7a2 2 0 0 1-2 1.7H8Z'/%3E%3C/svg%3E") 17px 50%/19px 19px no-repeat,linear-gradient(var(--holo-tint),var(--holo-tint))}
 /* Gear glyphs in the settings menu's headings (hud.js puts them there). */
-.settings-glyph{flex:none;width:15px;height:15px;margin-right:8px;vertical-align:-3px;stroke-width:1.5}
 
 /* 6. Narrow and short viewports. */
 @media(max-width:600px){

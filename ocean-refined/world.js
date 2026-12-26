@@ -48,7 +48,9 @@ const intoFloats=(array,offset,e)=>{for(let i=0;i<16;i++)array[offset+i]=e[i];re
 THREE.Matrix4.prototype.toArray=function(array=[],offset=0){return array instanceof Float32Array?intoFloats(array,offset,this.elements):matrixToArray.call(this,array,offset);};
 const $=s=>document.querySelector(s), canvas=$('#world'), status=$('#status-text');
 const themeMedia=matchMedia('(prefers-color-scheme: dark)'), motionMedia=matchMedia('(prefers-reduced-motion: reduce)');
-let selectedNight=false;
+// Day or night is one choice for both halves: the reading site keeps it under this name for the tab (daybreak-surface.js).
+const sharedNight=()=>{try{return sessionStorage.getItem('daybreak:sky')==='night';}catch{return false;}};
+let selectedNight=sharedNight();
 // Respect the system by default, but let a visitor explicitly resume the ocean.
 let motionPreference=null;
 try{const saved=localStorage.getItem('ocean-motion');if(saved==='full'||saved==='reduced')motionPreference=saved;}catch{}
@@ -59,7 +61,7 @@ if(requestedMotion==='full'||requestedMotion==='reduced'){
 }
 // Start from the OS setting on a fresh visit; saved and query choices still take priority.
 let reducedMotion=motionPreference?motionPreference==='reduced':motionMedia.matches,paused=reducedMotion;
-let diverProfile,renderer,scene,camera,water,waterCalm,waterRough,waterFine,waterCoarse,diver,reef,skySystem,marine,clouds,sunlight,ambient,beamGroup,motes,bubbleMesh,diveLamp;
+let diverProfile,renderer,scene,camera,waterSides,waterFine,waterCoarse,diver,reef,skySystem,marine,clouds,sunlight,ambient,beamGroup,motes,bubbleMesh,diveLamp;
 let viewerOrbit=null,scooterModel=null;
 let diverAnimator=null;
 const diverAnimationState={};
@@ -84,9 +86,6 @@ let running=false,raf=0,lastFrame=0,elapsed=0,focused=!document.hidden;
 let phase=selectedNight?Math.PI:0,phaseTarget=null;
 const cycleSeconds=1200;
 let cloudPhase;
-const skyClockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',hour12:false});
-// Formatting in a time zone is the dearest call of a HUD paint; the clock shows minutes, so it is formatted once a minute.
-let skyClockMinute=NaN,skyClockText='';const skyClock=date=>{const minute=Math.floor(date.getTime()/60000);if(minute!==skyClockMinute){skyClockMinute=minute;skyClockText=skyClockFormat.format(date);}return skyClockText;};
 let night=selectedNight?1:0,diveTarget=0,dive=0,frameCount=0,perfDuration=0,perfSamples=0;
 let mobile=matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches,quality=mobile||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<5)?'economy':'standard';
 let nextBubble=0,bubbleCursor=0,bubbleClock=-1,exploring=false,mapDestination=null;
@@ -497,6 +496,8 @@ function prefetchEnrichment(){
   prefetchFiles().then(()=>import('./user-creatures.js')).then(({prefetchCreatures})=>prefetchCreatures()).catch(()=>{});
 }
 diveAsked.then(prefetchEnrichment);
+const CREATURE_LOOK={toon:.25,rim:.22,caustics:.45};
+let guideAsked=false;
 // Everything a first dive and the guided dive show: the landmarks and the optional creature and coral sets have all
 // settled (loaded or failed; either way nothing more is coming). oceanControls.world.whenEnriched, oceanDiagnostics.enriched.
 let enrichedDone=null;const enriched=new Promise(resolve=>{enrichedDone=()=>{diagnostic.enriched=true;startup.enrichedAt??=Math.round(performance.now());resolve();};});
@@ -529,17 +530,22 @@ function beginModels(){
     if(diagnostic.error||optionalModelsStarted)return;optionalModelsStarted=true;
     diagnostic.optionalModels='loading';startup.optionalModelsAt=Math.round(performance.now());
   // The creature set (user-creatures.js): residents on the reef, schools by the coral, and big animals that come and go.
-  const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,{toon:.25,rim:.22,caustics:.45});return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
+  const creaturesLoad=busy(import('./user-creatures.js').then(({createUserCreatures})=>{userCreatures=createUserCreatures({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy',sites:{formations:heroFormations?.sites||[],life:livingWorld?.sites||[],puppets:livingWorld?.puppets||[],landmarks:LANDMARKS,patches:()=>userCorals?.diagnostics?.patches||[]}});scene.add(userCreatures.root);userCreatures.root.visible=false;diagnostic.userCreatures=userCreatures.diagnostics;return userCreatures.load();}).then(()=>{stylizeTree(userCreatures.root,CREATURE_LOOK);return prepare(userCreatures.root);}).catch(error=>console.warn('New creature set unavailable:',error)));
   const coralsLoad=busy(import('./user-corals.js').then(({createUserCorals})=>{userCorals=createUserCorals({terrainHeightAt:reef.userData.terrainHeightAt,collisions:reef.userData.collisions,economy:quality==='economy'});scene.add(userCorals.root);userCorals.root.visible=false;diagnostic.userCorals=userCorals.diagnostics;return userCorals.load();}).then(()=>{stylizeTree(userCorals.root,{coral:true,toon:.3,rim:.2,caustics:.55});return prepare(userCorals.root);}).catch(error=>console.warn('New coral set unavailable:',error)));
 
   // The schooling fish's species shapes and skins (marine-life.js, school-fish.js): until now their meshes draw nothing.
   const schoolsLoad=marine.loadLooks().then(()=>prepare(marine.root)).catch(error=>console.warn('School fish unavailable:',error));
-    Promise.allSettled([creaturesLoad,coralsLoad,schoolsLoad]).then(()=>{diagnostic.optionalModels='settled';experienceMetrics.mark('optionalModelsSettled');enrichedDone();});
+  // The animals that only pass by come last. A dive on its way down goes first: they wait until the diver has the controls
+  // (ten seconds at most), but not on the guided dive, which shows them.
+  const onTheWay=()=>diveTarget===1&&!guideAsked&&experienceMetrics.snapshot().stages.firstUsableDive===undefined;
+  const visitorsLoad=Promise.allSettled([creaturesLoad,coralsLoad,schoolsLoad]).then(async()=>{for(let i=0;i<40&&onTheWay();i++)await new Promise(resolve=>setTimeout(resolve,250));
+    return busy(Promise.resolve(userCreatures?.loadVisitors(group=>{stylizeTree(group,CREATURE_LOOK);return prepare(group);})));}).catch(error=>console.warn('Passing animals unavailable:',error));
+    visitorsLoad.then(()=>{diagnostic.optionalModels='settled';experienceMetrics.mark('optionalModelsSettled');enrichedDone();});
   }).catch(error=>{console.warn('Optional ocean enrichment could not start:',error);enrichedDone();});
 }
 // Set for one frame when the diver is moved at once (start-at-site, tour cuts): the camera cuts with it instead of sweeping.
 let snapCamera=false;
-Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayerPosition,getCamera:()=>camera,onDraw(fn){drawHooks.push(fn);},getScene:()=>scene,viewer:{get orbit(){return viewerOrbit;},layers:()=>({reef,creatures:[marine?.root,extraLife?.root,userCreatures?.root],corals:userCorals?.root,models:modelScene?.root,diver:diver?.root,water,coast:distantScenery?.root,clouds:clouds?.group,life:livingWorld?.root,formations:heroFormations?.root}),focusPoint(point,distance=30){if(!viewerOrbit)return;viewerOrbit.target.copy(point);camera.position.copy(point).add(new THREE.Vector3(distance*.6,distance*.3,distance));viewerOrbit.update();wake();},focus(preset){const views={surface:[[0,2,0],35],reef:[[0,-18,-35],25],deep:[[0,-40,-82],25],overview:[[0,-15,-45],110]};const [point,distance]=views[preset]||views.reef;this.focusPoint(new THREE.Vector3(...point),distance);}},getMode,getTransition,getRenderer:()=>renderer,whenQuiet:quietPassed,
+Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayerPosition,getCamera:()=>camera,onDraw(fn){drawHooks.push(fn);},getScene:()=>scene,viewer:{get orbit(){return viewerOrbit;},layers:()=>({reef,creatures:[marine?.root,extraLife?.root,userCreatures?.root],corals:userCorals?.root,models:modelScene?.root,diver:diver?.root,water:waterSides?.[0].mesh,coast:distantScenery?.root,clouds:clouds?.group,life:livingWorld?.root,formations:heroFormations?.root}),focusPoint(point,distance=30){if(!viewerOrbit)return;viewerOrbit.target.copy(point);camera.position.copy(point).add(new THREE.Vector3(distance*.6,distance*.3,distance));viewerOrbit.update();wake();},focus(preset){const views={surface:[[0,2,0],35],reef:[[0,-18,-35],25],deep:[[0,-40,-82],25],overview:[[0,-15,-45],110]};const [point,distance]=views[preset]||views.reef;this.focusPoint(new THREE.Vector3(...point),distance);}},getMode,getTransition,getRenderer:()=>renderer,whenQuiet:quietPassed,
   // Weather: set('clear'|'rain'|'storm') cross-fades to that state and holds it, set('auto') lets it drift again. Time: lock stops the clock advancing by itself; scrubbing and presets still work.
   weather:{get state(){return weather?.state??'clear';},get target(){return weather?.target??'clear';},get locked(){return weather?.locked??false;},set(name){const result=weather?.set(name);wake();return result;},lock(value=true){const result=weather?.lock(value);wake();return result;},states:['clear','rain','storm']},
   time:{get locked(){return timeLocked;},lock(value=true){timeLocked=Boolean(value);diagnostic.timeLocked=timeLocked;try{localStorage.setItem('ocean-time-lock',timeLocked?'1':'0');}catch{}window.dispatchEvent(new CustomEvent('oceantimelockchange',{detail:{locked:timeLocked}}));wake();return timeLocked;}},
@@ -567,7 +573,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
   // The guided dive's surface prelude: a dive is asked for, and goes under a couple of seconds from now. What it will wait
   // for starts at once (the build, the landmarks, and in economy detail the optional packs, which wait for a dive to be
   // asked for), with a little more of every frame (not most of it: the prelude's camera is moving). See guided-dive.js.
-  expectDive(){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;startUnderwater();modelsWanted=true;beginModels();diveAskedNow();hurry=Math.max(hurry,1);wake();return true;},
+  expectDive(){if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;guideAsked=true;startUnderwater();modelsWanted=true;beginModels();diveAskedNow();hurry=Math.max(hurry,1);wake();return true;},
   startDive(options){if(islandWalk?.active)return islandWalk.dive();if(!diagnostic.ready||diveTarget===1||getMode()!=='surface')return false;exploration.prepareDive(options);if(options?.at)snapCamera=true;$('#dive').click();return true;},
   surface(options){if(options?.instant)return surfaceNow();if(diveTarget!==1||exploration.state.mode!=='diver')return false;window.oceanTour?.stop();mapDestination=null;const started=exploration.beginAscent(reef?.userData.safeAscentRoute,true);wake();return started;},
   skipSafetyStop(){exploration.skipSafetyStop();},
@@ -591,6 +597,7 @@ Object.defineProperty(window,'oceanControls',{configurable:true,value:{getPlayer
 function paintTheme(isNight,preset=isNight?'night':'day'){
   const theme=isNight?'night':'day';selectedNight=isNight;
   document.documentElement.dataset.theme=theme;
+  try{sessionStorage.setItem('daybreak:sky',isNight?'night':'dawn');}catch{}
   for(const id of ['dawn','day','dusk','night'])$('#'+id).setAttribute('aria-pressed',String(id===preset));
   document.documentElement.dataset.skyPreset=preset;diagnostic.skyPreset=preset;
   $('meta[name="theme-color"]').content=isNight?'#10213b':'#b9dfea';diagnostic.theme=theme;
@@ -689,6 +696,8 @@ $('#dive').addEventListener('click',()=>{
   if(reducedMotion){dive=diveTarget;status.textContent='';}canvas.focus({preventScroll:true});wake();
 });
 addEventListener('keydown',event=>{if((event.code==='ShiftLeft'||event.code==='ShiftRight')&&!event.repeat&&diagnostic.ready&&getMode()==='surface'&&!interfaceOpen&&!movementPanelOpen&&!event.target.closest?.('input,textarea,select,[contenteditable="true"]')){event.preventDefault();$('#dive').click();}});
+// Back from the reading site to a page the browser kept: take up whatever was chosen there.
+addEventListener('pageshow',event=>{if(event.persisted&&sharedNight()!==selectedNight)setTheme(sharedNight(),false);});
 themeMedia.addEventListener('change',e=>{let stored;try{stored=localStorage.getItem('ocean-theme');}catch{}if(!stored)setTheme(e.matches,false);});
 motionMedia.addEventListener('change',e=>{if(motionPreference)return;reducedMotion=e.matches;paused=reducedMotion;updateMotionUI();wake();});
 addEventListener('resize',()=>{if(renderer){resize();wake();}});
@@ -712,13 +721,16 @@ function makeWater(){
   // From below the swell is seen through haze: the economy grid carries it there with a third of the vertices.
   uniforms.uSwimmer={value:new THREE.Vector2()};
   const geo=waterFine=grid(quality==='economy'?96:160);waterCoarse=quality==='economy'?geo:grid(96);
-  // Calm water is a program without foam streaks and rain rings; the weather one waits on a hidden mesh so both compile at start-up.
-  waterCalm=new THREE.ShaderMaterial({uniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
-  waterRough=new THREE.ShaderMaterial({uniforms,defines:{WATER_WEATHER:1},vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.DoubleSide});
-  water=new THREE.Mesh(geo,waterCalm);
-  const spare=new THREE.Mesh(geo,waterRough);spare.visible=false;spare.name='Water program warm-up';scene.add(spare);
-  // The swell and the sky shell are full-screen shaders: drawn after everything else opaque, they only run on pixels still uncovered.
-  water.name='Analytic ocean swells';water.frustumCulled=false;water.renderOrder=20;scene.add(water);
+  // The surface and its underside are drawn apart, each by a program that knows only its own side. Calm water is a
+  // program without foam streaks and rain rings; the weather ones wait on hidden meshes so all of them compile ahead.
+  const side=(defines,side)=>new THREE.ShaderMaterial({uniforms,defines,vertexShader:waterVertex,fragmentShader:waterFragment,side});
+  waterSides=[[{},THREE.FrontSide,'Analytic ocean swells'],[{WATER_UNDER:1},THREE.BackSide,'Underside of the swells']].map(([defines,facing,name])=>{
+    const calm=side(defines,facing),rough=side({...defines,WATER_WEATHER:1},facing),mesh=new THREE.Mesh(geo,calm);
+    const spare=new THREE.Mesh(geo,rough);spare.visible=false;spare.name='Water program warm-up';scene.add(spare);
+    // The swell and the sky shell are full-screen shaders: drawn after everything else opaque, they only run on pixels still uncovered.
+    mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=20;mesh.visible=facing===THREE.FrontSide;scene.add(mesh);
+    return{mesh,calm,rough};
+  });
   skySystem.root.traverse(node=>{if(node.isMesh&&node.material.side===THREE.BackSide&&!node.material.transparent)node.renderOrder=30;});
 }
 // The landmarks' labels and chart markers need only the list of them: they are on the page from the start.
@@ -895,7 +907,7 @@ function finishUnderwater(){
 function listWarm(){
   if(warmListed||!built)return;warmListed=true;
   warmLater(reef,heroFormations.root,marine.root,extraLife.root,setPieces.root,beamGroup,motes,bubbleMesh,livingWorld.under,...Object.values(livingWorld.debug?.surface?.meshes||{}));scene.traverse(node=>{if(node.name.endsWith('program warm-up'))warmLater(node);});
-  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,geometry:cell.distant});if(waterCoarse!==waterFine)warmQueue.push({node:water,geometry:waterCoarse});
+  for(const cell of reef.userData.cells)if(cell.distant)warmQueue.push({node:cell.mesh,geometry:cell.distant});warmQueue.push({node:waterSides[1].mesh,geometry:waterCoarse});
   warmSoon();
 }
 let bubblesAlive=true;
@@ -1013,8 +1025,7 @@ function paintHud(nav,submerged,depth,edge,skyState){
   setAttribute(hud('.heading-indicator'),'aria-label',`Heading ${Math.round(bearing)} degrees. North is ${Math.round((360-bearing)%360)} degrees clockwise.`);
   setText(hud('#speed-value'),`${nav.speed.toFixed(1)} M/S`);
   setText(hud('#reef-zone'),nav.colliding?'CORAL NEARBY':nav.atBoundary?'EXPLORATION LIMIT':regionAt(playerPosition.x,playerPosition.z)?.name.toUpperCase() || (edge?'OUTER SLOPE':'REEF SHELF'));
-  const skyTime=skyState.date?skyClock(skyState.date):'';
-  setText(hud('#sky-clock'),`KL ${skyTime} · ${paused?'PAUSED':'72× TIME'}`);
+  setText(hud('#sky-clock'),paused?'Paused':'A day here lasts 20 minutes');
   setAttribute(hud('#sky-clock'),'title','Kuala Lumpur sky · current lunar phase · 20 minutes per simulated day');
   // Diagnostics nobody polls per frame follow the HUD rate.
   projected.copy(diver.root.position).project(camera);
@@ -1199,16 +1210,18 @@ function updateWorld(dt,clockDt=dt){
   cloudPhase=phase;
   const cloudDt=skySeconds===0&&timeLocked&&!paused&&!expeditionUI?.isScrubbing()?dt:skySeconds;
   weather.update(paused?0:dt,elapsed,camera.position,underwater,night,cloudDt);
-  const waterNow=uniforms.uSea.value.w>.01||uniforms.uWeather.value.x>.01?waterRough:waterCalm;if(water.material!==waterNow)water.material=waterNow;
-  const waterGrid=underwater>=.999?waterCoarse:waterFine;if(water.geometry!==waterGrid)water.geometry=waterGrid;
+  const sea=uniforms.uSea.value,rough=sea.w>.01||uniforms.uWeather.value.x>.01,waterGrid=underwater>=.999?waterCoarse:waterFine;
+  for(const {mesh,calm,rough:churned} of waterSides){const now=rough?churned:calm;if(mesh.material!==now)mesh.material=now;if(mesh.geometry!==waterGrid)mesh.geometry=waterGrid;}
   // Below the swell, only rays above horizontal can see the waterline.
   // Include the top corners when the camera banks. Snell's window uses
   // the sky map, so refresh it immediately when looking back up.
   const m=camera.matrixWorld.elements,top=viewDirection.y+
     (Math.abs(m[5])+camera.aspect*Math.abs(m[1]))/camera.projectionMatrix.elements[5];
-  const wasVisible=water.visible;
-  water.visible=camera.position.y> -2||top>-.015;
-  if(water.visible)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||Math.abs(skySeconds)>1||paused||Boolean(expeditionUI?.isScrubbing()));
+  const [surface,underside]=waterSides,wasVisible=surface.mesh.visible||underside.mesh.visible,inSight=camera.position.y> -2||top>-.015;
+  // From above, a sheet of water only ever shows its top, and from below its underside: both, while the near plane may cut it.
+  const above=camera.position.y-waveHeight(camera.position.x,camera.position.z,elapsed);
+  surface.mesh.visible=inSight&&above>-.2;underside.mesh.visible=inSight&&above<.2;
+  if(inSight)skySystem.bake(renderer,!wasVisible||weather.flash>0||weather.fading||phaseTarget!==null||Math.abs(skySeconds)>1||paused||Boolean(expeditionUI?.isScrubbing()));
   const depthLight=THREE.MathUtils.smoothstep(Math.max(0,-camera.position.y),22,60)*underwater;
   uniforms.uDepth.value=depthLight;diagnostic.depthLighting=depthLight;
   scene.fog.color.copy(fogDay).lerp(fogNight,night).lerp(fogDeep,underwater).lerp(fogAbyss,depthLight);// Underwater haze is painted by the shared look so it can absorb colour.
@@ -1512,7 +1525,7 @@ async function boot(){
     setPhase:value=>{phase=skySystem.onCurrentDay(value,phase);phaseTarget=null;wake();},
     frameSurface:()=>returnSurfaceView(phase)});
   diagnostic.starCount=skySystem.starCount;diagnostic.constellationCount=skySystem.constellationCount;
-  phase=skySystem.openingPhase;paintTheme(false,'day');diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
+  phase=selectedNight?skySystem.presets.night:skySystem.openingPhase;paintTheme(selectedNight);diagnostic.openingSunAltitude=skySystem.getState(phase).sunAltitude;
   for(const item of skySystem.labels){const label=document.createElement('div');label.className='constellation-label';label.innerHTML=`<i></i>${item.name.toUpperCase()}`;$('#sky-labels').append(label);label.style.left=label.style.top='0';skyLabels.push({label,shift:'',anchor:item.anchor});}
   early(skySystem.root);for(const material of skySystem.prepare(renderer))linking.add(material);
   await stage('sky');

@@ -32,6 +32,7 @@ try {
       c.place([-79,-35,-72],[-79,-35,-79]);c.step(2);c.recull();c.render();
     });
     const button=page.locator(phone?'.touch-actions .bloom':'.dive-tools .bloom');
+    if(phone)await page.locator('.touch-more').tap();
     assert.ok(await button.isVisible(),'bloom is available');
     if(phone)await button.tap();else await page.keyboard.press('b');
     assert.equal(await page.evaluate(()=>oceanControls.bloom()),false,'cooldown');

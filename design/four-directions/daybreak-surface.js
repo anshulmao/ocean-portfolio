@@ -19,7 +19,6 @@ function paintSky(name, remember = false) {
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
-  const preferCanvas2D = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   const watchQuery = (query, listener) => {
     if (query.addEventListener) query.addEventListener('change', listener);
     else query.addListener?.(listener);
@@ -49,12 +48,14 @@ if (shore && skySwitch && air && ambient) {
   const systemAllowsMotion = () => !reduced.matches && !connection?.saveData;
   const mayAnimate = () => systemAllowsMotion() && !submergedCamera && pageActive && !document.hidden && visible;
 
-  // A single textured quad, sampled from the original Ocean surface render.
-  // Two flowing samples fade into one another as their offsets wrap.
-  // The existing surface texture moves continuously, with no added ripple pattern.
-  function createSurface(scene, name) {
-    const canvas = scene.canvas;
-    if (innerWidth > 1000) { canvas.width = 1440; canvas.height = 900; }
+  // Where the sea meets the sky in each picture, as a share of its height.
+  const horizonOf = (poster) => poster.naturalHeight > poster.naturalWidth ? .608 : .466;
+
+  // A single textured quad over the picture from the ocean. The canvas has the screen's own pixels, and only the water
+  // below the horizon moves: swells that shorten with distance, with the light catching on their crests.
+  function createSurface(scene) {
+    const canvas = scene.canvas, poster = scene.poster;
+    if (!poster.naturalWidth) return null;
     scene.triedWebGL = true;
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) return null;
@@ -67,43 +68,41 @@ if (shore && skySwitch && air && ambient) {
     };
     const vertex = compile(gl.VERTEX_SHADER, `
       attribute vec2 position;
+      uniform vec4 cover;
       varying vec2 uv;
       void main() {
-        uv = vec2(position.x * .5 + .5, .5 - position.y * .5);
+        uv = vec2(position.x * .5 + .5, .5 - position.y * .5) * cover.xy + cover.zw;
         gl_Position = vec4(position, 0., 1.);
       }`);
     const fragment = compile(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
       uniform sampler2D plate;
       uniform float seconds;
-      uniform float daylight;
+      uniform float horizon;
+      uniform float aspect;
       varying vec2 uv;
-      float envelope(float phase) { return sin(phase * 3.14159265); }
       void main() {
-        vec2 p = uv;
+        float d = uv.y - horizon;
+        float water = smoothstep(.004, .05, d);
         float t = seconds;
-        float ocean = smoothstep(.482, .57, p.y);
-        float depth = max(.0, p.y - .465);
-        float phase = fract(t / 4.5);
-        float second = fract(phase + .5);
-        vec2 flow = vec2(.024, .061) * ocean * depth;
-        vec3 a = texture2D(plate, clamp(p - flow * (phase - .5), 0., 1.)).rgb;
-        vec3 b = texture2D(plate, clamp(p - flow * (second - .5), 0., 1.)).rgb;
-        float firstWeight = envelope(phase);
-        float secondWeight = envelope(second);
-        vec3 color = mix(a, b, secondWeight / (firstWeight + secondWeight));
-        // Softly advect the cloud bank independently of the waves. The mask
-        // fades before reaching the island and stars at the top of the scene.
-        float sky = smoothstep(.12, .24, p.y) * (1. - smoothstep(.34, .37, p.y));
-        sky *= smoothstep(.0, .10, p.x) * (1. - smoothstep(.90, 1., p.x));
-        float cloud = fract(t / 37.);
-        float cloud2 = fract(cloud + .5);
-        vec3 skyA = texture2D(plate, p - vec2(.066 * (cloud - .5), 0.)).rgb;
-        vec3 skyB = texture2D(plate, p - vec2(.066 * (cloud2 - .5), 0.)).rgb;
-        vec3 drifting = mix(skyA, skyB, envelope(cloud2) / (envelope(cloud) + envelope(cloud2)));
-        color = mix(color, drifting, sky * .85);
-        float glow = exp(-18. * dot(p - vec2(.66, .40), p - vec2(.66, .40)));
-        color += daylight * glow * (.014 + .012 * sin(t * .27)) * vec3(1., .7, .28);
+        float z = 1. / (max(d, 0.) + .085);
+        float x = (uv.x - .5) * aspect * z;
+        float swell = sin(z * 3.2 + t * 1.25 + sin(x * 1.1 + t * .21) * 1.3);
+        float chop = sin(z * 5.9 - x * 2.3 + t * 1.9 + sin(z * 1.7 - t * .6));
+        float ripple = sin(z * 9.1 + x * 4.7 + t * 2.7 + sin(x * 3.1 + t));
+        float height = swell * .55 + chop * .3 + ripple * .15;
+        vec2 shift = vec2(chop * .006 + ripple * .003, height * .019) * smoothstep(0., .3, d) * water;
+        vec2 at = uv + shift;
+        if (d > .004) at.y = max(at.y, horizon + .004);
+        vec3 color = texture2D(plate, at).rgb;
+        float light = dot(color, vec3(.299, .587, .114));
+        float glint = pow(max(0., chop * ripple), 4.) * smoothstep(.0, .12, d);
+        color *= 1. + height * .085 * water;
+        color += color * light * glint * .55 * water;
         gl_FragColor = vec4(color, 1.);
       }`);
     const program = gl.createProgram();
@@ -124,15 +123,41 @@ if (shore && skySwitch && air && ambient) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene.poster);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, poster);
     if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return null;
-    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1i(gl.getUniformLocation(program, 'plate'), 0);
-    gl.uniform1f(gl.getUniformLocation(program, 'daylight'), name === 'dawn' ? 1 : 0);
+    gl.uniform1f(gl.getUniformLocation(program, 'horizon'), horizonOf(poster));
     const time = gl.getUniformLocation(program, 'seconds');
-    return (seconds) => {
+    const aspect = gl.getUniformLocation(program, 'aspect');
+    const cover = gl.getUniformLocation(program, 'cover');
+    let shown = '';
+    // Match the canvas to the screen, and crop the picture as the <img> beneath it is cropped (object-fit: cover).
+    const fit = () => {
+      const density = Math.min(devicePixelRatio || 1, 2);
+      const width = Math.round(canvas.clientWidth * density), height = Math.round(canvas.clientHeight * density);
+      if (!width || !height || shown === width + 'x' + height) return;
+      shown = width + 'x' + height;
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
+      const picture = poster.naturalWidth / poster.naturalHeight, screen = width / height;
+      const x = Math.min(1, screen / picture), y = Math.min(1, picture / screen);
+      const [left, top] = getComputedStyle(canvas).objectPosition.split(' ').map(v => (parseFloat(v) || 0) / 100);
+      gl.uniform4f(cover, x, y, (1 - x) * left, (1 - y) * (top ?? .5));
+      gl.uniform1f(aspect, picture);
+    };
+    const paint = (seconds) => {
+      fit();
       gl.uniform1f(time, seconds);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    // A context that draws nothing must not cover a good picture: look at one pixel of the sky before showing it.
+    paint(0);
+    const pixel = new Uint8Array(4);
+    gl.readPixels(canvas.width >> 1, Math.round(canvas.height * .8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    if (pixel[0] + pixel[1] + pixel[2] === 0) return null;
+    return (seconds) => {
+      paint(seconds);
       recordSurfaceFrame(canvas, 'webgl', seconds);
     };
   }
@@ -147,10 +172,8 @@ if (shore && skySwitch && air && ambient) {
   // Paint the existing poster in shallow, progressively shifting water bands;
   // this needs neither a video download nor a media autoplay permission.
   function createSurfaceFallback(scene) {
-    // A normal touch device has never requested WebGL. Paint directly into its
-    // attached canvas rather than creating a detached 2D surface and replacing
-    // its compositing layer during startup. A lost or already-typed canvas is
-    // the exception: attach a fresh element before obtaining its context.
+    // Paint into the attached canvas where it has never held another context.
+    // A lost or already-typed canvas is the exception: attach a fresh element.
     let canvas = scene.canvas;
     if (scene.triedWebGL || scene.replaceCanvas) {
       const replacement = canvas.cloneNode(false);
@@ -162,12 +185,14 @@ if (shore && skySwitch && air && ambient) {
       watchCanvas(scene, canvas);
       scene.triedWebGL = scene.replaceCanvas = false;
     }
-    canvas.width = 960;
-    canvas.height = 600;
+    if (!scene.poster.naturalWidth) return null;
+    const tall = scene.poster.naturalHeight > scene.poster.naturalWidth;
+    canvas.width = tall ? 720 : 960;
+    canvas.height = Math.round(canvas.width * scene.poster.naturalHeight / scene.poster.naturalWidth);
     canvas.classList.remove('is-playing');
     delete canvas.dataset.motionRenderer;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx || !scene.poster.naturalWidth || !scene.poster.naturalHeight) return null;
+    if (!ctx) return null;
     const { width, height } = canvas;
     // Resolve responsive-image density exactly once. In WebKit an image with a
     // width-based srcset can report density-corrected natural dimensions while
@@ -209,7 +234,7 @@ if (shore && skySwitch && air && ambient) {
       return sample.alpha >= 250 && (reference[index].value < 8 || sample.value >= reference[index].value * .55)
         && difference / (pixels.length * .75) < (index === 0 ? 8 : 30);
     });
-    const horizon = Math.round(height * .51);
+    const horizon = Math.round(height * (horizonOf(scene.poster) + .014));
     const bandHeight = 6;
     const inset = width * .033;
     const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
@@ -292,7 +317,8 @@ if (shore && skySwitch && air && ambient) {
     const retry = () => {
       if (active === name && scene.draw == null) void playback();
     };
-    poster.addEventListener('load', retry);
+    // Turning the screen swaps the picture: draw from the new one.
+    poster.addEventListener('load', () => { scene.draw = undefined; retry(); });
     void decoded.then(retry);
     scenes.set(name, scene);
     return scene;
@@ -348,7 +374,7 @@ if (shore && skySwitch && air && ambient) {
     await scene.ready;
     if (currentRequest !== request || !mayAnimate()) return;
     if (scene.draw == null) {
-      try { scene.draw = preferCanvas2D || scene.useFallback ? null : createSurface(scene, active); }
+      try { scene.draw = scene.useFallback ? null : createSurface(scene); }
       catch { scene.draw = null; }
       if (!scene.draw) {
         try { scene.draw = createSurfaceFallback(scene); }
@@ -692,4 +718,64 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
     controls.hidden = false;
   }).catch(() => {});
 
+}
+
+// The section bar's bead sits behind the section being read, and stays away while the page is still at the surface.
+const sectionNav = document.querySelector('.site-bar nav');
+if (sectionNav) {
+  const bead = sectionNav.querySelector('.site-bar-bead');
+  const links = [...sectionNav.querySelectorAll('a')];
+  let current = links.find((link) => link.hasAttribute('aria-current'));
+  const place = () => {
+    if (!current) return;
+    bead.style.setProperty('--bead-x', current.offsetLeft + 'px');
+    bead.style.setProperty('--bead-w', current.offsetWidth + 'px');
+  };
+  const mark = (link) => {
+    if (link === current) return;
+    const appearing = !current;
+    current?.removeAttribute('aria-current');
+    current = link;
+    if (appearing) bead.style.transition = 'none';
+    place();
+    if (appearing) { void bead.offsetWidth; bead.style.transition = ''; }
+    current?.setAttribute('aria-current', 'location');
+    sectionNav.dataset.bead = current ? 'on' : 'off';
+  };
+  place();
+  sectionNav.dataset.bead = current ? 'on' : 'off';
+  if ('ResizeObserver' in window) new ResizeObserver(place).observe(sectionNav);
+  else window.addEventListener('resize', place);
+  const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
+    .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
+  if (targets.size && typeof IntersectionObserver === 'function') {
+    const last = [...targets.keys()].pop();
+    if (shore) targets.set(shore, undefined);
+    const order = [...targets.keys()].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    const held = new Set();
+    let ended = false, reading, asked = 0;
+    const settle = () => {
+      const section = ended ? last : order.filter((each) => held.has(each)).pop();
+      if (section) mark(targets.get(section));
+    };
+    // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
+    // its link is pressed: on a tall window, any lower and it would already lie on the next one.
+    const watch = () => {
+      reading?.disconnect();
+      held.clear();
+      const line = Math.round(Math.min(innerHeight * .38, sectionNav.getBoundingClientRect().bottom + 160));
+      reading = new IntersectionObserver((entries) => {
+        for (const entry of entries) held[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+        settle();
+      }, { rootMargin: `${-line}px 0px ${line + 1 - innerHeight}px 0px` });
+      for (const section of order) reading.observe(section);
+    };
+    watch();
+    window.addEventListener('resize', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(watch); });
+    // At the end of the page the last section may be too short to reach the line.
+    new IntersectionObserver((entries) => {
+      ended = entries.pop().intersectionRatio >= .99;
+      settle();
+    }, { threshold: .99 }).observe(last);
+  }
 }

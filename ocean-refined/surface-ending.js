@@ -29,7 +29,7 @@ card.innerHTML = `<p class="surface-ending-kicker"></p>
   <p class="surface-ending-line"></p>
   <ul class="surface-ending-faces" aria-label="Animals met on this dive"></ul>
   <p class="surface-ending-song">Play your dive song in the log.</p>
-  <div class="surface-ending-actions"><button type="button" class="surface-ending-primary" data-ending="log">Open dive log</button><button type="button" data-ending="again">Dive again</button></div>
+  <div class="surface-ending-actions"><button type="button" class="w-btn w-go surface-ending-primary" data-ending="log">Open dive log</button><button type="button" class="w-btn" data-ending="again">Dive again</button></div>
   <p class="surface-ending-more"><button type="button" data-ending="work">See projects</button>${email ? `<a data-ending="email" href="${esc(email)}">Get in touch</a>` : ''}</p>`;
 const part = selector => card.querySelector(selector);
 

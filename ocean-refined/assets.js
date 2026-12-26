@@ -303,17 +303,6 @@ export async function responseBytes(response,gzipped=false) {
   return new Response(zipped?stream.pipeThrough(new DecompressionStream('gzip')):stream).arrayBuffer();
 }
 
-// Vercel serves GLBs as binary. The published build provides their gzip
-// transport alongside the source model; null leaves the GLTFLoader fallback.
-const GZIPPED = false;
-export async function modelBytes(url) {
-  if (!GZIPPED || typeof DecompressionStream !== 'function') return null;
-  try {
-    const response = await fetch(url + '.gz');
-    return response.ok ? await responseBytes(response,true) : null;
-  } catch { return null; }
-}
-
 // A skinned model's joint indices arrive as unsigned shorts. Direct3D has no vertex format that feeds those to the
 // float input the skinning shader reads, so a browser drawing through it rebuilds the vertex shader for that layout at
 // the model's first draw: a tenth of a second in the graphics process for every skinned program, in the middle of a

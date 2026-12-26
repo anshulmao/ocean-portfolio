@@ -28,14 +28,14 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   const links = about.links || [];
 
   const card = document.createElement('section');
-  const masthead = document.querySelector('.masthead');
-  card.id = 'diver-profile'; card.className = 'diver-profile'; card.hidden = true; card.tabIndex = -1;
+  const bar = document.querySelector('.site-bar');
+  card.id = 'diver-profile'; card.className = 'diver-profile w-card'; card.hidden = true; card.tabIndex = -1;
   card.setAttribute('role', 'dialog'); card.setAttribute('aria-labelledby', 'diver-profile-name');
   // Two pages (round 19, the owner's notes): About me, as ever, and Last dive, the dive log in small, which
   // surface-ending.js hands over when a dive ends (setDive). Until there has been a dive the card is the one page and
   // has no tabs. After one, Last dive is the page it opens on, and the tabs turn between the two, so the dive's card
   // and the profile are one card in one place over the diver, never two side by side.
-  card.innerHTML = `<button type="button" class="diver-profile-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  card.innerHTML = `<button type="button" class="w-btn w-round w-bare diver-profile-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div class="diver-profile-bar"><div class="diver-profile-tabs" role="tablist" aria-label="Pages" hidden><button type="button" role="tab" id="diver-profile-tab-dive" data-page="dive" aria-controls="diver-profile-page-dive">Last dive</button><button type="button" role="tab" id="diver-profile-tab-about" data-page="about" aria-controls="diver-profile-page-about">About me</button></div>
   <button type="button" class="diver-profile-theme" role="switch" aria-checked="false" aria-label="Dark mode"><span class="diver-profile-theme-track" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><i></i></span></button></div>
   <div class="diver-profile-page" id="diver-profile-page-dive" role="tabpanel" aria-labelledby="diver-profile-tab-dive" hidden></div>
@@ -43,7 +43,7 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
   <header class="diver-profile-head"><img alt="" width="72" height="72" decoding="async"><div><p class="diver-profile-kicker">Hi, I’m</p><h2 id="diver-profile-name"></h2><p class="diver-profile-role"></p><p class="diver-profile-base"></p></div></header>
   <p class="diver-profile-body"></p>
   <p class="diver-profile-note"></p>
-  <footer class="diver-profile-actions"><button type="button" class="diver-profile-more" data-section="profile">More about me <span aria-hidden="true">→</span></button><button type="button" class="diver-profile-resume" data-section="resume">Résumé</button><span class="diver-profile-links"></span></footer>
+  <footer class="diver-profile-actions"><button type="button" class="w-btn w-go diver-profile-more" data-section="profile">More about me</button><button type="button" class="w-btn diver-profile-resume" data-section="resume">Résumé</button><span class="diver-profile-links"></span></footer>
   </div>
   <i class="diver-profile-tail" aria-hidden="true"></i>`;
   const tabs = card.querySelector('.diver-profile-tabs'), pages = { dive: card.querySelector('#diver-profile-page-dive'), about: card.querySelector('#diver-profile-page-about') };
@@ -223,8 +223,8 @@ export function createDiverProfile({ diver, camera, canvas, glow, available, set
     return { x: rect.left + (ndc.x + 1) / 2 * rect.width, y: rect.top + (1 - ndc.y) / 2 * rect.height, behind: ndc.z > 1 };
   }
   function place() {
-    // Keep the card below the masthead on short screens and let its content scroll.
-    const ceiling = Math.max(EDGE, Math.ceil((masthead?.getBoundingClientRect().bottom ?? 0) + 8));
+    // Keep the card below the section bar on short screens and let its content scroll.
+    const ceiling = Math.max(EDGE, Math.ceil((bar?.getBoundingClientRect().bottom ?? 0) + 8));
     card.style.maxHeight = `${innerHeight - ceiling - EDGE}px`;
     const { x, y } = anchor(), width = card.offsetWidth, height = card.offsetHeight;
     const left = Math.min(Math.max(EDGE, x - width / 2), innerWidth - width - EDGE);

@@ -4,24 +4,14 @@
    portfolio-entry.css, hud.css and motion.css. No backdrop blur anywhere over the moving scene. */
 
 /* Brightness lives in Settings → General → Lighting; the floating quick panel is retired. */
-.brightness-quick{display:none!important}
 
-/* The wordmark and settings button, everywhere */
-.wordmark{font:500 15px/1.3 var(--o-display);letter-spacing:.42em}
-.wordmark span{font-size:9.5px;letter-spacing:.22em;margin-top:5px;opacity:.72}
-.masthead-end{display:flex;align-items:center;gap:10px;pointer-events:auto}
+/* The section bar (portfolio-ui.css) belongs to the surface. Anywhere else only its settings button stays, in the HUD's corner. */
+.masthead .site-bar{pointer-events:auto}
 html body .settings-toggle[aria-expanded] :is(path,circle):nth-child(n){translate:none;rotate:none;opacity:1;scale:none}
-
-/* Navigation: one hologram strip beside the settings button, in the same ink as the masthead controls */
-
-.surface-nav{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--holo-dim);border-radius:3px;background:var(--holo-fill);box-shadow:var(--holo-glow);text-shadow:var(--holo-text-glow)}
-.surface-nav a{padding:8px 14px;border-radius:2px;color:var(--holo-ink);font:500 12px/1 var(--holo-font);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:background-color 160ms var(--ease)}
-.surface-nav a:hover{background:var(--holo-fill-hover)}
-.surface-nav a:focus-visible{outline:2px solid var(--holo-focus);outline-offset:2px}
-
 body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .surface-nav{display:none}
-/* Settings opens under its button, which now sits at the right of the masthead */
-@media(min-width:601px){html body .settings-menu{left:auto;right:var(--pad)}html body[data-submerged="true"] .settings-menu{right:calc(var(--pad) + var(--map-size,136px) + 12px)}}
+body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .site-bar{position:static;margin:0 0 0 auto;padding:0;border:0;background:none;box-shadow:none}
+body:is([data-submerged="true"],[data-exploring="true"],[data-safety-stop="true"]) .site-bar .settings-toggle{border:1px solid var(--holo-dim);border-radius:var(--ui-radius);background:var(--ui-deep-raised);color:var(--ui-foam)}
+/* Settings opens under its button: below the section bar at the surface, in the corner elsewhere. */
 
 /* Keep the headline readable over bright sky without boxing it */
 html body:not([data-submerged="true"]) .scene-shade{background:var(--o-wash),linear-gradient(180deg,#ffffff0d,transparent 32%,transparent 70%,#022f455e)}
@@ -39,20 +29,15 @@ html body:not([data-submerged="true"]) .hero .surface-copy .lede{max-width:520px
    pale guided dive. Then one quiet row of text links to the work: the portfolio over the ocean, the site map, and the
    page without 3D. Nothing is folded away, so nothing unfolds off screen. */
 html body:not([data-submerged="true"]) .portfolio-actions{justify-content:flex-start;gap:12px;margin-top:36px}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button){min-height:56px;padding:0 26px;gap:12px;font:500 16px/1 var(--o-display);letter-spacing:0;transition:translate 180ms var(--ease),background-color 160ms var(--ease),box-shadow 200ms var(--ease),opacity 200ms var(--ease)}
+html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button){min-height:54px;padding:0 24px;gap:11px}
 html body:not([data-submerged="true"]) .portfolio-actions .dive-button svg{width:18px;height:18px}
 html body:not([data-submerged="true"]) .portfolio-actions .dive-button .dive-flag{margin-right:2px}
 html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button):disabled{opacity:.78;cursor:default}
-.guided-button{pointer-events:auto;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:100px;background:var(--glass);color:var(--ink);cursor:pointer;white-space:nowrap}
+.guided-button{pointer-events:auto;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
 .guided-button svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.guided-button small{margin-left:2px;padding:4px 8px;border-radius:100px;background:color-mix(in srgb,currentColor 9%,transparent);font:500 11.5px/1 var(--o-display);letter-spacing:.02em;color:var(--o-ink-2)}
-html body:not([data-submerged="true"]) .portfolio-actions .guided-button:not(:disabled):hover{background:var(--active)}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button):not(:disabled):hover{translate:0 -2px}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button):not(:disabled):active{translate:0 1px}
-html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body:is([data-submerged="true"],[data-exploring="true"]) :is(.guided-button,.portfolio-links){display:none}
 /* Back to the full hero after looking around at the surface (a touch drag on the water leaves no Escape to press). */
-.explore-back{display:none;pointer-events:auto;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:100px;background:var(--glass);color:var(--ink);font:500 14px/1 var(--o-display);cursor:pointer}
+.explore-back{display:none;pointer-events:auto;align-items:center;gap:8px;padding:0 16px;cursor:pointer}
 .explore-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body[data-exploring="true"]:not([data-submerged="true"]) .explore-back{display:inline-flex}
 
@@ -64,25 +49,20 @@ html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-l
 .portfolio-links .hero-link:hover{text-decoration-color:currentColor}
 .portfolio-links .hero-link:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:3px}
 
-
 /* Availability never waits for motion: the actions and navigation lift into place
    without starting transparent, including the replay when the world becomes ready. */
 @keyframes surface-lift{from{translate:0 10px}}
-html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.surface-nav,.settings-toggle,.portfolio-links){animation:surface-lift var(--journey-standard,.6s) var(--journey-in,cubic-bezier(.2,.7,.2,1)) var(--arrive,0ms) backwards}
+html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.site-bar,.portfolio-links){animation:surface-lift var(--journey-standard,.6s) var(--journey-in,cubic-bezier(.2,.7,.2,1)) var(--arrive,0ms) backwards}
 
 /* The look pad sits bottom right and stays quiet until wanted */
 
 /* The surface's bottom row: the location, the hint and the look pad on one line, as far from the bottom edge as the
-   masthead is from the top, and at the same gutters (--pad) as the wordmark, the hero and the settings button. */
+   section bar is from the top, and at the hero's gutters (--pad). */
 html body:not([data-submerged="true"]) .scene-footer{bottom:var(--hud-top);min-height:42px}
 html body:not([data-submerged="true"]) .view-controls{left:auto;right:var(--pad);bottom:calc(var(--hud-top) + 2px);opacity:.5;transition:opacity 200ms var(--ease)}
 html body:not([data-submerged="true"]) .view-controls:is(:hover,:focus-within){opacity:1}
 
-
-
-
 @media(max-width:900px){
-  .surface-nav{display:none}
   html body:not([data-submerged="true"]) .view-controls{display:none}
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .hero{width:calc(100vw - 2*var(--pad))}
 }
@@ -127,6 +107,5 @@ html body:not([data-submerged="true"]) .view-controls:is(:hover,:focus-within){o
   html body:not([data-submerged="true"]):not([data-exploring="true"]) .portfolio-links{margin-top:12px}
 }
 @media(prefers-reduced-motion:reduce){
-  html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.surface-nav,.settings-toggle,.portfolio-links){animation:none}
-  html body:not([data-submerged="true"]) .portfolio-actions :is(.dive-button,.guided-button):hover{translate:none}
+  html body :is(.portfolio-actions .dive-button,.portfolio-actions .guided-button,.site-bar,.portfolio-links){animation:none}
 }

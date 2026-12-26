@@ -2,22 +2,11 @@ import './ambient-audio.js';
 
 const menu = document.querySelector('#settings-menu');
 const general = menu.querySelector('#settings-general-content');
-const quick = document.createElement('div');
-quick.className = 'settings-primary-quick';
-quick.setAttribute('role', 'group');
-quick.setAttribute('aria-label', 'Quick settings');
-general.before(quick);
 const body = menu.querySelector('.settings-body');
-body.append(document.getElementById('settings-quick'), document.getElementById('settings-surface-now'));
-// Move the original controls so their state, accessible names and handlers stay shared.
-for (const id of ['sound-mute', 'time-cycle', 'weather-glyph']) {
-  const button = document.getElementById(id);
-  button.hidden = false;
-  quick.append(button);
-}
+// What the dive offers comes first; how the scene looks and sounds follows.
+body.prepend(document.getElementById('settings-surface-now'), document.getElementById('settings-quick'));
 const volume = document.querySelector('#sound-volume').closest('.movement-field');
-volume.classList.add('settings-main-volume');
-quick.after(volume);
+general.before(volume);
 const surface = document.createElement('section');
 surface.className = 'settings-surface-controls';
 surface.setAttribute('aria-label', 'Surface settings');

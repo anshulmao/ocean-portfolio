@@ -35,8 +35,14 @@ try {
     });
     await step(8);
     const button = page.locator(touch?'.touch-actions .bloom':'.dive-tools .bloom');
-    assert.ok(await button.isVisible());
-    const pulse = ()=>touch ? button.tap() : page.keyboard.press('b');
+    // On touch the pulse waits in the tray, which closes again after each one.
+    const pulse = async ()=>{
+      if (!touch) return page.keyboard.press('b');
+      await page.locator('.touch-more').tap();
+      await button.tap();
+      assert.equal(await button.isVisible(),false,'the tray closes after a pulse');
+    };
+    if (!touch) assert.ok(await button.isVisible());
     await pulse();
     await step(.85);
     await capture('ring');

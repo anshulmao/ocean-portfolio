@@ -36,16 +36,16 @@ export function renderBookshelf(escape) {
   }).join('');
   return `<section class="daybreak-bookshelf bound" id="bookshelf" aria-labelledby="bookshelf-title">
     <header class="daybreak-bookshelf-heading">
-      <div><h1 id="bookshelf-title">Bookshelf</h1><p>What I'm reading and what I've finished.</p></div>
+      <div><h1 id="bookshelf-title" class="flush">Bookshelf</h1><p>What I'm reading and what I've finished.</p></div>
       <span class="daybreak-library-count">${books.length} books</span>
     </header>
     <div class="daybreak-library" data-bookshelf>
       <div class="daybreak-library-shelves">
         ${groups}
-        <div class="daybreak-bookshelf-controls">
-          <p>Click a spine to pull out a book. Arrow keys browse the shelf.</p>
-          <label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label>
-        </div>
+      </div>
+      <div class="daybreak-bookshelf-controls">
+        <p>Click a spine to pull out a book. Arrow keys browse the shelf.</p>
+        <label class="daybreak-book-sound"><input type="checkbox" checked data-book-sound> Sound</label>
       </div>
       <aside class="daybreak-book-detail" aria-label="Selected book">
         <div class="daybreak-book-display">

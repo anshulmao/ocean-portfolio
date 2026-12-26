@@ -41,7 +41,15 @@ async function pageFor({pathName='/',mode='normal',reduce=false,desktop=false}={
     }
     return route.continue();
   });
-  if(mode==='no-webgl'||mode==='no-canvas')await context.addInitScript(mode=>{
+  // Keep the WebGL picture readable after it has been shown, so the horizon check can look at it.
+  await context.addInitScript(()=>{
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,options){
+      return getContext.call(this,type,/webgl/i.test(type)?{...options,preserveDrawingBuffer:true}:options);
+    };
+  });
+  // The last two break the 2D fallback, so they take WebGL away to reach it.
+  if(['no-webgl','no-canvas','stalled-texture','black-backing'].includes(mode))await context.addInitScript(mode=>{
     const getContext=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       return mode==='no-canvas'||/webgl/i.test(type)?null:getContext.call(this,type,...args);
@@ -108,7 +116,7 @@ async function visibleMotion(page,label,{expected=true}={}){
 async function waitCanvas(page,theme){
   await page.waitForFunction(selector=>{
     const canvas=document.querySelector(selector);
-    return canvas?.dataset.motionRenderer==='css'||(canvas?.classList.contains('is-playing')&&canvas.dataset.motionRenderer==='2d'&&Number(canvas.dataset.motionTime)>.2);
+    return canvas?.dataset.motionRenderer==='css'||(canvas?.classList.contains('is-playing')&&['webgl','2d'].includes(canvas.dataset.motionRenderer)&&Number(canvas.dataset.motionTime)>.2);
   },canvasScene(theme),{timeout:10000});
 }
 async function switchNight(page){
@@ -129,8 +137,13 @@ async function verifySingleHorizon(page,theme){
   }
   const bands=await canvas.evaluate(canvas=>{
     const original=document.createElement('canvas');original.width=canvas.width;original.height=canvas.height;
-    const ctx=original.getContext('2d');ctx.drawImage(canvas.parentElement.querySelector('img'),0,0,original.width,original.height);
-    const actual=canvas.getContext('2d');
+    // Cropped as the screen crops it (object-fit: cover); the 2D canvas already has the picture's own shape.
+    const ctx=original.getContext('2d'),img=canvas.parentElement.querySelector('img');
+    const [left,top]=getComputedStyle(canvas).objectPosition.split(' ').map(v=>parseFloat(v)/100);
+    const scale=Math.max(canvas.width/img.naturalWidth,canvas.height/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+    ctx.drawImage(img,(canvas.width-w)*left,(canvas.height-h)*top,w,h);
+    const actual=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    actual.canvas.width=canvas.width;actual.canvas.height=canvas.height;actual.drawImage(canvas,0,0);
     const mae=(y,h)=>{
       const rect=[Math.round(canvas.width*.18),Math.round(canvas.height*y),Math.round(canvas.width*.65),Math.round(canvas.height*h)];
       const a=ctx.getImageData(...rect).data,b=actual.getImageData(...rect).data;
@@ -178,8 +191,8 @@ try{
       await visibleMotion(page,pathName==='/'?'root-reduced':'profile-reduced',{expected:false});
       await close(f);
     }
-    // A fine-pointer context first tries GL, then must switch to its single
-    // normalized 2D canvas. A touch context skips GL altogether.
+    // Every context first tries GL, then must switch to its single
+    // normalized 2D canvas where that is not there.
     const gl=await pageFor({mode:'no-webgl',desktop:true});
     await waitCanvas(gl.page,'day');await verifySingleHorizon(gl.page,'day');
     await visibleMotion(gl.page,'no-webgl-day');await switchNight(gl.page);await waitCanvas(gl.page,'night');await verifySingleHorizon(gl.page,'night');await visibleMotion(gl.page,'no-webgl-night');await close(gl);

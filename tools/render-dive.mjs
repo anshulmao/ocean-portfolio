@@ -6,6 +6,7 @@
 // depth-gauge fallback for browsers without scroll timelines or visitors who request reduced motion. Links, anchors and
 // disclosures work without JavaScript.
 import {readingIcon as icon} from './reading-icons.mjs';
+import {flush} from './daybreak-chrome.mjs';
 import {projectCopy} from './daybreak-copy.mjs';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 
@@ -181,14 +182,15 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const playable = rimRush ? links.shift() : null;
     const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true, true)}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
-    return `<article class="dv-case" style="${accentStyle(entry.id)}">
+    const first = media[screens[0]];
+    return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}</header>
+      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}</header>
       <div class="case-notes">
         <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
         <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
       </div>
-      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title"${hasPortraits ? ' data-portrait-gallery' : ''}>
+      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
         <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
         <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
       <section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', !rimRush, true)}</section>

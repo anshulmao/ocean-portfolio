@@ -184,6 +184,7 @@ export function createExploration(canvas, wake, settings=savedSettings) {
   listen(document,'pointerlockerror',lockFailed);
   // What the touch buttons and the gamepad buttons can ask for besides swimming.
   function act(name){
+    if(window.oceanShore?.active){window.oceanShore.press(name);return;}   // ashore, the island answers (island-walk.js)
     if(name==='lamp'){if(!suspended&&lastSubmerged)setLamp(!state.lamp);}
     else if(name==='camera'){if(!suspended&&lastSubmerged)togglePerspective();}
     else if(name==='interact'){if(state.mode==='surface'&&!suspended)document.getElementById('dive')?.click();else if(interactPrompt&&!interactPrompt.hidden)interactPrompt.click();}
