@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {renderDaybreakHome} from './render-daybreak.mjs';
+import {daybreakMission, renderDaybreakHome} from './render-daybreak.mjs';
 import {renderBookshelf} from './render-bookshelf.mjs';
 import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_ASSETS, DAYBREAK_SURFACE_SCRIPT, SHARED_STYLES} from './daybreak-chrome.mjs';
 import {buildPortfolioFaq} from './build-portfolio-faq.mjs';
@@ -32,7 +32,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   const person = {'@context': 'https://schema.org', '@type': 'Person', '@id': origin + '/#person', name: 'Anshul Ramprasad',
     url: origin + '/', jobTitle: overview.role ?? overview.tag, sameAs: overview.links.filter((link) =>
       /^https:\/\/(?:www\.)?(?:linkedin\.com|github\.com)\//.test(link.url)).map((link) => link.url)};
-  const description = esc(overview.summary);
+  const description = esc(daybreakMission);
   const canonical = esc(origin + '/');
   const social = esc(origin + '/assets/portfolio/daybreak-share.jpg');
   const socialAlt = 'Daybreak portfolio home: Between dives, I build AI products.';

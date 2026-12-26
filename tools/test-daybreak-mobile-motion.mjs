@@ -28,8 +28,8 @@ const themeScene=theme=>'.shore-scene[data-scene="'+(theme==='day'?'dawn':'night
 const canvasScene=theme=>themeScene(theme)+' canvas';
 const results=[];
 
-async function pageFor({pathName='/',mode='normal',reduce=false,desktop=false}={}){
-  const context=await browser.newContext({...(!desktop?mobile:{viewport:{width:390,height:844}}),reducedMotion:reduce?'reduce':'no-preference'});
+async function pageFor({pathName='/',mode='normal',reduce=false,desktop=false,viewport}={}){
+  const context=await browser.newContext({...(!desktop?mobile:{viewport:{width:390,height:844}}),...(viewport?{viewport}:{}),reducedMotion:reduce?'reduce':'no-preference'});
   const errors=[];
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -158,6 +158,33 @@ async function verifySingleHorizon(page,theme){
   console.log(theme+' horizon',JSON.stringify(bands));
 }
 async function close(f){assert.deepEqual(f.errors,[]);await f.context.close();}
+// Check the static text bands in the same actual iPhone rendering used for the motion tests, including a short browser.
+async function verifyHeroPlacement(){
+  for(const viewport of [{width:320,height:568},{width:390,height:664},{width:430,height:932},{width:844,height:390}]){
+    const f=await pageFor({viewport,reduce:true});
+    const {page}=f;
+    try{
+      for(const theme of ['day','night']){
+        if(theme==='night')await switchNight(page);
+        const p=await page.evaluate(()=>{
+          const r=(name)=>document.querySelector(name).getBoundingClientRect();
+          const hero=r('#top'),nav=r('.site-bar'),title=r('#daybreak-title'),actions=r('.shore-actions');
+          const name=r('.shore-identity'),mission=r('.shore-mission');
+          const waterY=hero.top+(matchMedia('(max-aspect-ratio: 3/4)').matches
+            ? hero.height*.5+Math.max(hero.height,innerWidth*2.1)*.09 : hero.height*.48);
+          return {title:title.top,nav:nav.bottom,titleEnd:title.bottom,actionTop:actions.top,actionEnd:actions.bottom,
+            name:name.top,nameEnd:name.bottom,mission:mission.top,missionEnd:mission.bottom,waterY,heroEnd:hero.bottom,
+            contained:Math.max(title.right,actions.right,mission.right)<=innerWidth+1};
+        });
+        assert.ok(p.title>=p.nav-1 && p.actionTop>=p.titleEnd-1 && p.actionTop-p.titleEnd<=32
+          && p.name>=Math.max(p.waterY,p.actionEnd)-1 && p.mission>=p.nameEnd-1
+          && p.missionEnd<=p.heroEnd && p.contained,JSON.stringify({viewport,theme,p}));
+        await capture(page,'hero-layout-'+viewport.width+'x'+viewport.height+'-'+theme);
+      }
+    }finally{await close(f);}
+  }
+}
+
 try{
   browser=process.env.HERO_BROWSER==='chromium'?await launchBrowser():await webkit.launch();
   if(baseline){
@@ -169,6 +196,7 @@ try{
     await visibleMotion(normal.page,'baseline-normal-day');
     await close(normal);
   }else{
+    await verifyHeroPlacement();
     for(const pathName of ['/','/profile.html']){
       const f=await pageFor({pathName});const {page}=f;
       await waitCanvas(page,'day');await verifySingleHorizon(page,'day');

@@ -37,6 +37,8 @@ function renderFaq(escape, assetRoute) {
   </section><script type="module" src="${assetRoute}faq-load.js"></script>`;
 }
 
+export const daybreakMission = "I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.";
+
 export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const about = content.about.entries.find((e) => e.id === 'overview');
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
@@ -53,8 +55,10 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     const shape = !cover && entry.id !== 'wattmana' ? ' dv-find-item--line' : featured ? ' dv-find-item--featured' : '';
     const art = entry.id === 'wattmana'
       ? image('wattmana-home', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px') + image('wattmana-my-use', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px')
-      : cover
-        ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
+      : entry.id === 'sage'
+        ? image('sage', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px') + image('sage-health-trends', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px')
+        : cover
+          ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${shape}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
@@ -96,8 +100,10 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
-      <div class="shore-copy bound"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
+      <div class="shore-copy bound"><div class="shore-intro"><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
+        </div>
+        <div class="shore-details"><p class="shore-identity">Anshul Ramprasad · AI product manager · Kuala Lumpur</p><p class="shore-mission">${escape(daybreakMission)}</p></div>
       </div>
     </section>
   </div>

@@ -193,6 +193,27 @@ try {
     assert.equal((await page.goto(entry)).status(), 200);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main h1').count(), 1);
+    assert.equal(await page.getByRole('heading', {level: 1, name: 'Between dives, I build AI products.'}).count(), 1);
+    const mission = 'I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.';
+    assert.equal(await page.locator('.shore-mission').textContent(), mission);
+    assert.equal(await page.locator('meta[name=description]').getAttribute('content'), mission);
+    const placement = await page.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const nav = rect('.site-bar'), hero = rect('#top'), heading = rect('#daybreak-title');
+      const buttons = rect('.shore-actions'), name = rect('.shore-identity'), mission = rect('.shore-mission');
+      const waterline = hero.top + (matchMedia('(max-aspect-ratio: 3/4)').matches
+        ? hero.height * .5 + Math.max(hero.height,innerWidth * 2.1) * .09
+        : hero.height * .48);
+      return {navBottom:nav.bottom, titleTop:heading.top, titleBottom:heading.bottom,
+        buttonsTop:buttons.top, buttonsBottom:buttons.bottom, nameTop:name.top, nameBottom:name.bottom,
+        missionTop:mission.top, missionBottom:mission.bottom, waterline, heroBottom:hero.bottom,
+        contained:mission.left >= hero.left && mission.right <= hero.right};
+    });
+    assert.ok(placement.titleTop >= placement.navBottom - 1
+      && placement.buttonsTop >= placement.titleBottom - 1 && placement.buttonsTop - placement.titleBottom <= 32
+      && placement.nameTop >= Math.max(placement.buttonsBottom, placement.waterline) - 1
+      && placement.missionTop >= placement.nameBottom - 1 && placement.missionBottom <= placement.heroBottom
+      && placement.contained, `title, actions, and open-water copy at ${width}px: ${JSON.stringify(placement)}`);
     assert.equal(await page.locator('#experience .daybreak-resume-download').count(), 0);
     assert.equal(await page.locator('#contact .daybreak-resume-download').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
@@ -222,6 +243,7 @@ try {
     if (width === 390 || width === 1440) await verifySectionMark(page);
     assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
       nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
+    assert.deepEqual(await page.locator('#file-sage .dv-find-art img').evaluateAll(images=>images.map(img=>img.getAttribute('src'))), ['/assets/portfolio/sage-home.png','/assets/portfolio/sage-health-trends.jpg']);
     assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
     assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).count(), 0);
     assert.equal(await page.locator('#file-rim-rush a').count(), 1);
@@ -252,6 +274,21 @@ try {
     for (const link of cases) {
       assert.equal((await page.goto(link)).status(), 200);
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
+      if (link.endsWith('/rae/')) {
+        assert.match(await page.locator('#story-what').textContent(), /350\+ enterprise users/);
+        assert.match(await page.locator('.case-outcome').textContent(), /Rae was directly responsible for RM 80M in TCV growth/);
+        assert.match(await page.locator('.case-outcome').textContent(), /15 to 175 in two months/);
+      }
+      if (link.endsWith('/reengage/')) {
+        assert.match(await page.locator('.case-outcome').textContent(), /delivered RM 300K\+ in TCV and 120 qualified leads per month/);
+        assert.match(await page.locator('.case-outcome').textContent(), /400\+ leads in under four months/);
+        assert.match(await page.locator('.case-outcome').textContent(), /earlier pilot/);
+      }
+      if (link.endsWith('/sage/')) {
+        assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);
+        assert.equal(await page.locator('[data-screen-slide][data-screen-portrait]').count(),8);
+        assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'),/sage-home\.png$/);
+      }
       if (link.endsWith('/rim-rush/')) {
         const play = page.getByRole('link', {name: /Try Rim Rush/});
         assert.equal(await play.getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
@@ -319,6 +356,13 @@ try {
   }
 
   await verifyTallWindow();
+
+  const oceanEntry = await browser.newPage({javaScriptEnabled: false, reducedMotion: 'reduce'});
+  assert.equal((await oceanEntry.goto(entry + 'ocean.html')).status(), 200);
+  assert.equal(await oceanEntry.locator('.surface-copy h1').textContent(), 'Welcome to my reef.');
+  assert.equal(await oceanEntry.locator('#dive').count(), 1);
+  await oceanEntry.close();
+
   const routes = await browser.newPage({ reducedMotion: 'reduce' });
   for (const [from, to, anchor] of [
     ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],

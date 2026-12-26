@@ -70,6 +70,19 @@ try {
     await page.keyboard.press('Escape');
     await dialog.locator('.arc-lightbox[open]').waitFor({state:'hidden'});
     assert.equal(await dialog.getAttribute('open'),'');
+    await page.evaluate(() => window.oceanArchive.open('projects', 'sage'));
+    assert.equal(await page.evaluate(() => window.oceanArchive.current?.entry), 'sage');
+    await gallery.waitFor();
+    assert.equal(await gallery.locator('.arc-slide[data-orientation="portrait"]').count(),8);
+    assert.equal(await gallery.getAttribute('data-coverflow-kind'),'portrait');
+    assert.equal(await gallery.locator('.arc-slide figcaption').filter({hasText:'Live demo · sample data'}).count(),8);
+    await gallery.press('ArrowLeft');
+    await page.waitForFunction(() => document.querySelector('.arc-carousel-count')?.textContent === '8 / 8');
+    await gallery.locator('[data-coverflow-current="true"] .media-full').click();
+    await dialog.locator('.arc-lightbox[open]').waitFor();
+    assert.match(await dialog.getByRole('link',{name:'Open original in a new tab'}).getAttribute('href'),/sage-onboarding-medications\.jpg$/);
+    await page.keyboard.press('Escape');
+    await dialog.locator('.arc-lightbox[open]').waitFor({state:'hidden'});
 
     assert.deepEqual(problems, []);
     await page.close();

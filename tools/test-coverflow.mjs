@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 let browser;
-const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['ocean-world','wide',2],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
+const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['sage','portrait',8],['ocean-world','wide',2],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
 async function screenshot(page,label){
   const buffer=await page.locator('.case-gallery').screenshot({scale:'css',animations:'allow'});
   if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),buffer);}
@@ -111,6 +111,12 @@ try{
      assert.equal(cta.heading,'center');assert.equal(cta.body,'left');assert.equal(cta.group,'center');assert.equal(cta.linkHeading,null);assert.equal(cta.valid,true);
      const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
      await measure(page,num,kind);
+     if(id==='sage'){
+       assert.equal(await track.locator('[data-screen-slide] img[width="512"][height="936"]').count(),8);
+       assert.equal(await track.locator('[data-screen-slide] figcaption').filter({hasText:'Live demo · sample data'}).count(),8);
+       assert.ok((await track.locator('[data-screen-slide] .screen-view').first().getAttribute('href')).endsWith('/sage-home.png'));
+       assert.ok((await track.locator('[data-screen-slide] .screen-view').last().getAttribute('href')).endsWith('/sage-onboarding-medications.jpg'));
+     }
      const before=await screenshot(page,`${width}-${id}-day`);
      if(id==='rae'&&width>=1000&&shots){
        // Keep an actual viewport capture as well as the gallery crop so the
@@ -133,7 +139,7 @@ try{
      assert.equal(await dialog.getByRole('link',{name:'Open original'}).getAttribute('href'),original);
      await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
      assert.ok(await active.evaluate(el=>document.activeElement===el));
-     if(id==='rae'||id==='wattmana'){
+     if(id==='rae'||id==='wattmana'||id==='sage'){
        // Horizontal real browser pointer drag, with normal click suppression.
        await track.scrollIntoViewIfNeeded();const box=await track.boundingBox(),x=box.x+box.width*.68,y=box.y+Math.min(box.height*.45,150);
        const current=await track.locator('[data-coverflow-current="true"]').evaluate(el=>[...el.parentElement.children].indexOf(el));
@@ -156,7 +162,7 @@ try{
      await page.goto(origin+'/'); // return through canonical entry before the next case.
      console.log(width,id,kind,num,'native ratio/wrap/arrows/side tap/lightbox passed');
    }
-   for(const [id,n] of [['sage',1],['openclaw',0]]){
+   for(const [id,n] of [['openclaw',0]]){
      await page.goto(origin+`/projects/${id}/`);
      assert.equal(await page.locator('[data-screen-slide]').count(),n);assert.equal(await page.locator('[data-coverflow]').count(),0);
    }
@@ -166,6 +172,8 @@ try{
  }
  const plain=await newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const page=await plain.newPage();await page.goto(origin+'/projects/rae/');
- assert.equal(await page.locator('[data-coverflow]').count(),0);assert.equal(await page.locator('[data-screen-slide] a.screen-view').count(),5);await plain.close();
- console.log('Passed '+(widths.length*cases.length)+' responsive multi-image gallery cases, single/empty cases and no-JS/reduced-motion.');
+ assert.equal(await page.locator('[data-coverflow]').count(),0);assert.equal(await page.locator('[data-screen-slide] a.screen-view').count(),5);
+ await page.goto(origin+'/projects/sage/');
+ assert.equal(await page.locator('[data-coverflow]').count(),0);assert.equal(await page.locator('[data-screen-slide] a.screen-view').count(),8);await plain.close();
+ console.log('Passed '+(widths.length*cases.length)+' responsive multi-image gallery cases, empty cases and no-JS/reduced-motion.');
 }finally{await browser?.close();server.close();}
