@@ -243,6 +243,7 @@ try {
     if (width === 390 || width === 1440) await verifySectionMark(page);
     assert.deepEqual(await page.locator('.daybreak-action, .daybreak-switch, .daybreak-resume-download').evaluateAll(
       nodes => [...new Set(nodes.map(node => getComputedStyle(node).borderRadius))]), ['999px']);
+    assert.deepEqual(await page.locator('#file-sage .dv-find-art img').evaluateAll(images=>images.map(img=>img.getAttribute('src'))), ['/assets/portfolio/sage-home.png','/assets/portfolio/sage-health-trends.jpg']);
     assert.equal(await page.locator('#file-rim-rush .dv-find-art img').getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
     assert.equal(await page.getByRole('link', {name: /Try Rim Rush/}).count(), 0);
     assert.equal(await page.locator('#file-rim-rush a').count(), 1);
@@ -283,7 +284,11 @@ try {
         assert.match(await page.locator('.case-outcome').textContent(), /400\+ leads in under four months/);
         assert.match(await page.locator('.case-outcome').textContent(), /earlier pilot/);
       }
-      if (link.endsWith('/sage/')) assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);
+      if (link.endsWith('/sage/')) {
+        assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);
+        assert.equal(await page.locator('[data-screen-slide][data-screen-portrait]').count(),8);
+        assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'),/sage-home\.png$/);
+      }
       if (link.endsWith('/rim-rush/')) {
         const play = page.getByRole('link', {name: /Try Rim Rush/});
         assert.equal(await play.getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');

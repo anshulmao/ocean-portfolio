@@ -294,6 +294,11 @@ for (const entry of PORTFOLIO_CONTENT.projects.entries) {
   entry.caseStudy = PROJECT_STORIES[entry.id];
   entry.role = entry.caseStudy.role ?? 'Solo: product, design and build';
 }
+Object.assign(PORTFOLIO_CONTENT.projects.entries.find(entry => entry.id === 'sage'), {
+  gallery: ['sage-daily-check-in', 'sage-measure-vitals', 'sage-health-trends', 'sage-recovery', 'sage-onboarding-profile', 'sage-onboarding-conditions', 'sage-onboarding-medications'],
+  galleryTitle: 'From onboarding to everyday care.',
+  galleryIntro: 'Live demo · sample data. Portrait crops of the hosted app; identifying fields redacted where present.'
+});
 Object.assign(PORTFOLIO_CONTENT.projects.entries.find(entry => entry.id === 'wattmana'), {
   gallery: ['wattmana-home', 'wattmana-story', 'wattmana-bills', 'wattmana-my-use'],
   galleryTitle: 'From the total to what explains it.',
@@ -334,7 +339,14 @@ export const PORTFOLIO_MEDIA = {
   'reengage-languages': { src: './assets/portfolio/rae-engage-languages.png', alt: 'Language menu with English, Bahasa Melayu and Chinese', caption: 'Choose a language', kind: 'product', width: 378, height: 517 },
   'reengage-plan': { src: './assets/portfolio/rae-engage-plan.png', alt: 'Business mobile plan card with its price and key features', caption: 'Explore a plan', kind: 'product', width: 377, height: 515 },
   'reengage-plan-details': { src: './assets/portfolio/rae-engage-plan-details.png', alt: 'Expanded mobile plan card showing contract and roaming details', caption: 'See plan details', kind: 'product', width: 379, height: 517 },
-  sage: { src: './assets/portfolio/sage.jpg', alt: 'Sage personal health demo interface', caption: 'Sage · Live demo interface', kind: 'product', width: 1280, height: 720 },
+  sage: { src: './assets/portfolio/sage-home.png', alt: 'Sage demo home with a daily check-in shortcut, a recovery dashboard and links to health tools', caption: 'Home and recovery dashboard · Live demo · sample data', description: 'Identifying details redacted.', kind: 'product', width: 512, height: 936 },
+  'sage-daily-check-in': { src: './assets/portfolio/sage-daily-check-in.jpg', alt: 'Sage daily check-in with mood, pain, medication and symptom controls', caption: 'Daily check-in · Live demo · sample data', description: 'Log how you feel and the activities you want to track.', kind: 'product', width: 512, height: 936 },
+  'sage-measure-vitals': { src: './assets/portfolio/sage-measure-vitals.jpg', alt: 'Sage measurement screen with vitals fields and recovery check controls', caption: 'Measure vitals · Live demo · sample data', description: 'Enter measurements and review recovery check-ins.', kind: 'product', width: 512, height: 936 },
+  'sage-health-trends': { src: './assets/portfolio/sage-health-trends.jpg', alt: 'Sage health dashboard with trend charts and a summary of example records', caption: 'Health trends · Live demo · sample data', description: 'See recent check-ins and measurements over time.', kind: 'product', width: 512, height: 936 },
+  'sage-recovery': { src: './assets/portfolio/sage-recovery.png', alt: 'Sage recovery timeline with example milestones and progress cards', caption: 'Recovery timeline · Live demo · sample data', description: 'Identifying details redacted.', kind: 'product', width: 512, height: 936 },
+  'sage-onboarding-profile': { src: './assets/portfolio/sage-onboarding-profile.png', alt: 'Sage onboarding step one with example profile and baseline information fields', caption: 'Onboarding 1 of 3 · Profile · Live demo · sample data', description: 'Identifying fields redacted.', kind: 'product', width: 512, height: 936 },
+  'sage-onboarding-conditions': { src: './assets/portfolio/sage-onboarding-conditions.jpg', alt: 'Sage onboarding step two showing optional condition categories and a custom entry field', caption: 'Onboarding 2 of 3 · Conditions · Live demo · sample data', description: 'Choose what you want to keep track of.', kind: 'product', width: 512, height: 936 },
+  'sage-onboarding-medications': { src: './assets/portfolio/sage-onboarding-medications.jpg', alt: 'Sage onboarding step three showing optional medication entry and a voice entry control', caption: 'Onboarding 3 of 3 · Medications · Live demo · sample data', description: 'Add medications or revisit this later.', kind: 'product', width: 512, height: 936 },
   'wattmana-home': { src: './assets/portfolio/wattmana-home.png', alt: 'WattMana home screen with the bill total, kWh used and how much of it the devices explain', caption: 'The bill at a glance', description: 'The amount due, the change from last month, and how much use is explained.', kind: 'product', width: 780, height: 1688 },
   'wattmana-story': { src: './assets/portfolio/wattmana-story.png', alt: 'First step of the bill story showing the amount due, 63% modelled and a 37% gap', caption: 'The bill as a short story', description: 'Each step adds one fact, in ringgit or kWh.', kind: 'product', width: 780, height: 1688 },
   'wattmana-bills': { src: './assets/portfolio/wattmana-bills.png', alt: 'Bills screen with the latest bill and a six-month chart of amounts due', caption: 'Six months of bills', description: 'Add a bill by scanning it; past bills show the trend.', kind: 'product', width: 780, height: 1688 },

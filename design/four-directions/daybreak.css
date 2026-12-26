@@ -266,7 +266,13 @@
   padding: 8px;
 }
 .daybreak-reading .project-wattmana .dv-find-art img { object-fit: contain; }
-.daybreak-reading .project-sage .dv-find-art img { object-position: 50% 33%; }
+.daybreak-reading .project-sage .dv-find-art {
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap:4px;
+  padding:8px;
+  background:#eff4ec;
+}
+.daybreak-reading .project-sage .dv-find-art img { object-fit: contain; }
 .daybreak-code { display: grid; place-items: center; font-size: 26px; color: var(--accent); }
 .daybreak-code svg { width: 1em; height: 1em; }
 .daybreak-reading .dv-find {

@@ -61,7 +61,7 @@ jobs:
         env:
           COVERFLOW_BROWSER: chromium
           COVERFLOW_WIDTHS: 320,390
-          COVERFLOW_CASES: rae,wattmana
+          COVERFLOW_CASES: rae,wattmana,sage
       - name: Guided return and replay
         run: node tools/test-guided-return-browser.mjs
       - run: npm run test:services:browser

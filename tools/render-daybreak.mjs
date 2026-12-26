@@ -55,8 +55,10 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     const shape = !cover && entry.id !== 'wattmana' ? ' dv-find-item--line' : featured ? ' dv-find-item--featured' : '';
     const art = entry.id === 'wattmana'
       ? image('wattmana-home', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px') + image('wattmana-my-use', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px')
-      : cover
-        ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
+      : entry.id === 'sage'
+        ? image('sage', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px') + image('sage-health-trends', false, '(max-width: 470px) 44vw, (max-width: 1100px) 22vw, 120px')
+        : cover
+          ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${shape}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
