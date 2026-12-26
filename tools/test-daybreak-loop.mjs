@@ -193,6 +193,18 @@ try {
     assert.equal((await page.goto(entry)).status(), 200);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main h1').count(), 1);
+    assert.equal(await page.getByRole('heading', {level: 1, name: 'Between dives, I build AI products.'}).count(), 1);
+    const mission = 'I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.';
+    assert.equal(await page.locator('.shore-mission').textContent(), mission);
+    assert.equal(await page.locator('meta[name=description]').getAttribute('content'), mission);
+    assert.ok(await page.locator('.shore-mission').evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const heading = document.querySelector('#daybreak-title').getBoundingClientRect();
+      const actions = document.querySelector('.shore-actions').getBoundingClientRect();
+      const hero = document.querySelector('#top').getBoundingClientRect();
+      return rect.top >= heading.bottom - 1 && rect.bottom <= actions.top + 1
+        && rect.left >= hero.left && rect.right <= hero.right && actions.bottom <= hero.bottom;
+    }), `hero mission and actions fit at ${width}px`);
     assert.equal(await page.locator('#experience .daybreak-resume-download').count(), 0);
     assert.equal(await page.locator('#contact .daybreak-resume-download').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
@@ -252,6 +264,15 @@ try {
     for (const link of cases) {
       assert.equal((await page.goto(link)).status(), 200);
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
+      if (link.endsWith('/rae/')) {
+        assert.match(await page.locator('#story-what').textContent(), /350\+ enterprise users/);
+        assert.match(await page.locator('.case-outcome').textContent(), /15 to 175 in two months/);
+      }
+      if (link.endsWith('/reengage/')) {
+        assert.match(await page.locator('.case-outcome').textContent(), /120 qualified leads per month and 400\+ leads in under four months/);
+        assert.match(await page.locator('.case-outcome').textContent(), /earlier pilot/);
+      }
+      if (link.endsWith('/sage/')) assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);
       if (link.endsWith('/rim-rush/')) {
         const play = page.getByRole('link', {name: /Try Rim Rush/});
         assert.equal(await play.getAttribute('href'), 'https://anshulmao.github.io/rim-rush/');
@@ -319,6 +340,13 @@ try {
   }
 
   await verifyTallWindow();
+
+  const oceanEntry = await browser.newPage({javaScriptEnabled: false, reducedMotion: 'reduce'});
+  assert.equal((await oceanEntry.goto(entry + 'ocean.html')).status(), 200);
+  assert.equal(await oceanEntry.locator('.surface-copy h1').textContent(), 'Welcome to my reef.');
+  assert.equal(await oceanEntry.locator('#dive').count(), 1);
+  await oceanEntry.close();
+
   const routes = await browser.newPage({ reducedMotion: 'reduce' });
   for (const [from, to, anchor] of [
     ['/profile.html?utm_source=linkedin#work', '/?utm_source=linkedin#projects', 'projects'],

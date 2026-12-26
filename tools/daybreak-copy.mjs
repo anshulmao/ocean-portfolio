@@ -2,20 +2,20 @@
 export const projectCopy = {
   rae: {
     title: 'Enterprise AI for sales teams',
-    product: 'Rae helps CelcomDigi’s enterprise sales teams research accounts, answer product questions and draft proposals from one workspace.',
-    contribution: 'I lead Rae’s roadmap, from watching how reps work to prototyping with engineers, running user acceptance tests and training teams after launch. I also built a 104-case evaluation in English, Malay and Chinese to check whether answers improved.',
-    outcome: 'Monthly active users rose from 15 to 175 across product improvements and rollout support. Rae has 350+ registered users.',
+    product: 'Rae is CelcomDigi’s enterprise AI sales-enablement platform, serving 350+ enterprise users across account management, pre-sales and business development.',
+    contribution: 'I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans.',
+    outcome: 'I analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months.',
   },
   reengage: {
     title: 'Customer-facing lead qualification agent',
-    product: 'Rae Engage helps CelcomDigi’s website visitors find a business mobile plan and passes qualified leads to sales for follow-up.',
-    contribution: 'I owned delivery from discovery and conversation design through staging tests, launch and weekly experiments. I brought client teams into the decisions, used Claude Code and Codex to contribute to the build, and used funnel data and sales feedback to refine the flow.',
-    outcome: 'Rae Engage captured 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%.',
+    product: 'Rae Engage is a live AI lead-capture agent that helps CelcomDigi’s website visitors find a business mobile plan and passes qualified leads to sales for follow-up.',
+    contribution: 'I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. I aligned sales, CX, privacy and engineering on the qualification journey, data handling, human handoff and Salesforce integration.',
+    outcome: 'Reported outcomes include 120 qualified leads per month and 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%.',
   },
   sage: {
     title: 'A personal agent for keeping up with care',
     product: 'Sage brings voice notes, check-ins and reminders together so people can keep track of their care and recovery between appointments.',
-    contribution: 'I built the prototype in one day at the Lovable Vibeathon and reached the final. It started with a workflow I used myself. I talked with physiotherapists to learn where it could help their patients. The prototype is not a clinical tool.',
+    contribution: 'I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. The one-day Lovable Vibeathon prototype reached the final. I talked with physiotherapists about where it could help their patients. The prototype is not a clinical tool.',
   },
   wattmana: {
     title: 'A clearer Malaysian electricity bill',

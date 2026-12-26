@@ -37,6 +37,8 @@ function renderFaq(escape, assetRoute) {
   </section><script type="module" src="${assetRoute}faq-load.js"></script>`;
 }
 
+export const daybreakMission = "I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.";
+
 export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const about = content.about.entries.find((e) => e.id === 'overview');
   const roles = [...content.experience.entries].sort((a,b) => (b.start ?? '').localeCompare(a.start ?? ''));
@@ -97,6 +99,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
       <div class="shore-copy bound"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
+        <p class="shore-mission">${escape(daybreakMission)}</p>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
       </div>
     </section>

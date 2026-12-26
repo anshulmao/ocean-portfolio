@@ -109,6 +109,14 @@
   width: fit-content;
   text-wrap: pretty;
 }
+.shore-copy > .shore-mission {
+  max-width: 42ch;
+  margin: clamp(15px,2.3vw,24px) 0 0;
+  font-size: clamp(15px,1.5vw,20px);
+  font-weight: 650;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
 .shore-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 34px; }
 .daybreak-action {
   min-height: 46px;

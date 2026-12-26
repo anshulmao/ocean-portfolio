@@ -54,13 +54,13 @@ export const PORTFOLIO_CONTENT = {
         tag: "Twimbit · Jan 2025 — present",
         // org / start / end restate the tag above for the dive log (end: null means present).
         org: "Twimbit", start: "2025-01", end: null,
-        summary: "I set Rae’s roadmap, work with sales teams and test how well the AI answers their questions.",
+        summary: "I own enterprise AI from discovery and prioritization through evaluation, launch, and adoption.",
         body: [
-          "Rae has 350+ registered users at CelcomDigi and 13 live features. I helped recover monthly active usage from 15 to 175 through product improvements, launch activity, and enablement.",
-          "I built a 104-case evaluation in three languages, rewrote the system prompts, and worked on retrieval rules and automatic routing in the FastAPI and Weaviate codebase.",
-          "I owned delivery of Rae Engage across requirements, conversation design, testing, and iteration. The pilot recorded 219 leads from 18 August to 30 October 2026. I also led frontline discovery sessions and co-led or supported three AI training cohorts reaching 150+ participants."
+          "I lead product delivery for 350+ enterprise users across account management, pre-sales and business development. I analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months.",
+          "I built a 104-case multilingual LLM evaluation suite from ~4,000 conversations, using human review and LLM scoring to diagnose failures and retest changes across English, Malay, and Chinese.",
+          "I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. I also led client reviews, product demos and executive updates to align stakeholders on progress, decisions, priorities and trade-offs."
         ],
-        facts: ["350+ registered users, 13 live features", "Monthly active users 15 → 175", "104-case evaluation in three languages", "Three training cohorts, 150+ people"],
+        facts: ["350+ enterprise users on Rae", "Monthly active users 15 → 175 in two months", "104-case evaluation in three languages", "Three training cohorts, 150+ people"],
         links: []
       },
       {
@@ -68,10 +68,10 @@ export const PORTFOLIO_CONTENT = {
         title: "Product Content Manager",
         tag: "Twimbit · Sep 2024 — Jan 2025",
         org: "Twimbit", start: "2024-09", end: "2025-01",
-        summary: "I ran content operations for Rae in a team of three and rebuilt how requests were handled.",
+        summary: "I redesigned analyst content operations with AI-assisted research and human review.",
         body: [
           "The publishing calendar missed what frontline sales staff were asking for. I built request intake and triage in Intercom and Typeform, and set up assistants for research and fact-checking. An analyst reviewed every piece before publication.",
-          "Output went from about 150 pieces a year to more than 400. A piece that used to take three to five days took a few hours, against a 16-hour request-to-delivery target."
+          "I increased output from ~150 to 400+ pieces annually while reducing production time by ~80–95%. A piece that used to take three to five days took a few hours, against a 16-hour request-to-delivery target."
         ],
         facts: ["About 150 → 400+ pieces a year", "Days → hours per piece", "Analyst review on every piece"],
         links: []
@@ -102,22 +102,22 @@ export const PORTFOLIO_CONTENT = {
         id: "rae",
         title: "Rae",
         tag: "Enterprise AI · Live product",
-        summary: "Enterprise AI sales enablement for 350+ registered users at CelcomDigi.",
+        summary: "CelcomDigi’s enterprise AI sales-enablement platform for 350+ enterprise users.",
         body: [
           "Rae helps CelcomDigi’s enterprise account managers, pre-sales and business development staff answer product questions, research accounts and competitors, and draft proposals.",
-          "I lead product and contribute directly to response quality, evaluations, launch planning, and adoption."
+          "I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans."
         ],
         facts: ["350+ registered users", "Monthly active users 15 → 175", "104 test cases in English, Malay and Chinese"],
         links: [{ label: "Rae’s public product story", url: "https://explorae.salesrechargekit.ai/#overview" }, { label: "Twimbit’s Rae 2.0 write-up", url: "https://twimbit.com/blogs/rae-2-0-powering-the-next-chapter-of-enterprise-sales-excellence-with-celcomdigi" }]
       },
       {
         id: "reengage", title: "Rae Engage", tag: "Customer-facing AI · Live pilot",
-        summary: "A customer-facing agent that finds the right business mobile plan and qualifies leads.",
+        summary: "A live AI lead-capture agent that helps visitors find a business mobile plan and qualifies leads.",
         body: [
-          "My Head of Product set the concept and the overall scope. I owned requirements, success measures, stakeholder alignment, acceptance testing and the conversation design, and I contributed to the build.",
+          "My Head of Product set the initial concept and overall scope. I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration.",
           "The demo build uses FastAPI with streamed model responses, plan cards, structured lead capture and background lead scoring."
         ],
-        facts: ["16,854 sessions and 219 leads, 18 Aug – 30 Oct 2026", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
+        facts: ["120 qualified leads per month", "16,854 sessions and 219 leads, 18 Aug – 30 Oct 2026", "Lead rate among engaged visitors 7.0% → 18.1%", "Form completion 25% → 46%", "Satisfaction 4.4 out of 5"],
         links: [{ label: "Open Rae Engage", url: "https://business.celcomdigi.com/plan/postpaid-phone?utm_source=portfolio&utm_medium=portfolio&utm_campaign=rae-engage" }]
       },
       {
@@ -136,10 +136,10 @@ export const PORTFOLIO_CONTENT = {
         id: "sage",
         title: "Sage",
         tag: "Health AI · Hackathon finalist",
-        summary: "A personal health agent for keeping up with care and recovery between appointments.",
+        summary: "A voice-first health assistant for logging and visit capture between appointments.",
         body: [
           "Friends of mine were managing chronic conditions or recovering from surgery. I had been asking general chatbots health questions that needed my history to answer well.",
-          "I entered the Patient Journey Automation track alone, representing Twimbit, and reached the final."
+          "I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. I entered the Patient Journey Automation track alone, representing Twimbit, and reached the final."
         ],
         facts: ["Voice logging, check-ins, reminders, documents, visit notes and a timeline", "Lovable, Supabase, React and the Web Speech API", "Finalist, Lovable Vibeathon"],
         links: [{ label: "Sage · Live demo", url: "https://sage-personal-health.lovable.app/" }, { label: "Vibeathon post", url: "https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf" }]
@@ -186,29 +186,29 @@ export const PROJECT_SECTIONS = [
 const PROJECT_STORIES = {
   "rae": {
     "what": "Rae helps CelcomDigi’s enterprise sales teams answer product questions, research accounts and competitors, and draft proposals.",
-    "role": "I lead product across discovery, roadmap, analytics, requirements, launches, and adoption. I also work directly on prompts, routing, retrieval, and evaluations, with engineering review and validation.",
+    "role": "I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans.",
     "work": [
-      "Used account-manager discovery and 30 months of usage data to prioritise product improvements.",
-      "Built a 104-case evaluation in English, Malay, and Chinese from real conversation patterns. Used it to diagnose response failures and retest changes.",
-      "Improved system prompts, retrieval rules, document access, and automatic routing with Claude Code and Codex. The aim was to get users to the right sources without asking them to choose an AI mode.",
+      "Led customer discovery with enterprise account managers across six verticals, translating lead discovery, proposal, and product information pain points into roadmap priorities and user stories. Analyzed 30 months of product usage across two data sources alongside customer feedback, prioritizing Proposal Generator and pairing releases with guided activation.",
+      "Built a 104-case multilingual LLM evaluation suite from ~4,000 conversations, using human review and LLM scoring to diagnose failures and retest changes across English, Malay, and Chinese.",
+      "Improved RAG, prompts, and automatic routing using ~5,000 conversations, helping users access internal knowledge and web sources without manually selecting a mode. Traced Rae response flows with Claude Code and Codex for AI-team review and staging validation.",
       "Took features from discovery and prototyping through acceptance testing, launch and training. Wrote enablement content and worked with engineering and client stakeholders to support adoption."
     ],
     "outcome": [
-      "Helped recover monthly active users from 15 to 175 within a population of 350+ registered users. This reflects the wider product and adoption effort, not a measured effect of routing alone.",
+      "Analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months. This reflects the wider product and adoption effort, not a measured effect of routing alone.",
       "Retests and early user feedback indicated better responses. A comparable before-and-after quality score is not available."
     ]
   },
   "reengage": {
     "what": "A conversational assistant on CelcomDigi’s business website that helps visitors explore mobile plans and captures qualified leads for sales follow-up.",
-    "role": "I owned delivery across requirements, success measures, stakeholder alignment, conversation design, acceptance testing, and iteration, and contributed to the build. My Head of Product set the initial concept and overall scope.",
+    "role": "I owned Rae Engage, a live AI lead-capture agent, from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. My Head of Product set the initial concept and overall scope.",
     "work": [
-      "Worked with sales, customer experience, product, brand, and marketing teams to define an actionable lead and scope the mobile-plan pilot.",
+      "Aligned sales, CX, privacy and engineering on Rae Engage’s qualification journey, data handling, human handoff and Salesforce integration; used success metrics and post-launch analysis to prioritize the roadmap and backlog, weighing product and technical trade-offs.",
       "Designed qualification, plan recommendations, consent, and structured lead capture. The demo build uses FastAPI, streamed responses, plan cards, and background lead scoring.",
       "Led weekly experiments after launch, using customer behavior, funnel data and sales feedback. We shortened qualification, added “Recommend for me”, and reduced the form from seven fields to three.",
       "Checked lead handoff: all 31 verified leads in the 10 September check had reached Salesforce."
     ],
     "outcome": [
-      "The agent captured 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
+      "Reported outcomes include 120 qualified leads per month and 400+ leads in under four months. The earlier pilot window, 18 August to 30 October 2026, recorded 16,854 sessions, 1,865 engaged conversations and 219 leads.",
       "Lead rate among engaged visitors rose from 7.0% on the first journey to 18.1% on the latest. Form completion rose from 25% to 46% after the form was shortened. Average satisfaction was 4.4 out of 5.",
       "These are pilot and journey-analysis figures, not completed purchases. Conversations also exposed a gap: existing customers often needed billing or service help that the first journey did not support."
     ]
@@ -224,11 +224,11 @@ const PROJECT_STORIES = {
     ]
   },
   "sage": {
-    "what": "A voice-first health-history prototype for logging daily updates, keeping documents, and preparing for appointments.",
+    "what": "A voice-first health assistant for logging and visit capture, keeping documents, and preparing for appointments.",
     "why": "Friends were managing chronic conditions or recovering from surgery. I was also asking general chatbots health questions without the history they needed. I wanted a simpler way to keep that context together.",
     "future": "I want to speak with potential users, understand which health-history problems matter most, and improve Sage’s features, UX, and performance. Then I hope to run a pilot, learn from real use, and work toward product-market fit.",
     "involvement": [
-      "I designed and built Sage solo in one day at the Lovable Vibeathon, where it became a finalist. I started with a workflow I used myself and talked with physiotherapists about where it could help their patients.",
+      "I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. I built it in one day at the Lovable Vibeathon, where it became a finalist. I started with a workflow I used myself and talked with physiotherapists about where it could help their patients.",
       "I designed voice logging, check-ins, reminders, document handling, visit capture, and a health timeline. Users review proposed records before saving.",
       "The demo organises personal health information. It has not been validated for clinical use and does not provide medical advice."
     ]
