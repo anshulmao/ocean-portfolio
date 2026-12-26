@@ -56,7 +56,7 @@ async function checkReadingPage(page, route) {
   assert.equal(new Set(layout.heights).size, 1, route);
   assert.ok(new Set(layout.widths).size > 1, route);
   assert.ok(layout.overflow <= 1, route);
-  if (route.startsWith('/blog/')) assert.ok(layout.separateSwitch, route);
+  if (route.startsWith('/blog/') || route === '/bookshelf/') assert.ok(layout.separateSwitch, route);
   if (layout.gutters) {
     assert.ok(Math.abs(layout.gutters[0] - layout.gutters[1]) <= 1, route);
     assert.ok(Math.min(...layout.gutters) >= 24, route);
@@ -91,6 +91,90 @@ async function checkReadingPage(page, route) {
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
     }
   }
+}
+
+async function checkBookshelfFirstPaint(page) {
+  // Hold the deferred runtime so this checks the theme and control footprint at first paint.
+  const surface = url => url.pathname.endsWith('/daybreak-surface.js');
+  let release;
+  const gate = new Promise(resume => { release = resume; });
+  const hold = async route => { await gate; await route.continue(); };
+  await page.route(surface, hold);
+  let rowWidth;
+  try {
+    assert.equal((await page.goto(origin + '/bookshelf/', {waitUntil:'commit'})).status(), 200);
+    await page.getByRole('heading', {name:'Bookshelf', exact:true}).waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'night');
+    const pending = page.locator('[data-daybreak-switch]');
+    assert.notEqual(await pending.getAttribute('hidden'), null);
+    const layout = await pending.evaluate(button => ({
+      width: button.getBoundingClientRect().width,
+      visibility: getComputedStyle(button).visibility,
+      rowWidth: button.previousElementSibling.clientWidth,
+    }));
+    assert.ok(layout.width >= 40, 'reserve the fixed switch before initialization');
+    assert.equal(layout.visibility, 'hidden');
+    rowWidth = layout.rowWidth;
+  } finally {
+    release();
+    await page.unroute(surface, hold);
+  }
+  const ready = page.getByRole('switch', {name:'Night sky'});
+  await ready.waitFor();
+  assert.equal(await ready.evaluate(button => button.previousElementSibling.clientWidth), rowWidth);
+  assert.equal(await ready.getAttribute('aria-checked'), 'true');
+}
+
+async function checkBookshelfTheme(page, mobile) {
+  const theme = page.getByRole('switch', {name:'Night sky'});
+  assert.equal(await theme.getAttribute('aria-checked'), 'true');
+  await page.locator('[data-book-sound]').uncheck();
+  const book = page.locator('[data-book="game-frame"]');
+  await (mobile ? book.tap() : book.click());
+  await page.evaluate(() => window.scrollTo({top:120, behavior:'instant'}));
+  const shelfState = () => page.evaluate(() => {
+    const shelf = document.querySelector('.daybreak-bookshelf');
+    const ledge = shelf.querySelector('.daybreak-shelf');
+    const detail = shelf.querySelector('.daybreak-book-detail');
+    return {
+      href: location.href, navigation: performance.timeOrigin, scroll: scrollY,
+      width: shelf.getBoundingClientRect().width, height: shelf.getBoundingClientRect().height,
+      selection: shelf.querySelector('[data-book][aria-pressed="true"]').dataset.book,
+      caption: shelf.querySelector('[data-caption-title]').textContent,
+      scheme: getComputedStyle(shelf).colorScheme, ink: getComputedStyle(shelf).color,
+      ledge: getComputedStyle(ledge).backgroundImage, detail: getComputedStyle(detail).backgroundImage,
+    };
+  });
+  const {scheme: nightScheme, ink: nightInk, ledge: nightLedge, detail: nightDetail, ...night} = await shelfState();
+  const switchBox = await theme.boundingBox();
+  await (mobile ? theme.tap() : theme.click());
+  await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day');
+  assert.equal(await theme.getAttribute('aria-checked'), 'false');
+  const {scheme: dayScheme, ink: dayInk, ledge: dayLedge, detail: dayDetail, ...day} = await shelfState();
+  assert.equal(day.selection, 'game-frame');
+  assert.equal(day.caption, 'Game Frame');
+  assert.deepEqual(day, night, 'switching themes keeps the route, scroll, layout and selection');
+  assert.deepEqual(await theme.boundingBox(), switchBox, 'theme control stays fixed');
+  assert.equal(nightScheme, 'dark');
+  assert.equal(dayScheme, 'light');
+  assert.notEqual(dayInk, nightInk);
+  assert.notEqual(dayLedge, nightLedge);
+  assert.notEqual(dayDetail, nightDetail);
+  const links = page.getByRole('navigation', {name:'Portfolio'});
+  const visit = async (name, route) => {
+    const link = links.getByRole('link', {name, exact:true});
+    await link.focus();
+    await (mobile ? link.tap() : link.click());
+    await page.waitForURL(origin + route);
+    await theme.waitFor();
+    assert.equal(await theme.getAttribute('aria-checked'), 'false');
+    assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'day');
+  };
+  await visit('Blog', '/blog/');
+  await visit('Bookshelf', '/bookshelf/');
+  await (mobile ? theme.tap() : theme.click());
+  await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+  assert.equal(await theme.getAttribute('aria-checked'), 'true');
 }
 
 async function checkAboutArrival(page, keyboard = false) {
@@ -194,7 +278,9 @@ try {
       const gallery = page.locator('.case-gallery .screen-controls').first();
       await gallery.locator('[data-screen-step="1"]').click();
       assert.match(await gallery.locator('output').innerText(), /^2 \/ /);
+      if (width === 390) await checkBookshelfFirstPaint(page);
       await checkReadingPage(page, '/bookshelf/');
+      await checkBookshelfTheme(page, mobile);
       if (mobile) {
         const book = page.locator('[data-book="game-frame"]');
         await book.tap();

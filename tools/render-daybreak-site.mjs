@@ -52,7 +52,7 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
   };
   await write('index.html', home());
   const shelf = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bookshelf | Anshul Ramprasad</title><meta name="description" content="Anshul Ramprasad's bookshelf."><link rel="canonical" href="${esc(origin + '/bookshelf/')}"><link rel="icon" href="/favicon.svg">${daybreakStyles()}<script type="module" src="${assetRoute}landing-analytics.js"></script>${DAYBREAK_SURFACE_SCRIPT}</head><body class="reading-page daybreak home bookshelf-page" data-daybreak-sky="night"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page: 'bookshelf', switcher: false})}<main id="main" tabindex="-1">${renderBookshelf(esc)}</main>${daybreakFooter()}</body></html>`;
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bookshelf | Anshul Ramprasad</title><meta name="description" content="Anshul Ramprasad's bookshelf."><link rel="canonical" href="${esc(origin + '/bookshelf/')}"><link rel="icon" href="/favicon.svg">${daybreakStyles()}<script type="module" src="${assetRoute}landing-analytics.js"></script>${DAYBREAK_SURFACE_SCRIPT}</head><body class="reading-page daybreak home bookshelf-page"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page: 'bookshelf'})}<main id="main" tabindex="-1">${renderBookshelf(esc)}</main>${daybreakFooter()}</body></html>`;
   await write('bookshelf/index.html', shelf);
   // These two published reading addresses must still work without JavaScript, including old anchors.
   await write('profile.html', home(true));

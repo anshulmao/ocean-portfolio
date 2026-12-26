@@ -20,6 +20,10 @@ export const DAYBREAK_SURFACE_SCRIPT = `<script src="${assetName('daybreak-surfa
 const SKY_SWITCH = '<button class="site-bar-tool daybreak-switch" type="button" role="switch" aria-checked="false" aria-label="Night sky" data-daybreak-switch hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="daybreak-switch-day"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="daybreak-switch-night" d="M20 15.4A8.7 8.7 0 0 1 8.6 4a8.7 8.7 0 1 0 11.4 11.4Z"/></svg></button>';
 const HOME_LINK = '<a class="site-bar-tool site-bar-home" href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a>';
 
+// Static reading pages can paint the saved theme before their content and deferred controls load.
+// The home hero waits for the appropriate ocean scene before painting its theme.
+const READING_SKY_BOOT = '<script>try{document.body.dataset.daybreakSky=sessionStorage.getItem("daybreak:sky")==="night"?"night":"day"}catch{}</script>';
+
 // The section bar (portfolio-ui.css). A page other than home starts with the way back to it.
 export function daybreakHeader({page = 'home', switcher = true} = {}) {
   const fromHome = page === 'home';
@@ -27,7 +31,7 @@ export function daybreakHeader({page = 'home', switcher = true} = {}) {
   const shelf = `<a class="site-bar-wide" id="bookshelf-link" href="/bookshelf/"${page === 'bookshelf' ? ' aria-current="page"' : ''}>Bookshelf</a>`;
   const current = page === 'blog' ? ' aria-current="page"' : page === 'article' ? ' aria-current="location"' : '';
   const blog = `<a class="site-bar-wide" href="/blog/"${current}>Blog</a>`;
-  return `<header class="site-bar daybreak-site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${blog}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
+  return `${!fromHome && switcher ? READING_SKY_BOOT : ''}<header class="site-bar daybreak-site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${blog}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
 }
 
 // A title that opens with a straight stem starts on the page's left line (.flush in common.css).
