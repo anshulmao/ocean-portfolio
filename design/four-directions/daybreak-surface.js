@@ -637,6 +637,14 @@ if (shelf) {
   const sound = document.querySelector('[data-book-sound]');
   const shelfSelections = [...shelf.querySelectorAll('[data-shelf-selection]')];
   let audio, coverAnimation;
+  // A quick departure after choosing a book can leave both effects running.
+  // Release them on pagehide and let a restored shelf start fresh on the next selection.
+  window.addEventListener('pagehide', () => {
+    coverAnimation?.cancel();
+    coverAnimation = undefined;
+    if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
+    audio = undefined;
+  });
   function selectBook(book) {
     for (const item of books) item.setAttribute('aria-pressed', String(item === book));
     for (const selection of shelfSelections) {

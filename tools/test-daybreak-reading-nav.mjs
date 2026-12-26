@@ -203,11 +203,26 @@ try {
         assert.match(await selection.innerText(), /Game Frame/);
         await book.focus();
         await page.keyboard.press('End');
-        const lastTitle = await page.locator('[data-book]').last().getAttribute('data-title');
+        const lastBook = page.locator('[data-book]').last();
+        assert.equal(await lastBook.getAttribute('aria-pressed'), 'true');
+        assert.ok(await lastBook.evaluate(el => el === document.activeElement));
+        const lastTitle = await lastBook.getAttribute('data-title');
         assert.equal(await selection.locator('[data-shelf-selection-title]').innerText(), lastTitle);
       }
       await checkReadingPage(page, '/blog/rim-rush/');
-      await nav.evaluate(row => { row.scrollLeft = 0; });
+      // Let the initial active-link layout finish before scrolling back to About.
+      // Wait for the real touch target to be painted inside the scroller, including on WebKit.
+      await nav.evaluate(row => new Promise(resolve => requestAnimationFrame(() => {
+        row.scrollLeft = 0;
+        resolve();
+      })));
+      await page.waitForFunction(() => {
+        const row = document.querySelector('.daybreak-site-bar nav');
+        const link = row.querySelector('a[href="/#about"]');
+        const viewport = row.getBoundingClientRect(), box = link.getBoundingClientRect();
+        return box.left >= viewport.left - 1 && box.right <= viewport.right + 1 &&
+          link.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+      });
       await (mobile ? about.tap() : about.click());
       await checkAboutArrival(page);
       await page.goto(origin + '/');
