@@ -73,10 +73,16 @@ async function checkReadingPage(page, route) {
       await page.waitForFunction(() => document.querySelector('.journal-thumbnail').naturalWidth > 0);
       const geometry = await thumbnail.evaluate(el => {
         const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
-        return {width:box.width, height:box.height, radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
+        const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
+        return {width:box.width, height:box.height, top:box.top, textTop:text.top, textHeight:text.height,
+          radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
       });
       assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail');
       assert.ok(geometry.radius > 0, 'rounded blog thumbnail');
+      if (await page.evaluate(() => innerWidth <= 600)) {
+        assert.ok(Math.abs(geometry.height - geometry.textHeight) <= 1, 'mobile thumbnail and text same height');
+        assert.ok(Math.abs(geometry.top - geometry.textTop) <= 1, 'mobile thumbnail and text aligned');
+      }
       assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
       assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
     }
@@ -156,6 +162,25 @@ try {
       await about.focus();
       await page.keyboard.press('Enter');
       await checkAboutArrival(page, true);
+      // A real touch selection must not leave a hover or selection fill on the hero.
+      if (mobile) {
+        await page.goto(origin + '/');
+        const contact = page.getByRole('navigation', {name:'Portfolio'}).getByRole('link', {name:'Contact', exact:true});
+        await contact.tap();
+        await page.waitForURL(url => url.hash === '#contact');
+        await page.waitForFunction(() => document.querySelector('.site-bar nav a[href="#contact"]')?.hasAttribute('aria-current'));
+        await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); });
+        await page.waitForFunction(() => {
+          const nav = document.querySelector('.site-bar nav');
+          return scrollY <= 1 && nav.dataset.bead === 'off' && !nav.querySelector('a[aria-current]');
+        });
+        const state = await contact.evaluate(link => ({
+          hover: getComputedStyle(link).backgroundColor,
+          bead: getComputedStyle(link.parentElement.querySelector('.site-bar-bead')).opacity,
+        }));
+        assert.equal(state.hover, 'rgba(0, 0, 0, 0)');
+        assert.equal(state.bead, '0');
+      }
       console.log(`Daybreak reading nav passed at ${width}px in Day and Night`);
     } finally {
       await context.close();

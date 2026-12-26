@@ -1059,3 +1059,13 @@
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+
+/* Touch browsers can keep :hover on the last tapped link after scrolling. */
+@media (hover:none), (pointer:coarse) {
+  .daybreak-site-bar nav > a:hover { background: none; }
+}
+/* The surface has no active section; never fade a stale bead across it. */
+.daybreak-site-bar nav[data-bead="off"] .site-bar-bead {
+  opacity: 0;
+  transition: none;
+}

@@ -56,3 +56,45 @@
   border-radius: 14px;
   box-shadow: 0 8px 24px #00132333;
 }
+
+/* On phones, the whole preview is a compact, equal-height pair. */
+@media (max-width:600px) {
+  .journal li .journal-post-link--thumbnail {
+    --journal-thumb-size: clamp(110px, 34vw, 144px);
+    grid-template-columns: minmax(0, 1fr) var(--journal-thumb-size);
+    align-items: center;
+  }
+  .journal-post-link--thumbnail .journal-thumbnail {
+    inline-size: var(--journal-thumb-size);
+    block-size: var(--journal-thumb-size);
+  }
+  .journal-post-link--thumbnail .journal-post-copy {
+    box-sizing: border-box;
+    block-size: var(--journal-thumb-size);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .3rem;
+    overflow: hidden;
+  }
+  .journal-post-link--thumbnail .journal-post-copy small {
+    font-size: .75rem;
+    line-height: 1.3;
+  }
+  .journal-post-link--thumbnail .journal-post-copy h2,
+  .journal-post-link--thumbnail .journal-post-copy p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0;
+  }
+  .journal-post-link--thumbnail .journal-post-copy h2 {
+    font-size: clamp(1rem, 4.5vw, 1.2rem);
+    line-height: 1.2;
+  }
+  .journal-post-link--thumbnail .journal-post-copy p {
+    font-size: .85rem;
+    line-height: 1.35;
+  }
+}

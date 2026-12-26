@@ -809,7 +809,7 @@ if (sectionNav) {
     let ended = false, reading, asked = 0;
     const settle = () => {
       const section = ended ? last : order.filter((each) => held.has(each)).pop();
-      if (section) mark(targets.get(section));
+      mark(section ? targets.get(section) : undefined);
     };
     // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
     // its link is pressed: on a tall window, any lower and it would already lie on the next one.
