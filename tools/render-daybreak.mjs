@@ -98,9 +98,10 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">
-      <div class="shore-copy bound"><p>Anshul Ramprasad · AI product manager · Kuala Lumpur</p><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
-        <p class="shore-mission">${escape(daybreakMission)}</p>
+      <div class="shore-copy bound"><div class="shore-intro"><h1 id="daybreak-title" class="flush"><span class="daybreak-chromatic"><span class="daybreak-chromatic-layer layer-warm" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-layer layer-cool" aria-hidden="true">Between dives,<br>I build AI products.</span><span class="daybreak-chromatic-face">Between dives,<br>I build AI products.</span></span></h1>
         <div class="shore-actions"><a class="daybreak-action daybreak-action--solid dive-link" href="/ocean.html"><i class="dive-flag" aria-hidden="true"></i> Dive in ${down}</a><a class="daybreak-action work-link" href="#projects">Explore projects ${down}</a></div>
+        </div>
+        <div class="shore-details"><p class="shore-identity">Anshul Ramprasad · AI product manager · Kuala Lumpur</p><p class="shore-mission">${escape(daybreakMission)}</p></div>
       </div>
     </section>
   </div>

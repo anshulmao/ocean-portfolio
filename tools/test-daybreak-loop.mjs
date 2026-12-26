@@ -197,14 +197,23 @@ try {
     const mission = 'I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.';
     assert.equal(await page.locator('.shore-mission').textContent(), mission);
     assert.equal(await page.locator('meta[name=description]').getAttribute('content'), mission);
-    assert.ok(await page.locator('.shore-mission').evaluate(node => {
-      const rect = node.getBoundingClientRect();
-      const heading = document.querySelector('#daybreak-title').getBoundingClientRect();
-      const actions = document.querySelector('.shore-actions').getBoundingClientRect();
-      const hero = document.querySelector('#top').getBoundingClientRect();
-      return rect.top >= heading.bottom - 1 && rect.bottom <= actions.top + 1
-        && rect.left >= hero.left && rect.right <= hero.right && actions.bottom <= hero.bottom;
-    }), `hero mission and actions fit at ${width}px`);
+    const placement = await page.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const nav = rect('.site-bar'), hero = rect('#top'), heading = rect('#daybreak-title');
+      const buttons = rect('.shore-actions'), name = rect('.shore-identity'), mission = rect('.shore-mission');
+      const waterline = hero.top + (matchMedia('(max-aspect-ratio: 3/4)').matches
+        ? hero.height * .5 + Math.max(hero.height,innerWidth * 2.1) * .09
+        : hero.height * .48);
+      return {navBottom:nav.bottom, titleTop:heading.top, titleBottom:heading.bottom,
+        buttonsTop:buttons.top, buttonsBottom:buttons.bottom, nameTop:name.top, nameBottom:name.bottom,
+        missionTop:mission.top, missionBottom:mission.bottom, waterline, heroBottom:hero.bottom,
+        contained:mission.left >= hero.left && mission.right <= hero.right};
+    });
+    assert.ok(placement.titleTop >= placement.navBottom - 1
+      && placement.buttonsTop >= placement.titleBottom - 1 && placement.buttonsTop - placement.titleBottom <= 32
+      && placement.nameTop >= Math.max(placement.buttonsBottom, placement.waterline) - 1
+      && placement.missionTop >= placement.nameBottom - 1 && placement.missionBottom <= placement.heroBottom
+      && placement.contained, `title, actions, and open-water copy at ${width}px: ${JSON.stringify(placement)}`);
     assert.equal(await page.locator('#experience .daybreak-resume-download').count(), 0);
     assert.equal(await page.locator('#contact .daybreak-resume-download').count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `overflow at ${width}px`);
