@@ -25,7 +25,8 @@ export function daybreakHeader({page = 'home', switcher = true} = {}) {
   const fromHome = page === 'home';
   const links = nav.map(([id, label]) => `<a href="${fromHome ? '' : '/'}#${id}"${page === 'project' && id === 'projects' ? ' aria-current="location"' : ''}>${label}</a>`).join('');
   const shelf = `<a class="site-bar-wide" id="bookshelf-link" href="/bookshelf/"${page === 'bookshelf' ? ' aria-current="page"' : ''}>Bookshelf</a>`;
-  return `<header class="site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
+  const blog = fromHome || page === "blog" ? `<a class="site-bar-wide" href="/blog/"${fromHome ? "" : " aria-current=\"page\""}>Blog</a>` : "";
+  return `<header class="site-bar">${fromHome ? '' : HOME_LINK}<nav aria-label="Portfolio"><i class="site-bar-bead" aria-hidden="true"></i>${links}${blog}${shelf}</nav>${switcher ? SKY_SWITCH : ''}</header>`;
 }
 
 // A title that opens with a straight stem starts on the page's left line (.flush in common.css).
