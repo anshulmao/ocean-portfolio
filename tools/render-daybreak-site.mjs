@@ -67,5 +67,5 @@ export async function renderDaybreakSite({out, content, media, siteURL}) {
     await write(file, redirectPage({origin, destination: '/', name: 'Portfolio', reading: true}));
   }
   await fs.copyFile(path.join(assets, 'blog.css'), path.join(out, 'blog.css'));
-  return ['/bookshelf/', ...await renderBlog({write, origin, esc})];
+  return ['/bookshelf/', ...await renderBlog({out, write, origin, esc})];
 }

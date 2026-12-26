@@ -14,11 +14,19 @@
 .journal h2 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; margin: 2.5rem 0 1rem; }
 .journal p { font-size: clamp(1.0625rem, 2vw, 1.1875rem); line-height: 1.72; margin-block: 1em; }
 .journal ul { list-style: none; padding: 0; margin: 2.5rem 0; }
-.journal li, .journal .lead { border-block-start: 1px solid var(--control-line); }
+.journal li { border-block-start: 1px solid var(--control-line); }
 .journal li a { display: block; padding-block: 1.6rem; color: inherit; }
 .journal li h2 { margin: .5rem 0; }
 .journal li p { margin: 0; }
 .journal a:is(:hover,:focus-visible) h2, .journal > a { text-decoration: underline; text-underline-offset: .2em; }
 .journal > a { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 2rem; }
-.journal .lead { padding-top: 1.5rem; font-size: clamp(1.25rem, 3vw, 1.5rem); line-height: 1.5; }
 .journal blockquote { margin: 2rem 0; border-inline-start: 3px solid var(--o-engage); padding-left: 1.2rem; font-size: 1.35rem; line-height: 1.5; }
+.journal article > p:first-of-type { margin-top: 1.75rem; }
+.journal article > p a, .journal figcaption a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.journal-figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-block: 2rem; }
+.journal figure { margin: 0; }
+.journal figure img { display: block; width: 100%; height: auto; aspect-ratio: 14 / 9; object-fit: contain; background: #0c1823; border-radius: .6rem; }
+.journal figcaption { margin-top: .625rem; color: var(--soft); font-size: .875rem; line-height: 1.5; }
+@media (min-width: 38rem) {
+  .journal-figures:has(figure + figure) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
