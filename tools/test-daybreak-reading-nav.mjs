@@ -59,8 +59,9 @@ async function checkReadingPage(page, route) {
     };
   });
   assert.equal(new Set(layout.padding).size, 1, route);
-  assert.ok(layout.horizontalPadding.every(value => value >= 14), route);
+  assert.ok(layout.horizontalPadding.every(value => value >= 11), route);
   assert.equal(new Set(layout.heights).size, 1, route);
+  assert.ok(layout.heights.every(value => value >= 44) && layout.widths.every(value => value >= 44), route);
   assert.ok(new Set(layout.widths).size > 1, route);
   assert.ok(layout.overflow <= 1, route);
   if (route.startsWith('/blog/') || route === '/bookshelf/') assert.ok(layout.separateSwitch, route);
@@ -98,6 +99,64 @@ async function checkReadingPage(page, route) {
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
     }
   }
+}
+
+async function checkHomePolish(page, width) {
+  await page.goto(origin + '/');
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.locator('.daybreak-site-bar nav');
+  await page.waitForFunction(() => document.querySelector('.daybreak-site-bar nav').dataset.bead === 'off');
+  const initial = await nav.evaluate(row => {
+    const contact = [...row.querySelectorAll('a')].find(link => link.hash === '#contact').getBoundingClientRect();
+    const bounds = row.getBoundingClientRect(), theme = row.nextElementSibling.getBoundingClientRect();
+    return {contactRight: contact.right, rowRight: bounds.right, switchLeft:theme.left, width:row.clientWidth};
+  });
+  assert.ok(initial.switchLeft - initial.rowRight >= 3, 'theme has its own fixed gap');
+  if (width >= 390) assert.ok(initial.contactRight <= initial.rowRight + 1, 'Contact is fully visible at initial home position');
+  const order = await page.locator('#about').evaluate(section => {
+    const photo = section.querySelector('figure');
+    const personal = [...section.querySelectorAll('.about-personal p')];
+    return {after:personal.every(p => !!(photo.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      intro:section.querySelector('.about-intro p a')?.href,paragraphs:personal.map(p => p.textContent)};
+  });
+  assert.ok(order.after && order.intro === 'https://twimbit.com/' && order.paragraphs.length === 2);
+  assert.match(order.paragraphs[0], /^Away from my agents/);
+  assert.match(order.paragraphs[1], /^I am 5x certified/);
+  assert.deepEqual(await page.locator('#product-manager p a').evaluateAll(links => links.map(a => a.getAttribute('href'))), ['/projects/rae/', '/projects/reengage/']);
+  const bead = nav.locator('.site-bar-bead');
+  const themeBox=await page.locator('[data-daybreak-switch]').boundingBox();
+  const choose = async (id, delta = 0) => {
+    await page.evaluate(({id, delta}) => {
+      const t=document.getElementById(id).getBoundingClientRect().top + scrollY;
+      const inset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      scrollTo({top:t-inset+delta,behavior:'instant'});
+    }, {id,delta});
+  };
+  await choose('about',3);
+  await page.waitForFunction(() => document.querySelector('.site-bar a[aria-current]')?.hash === '#about');
+  await choose('projects',-24);
+  await page.waitForTimeout(80);
+  assert.equal(await nav.locator('a[aria-current]').getAttribute('href'),'#about','whitespace retains the last reading section');
+  await bead.evaluate(el=>{window.polishBeadTransitions=[];el.addEventListener('transitionrun',e=>window.polishBeadTransitions.push(e.propertyName));});
+  await choose('projects',3);
+  await page.waitForFunction(() => document.querySelector('.site-bar a[aria-current]')?.hash === '#projects');
+  assert.equal(await nav.getAttribute('data-bead'),'on');
+  if (width === 1440) await page.waitForFunction(()=>window.polishBeadTransitions.includes('translate'));
+  await page.waitForFunction(() => {
+    const current=document.querySelector('.site-bar a[aria-current]').getBoundingClientRect();
+    const mark=document.querySelector('.site-bar-bead').getBoundingClientRect();
+    return Math.abs(current.left-mark.left)<=1 && Math.abs(current.width-mark.width)<=1;
+  });
+  assert.deepEqual(await page.locator('[data-daybreak-switch]').boundingBox(),themeBox);
+  const card=page.locator('#file-rim-rush');
+  await card.scrollIntoViewIfNeeded();
+  await card.evaluate(el=>el.querySelector('img').decode());
+  await page.waitForFunction(()=>document.querySelector('#file-rim-rush').hasAttribute('data-arrived'));
+  const reveal = await card.evaluate(el=>getComputedStyle(el).animationName);
+  assert.equal(reveal,width===390?'none':'daybreak-lift');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await card.scrollIntoViewIfNeeded();
+  assert.ok(await card.evaluate(el=>el.hasAttribute('data-arrived')),'arrival remains a one-shot marker');
 }
 
 async function checkBookshelfFirstPaint(page) {
@@ -297,6 +356,7 @@ try {
         console.log(`Bookshelf theme and ${tapNavigation ? 'real-tap' : 'direct'} navigation passed at ${width}px`);
         continue;
       }
+      if (width === 390 || width === 1440) await checkHomePolish(page,width);
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {

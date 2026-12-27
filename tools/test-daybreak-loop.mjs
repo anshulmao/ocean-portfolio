@@ -103,6 +103,11 @@ try {
     for (const id of ['about', 'projects', 'experience', 'contact']) {
       await page.locator(`.site-bar a[href="#${id}"]`).click();
       await page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id);
+      await page.waitForFunction(() => {
+        const link=document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
+        const bead=document.querySelector('.site-bar-bead').getBoundingClientRect();
+        return Math.abs(link.left-bead.left)<=1 && Math.abs(link.width-bead.width)<=1;
+      });
       const gap = await page.evaluate(() => {
         const link = document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
         const bead = document.querySelector('.site-bar-bead').getBoundingClientRect();
@@ -152,6 +157,9 @@ try {
       assert.equal(await row.locator('a').count(), 0);
       assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
       assert.deepEqual(await page.locator('.daybreak-privacy a').evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/bookshelf/', '/privacy.html']);
+    } else {
+      assert.deepEqual(await row.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('href'))), ['/','/privacy.html']);
+      assert.ok(await row.evaluate(el=>el.querySelector('button').getBoundingClientRect().bottom < el.querySelector('a').getBoundingClientRect().top),'feedback above secondary links');
     }
     assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
     await feedback.click();

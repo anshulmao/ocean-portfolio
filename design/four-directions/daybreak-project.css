@@ -103,7 +103,7 @@
 .screen-lightbox-content { display:grid; place-items:center; min-height:0; }
 .screen-lightbox-content img { width:auto; height:auto; max-height:100%; max-width:100%; object-fit:contain; }
 :is(#screen-lightbox-caption, [data-screen-caption]) { font-size:14px; text-align:center; }
-.dv-project-links { margin-top:clamp(28px,5vw,52px); }
+.dv-project-links { margin-top:clamp(16px,2.5vw,26px); }
 .dv-project-links h2 { margin-bottom:14px; }
 @media (max-width:700px) {
   .case-notes { grid-template-columns:1fr; }
@@ -152,7 +152,7 @@
 .daybreak-project .case-notes h2 { text-align:left; }
 .daybreak-project .dv-case > header p { max-width:65ch; margin-inline:auto; }
 .daybreak-project .case-notes p { text-align:left; }
-.daybreak-project .dv-project-links .dv-pills,.daybreak-project .rim-rush-case-actions { display:flex; flex-wrap:wrap; justify-content:center; }
+.daybreak-project .dv-project-links .dv-pills { display:flex; flex-wrap:wrap; justify-content:center; }
 @media(min-width:701px) {
  .daybreak-project .case-gallery { width:min(calc(100vw - 40px),1240px); margin-inline:calc((100% - min(calc(100vw - 40px),1240px)) / 2); }
 }
@@ -166,3 +166,6 @@
   display:inline-flex; align-items:center; min-height:44px; color:var(--ink);
   text-decoration:underline; text-underline-offset:.22em;
 }
+
+.daybreak-project .case-credits { margin-top: 24px; text-align:center; font-size:14px; color:var(--soft); }
+.daybreak-project .case-credits a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:.2em; }

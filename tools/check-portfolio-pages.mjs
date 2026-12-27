@@ -90,6 +90,8 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.includes('daybreak-project') && html.includes('/assets/daybreak/daybreak-project.css'),file+' missing Daybreak project theme');
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
+      assert.equal([...html.matchAll(/class="dv-project-links"/g)].length,1,file+' must render one project CTA group');
+      assert.ok(html.indexOf('class="dv-project-links"') < html.indexOf('class="case-notes"'),file+' all CTAs precede case notes');
       assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
       const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
       const expected = projectSections(entry).flatMap(section => section.paragraphs.map(({text})=>escapeHTML(text)));
@@ -103,7 +105,16 @@ export async function checkPortfolioPages({out,content,siteURL}){
   assert.ok(homepage.includes('property="og:url" content="'+siteURL+'/"'),'Homepage social URL is not canonical');
   const about=content.about.entries[0];
   for (const paragraph of [about.identity,about.summary,...about.body,content.about.contactIntro]) {
-    assert.ok(homepage.includes(escapeHTML(paragraph)),'Homepage is missing shared copy: '+paragraph);
+    assert.ok(homepage.replace(/<a\b[^>]*>(.*?)<\/a>/gs,'$1').includes(escapeHTML(paragraph)),'Homepage is missing shared copy: '+paragraph);
+  }
+  assert.ok(homepage.includes('<a href="https://twimbit.com">Twimbit</a>'),'About company link missing');
+  assert.ok(homepage.indexOf('class="daybreak-portrait"') < homepage.indexOf('Away from my agents') && homepage.indexOf('Away from my agents') < homepage.indexOf('I am 5x certified'),'About personal paragraphs follow portrait');
+  assert.ok(homepage.includes('<a href="/projects/rae/">Rae</a>') && homepage.includes('<a href="/projects/reengage/">Rae Engage</a>'),'Experience project links missing');
+  for(const file of ['bookshelf/index.html','blog/index.html','blog/rim-rush/index.html',...content.projects.entries.map(entry=>`projects/${entry.id}/index.html`)]){
+    const html=await fs.readFile(path.join(out,file),'utf8');
+    const footer=html.match(/<footer class="bound daybreak-subpage-footer">([\s\S]*?)<\/footer>/)?.[1]??'';
+    assert.ok(footer.indexOf('data-daybreak-feedback-slot')>=0 && footer.indexOf('data-daybreak-feedback-slot')<footer.indexOf('href="/"'),file+' feedback first');
+    assert.deepEqual([...footer.matchAll(/<a href="([^"]+)"/g)].map(match=>match[1]),['/','/privacy.html'],file+' simplified footer');
   }
   const rimRush=await fs.readFile(path.join(out,'blog/rim-rush/index.html'),'utf8');
   const article=rimRush.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';

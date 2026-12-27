@@ -928,36 +928,43 @@ if (sectionNav) {
     }).observe(sectionNav);
   } else window.addEventListener('resize', layout);
   document.fonts?.ready.then(layout);
-  const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
-    .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
-  if (targets.size && typeof IntersectionObserver === 'function') {
-    const last = [...targets.keys()].pop();
-    if (shore) targets.set(shore, undefined);
-    const order = [...targets.keys()].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
-    const held = new Set();
-    let ended = false, reading, asked = 0;
+  const sections = links.filter(link => link.hash && link.pathname === location.pathname)
+    .map(link => ({link, section: document.querySelector(link.hash)})).filter(item => item.section);
+  if (sections.length) {
+    // The current section persists through its lower whitespace until the next
+    // heading crosses the reading line. This keeps one bead sliding between
+    // tabs instead of switching it off whenever the line falls into a gap.
+    let asked = 0, readingLine = 0, lastScroll = Infinity, stops = [];
     const settle = () => {
-      const section = ended ? last : order.filter((each) => held.has(each)).pop();
-      mark(section ? targets.get(section) : undefined);
+      asked = 0;
+      const y = scrollY;
+      let next;
+      for (const {link, top} of stops) {
+        if (top <= y + readingLine) next = link;
+        else break;
+      }
+      if (lastScroll - y <= 2 && y > 0) next = sections.at(-1).link;
+      mark(next);
     };
-    // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
-    // its link is pressed: on a tall window, any lower and it would already lie on the next one.
-    const watch = () => {
-      reading?.disconnect();
-      held.clear();
-      const line = Math.round(Math.min(innerHeight * .38, sectionNav.getBoundingClientRect().bottom + 160));
-      reading = new IntersectionObserver((entries) => {
-        for (const entry of entries) held[entry.isIntersecting ? 'add' : 'delete'](entry.target);
-        settle();
-      }, { rootMargin: `${-line}px 0px ${line + 1 - innerHeight}px 0px` });
-      for (const section of order) reading.observe(section);
+    const schedule = () => { if (!asked) asked = requestAnimationFrame(settle); };
+    // Measure only after a layout change. Scrolling itself reads scrollY and
+    // updates the pill only when the selected section actually changes.
+    const measure = () => {
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 80;
+      readingLine = Math.min(innerHeight * .65, inset + 10);
+      lastScroll = document.documentElement.scrollHeight - innerHeight;
+      stops = sections.map(({link, section}) => ({link, top: section.getBoundingClientRect().top + scrollY}));
+      schedule();
     };
-    watch();
-    window.addEventListener('resize', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(watch); });
-    // At the end of the page the last section may be too short to reach the line.
-    new IntersectionObserver((entries) => {
-      ended = entries.pop().intersectionRatio >= .99;
-      settle();
-    }, { threshold: .99 }).observe(last);
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', measure, {passive:true});
+    window.addEventListener('pageshow', measure);
+    document.fonts?.ready.then(measure);
+    if (typeof ResizeObserver === 'function') {
+      const size = new ResizeObserver(measure);
+      size.observe(document.body);
+      for (const {section} of sections) size.observe(section);
+    }
+    measure();
   }
 }

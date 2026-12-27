@@ -385,6 +385,9 @@
   padding-top: clamp(30px,5vw,72px);
 }
 .daybreak-reading .letter p { margin-top: 14px; }
+.daybreak-reading .about-personal { grid-column: 1 / -1; }
+.daybreak-reading .about-personal p:first-child { margin-top: 0; }
+.daybreak-reading :is(.letter,.daybreak-roles) p a { color: inherit; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: .07em; }
 /* Fragment navigation focuses About. Give keyboard focus a cue at the heading. */
 #about:focus { outline: none; }
 #about[data-keyboard-arrival]:focus h2 {
@@ -505,12 +508,12 @@
 .daybreak-contact .reading-aurora { --o-abyss:#04161c;--o-twilight:#06323b;--o-sunlit:#0a4f5a;--o-sunlit-2:#0f6e78;--o-world:#178f96;--o-engage:#25aeb0;--o-surface-2:#3fc9c4;--o-surface-0:#6fe0d6; height: clamp(175px,41vw,455px); margin-top: clamp(28px,4vw,56px); overflow:hidden; pointer-events:none; view-timeline-name:--daybreak-aura; view-timeline-axis:block; }
 .daybreak-contact .reading-aurora svg { display:block;width:100%;height:100%;transform-origin:center bottom; }
 
-@keyframes daybreak-lift { from {opacity:.75;transform:translateY(10px);} to{opacity:1;transform:none;} }
+@keyframes daybreak-lift { from {opacity:.62;transform:translateY(12px);} to{opacity:1;transform:none;} }
 @keyframes daybreak-portrait { from {opacity:.65;clip-path:inset(8% 0 0 round 50% 50% 0 0);} to{opacity:1;clip-path:inset(0 round 50% 50% 0 0);} }
 @keyframes daybreak-aura { from {opacity:.5;transform:scaleY(.2);} to{opacity:1;transform:scaleY(1);} }
 @media (prefers-reduced-motion:no-preference) {
   .shore-scene,.daybreak-camera-air::after { transition:opacity .48s ease,background-color .48s ease; }
-  .daybreak.home [data-arrived]:not(.daybreak-track) { animation:daybreak-lift var(--ui-normal) var(--ui-ease) calc(var(--order,0) * 35ms) both; }
+  .daybreak.home [data-arrived]:not(.daybreak-track) { animation:daybreak-lift 420ms var(--ui-ease) calc(var(--order,0) * 55ms) both; }
   .daybreak.home [data-drift="portrait"][data-arrived] { animation:daybreak-portrait var(--ui-slow) var(--ui-ease) both; }
   @supports(animation-timeline:view()) {
     .daybreak-contact .reading-aurora svg { animation:daybreak-aura auto linear both;animation-timeline:--daybreak-aura;animation-range:entry 4% entry 96%; }
@@ -553,7 +556,9 @@
   .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-name { grid-area: name; font-size: 20px; padding-top: 8px; }
   .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-line { grid-area: line; padding-block: 4px 8px; }
   .daybreak-reading :is(.project-sage,.project-wattmana) .dv-find-art { padding: 4px; gap: 2px; }
-  .daybreak-reading .project-ocean-world .dv-find-art img { object-position: center; }
+  .daybreak-reading .project-ocean-world .dv-find-art img { object-position: 100% 50%; }
+  /* Keep the title artwork, not the black keyboard shortcut/footer band. */
+  .daybreak-reading .project-rim-rush .dv-find-art img { object-position: center; transform: scale(1.29); transform-origin: 50% 45%; }
 }
 @media (max-width: 350px) {
   /* Room for the whole address on one line. */
@@ -732,16 +737,14 @@
 }
 .daybreak-closing { justify-content: space-between; color: #c5dfdf; }
 .daybreak-privacy { display: flex; gap: inherit; }
-.daybreak-subpage-footer { margin-top: 40px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--soft); }
-.daybreak-subpage-footer [data-daybreak-feedback-slot] { margin-inline-start: auto; }
+.daybreak-subpage-footer { margin-top: 40px; padding-block: 18px; border-top: 1px solid var(--line); color: var(--soft); flex-direction: column; gap:12px; }
+.daybreak-subpage-footer-links { display:flex; flex-wrap:wrap; justify-content:center; gap:0 clamp(20px,2.6vw,34px); }
+.daybreak-subpage-footer [data-daybreak-feedback-slot] { margin: 0; }
 :is(.daybreak-closing, .daybreak-subpage-footer) a { display: inline-flex; align-items: center; min-height: 44px; }
 :is(.daybreak-closing, .daybreak-subpage-footer) .feedback-entry { margin: 0; padding: 0; }
 :is(.daybreak-closing, .daybreak-subpage-footer) button { min-height: 44px; padding: 0 16px; font: inherit; }
 [data-daybreak-feedback-slot]:empty { display: none; }
-@media (max-width: 900px) {
-  .daybreak-subpage-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px var(--lane); }
-  .daybreak-subpage-footer [data-daybreak-feedback-slot] { margin: 0; }
-}
+
 
 /* Original Ocean dive flag, scaled to Daybreak's action. */
 .daybreak-action .dive-flag {
@@ -1124,6 +1127,7 @@
 /* The link row can shrink and scroll without moving either adjacent control. */
 .daybreak-site-bar {
   max-width: calc(100% - 2 * max(8px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  gap: 4px;
 }
 .daybreak-site-bar nav {
   min-width: 0;
@@ -1133,9 +1137,18 @@
 }
 .daybreak-site-bar nav > a {
   flex: none;
-  padding: 8px clamp(14px, 2.4vw, 19px);
+  padding: 8px clamp(12px, 2.15vw, 17px);
+  min-width: var(--ui-tap);
 }
-.daybreak-site-bar > .site-bar-tool { flex: none; }
+.daybreak-site-bar > .site-bar-tool { flex: none; min-width: var(--ui-tap); width:var(--ui-tap); }
+/* A single spring slides between section destinations. The sticky theme control
+   is outside the scrolling row and always has its own 4px breathing space. */
+@media (prefers-reduced-motion: no-preference) {
+  .daybreak-site-bar .site-bar-bead { transition: translate .48s cubic-bezier(.2,1.16,.36,1), width .48s cubic-bezier(.2,1.12,.36,1), opacity var(--ui-normal) var(--ui-ease); }
+}
+@media (max-width: 410px) {
+  .daybreak-site-bar nav > a { padding-inline: 11px; }
+}
 @media (max-width:759px) {
   .daybreak-site-bar .site-bar-wide { display: inline-grid; }
 }

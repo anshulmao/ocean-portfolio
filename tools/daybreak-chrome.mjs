@@ -48,11 +48,10 @@ export function galleryControls(count) {
   </div>`;
 }
 
-export function daybreakFooter({contactLinks = []} = {}) {
+export function daybreakFooter() {
   return `<footer class="bound daybreak-subpage-footer">
-    <a href="/">Back to portfolio</a>
-    ${contactLinks.length ? `<a href="mailto:anshulramprasad@gmail.com">Email</a>${contactLinks.map(url => `<a href="${url.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" target="_blank" rel="noopener noreferrer">${url.includes('linkedin.com') ? 'LinkedIn' : 'GitHub'}<span class="sr-only"> (opens in a new tab)</span></a>`).join('')}<a href="/assets/models/CREDITS.md">Model credits</a>` : ''}
-    <a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a><span data-daybreak-feedback-slot></span>
+    <span data-daybreak-feedback-slot></span>
+    <div class="daybreak-subpage-footer-links"><a href="/">Back to portfolio</a><a href="/privacy.html">Privacy</a></div>
   </footer>`;
 }
 
@@ -62,5 +61,5 @@ export function daybreakStyles({project = false} = {}) {
 
 // Utility documents share the reading-site chrome and palette without loading the interactive Ocean.
 export function daybreakUtilityPage({title, content, analytics = true}) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? '<script type="module" src="/analytics.js"></script>' : ''}${DAYBREAK_SURFACE_SCRIPT}</head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content.replace(/<h1>(.)/, (_, letter) => `<h1${flush(letter)}>${letter}`)}</main>${daybreakFooter()}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Anshul Ramprasad</title><link rel="icon" href="/favicon.svg">${daybreakStyles()}${analytics ? `<script type="module" src="${DAYBREAK_ASSETS}landing-analytics.js"></script>` : ''}${DAYBREAK_SURFACE_SCRIPT}</head><body class="daybreak home daybreak-subpage daybreak-utility"><a class="skip" href="#main">Skip to content</a>${daybreakHeader({page:'utility'})}<main id="main" class="bound daybreak-utility-content">${content.replace(/<h1>(.)/, (_, letter) => `<h1${flush(letter)}>${letter}`)}</main>${daybreakFooter()}</body></html>`;
 }

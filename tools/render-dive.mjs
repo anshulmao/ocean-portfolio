@@ -176,16 +176,14 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original </a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
     </dialog>` : '';
-    const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
-    const playable = rimRush ? links.shift() : null;
-    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true, true)}</div>` : '';
+    const links = entry.links.map((link, i) => ({...link, ...(rimRush && i === 0 ? {label: 'Try Rim Rush', icon: 'basketball'} : {}), analyticsProjectLink: 'links'}));
     const related = stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
       `<a href="${escape(route)}" aria-label="Read the story: ${title}">${stories.length === 1 ? 'Read the story' : title}</a>`).join('')}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     const first = media[screens[0]];
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p>${play}${related}</header>
+      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p><section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', true, true)}</section>${related}</header>
       <div class="case-notes">
         <section id="story-what"><h2>${escape(product.label)}</h2>${lines(product)}</section>
         <section id="case-evidence"><h2 id="story-role">${escape(contribution.label)}</h2>${lines(contribution, true)}</section>
@@ -193,7 +191,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
         <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
         <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
-      <section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', !rimRush, true)}</section>
+      ${entry.id === 'ocean-world' ? '<aside class="case-credits"><a href="/assets/models/CREDITS.md">Model credits</a></aside>' : ''}
     </article>`;
   };
 
