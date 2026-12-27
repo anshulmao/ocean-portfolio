@@ -1145,7 +1145,7 @@
   .daybreak-site-bar .site-bar-bead { transition: translate .48s cubic-bezier(.2,1.16,.36,1), width .48s cubic-bezier(.2,1.12,.36,1), opacity var(--ui-normal) var(--ui-ease); }
 }
 @media (max-width: 410px) {
-  .daybreak-site-bar nav > a { padding-inline: 11px; }
+  .daybreak-site-bar nav > a { padding-inline: clamp(6px, calc(7.1429vw - 16.857px), 11px); }
 }
 @media (max-width:759px) {
   .daybreak-site-bar .site-bar-wide { display: inline-grid; }

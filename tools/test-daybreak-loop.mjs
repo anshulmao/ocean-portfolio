@@ -64,7 +64,8 @@ try {
       })(),
       sections: [...document.querySelectorAll('.daybreak-reading > section')].map((section) => section.id),
       aboutPortrait: document.querySelector('#about .daybreak-portrait img')?.getAttribute('alt'),
-      aboutCta: document.querySelector('#about a'),
+      aboutCta: [...document.querySelectorAll('#about a')].some(link => !link.closest('p')),
+      aboutCompany: document.querySelector('#about p a')?.getAttribute('href'),
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
       header: document.querySelector('header').textContent,
       barPaint: getComputedStyle(document.querySelector('.site-bar')).backgroundImage,
@@ -238,6 +239,7 @@ try {
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
+    assert.equal(structure.aboutCompany, 'https://twimbit.com');
     // The section and reading links share one row. The theme switch stays in the bar.
     assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', 'Writing', 'Bookshelf']);
     assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);

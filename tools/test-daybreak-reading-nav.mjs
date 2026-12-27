@@ -59,7 +59,7 @@ async function checkReadingPage(page, route) {
     };
   });
   assert.equal(new Set(layout.padding).size, 1, route);
-  assert.ok(layout.horizontalPadding.every(value => value >= 11), route);
+  assert.ok(layout.horizontalPadding.every(value => value >= 6), route);
   assert.equal(new Set(layout.heights).size, 1, route);
   assert.ok(layout.heights.every(value => value >= 44) && layout.widths.every(value => value >= 44), route);
   assert.ok(new Set(layout.widths).size > 1, route);
