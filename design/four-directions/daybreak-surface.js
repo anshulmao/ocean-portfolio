@@ -364,7 +364,14 @@ if (shore && skySwitch && air && ambient) {
       if (active === name && scene.draw == null) void playback();
     };
     // Turning the screen swaps the picture: draw from the new one.
-    poster.addEventListener('load', () => { scene.draw = undefined; retry(); });
+    poster.addEventListener('load', () => {
+      // A rotation or responsive source swap invalidates the old texture.
+      // Keep the newly decoded poster visible until the matching frame is ready.
+      scene.canvas.classList.remove('is-playing');
+      delete scene.canvas.dataset.motionTime;
+      scene.draw = undefined;
+      retry();
+    });
     void decoded.then(retry);
     scenes.set(name, scene);
     return scene;

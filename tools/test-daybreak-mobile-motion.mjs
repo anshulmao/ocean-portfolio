@@ -234,6 +234,7 @@ async function verifyResizedSeam(){
     // The browser chrome changes the available mobile height while retaining portrait media.
     for(const viewport of [{width:390,height:664},{width:430,height:744},{width:844,height:390}]){
       await page.setViewportSize(viewport);
+      await page.waitForFunction(()=>[...document.querySelectorAll('.shore-image')].every(img=>img.complete));
       await page.waitForTimeout(600);
       for(const theme of ['day','night']){
         if(theme==='night')await switchNight(page);
@@ -241,6 +242,9 @@ async function verifyResizedSeam(){
           await page.getByRole('switch').click();
           await page.waitForTimeout(650);
         }
+        // Wait for the CSS theme crossfade itself, not merely a fixed delay:
+        // a busy software renderer can still have its previous sky composited.
+        await page.waitForFunction(theme=>Number(getComputedStyle(document.querySelector('[data-scene=night]')).opacity)===(theme==='night'?1:0),theme);
         await waitCanvas(page,theme);
         for(let phase=0;phase<3;phase++){
           await verifyCompositeSeam(page,theme);
