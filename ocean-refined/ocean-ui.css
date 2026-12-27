@@ -1,4 +1,0 @@
-/* Pale ocean instruments; the scene and the interface remain independently reviewable. */
-:root{--phosphor:#edfaff;--crt-ink:#174554;--crt-rule:#bce8f077}
-.dive-explorer{background:linear-gradient(135deg,#17495ef7,#0c293ff7);border-color:#c7eff088;color:#effcff;box-shadow:0 24px 100px #031d3d80;border-radius:18px}
-.dive-explorer h2{color:#f4ffff}
