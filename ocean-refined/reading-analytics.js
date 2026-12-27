@@ -1,3 +1,5 @@
+import {PROJECTS} from './journey-schema.js';
+const NAV_SECTIONS=['about','projects','experience','contact','resume'];
 // Measure the deepest content reached using a line 75% down the viewport.
 export function captureReadingInteractions(track, enabled, project_id) {
   const sections = [...document.querySelectorAll('[data-reading-section]')];
@@ -54,17 +56,25 @@ export function captureReadingInteractions(track, enabled, project_id) {
     if (!link) return;
     const href = link.getAttribute('href');
     const url = new URL(link.href, location.href);
-    const target_project = url.origin === location.origin
-      ? url.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1] : undefined;
+    const sameSite=url.origin===location.origin;
+    const project=sameSite?url.pathname.match(/^\/projects\/([a-z0-9-]+)\/(?:index\.html)?$/)?.[1]:undefined;
+    const target_project=PROJECTS.includes(project)?project:undefined;
+    const home=sameSite&&['/','/index.html','/profile.html'].includes(url.pathname);
+    const target_section=home&&NAV_SECTIONS.includes(url.hash.slice(1))?url.hash.slice(1):undefined;
     const section = link.closest('[data-reading-section]')?.dataset.readingSection;
     const action = link.hasAttribute('data-project-link') ? 'project_link'
       : url.protocol === 'mailto:' ? 'email'
       : /^(www\.)?linkedin\.com$/.test(url.hostname) ? 'linkedin'
       : /\.pdf$/i.test(url.pathname) ? (link.hasAttribute('download') ? 'resume_download' : 'resume_open')
       : target_project ? 'open_project'
+      : url.origin === location.origin && /^\/blog\/(?:index\.html)?$/.test(url.pathname) ? 'open_writing'
+      : url.origin === location.origin && /^\/blog\/(?!narration-credits\/)[a-z0-9-]+\/(?:index\.html)?$/.test(url.pathname) ? 'open_article'
+      : target_section ? 'section_jump'
+      : url.origin === location.origin && /^\/bookshelf\/(?:index\.html)?$/.test(url.pathname) ? 'open_bookshelf'
+      : url.origin===location.origin && url.pathname==='/ocean.html' ? 'open_ocean'
+      : home && !url.hash ? 'open_home'
       : href.startsWith('#') ? 'section_jump'
-      : link.classList.contains('dv-ocean-link') || /\/(?:ocean|index)\.html$/.test(url.pathname) && url.origin === location.origin ? 'open_ocean'
       : link.classList.contains('dv-pill') ? 'portfolio_link' : undefined;
-    if (action) track('reading_cta_clicked', {...context, action, section, target_project});
+    if (action) track('reading_cta_clicked', {...context, action, section, target_project, target_section});
   });
 }

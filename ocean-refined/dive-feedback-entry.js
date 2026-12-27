@@ -21,9 +21,10 @@ export function mountDiveFeedbackEntry(track) {
         error.hidden=true;form.dataset.sending='true';submit.disabled=true;
         const fields=[...form.querySelectorAll('select,textarea')];fields.forEach(f=>f.disabled=true);status.textContent='Sending…';
         try{
+          track('feedback_submit_attempted',{source:origin});
           const {sendFeedback}=await import('./submissions.js');await sendFeedback({id:requestId,...payload});
-          track('feedback_saved',{rating:payload.rating,source:origin});form.reset();lastPayload='';status.textContent='Sent. Thank you for helping improve the portfolio.';
-        }catch{status.textContent='';error.textContent='Could not send. Your note is still here; you can try again.';error.hidden=false;}
+          track('feedback_saved',{source:origin});form.reset();lastPayload='';status.textContent='Sent. Thank you for helping improve the portfolio.';
+        }catch{track('feedback_submit_failed',{source:origin});status.textContent='';error.textContent='Could not send. Your note is still here; you can try again.';error.hidden=false;}
         finally{delete form.dataset.sending;submit.disabled=false;fields.forEach(f=>f.disabled=false);}
       });
     }

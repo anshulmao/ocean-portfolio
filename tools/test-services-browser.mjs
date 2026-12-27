@@ -30,7 +30,7 @@ await page.route('https://intake.invalid/functions/**',async route=>{
 await page.route('https://analytics.invalid/**',async route=>{
   analytics.push(route.request().url());eventNames.push(...namesIn(route.request().postDataBuffer()));return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{}'});
 });
-await page.route('http://127.0.0.1:4190/**',async route=>{
+await page.route('https://anshulramprasad-portfolio.vercel.app/**',async route=>{
   const pathname=new URL(route.request().url()).pathname;
   if(pathname==='/test-fixture')return route.fulfill({contentType:'text/html',body:`<!doctype html><html><body><canvas width="80" height="60"></canvas><button id="photo-settings">Take a photo</button><button data-analytics-toggle>Analytics</button><script type="module">
     import {PerspectiveCamera,Vector3} from "/vendor/three.module.min.js"; const camera=new PerspectiveCamera(60,4/3,.1,200); camera.position.set(0,-6,0); camera.updateMatrixWorld();
@@ -49,7 +49,7 @@ await page.route('http://127.0.0.1:4190/**',async route=>{
   }catch{return route.abort();}
 });
 try{
-  await page.goto('http://127.0.0.1:4190/test-fixture');
+  await page.goto('https://anshulramprasad-portfolio.vercel.app/test-fixture');
   await page.waitForFunction(()=>window.oceanExpedition && window.oceanDiveSummary && window.oceanDiveLog?.current);
   // A dive begun and ended before the SDK has arrived is kept and sent after the page view, not dropped.
   await page.evaluate(()=>{document.body.dataset.submerged='true'});await page.evaluate(()=>{document.body.dataset.submerged='false'});

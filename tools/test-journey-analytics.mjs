@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createJourney,JOURNEY_KEY} from '../ocean-refined/journey-state.js';
 import {cleanJourney} from '../ocean-refined/journey-schema.js';
-import {eventProperties,campaignProperties} from '../ocean-refined/analytics-privacy.js';
+import {eventProperties,campaignProperties,analyticsHostAllowed,PRODUCTION_ANALYTICS_HOSTS} from '../ocean-refined/analytics-privacy.js';
 function fixture(){let t=100000,enabled=true,ready=false;const data=new Map(),sent=[];const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};const args={storage,now:()=>t,uuid:()=> '01234567-89ab-4def-8123-0123456789ab',allowed:()=>enabled,send:(e,p)=>{if(!ready)return false;sent.push([e,p]);return true;},campaign:campaignProperties('?utm_source=linkedin&utm_campaign=job-search&email=private')};return {storage,data,sent,args,make:()=>createJourney(args),setTime:v=>t=v,enable:v=>enabled=v,ready:()=>ready=true};}
 test('ordered once-only stages survive navigation before SDK arrives without sharing the legacy queue',()=>{const f=fixture(),a=f.make();a.record('entry','entered');a.record('resume','clicked','reading');a.record('resume','clicked','reading');assert.equal(f.sent.length,0);const b=f.make();b.record('entry','entered');b.record('contact','clicked','reading');f.ready();b.flush();assert.deepEqual(f.sent.map(([,p])=>p.sequence),[1,2,3]);assert.deepEqual(f.sent.map(([,p])=>p.stage),['entry','resume','contact']);b.flush();assert.equal(f.sent.length,3);assert.equal(f.sent[2][1].campaign_source,'linkedin');});
 test('privacy signal clears pending data; nothing replays when later enabled',()=>{const f=fixture(),j=f.make();j.record('entry','entered');f.enable(false);j.flush();assert.equal(f.data.has(JOURNEY_KEY),false);f.ready();f.enable(true);j.record('reading','entered');assert.equal(f.sent.length,1);assert.equal(f.sent[0][1].sequence,1);});
@@ -17,4 +17,25 @@ test('a restored journal picks up another page’s sequence without replaying or
   const casePage=f.make();casePage.record('case_rae','entered','reading');
   f.ready();profile.release();profile.record('resume','clicked','reading');
   assert.deepEqual(f.sent.map(([,p])=>[p.sequence,p.stage]),[[1,'entry'],[2,'reading'],[3,'case_rae'],[4,'resume']]);
+});
+
+test('Writing stages are finite and audio carries no custom visitor or playback fields',()=>{
+ const f=fixture(),j=f.make();f.ready();
+ for(const [stage,action] of [['writing','entered'],['article','entered'],['article_audio','started']])assert.equal(j.record(stage,action,'reading'),true);
+ assert.equal(j.record('article_audio','started','reading'),false);
+ assert.deepEqual(f.sent.map(([,p])=>p.stage),['writing','article','article_audio']);
+ assert.deepEqual(eventProperties('article_audio_started',{voice:'male',rate:2,position:40,email:'private',article:'private'}),{});
+});
+test('only exact production aliases are measurement-eligible',()=>{
+ assert.equal(PRODUCTION_ANALYTICS_HOSTS.length,4);
+ for(const host of PRODUCTION_ANALYTICS_HOSTS)assert.equal(analyticsHostAllowed(host),true);
+ for(const host of ['localhost','127.0.0.1','preview-test.vercel.app','anshul-portfolio-git-fix-anshulmaos-projects.vercel.app','anshulramprasad-portfolio.vercel.app.example.com'])assert.equal(analyticsHostAllowed(host),false);
+});
+
+test('FAQ and feedback availability funnel accepts only finite metadata, never submission contents',()=>{
+ const f=fixture(),j=f.make();f.ready();
+ for(const [stage,action,surface] of [['faq','submitted','reading'],['faq','failed','reading'],['faq','completed','reading'],['feedback','opened','reading'],['feedback','started','reading'],['feedback','failed','reading'],['feedback','submitted','reading']])assert.equal(j.record(stage,action,surface),true);
+ assert.equal(j.record('feedback','submitted','reading'),false);
+ for(const event of ['faq_question_submitted','faq_answer_completed','faq_answer_failed','faq_answer_cancelled','article_audio_clicked','article_audio_started'])assert.deepEqual(eventProperties(event,{question:'secret',answer:'private',voice:'m',speed:2}),{});
+ for(const event of ['feedback_started','feedback_submit_attempted','feedback_submit_failed','feedback_saved'])assert.deepEqual(eventProperties(event,{source:'reading',rating:4,feedback:'secret',email:'private',category:'contact'}),{source:'reading'});
 });

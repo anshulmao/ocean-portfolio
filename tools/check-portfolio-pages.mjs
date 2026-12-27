@@ -106,7 +106,10 @@ export async function checkPortfolioPages({out,content,siteURL}){
     assert.ok(homepage.includes(escapeHTML(paragraph)),'Homepage is missing shared copy: '+paragraph);
   }
   const rimRush=await fs.readFile(path.join(out,'blog/rim-rush/index.html'),'utf8');
-  const article=rimRush.match(/<article>([\s\S]*?)<\/article>/)?.[1] ?? '';
+  const article=rimRush.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
+  assert.ok(rimRush.includes('data-writing-page="article"') && rimRush.includes('landing-analytics.js'),'Writing article analytics hook missing');
+  const writing=await fs.readFile(path.join(out,'blog/index.html'),'utf8');
+  assert.ok(writing.includes('data-writing-page="index"') && writing.includes('landing-analytics.js'),'Writing index analytics hook missing');
   const play=[...article.matchAll(/<a[^>]+href="https:\/\/anshulmao\.github\.io\/rim-rush\/"[^>]*>Play Rim Rush<\/a>/g)];
   assert.equal(play.length,1,'Rim Rush article must have one Play Rim Rush CTA');
   const firstMention=article.indexOf('Basketball Legends');

@@ -76,6 +76,8 @@ jobs:
       - name: Project card geometry and text wrapping
         run: node tools/test-project-grid.mjs
       - run: npm run smoke
+      - name: Writing analytics (mocked collector)
+        run: node tools/test-writing-analytics-browser.mjs
       - name: Native emulated touchscreen coverflow swipe
         run: node tools/test-coverflow.mjs
         env:
@@ -195,6 +197,10 @@ jobs:
           name: project-grid-webkit
           path: .taste-skill/ui-review
           include-hidden-files: true
+      - name: Writing analytics (mocked collector, mobile WebKit)
+        run: node tools/test-writing-analytics-browser.mjs
+        env:
+          WRITING_ANALYTICS_BROWSER: webkit
       - name: Daybreak reading navigation and gutters (isolated widths)
         run: |
           status=0

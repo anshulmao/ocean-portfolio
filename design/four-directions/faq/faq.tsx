@@ -97,6 +97,7 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
       if (controller.signal.aborted) {
         update({status: 'cancelled', error: 'Answer stopped.'});
         setAnnouncement('Answer stopped');
+        track('faq_answer_cancelled');
       } else {
         const message = error instanceof Error ? error.message : 'Something went wrong. Please retry.';
         update({status: 'error', error: message});

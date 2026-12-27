@@ -1,15 +1,21 @@
 import {cleanJourney} from './journey-schema.js';
+// Public deployment allowlist; previews and dev never initialize the live collector.
+export const PRODUCTION_ANALYTICS_HOSTS = Object.freeze([
+  'anshulramprasad-portfolio.vercel.app', 'anshul-portfolio-rho.vercel.app',
+  'anshul-portfolio-anshulmaos-projects.vercel.app', 'anshul-portfolio-git-main-anshulmaos-projects.vercel.app',
+]);
+export const analyticsHostAllowed = hostname => PRODUCTION_ANALYTICS_HOSTS.includes(hostname);
 export const EVENT_PROPERTIES = {
   '$pageview':['project_id','experience','campaign_source','campaign_medium','campaign_name'], '$pageleave':[],
   portfolio_section_opened:['section','project_id'], project_opened:['project_id','experience'],
   reading_section_reached:['section','project_id','progress'],
   reading_scroll_depth:['project_id','progress'],
-  reading_cta_clicked:['action','project_id','target_project','section'],
-  reading_performance:['ready_ms'],
-  faq_question_submitted:[], faq_answer_completed:[], faq_answer_failed:[],
+  reading_cta_clicked:['action','project_id','target_project','section','target_section'],
+  reading_performance:['ready_ms'], article_audio_clicked:[], article_audio_started:[],
+  faq_question_submitted:[], faq_answer_completed:[], faq_answer_failed:[], faq_answer_cancelled:[],
   intake_failed:['route','reason','status'],
   project_link_clicked:['destination','project_id','experience','link_position'], resume_clicked:['action'], contact_clicked:['channel'],
-  dive_started:[], dive_completed:[], feedback_started:['source'], feedback_saved:['rating','source'],
+  dive_started:[], dive_completed:[], feedback_started:['source'], feedback_submit_attempted:['source'], feedback_saved:['source'], feedback_submit_failed:['source'],
   reef_photo_taken:[], reef_photo_downloaded:[], reef_photo_zoomed:[], reef_photo_shared:[], dive_summary_opened:[], artifact_collected:['artifact_id'],
   // The profile card on the surface diver (diver-profile.js), and how it was reached.
   profile_opened:['input'],
@@ -28,7 +34,7 @@ export function eventProperties(event, properties = {}) {
   if (event==='journey_step') return cleanJourney(properties);
   if (!Object.hasOwn(EVENT_PROPERTIES,event)) return null;
   return Object.fromEntries(EVENT_PROPERTIES[event].filter(key=>Object.hasOwn(properties,key))
-    .map(key=>[key,properties[key]]).filter(([,value])=>typeof value==='number' ? Number.isFinite(value) : typeof value==='string' && /^[a-z0-9_-]{1,60}$/i.test(value)));
+    .map(key=>[key,properties[key]]).filter(([key,value])=>event.startsWith('feedback_')&&key==='source' ? ['reading','summary','safety_stop'].includes(value) : typeof value==='number' ? Number.isFinite(value) : typeof value==='string' && /^[a-z0-9_-]{1,60}$/i.test(value)));
 }
 export function safeURL(value) {
   try { const url = new URL(value); return ['https:','http:'].includes(url.protocol) ? url.origin + url.pathname : ''; }

@@ -89,7 +89,7 @@ test('a shared photo keeps an optional note of up to 40 words',async()=>{
   assert.equal((await fixture().handler(request('photo',photo,{'content-type':'image/jpeg','x-request-id':id,'x-photo-note':'%E0%A4%A'}))).status,400);
 });
 test('analytics keeps only declared properties and strips URL/private attribution',()=>{
-  assert.deepEqual(eventProperties('feedback_saved',{rating:5,feedback:'private',email:'a@example.com',name:'Private Name',category:'contact'}),{rating:5});
+  assert.deepEqual(eventProperties('feedback_saved',{source:'reading',rating:5,feedback:'private',email:'a@example.com',name:'Private Name',category:'contact'}),{source:'reading'});
   assert.equal(eventProperties('invented_event',{}),null);
   const result=sanitizeEvent({event:'$pageview',properties:{$current_url:'https://site.invalid/profile.html?email=a#private',$referrer:'https://source.invalid/?token=secret','$set':{email:'a@example.com'},'$initial_current_url':'secret',utm_campaign:'private',distinct_id:'anonymous'}});
   assert.equal(result.properties.$current_url,'https://site.invalid/profile.html');

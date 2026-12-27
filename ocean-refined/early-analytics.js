@@ -3,10 +3,10 @@
 const INTENT_EVENTS = new Set([
   'resume_clicked', 'contact_clicked', 'project_link_clicked', 'project_previewed',
   'portfolio_section_opened', 'project_opened', 'dive_started', 'dive_completed',
-  'tour_started', 'tour_step', 'tour_ended', 'feedback_saved', 'artifact_collected',
-  'reef_photo_taken', 'reef_photo_downloaded', 'reef_photo_shared',
+  'tour_started', 'tour_step', 'tour_ended', 'feedback_started', 'feedback_submit_attempted', 'feedback_saved', 'feedback_submit_failed', 'faq_question_submitted', 'faq_answer_completed', 'faq_answer_failed', 'faq_answer_cancelled', 'artifact_collected',
+  'reef_photo_taken', 'reef_photo_downloaded', 'reef_photo_shared', 'article_audio_clicked', 'article_audio_started',
 ]);
-const EARLY_ACTIONS = new Set(['open_project', 'open_ocean', 'resume_download', 'resume_open', 'email', 'linkedin', 'project_link']);
+const EARLY_ACTIONS = new Set(['open_project', 'open_ocean', 'open_writing', 'open_article', 'open_bookshelf', 'open_home', 'resume_download', 'resume_open', 'email', 'linkedin', 'project_link']);
 const isIntent = (event, properties) => INTENT_EVENTS.has(event) || event === 'reading_cta_clicked' && EARLY_ACTIONS.has(properties.action);
 function milestone(event, properties) {
   if (event !== 'reading_scroll_depth' && event !== 'reading_section_reached') return null;

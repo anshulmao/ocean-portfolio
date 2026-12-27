@@ -164,10 +164,11 @@ export function mountFeedbackEntry(track) {
         error.hidden=true;sending=true;next.textContent='Sending…';status.textContent='Sending your feedback…';
         const fields=[...form.querySelectorAll('input,textarea,button'),dialog.querySelector('[data-close]')];fields.forEach(field=>field.disabled=true);
         try{
+          track('feedback_submit_attempted',{source:origin});
           const {sendFeedbackWithCategory}=await import('./submissions.js');await sendFeedbackWithCategory({id:requestId,...payload});
-          track('feedback_saved',{rating,source:origin});reset();form.hidden=true;dialog.querySelector('.csat-success').hidden=false;
+          track('feedback_saved',{source:origin});reset();form.hidden=true;dialog.querySelector('.csat-success').hidden=false;
           dialog.querySelector('.csat-success h3').focus();
-        }catch{status.textContent='';showError('Could not send. Your answers are still here; please try again.');}
+        }catch{track('feedback_submit_failed',{source:origin});status.textContent='';showError('Could not send. Your answers are still here; please try again.');}
         finally{sending=false;fields.forEach(field=>field.disabled=false);if(!form.hidden)next.textContent='Send feedback';}
       });
       reset();
