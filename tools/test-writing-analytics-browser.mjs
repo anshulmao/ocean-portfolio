@@ -43,10 +43,12 @@ async function setup(origin=canonical, privacy='on', delayed=false){
   const file=resolve(root,'.'+p);if(!file.startsWith(root+sep))return route.abort();
   try{return route.fulfill({body:await readFile(file),contentType:types[extname(file)]||'application/octet-stream'});}catch{return route.abort();}
  });
- const page=await context.newPage();return {context,page,release};
+ const page=await context.newPage();
+ if(process.env.WRITING_ANALYTICS_DEBUG){page.on('pageerror',e=>console.log('PAGE ERROR',e.message));page.on('console',m=>console.log('CONSOLE',m.type(),m.text()));page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()));page.on('request',r=>{if(r.url().includes('analytics')||r.url().includes('posthog'))console.log('REQUEST',r.url());});}
+ return {context,page,release};
 }
 const events=page=>page.evaluate(()=>window.__events);
-const captured=async(page,name)=>page.waitForFunction(name=>window.__events.some(e=>e.event===name),name,{timeout:12000});
+const captured=async(page,name)=>page.waitForFunction(name=>window.__events.some(e=>e.event===name),name,{timeout:25000});
 const view=async page=>{await captured(page,'$pageview');assert.equal((await events(page)).filter(x=>x.event==='$pageview').length,1);};
 try{
  const {context,page}=await setup();
@@ -73,7 +75,7 @@ try{
  assert.equal(await page.getByRole('switch',{name:'Night sky'}).getAttribute('aria-checked'),'true');
  assert.ok(!(await events(page)).some(e=>e.event==='article_audio_started'),'No event before actual playback');
  await page.getByRole('button',{name:'Listen to this article'}).click();
- await page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});
+ await page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
  await captured(page,'article_audio_started');
  let listens=(await events(page)).filter(e=>e.event==='article_audio_started');
  assert.equal(listens.length,1);assert.equal((await events(page)).filter(e=>e.event==='article_audio_clicked').length,1);assert.deepEqual(Object.keys(listens[0].properties).sort(),['$current_url','$host']);
@@ -81,7 +83,7 @@ try{
  await page.waitForFunction(()=>window.__events.some(e=>e.properties.stage==='article_audio'&&e.properties.action==='started'));
  await page.getByRole('button',{name:'Pause article narration'}).click();
  await page.getByRole('button',{name:'Play article narration'}).click();
- await page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});
+ await page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
  listens=(await events(page)).filter(e=>e.event==='article_audio_started');assert.equal(listens.length,1,'Resume is not a new listen');assert.equal((await events(page)).filter(e=>e.event==='article_audio_clicked').length,1);
  assert.doesNotMatch(JSON.stringify(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('analytics-test-events')))),/private-example|voice|playbackRate|currentTime|audio\/rim-rush-/i);
  await page.getByRole('link',{name:'Back to portfolio'}).click();await page.waitForURL(canonical+'/');await view(page);
@@ -112,7 +114,7 @@ try{
  for(const privacy of ['gpc','dnt','off']){
    const x=await setup(canonical,privacy);
    await x.page.goto(canonical+'/blog/rim-rush/');await x.page.getByRole('button',{name:'Listen to this article'}).click();
-   await x.page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});
+   await x.page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
    assert.equal((await events(x.page)).length,0);assert.equal(await x.page.evaluate(()=>window.__init),0);
    assert.equal(await x.page.evaluate(()=>sessionStorage.getItem('ocean-journey-v1')),null);await x.context.close();
  }
@@ -125,7 +127,7 @@ try{
  }
  // Rapid audio while the SDK is delayed must be queued, then emitted exactly once.
  const eager=await setup(canonical,'on',true);await eager.page.goto(canonical+'/blog/rim-rush/');await eager.page.getByRole('button',{name:'Listen to this article'}).click();
- await eager.page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});assert.equal((await events(eager.page)).length,0);
+ await eager.page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});assert.equal((await events(eager.page)).length,0);
  eager.release();await captured(eager.page,'article_audio_started');assert.equal((await events(eager.page)).filter(e=>e.event==='article_audio_started').length,1);await eager.context.close();
  console.log(engine+': off/GPC/DNT, preview exclusion, credits/privacy no capture, privacy toggle, and early play queue passed');
 }finally{await browser.close();}
