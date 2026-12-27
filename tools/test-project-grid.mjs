@@ -31,7 +31,9 @@ try {
       await page.evaluate(()=>document.fonts.ready);
       for(const sky of ['day','night']) {
         if(sky==='night') await page.getByRole('switch',{name:'Night sky'}).click();
-        await page.waitForFunction(sky=>document.body.dataset.daybreakSky===sky,sky);
+        // Daybreak starts in Day with no data attribute; toggling to Night sets it explicitly.
+        await page.waitForFunction(sky=>(document.body.dataset.daybreakSky==='night'?'night':'day')===sky,sky);
+        assert.equal(await page.getByRole('switch',{name:'Night sky'}).getAttribute('aria-checked'),String(sky==='night'));
         const cards=await page.locator('#projects .dv-find').evaluateAll(nodes=>{
           const box=el=>{const {left,top,right,bottom,width,height}=el.getBoundingClientRect();return {left,top,right,bottom,width,height};};
           const text=el=>{const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0).map(rect=>({left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom}));};
