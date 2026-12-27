@@ -1,65 +1,74 @@
 # Article narration
-Published text remains the primary, accessible equivalent of the narration.
-The player is optional and shown only when there is a matching, complete manifest.
-No text-to-speech weights, inference, API calls or audio downloads occur during normal builds or on an article page load.
+Published text is the accessible equivalent of the article narration.
+The player begins as one **Listen to this article** pill and expands only when activated.
+Choose a voice from the exact, valid tracks in the article manifest. Choosing another voice
+pauses the current voice, resets the progress, and preserves the playback-speed preference;
+the newly selected voice does not load until Play.
 
-## Generate only when the spoken article changes
+No model weights, inference calls, or audio downloads occur on normal builds or initial page load.
 
-Use Python 3.12 in a separate virtual environment, Node 22+, and local FFmpeg/FFprobe
-with libmp3lame. This is a stock-voice AI narration, not the author's voice.
-The authoring renderer uses Kokoro v1.0 INT8 and runs exclusively on ONNX Runtime CPU.
+## Local authoring, only when approved text changes
+
+Use Node 22+ and FFmpeg/FFprobe with libmp3lame on Linux x86-64. The official Kyutai
+Pocket TTS CPU runtime is downloaded separately; no Python/GPU/cloud service is required.
+Only the two approved, licensed **stock precomputed embeddings** are accepted: `alba`
+(Alba is the default) and `jane`. The no-cloning weights are used explicitly.
+No raw voice sample, arbitrary cloning, remote inference, credentials, or provider fallback.
+
+Download the official v4.0.1 Linux release:
+[Kyutai release archive](https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-unknown-linux-gnu.tar.gz).
+Archive SHA-256: `9abff0aa138a804e44052952d8c3bdaae247fb267ca8f4b83fe178897d1a0559`.
+The bundled runtime prints version 3.3.0. Extract it into a separate assets directory.
+
+From [Kyutai's official v4.0.1 model config](https://raw.githubusercontent.com/kyutai-labs/pocket-tts/v4.0.1/pocket_tts/config/english_2026-10.yaml)
+save `official-config.yaml`. The current full English model uses the ungated
+`english_2026-10` checkpoint, revision
+`a7056f505a4a8ca72d8b5fb1440071d6f1a35739` in the [no-cloning repository](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/tree/a7056f505a4a8ca72d8b5fb1440071d6f1a35739/languages/english_2026-10).
+Download its `model.safetensors`, `embeddings/alba.safetensors` and
+`embeddings/jane.safetensors` to that same assets directory (omit the embeddings/ prefix locally).
+Use the official tokenizer at
+[revision 00eac05e…](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/00eac05ed3d16bdc3f6b5d598874019c34a89214/languages/english_2026-09/tokenizer.json).
+
+All six file hashes are pinned and verified in `tools/render-pocket-narration.mjs`;
+the model config is rewritten to use only these local paths. Do not use or download the gated cloning
+checkpoint. Never commit the runtime, model, presets or tokenizer into the portfolio.
 
 ```sh
-python3 -m venv /path/to/narration-venv
-/path/to/narration-venv/bin/pip install kokoro-onnx==0.4.9 soundfile==0.13.1 onnxruntime==1.32.0 numpy==2.5.5 espeakng-loader==0.2.4 phonemizer-fork==3.3.2
-mkdir -p /path/to/kokoro-assets
-# Download these official release assets into that external directory:
-# https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-# kokoro-v1.0.int8.onnx
-# voices-v1.0.bin
-KOKORO_ASSETS=/path/to/kokoro-assets KOKORO_PYTHON=/path/to/narration-venv/bin/python \
-  node tools/generate-blog-narration.mjs rim-rush am_michael
+POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs rim-rush alba
+POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs rim-rush jane
 ```
 
-The command verifies the pinned asset SHA-256 hashes, renders title and p/h2/quote
-blocks (including text with inline links, not their URLs), normalizes and encodes
-64 kbps mono MP3, decodes the result to check integrity, probes duration, and
-writes the audio file plus separate `writing/audio/<slug>.json`. It skips a
-matching existing revision. No remote calls or provider fallbacks occur.
-Listen to the output before publishing; revise the explicit pronunciation
-rules in `tools/blog-narration.mjs` if necessary, incrementing the script version.
-Review pronunciations of proper names and numbers and the transitions between headings.
-Preview content and generated audio may be externally accessible to people with the preview link;
-do not commit private drafts or private source files.
+Title and p/h2/quote blocks are extracted in reading order (including inline-linked prose,
+but not link URLs or image metadata). The generator passes the complete normalized text to the official
+runtime's 50-token chunker and uses the model's recommended temperature 0.3 with one sampler step.
+It then normalizes loudness and compresses 48 kbps mono MP3 locally and verifies decoding and duration.
+The stochastic waveform is not re-generated on every build; a content/voice/model/config revision
+fingerprint and media SHA-256 protect the exact generated asset. A matching existing track skips inference.
+Add a second approved preset with its own invocation. Alba remains default when valid; missing, malformed,
+stale or corrupt voices are omitted. If all are unavailable the article still reads normally.
 
-Only the current content-versioned audio is copied into dist. Stale, missing,
-invalid or damaged local files produce no narration player; the article is still readable.
-If the text changes, re-run the command after final copy review. Keep or prune
-old generated files explicitly based on rollback needs; do not commit model weights.
-The page has a keyboard-operable play/pause, seek and speed control. The player
-never preloads or autoplays. If media cannot load, readers can retry or read.
-An article's visible text serves as the text equivalent; don't introduce new
-spoken claims absent from the article.
+Listen to new narration before publication, especially proper nouns, numbers and heading transitions.
+Only approved public copy should be committed to a PR preview or external store.
+No private draft speech, and no alternative voice without explicit review.
 
-## Storage on a larger blog
+## Storage
 
-The pilot stores one small versioned file in this repository; previews duplicate
-deployment output, so migrate bigger collections to a separately authorized
-public Vercel Blob store instead. The manifest accepts only paths of the form
-`https://<store>.public.blob.vercel-storage.com/blog/audio/<slug>-<revision>.mp3`
-with no credentials or query strings. Upload only approved public narration,
-preserve the exact content-addressed object filename and set correct audio/mpeg MIME.
-Verify the uploaded bytes match manifest SHA-256, duration and HTTP range seeking
-on physical iOS before updating src in the manifest and removing the local MP3.
-This pilot does not create a store or incur hosted inference charges.
+The first two tracks each use a small versioned MP3 in the preview repository. Only valid current
+versions are copied into dist. At larger scale, use an independently authorized public Vercel Blob store;
+manifest URLs must exactly match `https://<store>.public.blob.vercel-storage.com/blog/audio/<slug>-<revision>.mp3`
+without query strings, credentials or mutable filenames. Verify remote checksum, duration and range
+seeking before replacing a local file. No storage service is created by the authoring tool.
 
-## Third-party notices
+## Attribution and consent
 
-- [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache-2.0 model.
-- [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx), MIT wrapper;
-  its README confirms model and stock voice packs under Apache-2.0.
-- [Official v1.0 ONNX release assets](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0).
-- Local authoring dependencies eSpeak NG and phonemizer are GPL-licensed; none
-  of these software packages or model weights ship to site visitors.
-- No voice cloning or impersonation. The only published generated artifact
-  is a stock voice reading the author's public article.
+- Pocket TTS runtime: [Kyutai's official release](https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.1), MIT.
+- Model: [Kyutai Pocket TTS without voice cloning](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning), CC BY 4.0.
+- Alba: [Alba MacKenna, Casual character voice](https://huggingface.co/kyutai/tts-voices/blob/main/alba-mackenna/casual.wav), CC BY 4.0.
+- Jane: [VCTK p339 preset source](https://huggingface.co/kyutai/tts-voices/blob/main/vctk/p339_023_enhanced.wav),
+  Yamagishi, Junichi; Veaux, Christophe; MacDonald, Kirsten (2019),
+  [CSTR VCTK Corpus v0.92](https://doi.org/10.7488/ds/2645), University of Edinburgh, Centre for Speech Technology Research, CC BY 4.0.
+- Official [voice source and license guide](https://huggingface.co/kyutai/tts-voices).
+  Both selected stock presets allow reuse with attribution; Jean's EARS source is CC BY-NC and is intentionally not used.
+  The release model and preset embeddings were obtained from their official ungated repository.
+- These are generated readings conditioned on official presets, not recordings or statements by the author or original voice actors.
+  Public articles link discreetly to narration credits; voice actors are credited and no impersonation is implied.

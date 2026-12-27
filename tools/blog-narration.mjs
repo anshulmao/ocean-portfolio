@@ -1,9 +1,15 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 
-export const NARRATION_VERSION = 'kokoro-v1.0-int8/onnx-0.4.9/mono-mp3-64k/script-v1';
-export const VOICES = Object.freeze({af_heart: 'en-US', am_michael: 'en-US', bf_emma: 'en-GB'});
-export const DEFAULT_VOICE = 'am_michael';
+// Kyutai's official English no-cloning model, pinned weights/voice release.
+export const NARRATION_VERSION = 'pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1';
+const ENGINES = new Set([NARRATION_VERSION]);
+// Only authorized, commercially permitted and attributed stock presets.
+export const VOICES = Object.freeze({alba: 'en', jane: 'en'});
+export const DEFAULT_VOICE = 'alba';
+export function voiceLabel(voice) {
+  return voice[0].toUpperCase() + voice.slice(1);
+}
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const shaPattern = /^[a-f0-9]{64}$/;
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -34,9 +40,9 @@ export function spokenText(post) {
   });
 }
 
-export function contentRevision(post, voice) {
-  if (!Object.hasOwn(VOICES, voice)) throw Error('Unknown Kokoro voice');
-  return sha256(JSON.stringify([NARRATION_VERSION, voice, narrationText(post), spokenText(post)]));
+export function contentRevision(post, voice, engine = NARRATION_VERSION) {
+  if (!Object.hasOwn(VOICES, voice) || !ENGINES.has(engine)) throw Error('Unknown Pocket TTS voice or engine');
+  return sha256(JSON.stringify([engine, voice, narrationText(post), spokenText(post)]));
 }
 
 export function mediaName(slug, revision) {
@@ -45,11 +51,11 @@ export function mediaName(slug, revision) {
 }
 
 export function validateManifest(manifest, slug, post) {
-  if (!manifest || typeof manifest !== 'object' || manifest.schema !== 1 || manifest.engine !== NARRATION_VERSION ||
+  if (!manifest || typeof manifest !== 'object' || manifest.schema !== 1 || !ENGINES.has(manifest.engine) ||
       typeof manifest.voice !== 'string' || !Object.hasOwn(VOICES, manifest.voice) ||
       manifest.lang !== VOICES[manifest.voice] || !shaPattern.test(manifest.sha256 ?? '') ||
       !Number.isFinite(manifest.duration) || manifest.duration < 1 || manifest.duration > 7200 ||
-      manifest.revision !== contentRevision(post, manifest.voice) || typeof manifest.src !== 'string') return null;
+      manifest.revision !== contentRevision(post, manifest.voice, manifest.engine) || typeof manifest.src !== 'string') return null;
   const filename = mediaName(slug, manifest.revision);
   const local = manifest.src === '/blog/audio/' + filename;
   // Only a separately provisioned, public Vercel Blob store may serve remote narration.
@@ -58,16 +64,33 @@ export function validateManifest(manifest, slug, post) {
   return {...manifest, filename, local};
 }
 
+// Schema 1 is the original single track; schema 2 stores independent voices
+// for the same article. Invalid and stale voices never appear in the selector.
 export async function loadNarration({post, slug, folder, warn = console.warn}) {
   try {
     const manifest = JSON.parse(await readFile(new URL('audio/' + slug + '.json', folder), 'utf8'));
-    const validated = validateManifest(manifest, slug, post);
-    if (!validated) throw Error('Invalid or stale narration manifest');
-    if (validated.local) {
-      const bytes = await readFile(new URL('audio/' + validated.filename, folder));
-      if (bytes.length < 1000 || sha256(bytes) !== validated.sha256) throw Error('Missing or corrupt local narration');
+    const candidates = manifest.schema === 1 ? [manifest] : manifest.schema === 2 && Array.isArray(manifest.tracks) ? manifest.tracks : [];
+    if (!candidates.length || candidates.length > 64) throw Error('Invalid narration catalog');
+    const tracks = [];
+    for (const entry of candidates) {
+      try {
+        const validated = validateManifest(entry, slug, post);
+        if (!validated) throw Error('Invalid or stale narration manifest');
+        if (tracks.some(track => track.voice === validated.voice)) throw Error('Duplicate narration voice');
+        if (validated.local) {
+          const bytes = await readFile(new URL('audio/' + validated.filename, folder));
+          if (bytes.length < 1000 || sha256(bytes) !== validated.sha256) throw Error('Missing or corrupt local narration');
+        }
+        tracks.push(validated);
+      } catch (error) {
+        warn('Narration voice omitted for ' + slug + ': ' + error.message);
+      }
     }
-    return validated;
+    if (!tracks.length) return null;
+    const wanted = manifest.schema === 1 ? manifest.voice : manifest.defaultVoice;
+    const defaultVoice = tracks.some(track => track.voice === wanted) ? wanted :
+      tracks.some(track => track.voice === DEFAULT_VOICE) ? DEFAULT_VOICE : tracks[0].voice;
+    return {tracks, defaultVoice};
   } catch (error) {
     if (error.code !== 'ENOENT') warn('Narration omitted for ' + slug + ': ' + error.message);
     return null;
@@ -81,12 +104,19 @@ export function durationLabel(seconds) {
 
 export function renderNarration(narration, esc) {
   if (!narration) return '';
-  return `<div class="journal-narration" data-narration data-audio-src="${esc(narration.src)}" data-duration="${narration.duration}" hidden>
-  <div class="narration-intro"><button type="button" class="narration-play" data-narration-play><span aria-hidden="true" data-narration-icon>▶</span> <span data-narration-label>Listen to this article</span></button><span class="narration-details">AI narration · ${durationLabel(narration.duration)}</span></div>
-  <div class="narration-controls" data-narration-controls hidden>
-    <label class="narration-seek"> <span class="narration-sr-only">Seek in article narration</span><input type="range" data-narration-seek min="0" max="${narration.duration}" value="0" step="0.1" disabled></label>
-    <div class="narration-times"><span data-narration-time>0:00 / ${durationLabel(narration.duration)}</span><label>Speed <select aria-label="Playback speed" data-narration-speed><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+  const tracks = narration.tracks ?? [narration];
+  const selected = tracks.find(track => track.voice === narration.defaultVoice) ?? tracks[0];
+  const options = tracks.slice().sort((a,b) => voiceLabel(a.voice).localeCompare(voiceLabel(b.voice))).map(track => `<option value="${esc(track.voice)}" data-src="${esc(track.src)}" aria-label="${esc(voiceLabel(track.voice))}" data-duration="${track.duration}"${track === selected ? ' selected' : ''}>${esc(voiceLabel(track.voice))}</option>`).join('');
+  return `<section class="journal-narration" role="group" aria-label="Listen to this article" data-narration data-expanded="false" hidden>
+  <div class="narration-top">
+    <button type="button" class="narration-play" data-narration-play aria-label="Listen to this article" aria-expanded="false" aria-controls="article-narration-voice article-narration-speed article-narration-progress"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path data-narration-icon d="M7 4L20 12L7 20Z"/></svg><span data-narration-label>Listen to this article</span></button>
+    <label class="narration-voice" id="article-narration-voice" data-narration-reveal inert><span class="narration-sr-only">Narration voice</span><select aria-label="Narration voice" data-narration-voice>${options}</select></label>
+    <label class="narration-speed" id="article-narration-speed" data-narration-reveal inert><span class="narration-sr-only">Playback speed</span><select aria-label="Playback speed" data-narration-speed><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
   </div>
-  <span data-narration-status class="narration-status" role="status"></span><audio preload="none" data-narration-media aria-label="AI narration of this article" hidden></audio>
-</div>`;
+  <div class="narration-controls" id="article-narration-progress" data-narration-controls data-narration-reveal inert><div class="narration-controls-inner">
+    <label class="narration-seek"><span class="narration-sr-only">Seek in article narration</span><input type="range" data-narration-seek min="0" max="${selected.duration}" value="0" step="0.1" aria-valuetext="0:00 of ${durationLabel(selected.duration)}" disabled></label>
+    <div class="narration-times"><span data-narration-time>0:00</span><span data-narration-duration>${durationLabel(selected.duration)}</span></div>
+  </div></div>
+  <span data-narration-status class="narration-status" role="status"></span><audio preload="none" data-narration-media aria-label="AI-generated stock voice narration of this article" hidden></audio>
+</section>`;
 }
