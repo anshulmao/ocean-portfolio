@@ -501,10 +501,8 @@ if (shore && skySwitch && air && ambient) {
   }
 
   // Reversible scroll progress drives a virtual camera, not a timed transition.
-  // The waterline mask and its highlight use the same wave points.
+  // The traveling optical feather and camera motion share scroll progress.
   const stage = waterline.querySelector('.daybreak-camera');
-  const edge = stage.querySelector('[data-daybreak-edge]');
-  const band = stage.querySelector('[data-daybreak-band]');
   const clamp = (value) => Math.max(0, Math.min(1, value));
   const ease = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const ramp = (value, start, end) => ease((value - start) / (end - start));
@@ -587,20 +585,23 @@ if (shore && skySwitch && air && ambient) {
     lastStageHeight = height;
     const p = ease(progress);
     const y = 110 - 128 * p;
-    const swell = 1.4 + 1.8 * Math.sin(Math.PI * p);
-    const points = Array.from({ length: 31 }, (_, i) => {
-      const x = i * 100 / 30;
-      const wave = Math.sin(x * .073 + p * 3.2) + .40 * Math.sin(x * .173 + .6 - p * 3) + .11 * Math.sin(x * .37 + p * 4.3);
-      return [x, y + wave * swell + (x - 50) * .048];
-    });
-    const mask = points.map(([x, depth]) => `${x.toFixed(2)}% ${depth.toFixed(2)}%`).join(', ');
-    const path = (curve, shift = 0) =>
-      curve.map(([x, depth]) => `${x.toFixed(2)} ${(depth + shift).toFixed(2)}`).join(' L ');
+    // Keep the water broad enough to blend both moving images, then finish
+    // by revealing the real background behind the pinned stage.
+    const feather = 17 * ramp(progress, .02, .23);
+    const featherStart = y - feather;
+    const featherEnd = y + feather * .6;
+    const paper = ramp(progress, .56, 1);
+    const airFade = ramp(progress, .005, .12);
     const change = {
       '--camera-lift': `${(-height * (.69 * p)).toFixed(2)}px`,
       '--camera-pitch': `${(8.5 * p).toFixed(2)}deg`,
       '--camera-near': (1 + p * .19).toFixed(4),
-      '--camera-mask': `polygon(${mask},100% 100%,0 100%)`,
+      '--camera-air-feather': `${(airFade * 18).toFixed(2)}%`,
+      '--camera-air-end': (1 - airFade).toFixed(4),
+      '--camera-feather-start': `${featherStart.toFixed(2)}%`,
+      '--camera-feather-end': `${Math.max(featherStart + 1, featherEnd).toFixed(2)}%`,
+      '--camera-fade-span': `${(paper * 72).toFixed(2)}%`,
+      '--camera-fade-end': (1 - paper).toFixed(4),
       '--camera-shallows': (.98 - .34 * ramp(progress, .48, 1)).toFixed(4),
       '--camera-shallow-lift': `${(-height * .31 * p).toFixed(2)}px`,
       '--camera-shallow-scale': (1.07 + p * .27).toFixed(4),
@@ -611,17 +612,15 @@ if (shore && skySwitch && air && ambient) {
       '--camera-light-shear': `${(54 * p).toFixed(2)}px`,
       '--camera-roll': `${(9 * p).toFixed(2)}deg`,
       '--camera-rays': (.63 * ramp(progress, .12, .54) * (1 - .34 * ramp(progress, .67, 1))).toFixed(4),
-      '--camera-seam': (.67 * ramp(progress, .08, .25) * (1 - ramp(progress, .76, .98))).toFixed(4),
-      '--camera-paper': ramp(progress, .65, 1).toFixed(4),
+      '--camera-paper': paper.toFixed(4),
     };
     for (const [property, value] of Object.entries(change)) stage.style.setProperty(property, value);
-    edge.setAttribute('d', `M ${path(points)}`);
-    band.setAttribute('d', `M ${path(points, -1.2)} L ${path([...points].reverse(), 2.4)} Z`);
     stage.dataset.cameraProgress = progress.toFixed(3);
     if (progress < .9) updateChromatic();
     waterline.style.setProperty('--camera-copy-lift', `${(-height * .146 * ramp(progress, .27, .87)).toFixed(2)}px`);
-    // Keep rendering until even the crest has left the stage.
-    const below = points.every(([, depth]) => depth < 0);
+    // Keep the living surface rendering until even the feather has passed
+    // above the frame. The 2° incline needs a few extra percentage points.
+    const below = featherEnd < -3;
     if (below !== submergedCamera) {
       submergedCamera = below;
       void playback();

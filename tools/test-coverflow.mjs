@@ -106,9 +106,11 @@ try{
        const h=c.querySelector('h1'),group=c.querySelector('.dv-project-links .dv-pills'),p=c.querySelector('.case-notes p');
        const links=[...c.querySelectorAll('.dv-pill')];
        return {heading:getComputedStyle(h).textAlign,body:getComputedStyle(p).textAlign,group:group&&getComputedStyle(group).justifyContent,
-         linkHeading:c.querySelector('.dv-project-links h2')?.textContent??null,valid:links.every(x=>x.href&&!x.querySelector('path[d="M6 18 18 6M6 6h12v12"]'))};
+         linkHeading:c.querySelector('.dv-project-links h2')?.textContent??null,valid:links.every(x=>x.href&&!x.querySelector('path[d="M6 18 18 6M6 6h12v12"]')),
+         sameRow:links.every(x=>Math.abs(x.getBoundingClientRect().top-links[0].getBoundingClientRect().top)<1),
+         fit:links.every(x=>x.clientWidth>=44&&x.clientHeight>=44&&x.getBoundingClientRect().left>=0&&x.getBoundingClientRect().right<=innerWidth+1)};
      });
-     assert.equal(cta.heading,'center');assert.equal(cta.body,'left');assert.equal(cta.group,'center');assert.equal(cta.linkHeading,null);assert.equal(cta.valid,true);
+     assert.equal(cta.heading,'center');assert.equal(cta.body,'left');assert.equal(cta.group,'center');assert.equal(cta.linkHeading,null);assert.equal(cta.valid,true);assert.ok(cta.sameRow&&cta.fit,JSON.stringify(cta));
      const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
      await measure(page,num,kind);
      const buttons=page.locator('.screen-controls button');

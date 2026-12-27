@@ -447,9 +447,9 @@ try {
       const value = (property) => parseFloat(stage.style.getPropertyValue(property));
       return {
         lift: value('--camera-lift'), shallowLift: value('--camera-shallow-lift'),
-        depthLift: value('--camera-deep-lift'), seam: value('--camera-seam'),
-        mask: stage.style.getPropertyValue('--camera-mask'),
-        curve: stage.querySelector('[data-daybreak-edge]').getAttribute('d'),
+        depthLift: value('--camera-deep-lift'),
+        featherStart: value('--camera-feather-start'), featherEnd: value('--camera-feather-end'), fadeEnd: value('--camera-fade-end'),
+        mask: getComputedStyle(stage.querySelector('.daybreak-camera-under')).maskImage,
         zenith: stage.querySelector('.daybreak-camera-air').getBoundingClientRect().top,
         top: stage.getBoundingClientRect().top,
       };
@@ -479,12 +479,15 @@ try {
     assert.ok(crossing.lift < -110 && crossing.zenith < surface.zenith - 100, label + ': horizon and camera move upward');
     assert.ok(Math.abs(crossing.top) < 2, label + ': view stays pinned while the page scrolls');
     assert.ok(crossing.shallowLift < crossing.depthLift * 2, label + ': near and far layers move at different rates');
-    assert.ok(crossing.seam > .5 && crossing.curve?.startsWith('M '), label + ': waterline visibly crosses the frame');
+    assert.ok(crossing.featherStart > 0 && crossing.featherEnd < 100, label + ': soft waterline visibly crosses the frame');
+    assert.ok(crossing.featherEnd-crossing.featherStart>20&&crossing.mask.includes('linear-gradient'),label+': the crossing blends both moving layers across a broad band');
     await shot('crossing');
     await move(.84);
     const deep = await read();
-    assert.ok(deep.lift < crossing.lift && deep.curve !== crossing.curve, label + ': going deeper raises the waterline');
+    assert.ok(deep.lift < crossing.lift && deep.featherStart < crossing.featherStart, label + ': going deeper raises the waterline');
     await shot('submerged');
+    await move(1);
+    assert.equal((await read()).fadeEnd,0,label+': the stage clears to the actual page background');
     if (shotFolder) {
       await page.evaluate(() => document.querySelector('#about').scrollIntoView({ block: 'start' }));
       await page.waitForTimeout(700);

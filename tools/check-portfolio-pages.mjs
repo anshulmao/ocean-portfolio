@@ -90,6 +90,14 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.includes('daybreak-project') && html.includes('/assets/daybreak/daybreak-project.css'),file+' missing Daybreak project theme');
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
+      if(entry.id==='ocean-world'){
+        assert.ok(html.includes('href="/ocean.html#finds/ocean-world" data-project-link="links"') && html.includes('class="dive-flag"'),'Reef CTA uses the dive flag and keeps tracking');
+        assert.ok(!html.includes('>Source on GitHub<'),'Ocean World source CTA removed');
+      }
+      if(entry.id==='rim-rush'){
+        assert.ok(html.includes('href="/blog/rim-rush/" data-project-link="links"') && html.includes('>Read blog post<'),'Rim Rush links to its blog from the CTA row');
+        assert.ok(!html.includes('href="https://github.com/anshulmao/rim-rush"') && !html.includes('class="case-related-writing"'),'Rim Rush source and duplicate story links removed');
+      }
       assert.equal([...html.matchAll(/class="dv-project-links"/g)].length,1,file+' must render one project CTA group');
       const idx=content.projects.entries.indexOf(entry);
       const neighbours=[content.projects.entries[idx-1],content.projects.entries[idx+1]];

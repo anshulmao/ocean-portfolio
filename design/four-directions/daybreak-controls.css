@@ -26,7 +26,7 @@
 .daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
 /* The sky switch shows the sky it is set to; the other one sets behind it. */
 /* Reserve the fixed switch slot while the reading script is still loading. */
-.daybreak.home.bookshelf-page .daybreak-site-bar > .daybreak-switch[hidden] {
+.daybreak.home:is(.bookshelf-page,.daybreak-project) .daybreak-site-bar > .daybreak-switch[hidden] {
   display: inline-grid !important;
   visibility: hidden;
 }

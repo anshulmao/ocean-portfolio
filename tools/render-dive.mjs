@@ -61,7 +61,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // The sheet's pill: filled for the action the page is for.
   const pill = (link, prefix, primary = false, stripDiagonal = false) => {
     const url = localURL(link.url, prefix); if (!url) return '';
-    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}><span>${escape(link.label)}</span>${!stripDiagonal || linkIcon(link) !== 'diagonal' ? icon(linkIcon(link)) : ''}${newTab(url)}</a>`;
+    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}>${link.icon === 'dive-flag' ? '<i class="dive-flag" aria-hidden="true"></i>' : ''}<span>${escape(link.label)}</span>${link.icon !== 'dive-flag' && (!stripDiagonal || linkIcon(link) !== 'diagonal') ? icon(linkIcon(link)) : ''}${newTab(url)}</a>`;
   };
   const pills = (links, prefix, label, primaryFirst = false, stripDiagonal = false) => {
     const items = (links ?? []).map((link, i) => pill(link, prefix, primaryFirst && i === 0, stripDiagonal)).filter(Boolean);
@@ -176,10 +176,13 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original </a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
     </dialog>` : '';
-    const links = entry.links.map((link, i) => ({...link, ...(rimRush && i === 0 ? {label: 'Try Rim Rush', icon: 'basketball'} : {}), analyticsProjectLink: 'links'}));
-    const related = stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
+    const reef = entry.id === 'ocean-world';
+    const links = (reef ? [] : entry.links.filter(link => !rimRush || !link.url.startsWith('https://github.com/')))
+      .map((link, i) => ({...link, ...(rimRush && i === 0 ? {label: 'Try Rim Rush', icon: 'basketball'} : {}), analyticsProjectLink: 'links'}));
+    if (rimRush) links.push({label: 'Read blog post', url: '/blog/rim-rush/', analyticsProjectLink: 'links'});
+    const related = !rimRush && stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
       `<a href="${escape(route)}" aria-label="Read the story: ${title}">${stories.length === 1 ? 'Read the story' : title}</a>`).join('')}</div>` : '';
-    if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
+    if (reef) links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world', icon: 'dive-flag', analyticsProjectLink: 'links'});
     const first = media[screens[0]];
     const adjacent = (direction, item) => {
       const previous = direction === 'Previous';

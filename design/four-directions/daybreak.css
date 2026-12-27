@@ -186,16 +186,11 @@
   mask-image: linear-gradient(#000, transparent 76%);
   mix-blend-mode: screen;
 }
-/* The water ends on --bg and the page is lighter and grained. The last of the water carries on over the top of the page
-   and clears slowly, so there is no line where one stops and the other starts. */
+/* The final water fades onto the actual page background, including the
+   frosted light and noise. No separately painted strip at the section join. */
 .daybreak-clearing { position: relative; }
-.daybreak-clearing::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: clamp(420px,86svh,900px);
-  pointer-events: none;
-  background: linear-gradient(var(--bg), color-mix(in srgb,var(--bg),transparent 18%) 22%, color-mix(in srgb,var(--bg),transparent 52%) 48%, color-mix(in srgb,var(--bg),transparent 86%) 78%, transparent);
+.daybreak-descent {
+  mask-image: linear-gradient(#000 58%, transparent 100%);
 }
 .daybreak-reading { margin-top: clamp(-105px,-10vw,-35px); position: relative; }
 .daybreak-reading h2, .daybreak-contact h2 { font-size: clamp(43px,6.3vw,84px); }
@@ -625,6 +620,7 @@
   pointer-events: none;
   isolation: isolate;
   background: #154251;
+  mask-image: linear-gradient(#000 0%, #000 calc(100% - var(--camera-fade-span, 0%)), rgb(0 0 0 / var(--camera-fade-end, 1)) 100%);
 }
 .daybreak-waterline .shore {
   z-index: 1;
@@ -636,7 +632,6 @@
 .daybreak-camera-air,
 .daybreak-camera-air::after,
 .daybreak-camera-under,
-.daybreak-camera-waterline,
 .daybreak-camera-exit,
 .daybreak-ambient {
   position: absolute;
@@ -646,6 +641,9 @@
 .daybreak-camera-air {
   isolation: isolate;
   transform-origin: 50% 43%;
+  /* As the tilted surface moves away, fade the bottom of its image rather
+     than exposing the rectangular poster boundary. */
+  mask-image: linear-gradient(#000 calc(100% - var(--camera-air-feather, 0%)), rgb(0 0 0 / var(--camera-air-end, 1)) 100%);
   transform: perspective(1150px) translate3d(0, var(--camera-lift, 0px), 0)
     rotateX(var(--camera-pitch, 0deg)) scale(var(--camera-near, 1));
 }
@@ -662,6 +660,7 @@
       radial-gradient(ellipse at 20% 27%, #fbf0d6bb, #fff1d487 31%, transparent 69%);
   }
 }
+[data-daybreak-sky="night"] .daybreak-camera { background: #12323e; }
 [data-daybreak-sky="night"] .daybreak-camera-air::after {
   background: linear-gradient(#050e1a9c, transparent 27%, transparent 74%, #06162680),
     radial-gradient(ellipse at 15% 35%, #080f21b5, #080f214d 43%, transparent 75%);
@@ -682,14 +681,15 @@
 .daybreak-sighting { fill: #203e42; filter: drop-shadow(0 .3px 1.2px #f7e9ad7d); }
 .daybreak-sighting [data-daybreak-fish] { opacity: 0; }
 .daybreak-camera-under,
-.daybreak-camera-waterline,
 .daybreak-camera-exit { display: none; }
-[data-camera-motion] :is(.daybreak-camera-under,.daybreak-camera-waterline,.daybreak-camera-exit) {
+[data-camera-motion] :is(.daybreak-camera-under,.daybreak-camera-exit) {
   display: block;
 }
 [data-camera-motion] + .daybreak-descent { display: none; }
 .daybreak-camera-under {
-  clip-path: var(--camera-mask, inset(100% 0 0));
+  /* A broad feather crosses the optical water surface. Avoid clipping to a
+     polygon: even an antialiased hard edge reads as a horizontal sticker. */
+  mask-image: linear-gradient(178deg, transparent var(--camera-feather-start, 110%), #000 var(--camera-feather-end, 130%));
   overflow: hidden;
   background: linear-gradient(165deg, #267884, #105663 39%, #073645 79%);
   isolation: isolate;
@@ -727,20 +727,10 @@
 [data-daybreak-sky="night"] .daybreak-camera-depth {
   background-image: linear-gradient(#071f2d75, #041d2b88 55%, #041c2c9e), url(daybreak-media/deep.webp);
 }
-.daybreak-camera-waterline {
-  width: 100%;
-  height: 100%;
-  opacity: var(--camera-seam, 0);
-  overflow: visible;
-}
-.daybreak-lens-band { opacity: .58; filter: blur(1px); }
-.daybreak-lens-edge {
-  stroke: #e7fff0;
-  stroke-width: .12;
-  stroke-opacity: .64;
-}
 .daybreak-camera-exit {
-  background: linear-gradient(transparent 26%, color-mix(in srgb, var(--bg), transparent 84%) 48%, color-mix(in srgb, var(--bg), transparent 46%) 72%, color-mix(in srgb, var(--bg), transparent 12%) 90%, var(--bg));
+  /* Tint beneath the stage fade very gently; the actual page ground shows
+     through the stage mask instead of a flat var(--bg) plateau. */
+  background: linear-gradient(transparent 30%, color-mix(in srgb, var(--bg), transparent 72%) 100%);
   opacity: var(--camera-paper, 0);
 }
 @media (max-width: 710px) {
@@ -774,7 +764,7 @@
 
 
 /* Original Ocean dive flag, scaled to Daybreak's action. */
-.daybreak-action .dive-flag {
+:is(.daybreak-action, .dv-pill) .dive-flag {
   display: inline-block;
   flex: none;
   width: 19px;
@@ -1047,7 +1037,7 @@
 @media (prefers-reduced-motion: reduce) {
   .daybreak-waterline[data-camera-motion] { min-height: var(--daybreak-view); }
   [data-camera-motion] .shore-copy, [data-camera-motion] .daybreak-camera-air { transform: none; }
-  [data-camera-motion] :is(.daybreak-camera-under, .daybreak-camera-waterline, .daybreak-camera-exit) { display: none; }
+  [data-camera-motion] :is(.daybreak-camera-under, .daybreak-camera-exit) { display: none; }
   [data-camera-motion] + .daybreak-descent { display: block; }
   .daybreak-ambient { display: none; }
   .daybreak-chromatic-face { transform: none !important; transition: none; }
@@ -1199,5 +1189,14 @@
 /* The surface has no active section; never fade a stale bead across it. */
 .daybreak-site-bar nav[data-bead="off"] .site-bar-bead {
   opacity: 0;
+  transition: none;
+}
+
+/* Every case has the same current destination. Use its native current-link
+   fill from the first paint, not the animated home scroll marker. */
+.daybreak-project .daybreak-site-bar .site-bar-bead { display: none; transition: none; }
+.daybreak-project .daybreak-site-bar nav:not([data-current-clipped]) a[aria-current] {
+  background: var(--ui-primary) var(--ui-primary-base);
+  color: var(--ui-primary-ink);
   transition: none;
 }

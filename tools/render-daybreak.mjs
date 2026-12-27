@@ -89,13 +89,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
         <div class="daybreak-camera-shallows"></div><div class="daybreak-camera-depth"></div>
         <div class="daybreak-camera-light"></div>
       </div>
-      <svg class="daybreak-camera-waterline" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-        <defs><linearGradient id="daybreak-lens-seam" x2="0" y2="1">
-          <stop stop-color="#e9f4d5" stop-opacity="0"/><stop offset=".45" stop-color="#ace0d7" stop-opacity=".7"/><stop offset="1" stop-color="#e0fffa" stop-opacity="0"/>
-        </linearGradient></defs>
-        <path class="daybreak-lens-band" data-daybreak-band fill="url(#daybreak-lens-seam)"/>
-        <path class="daybreak-lens-edge" data-daybreak-edge fill="none"/>
-      </svg>
       <div class="daybreak-camera-exit"></div>
     </div>
     <section class="shore" id="top" data-reading-section="top" aria-labelledby="daybreak-title">

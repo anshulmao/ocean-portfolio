@@ -179,6 +179,15 @@ async function checkHomePolish(page, width) {
 async function checkProjectAdjacency(page,mobile) {
   await page.goto(origin+'/projects/rae/');
   const nav=page.getByRole('navigation',{name:'Project navigation'});
+  const fixedMarker = () => page.locator('.daybreak-site-bar nav').evaluate(row=>{
+    const current=row.querySelector('a[aria-current]');
+    const bead=row.querySelector('.site-bar-bead');
+    const c=getComputedStyle(current),b=getComputedStyle(bead),box=current.getBoundingClientRect();
+    return {href:current.getAttribute('href'),x:box.left,w:box.width,fill:c.backgroundImage,bead:b.display,transition:c.transitionDuration};
+  });
+  await page.evaluate(()=>document.fonts.ready);
+  const before=await fixedMarker();
+  assert.ok(before.href==='/#projects' && before.fill!=='none' && before.bead==='none' && before.transition==='0s',JSON.stringify(before));
   assert.equal(await nav.getByRole('link',{name:'No previous project'}).getAttribute('aria-disabled'),'true');
   const next=nav.getByRole('link',{name:'Next project: Rae Engage'});
   const layout=await next.evaluate(link=>{
@@ -187,6 +196,10 @@ async function checkProjectAdjacency(page,mobile) {
   });
   assert.ok(layout.width>=44&&layout.height>=44&&layout.inside&&layout.right&&layout.aligned,JSON.stringify(layout));
   await (mobile?next.tap():next.click());await page.waitForURL('**/projects/reengage/');
+  await page.evaluate(()=>document.fonts.ready);
+  const after=await fixedMarker();
+  assert.deepEqual(after,before,'adjacent case pages use the same stationary native Projects pill');
+
   const previous=nav.getByRole('link',{name:'Previous project: Rae'});
   await previous.focus();await page.keyboard.press('Enter');await page.waitForURL('**/projects/rae/');
   await page.goto(origin+'/projects/openclaw/');

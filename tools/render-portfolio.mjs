@@ -26,7 +26,7 @@ export async function renderPortfolio({out, content, media = {}, siteURL, relate
   await fs.writeFile(path.join(out, 'portfolio-reading.css'), readingSheet);
   await fs.writeFile(path.join(out, 'portfolio-dive.css'), diveSheet);
   const localURL = (value, prefix) => {
-    if (value === '/ocean.html#finds/ocean-world') return value;
+    if (value === '/ocean.html#finds/ocean-world' || value === '/blog/rim-rush/') return value;
     if (/^https:\/\//.test(value) || /^mailto:/.test(value)) return value;
     if (/^\.\/assets\/[a-zA-Z0-9_./-]+$/.test(value) && !value.includes('..')) return prefix + value.slice(2);
     return null;
