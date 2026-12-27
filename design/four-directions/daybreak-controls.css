@@ -25,6 +25,11 @@
 }
 .daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
 /* The sky switch shows the sky it is set to; the other one sets behind it. */
+/* Reserve the fixed switch slot while the reading script is still loading. */
+.daybreak.home.bookshelf-page .daybreak-site-bar > .daybreak-switch[hidden] {
+  display: inline-grid !important;
+  visibility: hidden;
+}
 .daybreak-switch svg > * { transform-box: fill-box; transform-origin: center; }
 .daybreak-switch[aria-checked="false"] .daybreak-switch-night,
 .daybreak-switch[aria-checked="true"] .daybreak-switch-day { opacity: 0; scale: .4; rotate: -70deg; }
@@ -34,8 +39,6 @@
 .daybreak-switch[aria-busy="true"] { cursor: progress; }
 .daybreak.home .daybreak-contact .daybreak-contact-icon { background-color: transparent; }
 .daybreak.home .daybreak-contact .daybreak-contact-link:hover { background: var(--ui-control) var(--ui-control-base); }
-.daybreak.home .screen-thumbs button[aria-current] { border: 2px solid var(--ui-focus); }
-.daybreak.home .screen-thumbs img { border-radius: var(--ui-pill); }
 .daybreak.home .screen-view:hover .screen-zoom { filter: brightness(1.07); }
 .daybreak.home .screen-lightbox-bar button { font-weight: 700; }
 .daybreak.home .screen-lightbox-bar button:not(:disabled):hover { background: var(--ui-control) var(--ui-control-base); color: var(--ui-control-ink); }

@@ -320,12 +320,12 @@ try {
         await page.locator('.screen-strip').press('ArrowLeft');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
         await page.locator('.screen-strip').press('End');
-        await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
+        await page.waitForFunction(() => document.querySelector('[data-screen-slide]:last-child').dataset.coverflowCurrent === 'true');
         assert.equal(await page.getByRole('button', {name:'Next image'}).getAttribute('aria-disabled'), 'false');
         await page.locator('.screen-strip').press('ArrowRight');
         await page.waitForFunction(() => document.querySelector('.screen-controls output').value.startsWith('1 /'));
         await page.locator('.screen-strip').press('End');
-        await page.waitForFunction(() => document.querySelector('[data-screen-to]:last-child').getAttribute('aria-current') === 'true');
+        await page.waitForFunction(() => document.querySelector('[data-screen-slide]:last-child').dataset.coverflowCurrent === 'true');
         const activeImage = page.locator('[data-screen-slide] .screen-view').last();
         await activeImage.click();
         const detail = page.locator('.screen-lightbox');

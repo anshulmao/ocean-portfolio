@@ -635,9 +635,26 @@ if (shelf) {
   const coverTitle = cover.querySelector('[data-cover-title]');
   const coverAuthor = cover.querySelector('[data-cover-author]');
   const sound = document.querySelector('[data-book-sound]');
+  const shelfSelections = [...shelf.querySelectorAll('[data-shelf-selection]')];
   let audio, coverAnimation;
+  // A quick departure after choosing a book can leave both effects running.
+  // Release them on pagehide and let a restored shelf start fresh on the next selection.
+  window.addEventListener('pagehide', () => {
+    coverAnimation?.cancel();
+    coverAnimation = undefined;
+    if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
+    audio = undefined;
+  });
   function selectBook(book) {
     for (const item of books) item.setAttribute('aria-pressed', String(item === book));
+    for (const selection of shelfSelections) {
+      const active = selection.closest('.daybreak-shelf-group') === book.closest('.daybreak-shelf-group');
+      selection.toggleAttribute('data-active', active);
+      if (active) {
+        selection.querySelector('[data-shelf-selection-title]').textContent = book.dataset.title;
+        selection.querySelector('[data-shelf-selection-author]').textContent = book.dataset.author;
+      }
+    }
     captionTitle.textContent = coverTitle.textContent = book.dataset.title;
     captionAuthor.textContent = coverAuthor.textContent = book.dataset.author;
     captionStatus.textContent = book.dataset.status;
@@ -712,7 +729,7 @@ for (const gallery of document.querySelectorAll('.case-gallery')) {
   // The native figures are
   // still readable if a script or network request is unavailable.
   void import('/coverflow.js').then(({mountCoverflow}) => {
-    mountCoverflow({track:strip, slides, pickers:[...controls.querySelectorAll('[data-screen-to]')],
+    mountCoverflow({track:strip, slides,
       steppers:[...controls.querySelectorAll('[data-screen-step]')],counter:controls.querySelector('output'),viewSelector:'.screen-view'});
     gallery.dataset.galleryReady = '';
     controls.hidden = false;
@@ -771,7 +788,9 @@ if (sectionNav) {
     bead.style.setProperty('--bead-x', link.offsetLeft + 'px');
     bead.style.setProperty('--bead-w', link.offsetWidth + 'px');
   };
+  let measuredWidth;
   const layout = () => {
+    measuredWidth = sectionNav.clientWidth;
     place();
     const focused = document.activeElement;
     reveal(links.includes(focused) ? focused : current);
@@ -796,8 +815,12 @@ if (sectionNav) {
   };
   layout();
   sectionNav.dataset.bead = current ? 'on' : 'off';
-  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(sectionNav);
-  else window.addEventListener('resize', layout);
+  if ('ResizeObserver' in window) {
+    // Its initial notification can run after a swipe. Only a real resize should recenter the row.
+    new ResizeObserver(() => {
+      if (sectionNav.clientWidth !== measuredWidth) layout();
+    }).observe(sectionNav);
+  } else window.addEventListener('resize', layout);
   document.fonts?.ready.then(layout);
   const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
     .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));

@@ -117,6 +117,8 @@ jobs:
           BLOG_DRAFTS: '1'
       - name: Daybreak reading navigation and gutters
         run: node tools/test-daybreak-reading-nav.mjs
+      - name: Bookshelf Day and Night behavior
+        run: node tools/test-daybreak-reading-nav.mjs --bookshelf
       - name: Loading, cancel, retry, streaming and fallback on mobile WebKit
         run: node tools/test-faq-loading.mjs
         env:

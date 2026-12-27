@@ -52,7 +52,7 @@ async function measure(page,num,kind){
       gaps:sides.map(({r,offset})=>offset>0?r.left-active.right:active.left-r.right)};
   });
   assert.equal(chrome.background,'rgba(0, 0, 0, 0)');assert.equal(chrome.border,'0px');assert.equal(chrome.shadow,'none');
-  assert.ok(chrome.clip!=='none'&&chrome.heading!=='none');assert.equal(chrome.zoom,0);
+  assert.equal(chrome.clip,'none');assert.notEqual(chrome.heading,'none');assert.equal(chrome.zoom,0);
   assert.ok(chrome.gaps.every(g=>g>=3),'actual breathing gap: '+JSON.stringify(chrome));
   if(kind==='wide'&&chrome.track<600)assert.ok(chrome.active/chrome.track>=.84,'large front image');
   return layout;
@@ -111,6 +111,17 @@ try{
      assert.equal(cta.heading,'center');assert.equal(cta.body,'left');assert.equal(cta.group,'center');assert.equal(cta.linkHeading,null);assert.equal(cta.valid,true);
      const track=page.locator('.screen-strip[data-coverflow]');await track.waitFor();await track.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(450);
      await measure(page,num,kind);
+     const buttons=page.locator('.screen-controls button');
+     assert.equal(await buttons.count(),2);
+     for(const button of await buttons.all()){
+       const rect=await button.boundingBox();
+       assert.ok(rect && rect.width>=44 && rect.height>=44,'visible 44px image control');
+       assert.equal(await button.evaluate(el=>el.tabIndex),0);
+     }
+     await buttons.last().click();await waitIndex(page,1,num);
+     await buttons.first().click();await waitIndex(page,0,num);
+     await page.waitForTimeout(450);
+     await track.scrollIntoViewIfNeeded();
      if(id==='sage'){
        assert.equal(await track.locator('[data-screen-slide] img[width="512"][height="936"]').count(),8);
        assert.equal(await track.locator('[data-screen-slide] figcaption').filter({hasText:'Live demo · sample data'}).count(),8);

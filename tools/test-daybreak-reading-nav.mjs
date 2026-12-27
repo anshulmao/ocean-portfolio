@@ -56,7 +56,7 @@ async function checkReadingPage(page, route) {
   assert.equal(new Set(layout.heights).size, 1, route);
   assert.ok(new Set(layout.widths).size > 1, route);
   assert.ok(layout.overflow <= 1, route);
-  if (route.startsWith('/blog/')) assert.ok(layout.separateSwitch, route);
+  if (route.startsWith('/blog/') || route === '/bookshelf/') assert.ok(layout.separateSwitch, route);
   if (layout.gutters) {
     assert.ok(Math.abs(layout.gutters[0] - layout.gutters[1]) <= 1, route);
     assert.ok(Math.min(...layout.gutters) >= 24, route);
@@ -93,6 +93,102 @@ async function checkReadingPage(page, route) {
   }
 }
 
+async function checkBookshelfFirstPaint(page) {
+  // Block only the deferred runtime so the startup theme and control footprint can be tested in isolation.
+  const surface = url => url.pathname.endsWith('/daybreak-surface.js');
+  const block = route => route.abort();
+  await page.route(surface, block);
+  let rowWidth;
+  try {
+    assert.equal((await page.goto(origin + '/bookshelf/')).status(), 200);
+    await page.getByRole('heading', {name:'Bookshelf', exact:true}).waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'night');
+    const pending = page.locator('[data-daybreak-switch]');
+    assert.notEqual(await pending.getAttribute('hidden'), null);
+    const layout = await pending.evaluate(button => ({
+      width: button.getBoundingClientRect().width,
+      visibility: getComputedStyle(button).visibility,
+      rowWidth: button.previousElementSibling.clientWidth,
+    }));
+    assert.ok(layout.width >= 40, 'reserve the fixed switch before initialization');
+    assert.equal(layout.visibility, 'hidden');
+    rowWidth = layout.rowWidth;
+  } finally {
+    await page.unroute(surface, block);
+  }
+  assert.equal((await page.reload()).status(), 200);
+  const ready = page.getByRole('switch', {name:'Night sky'});
+  await ready.waitFor();
+  assert.equal(await ready.evaluate(button => button.previousElementSibling.clientWidth), rowWidth);
+  assert.equal(await ready.getAttribute('aria-checked'), 'true');
+}
+
+async function checkBookshelfTheme(page, mobile) {
+  const theme = page.getByRole('switch', {name:'Night sky'});
+  const switchSky = async () => {
+    if (!mobile) return theme.click();
+    // This fixed control is already visible after scrolling. Tap the rendered target
+    // instead of letting the locator's WebKit helper scroll the page a second time.
+    const target = await theme.evaluate(button => {
+      const box = button.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return {x, y, hittable:button.contains(document.elementFromPoint(x, y))};
+    });
+    assert.ok(target.hittable, 'the fixed theme switch remains touchable while reading');
+    await page.touchscreen.tap(target.x, target.y);
+  };
+  assert.equal(await theme.getAttribute('aria-checked'), 'true');
+  await page.locator('[data-book-sound]').uncheck();
+  const book = page.locator('[data-book="game-frame"]');
+  await (mobile ? book.tap() : book.click());
+  await page.evaluate(() => window.scrollTo({top:120, behavior:'instant'}));
+  const shelfState = () => page.evaluate(() => {
+    const shelf = document.querySelector('.daybreak-bookshelf');
+    const ledge = shelf.querySelector('.daybreak-shelf');
+    const detail = shelf.querySelector('.daybreak-book-detail');
+    return {
+      href: location.href, navigation: performance.timeOrigin, scroll: scrollY,
+      width: shelf.getBoundingClientRect().width, height: shelf.getBoundingClientRect().height,
+      selection: shelf.querySelector('[data-book][aria-pressed="true"]').dataset.book,
+      caption: shelf.querySelector('[data-caption-title]').textContent,
+      scheme: getComputedStyle(shelf).colorScheme, ink: getComputedStyle(shelf).color,
+      ledge: getComputedStyle(ledge).backgroundImage, detail: getComputedStyle(detail).backgroundImage,
+    };
+  });
+  const {scheme: nightScheme, ink: nightInk, ledge: nightLedge, detail: nightDetail, ...night} = await shelfState();
+  const switchBox = await theme.boundingBox();
+  await switchSky();
+  await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day');
+  assert.equal(await theme.getAttribute('aria-checked'), 'false');
+  const {scheme: dayScheme, ink: dayInk, ledge: dayLedge, detail: dayDetail, ...day} = await shelfState();
+  assert.equal(day.selection, 'game-frame');
+  assert.equal(day.caption, 'Game Frame');
+  assert.deepEqual(day, night, 'switching themes keeps the route, scroll, layout and selection');
+  assert.deepEqual(await theme.boundingBox(), switchBox, 'theme control stays fixed');
+  assert.equal(nightScheme, 'dark');
+  assert.equal(dayScheme, 'light');
+  assert.notEqual(dayInk, nightInk);
+  assert.notEqual(dayLedge, nightLedge);
+  assert.notEqual(dayDetail, nightDetail);
+  const links = page.getByRole('navigation', {name:'Portfolio'});
+  const visit = async (name, route) => {
+    const link = links.getByRole('link', {name, exact:true});
+    const destination = await link.getAttribute('href');
+    assert.equal(destination, route);
+    // The reading navigation suite exercises actual taps and focus. Here, follow
+    // the real link destination to isolate theme persistence from scroll gestures.
+    assert.equal((await page.goto(new URL(destination, origin).href)).status(), 200);
+    await theme.waitFor();
+    assert.equal(await theme.getAttribute('aria-checked'), 'false');
+    assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'day');
+  };
+  await visit('Blog', '/blog/');
+  await visit('Bookshelf', '/bookshelf/');
+  await switchSky();
+  await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+  assert.equal(await theme.getAttribute('aria-checked'), 'true');
+}
+
 async function checkAboutArrival(page, keyboard = false) {
   await page.waitForURL(url => url.hash === '#about');
   const about = page.locator('#about');
@@ -101,6 +197,49 @@ async function checkAboutArrival(page, keyboard = false) {
   if (keyboard) assert.equal(await about.evaluate(el => el === document.activeElement), true);
 }
 
+async function checkBlogIndexHeadlineReflow(page, rootSize) {
+  await page.goto(origin + '/blog/');
+  await page.evaluate(size => { document.documentElement.style.fontSize = size; }, rootSize);
+  await page.evaluate(() => document.fonts.ready);
+  const reading = await page.locator('.journal-post-link--thumbnail').evaluate(link => {
+    const copy = link.querySelector('.journal-post-copy');
+    const title = copy.querySelector('h2');
+    const date = copy.querySelector('small');
+    const thumbnail = link.querySelector('.journal-thumbnail');
+    const headline = document.createRange();
+    headline.selectNodeContents(title);
+    const bounds = element => {
+      const rect = element.getBoundingClientRect();
+      return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
+    };
+    return {
+      title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
+      ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
+      copyOverflow: getComputedStyle(copy).overflow,
+      headline: title.textContent.trim(), dateText: date.textContent.trim(),
+    };
+  });
+  assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
+  assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
+  // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
+  assert.equal(reading.titleOverflow, 'visible');
+  assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
+    `blog headline fully rendered at root ${rootSize}`);
+  assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
+  assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
+    `date fits copy at root ${rootSize}`);
+  assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
+  if (rootSize === '200%') {
+    assert.equal(reading.thumb.width, 0);
+    assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
+  } else {
+    assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
+      'thumbnail remains square during reflow');
+  }
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+}
+
+const bookshelfOnly = process.argv.includes('--bookshelf');
 let browser;
 try {
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
@@ -114,8 +253,22 @@ try {
     try {
       const page = await context.newPage();
       await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      if (bookshelfOnly) {
+        await checkReadingPage(page, '/blog/');
+        await page.getByRole('switch', {name:'Night sky'}).click();
+        await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+        if (width === 390) await checkBookshelfFirstPaint(page);
+        else await checkReadingPage(page, '/bookshelf/');
+        await checkBookshelfTheme(page, mobile);
+        console.log(`Bookshelf theme and navigation passed at ${width}px`);
+        continue;
+      }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
+      if (width === 320) {
+        await checkBlogIndexHeadlineReflow(page, '125%');
+        await checkBlogIndexHeadlineReflow(page, '200%');
+      }
       const nav = page.getByRole('navigation', {name:'Portfolio'});
       const theme = page.getByRole('switch', {name:'Night sky'});
       const themeBox = await theme.boundingBox();
@@ -145,9 +298,40 @@ try {
       await checkReadingPage(page, '/blog/');
       await checkReadingPage(page, '/blog/rim-rush/');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
+      const gallery = page.locator('.case-gallery .screen-controls').first();
+      await gallery.locator('[data-screen-step="1"]').click();
+      assert.match(await gallery.locator('output').innerText(), /^2 \/ /);
       await checkReadingPage(page, '/bookshelf/');
+      if (mobile) {
+        const book = page.locator('[data-book="game-frame"]');
+        await book.tap();
+        const selection = page.locator('[data-shelf-selection][data-active]');
+        assert.ok(await selection.isVisible());
+        assert.match(await selection.innerText(), /Game Frame/);
+        await book.focus();
+        await page.keyboard.press('End');
+        const lastBook = page.locator('[data-book]').last();
+        assert.equal(await lastBook.getAttribute('aria-pressed'), 'true');
+        assert.ok(await lastBook.evaluate(el => el === document.activeElement));
+        const lastTitle = await lastBook.getAttribute('data-title');
+        assert.equal(await selection.locator('[data-shelf-selection-title]').innerText(), lastTitle);
+      }
       await checkReadingPage(page, '/blog/rim-rush/');
+      // Keep the same manual scroll as a visitor returning to About. Check the actual hit
+      // target after paint so a late layout cannot silently move the row back to Blog.
       await nav.evaluate(row => { row.scrollLeft = 0; });
+      const target = await about.evaluate(async link => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const row = link.parentElement;
+        const viewport = row.getBoundingClientRect(), box = link.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return {
+          visible: box.left >= viewport.left - 1 && box.right <= viewport.right + 1,
+          hittable: link.contains(hit), scroll: row.scrollLeft, left: box.left, top: box.top,
+          hit: hit?.tagName, href: hit?.closest('a')?.getAttribute('href'),
+        };
+      });
+      assert.ok(target.visible && target.hittable, `About at ${width}px: ${JSON.stringify(target)}`);
       await (mobile ? about.tap() : about.click());
       await checkAboutArrival(page);
       await page.goto(origin + '/');

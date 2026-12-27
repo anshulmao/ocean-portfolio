@@ -16,9 +16,10 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
   let lastOffsets = [];
   const stageCaption = caption ?? document.createElement('div');
   track.setAttribute('aria-label', (track.getAttribute('aria-label') || 'Project images') + ', use left and right arrow keys to browse');
-  // Controls remain available to assistive technology, while the focused
-  // carousel itself provides ordinary keyboard navigation without invisible tab stops.
-  [...pickers,...steppers].forEach(control => { control.tabIndex = -1; });
+  // The Ocean archive clips its auxiliary buttons. Visible reading controls use native Tab order.
+  for (const control of [...pickers, ...steppers]) {
+    if (control.closest('.coverflow-controls-sr')) control.tabIndex = -1;
+  }
   stageCaption.className = 'coverflow-caption';
   stageCaption.setAttribute('aria-live', 'polite');
   if (!caption) track.after(stageCaption);

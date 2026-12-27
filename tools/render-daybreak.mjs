@@ -62,9 +62,9 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${shape}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
       <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
-        <span class="dv-find-art">${art}</span>
-        <span class="dv-find-text"><strong>${escape(entry.title)}</strong><span class="dv-find-line">${escape(projectCopy[entry.id]?.title ?? entry.summary)}</span></span>
-        <span class="dv-find-foot"><span class="dv-find-open">View project <i aria-hidden="true">&rarr;</i></span></span>
+        <span class="dv-find-art" aria-hidden="true">${art}</span>
+        <strong class="dv-find-name">${escape(entry.title)}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong>
+        <span class="dv-find-line">${escape(projectCopy[entry.id]?.title ?? entry.summary)}</span>
       </a></li>`;
   }).join('');
   const film = (preset) => {
@@ -119,7 +119,7 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
     </section>
     <section id="experience" data-reading-section="experience" class="daybreak-career" aria-labelledby="daybreak-experience">
       <header class="daybreak-section-head" data-drift="section"><h2 id="daybreak-experience" class="flush">Experience</h2><p>Three roles at Twimbit, from research to owning an AI product.</p></header>
-      <div class="daybreak-career-layout"><div class="daybreak-track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><small>${escape(entry.tag.split(' · ').at(-1))}</small></div><div><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
+      <div class="daybreak-career-layout"><div class="daybreak-track" data-drift="track">${experience.track}</div><ol class="daybreak-roles">${roles.map(entry=>`<li id="${escape(entry.id)}" data-drift="role"><div><h3>${escape(entry.title)}</h3><small>${escape(entry.tag.split(' · ').at(-1))}</small></div><div><p>${escape(entry.summary)}</p>${entry.facts?.[0] ? `<p class="daybreak-role-evidence">${escape(entry.facts[0])}</p>` : ''}</div></li>`).join('')}</ol></div>
     </section>
   </div>`;
   const contactDetails = [
