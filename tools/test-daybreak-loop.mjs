@@ -726,7 +726,11 @@ try {
     ctx.drawImage(canvas.parentElement.querySelector('.shore-image'), 0, 0, expected.width, expected.height);
     const band = [Math.round(canvas.width * .29), Math.round(canvas.height * .62), Math.round(canvas.width * .42), 14];
     const a = ctx.getImageData(...band).data;
-    const b = canvas.getContext('2d').getImageData(...band).data;
+    // The fallback is now intentionally transparent over the far shoreline.
+    // Compare the actual composited surface with its poster, not transparent
+    // RGB values from the isolated water layer.
+    ctx.drawImage(canvas, 0, 0);
+    const b = ctx.getImageData(...band).data;
     let error = 0;
     for (let i = 0; i < a.length; i += 4) {
       for (let c = 0; c < 3; c++) error += Math.abs(a[i+c] - b[i+c]);
