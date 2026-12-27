@@ -206,6 +206,13 @@ async function verifyScrollCue(page) {
   const cue=page.getByRole('link',{name:'Scroll down to About',exact:true});
   assert.equal(await cue.textContent(),'Scroll down');
   assert.equal(await cue.evaluate(el=>getComputedStyle(el).animationDuration),'10s');
+  const quietHit=await cue.evaluate(el=>{
+    const animation=el.getAnimations()[0];
+    animation.currentTime=5000;
+    const box=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+  });
+  assert.ok(quietHit,'the cue is a stable touch target even between pulses');
   // Keyboard focus reveals the cue even when its decorative cycle is hidden.
   await cue.focus();
   assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');

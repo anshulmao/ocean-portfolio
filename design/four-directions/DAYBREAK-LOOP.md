@@ -29,7 +29,7 @@ Native scroll moves the same horizon up and out of a pinned view. A matching
 wavy mask and highlight form the lens crossing; the shallow water, reef, and
 shaft light translate at different rates into the opening section. The reef
 still is from the actual playable world, adjusted for a static background.
-The transition is scrubbed by scroll and reverses along the same path. The “Scroll down” cue appears on a ten-second cycle. It reveals on keyboard focus and, only when activated, follows the same descent to About; user scroll input cancels the guided movement. Cached camera dimensions, fewer mask points, lighter refraction, and suspended surface drawing reduce the work during the descent.
+The transition is scrubbed by scroll and reverses along the same path. The “Scroll down” cue gently brightens on a ten-second cycle. It reveals on keyboard focus and, only when activated, follows the same descent to About; user scroll input cancels the guided movement. Cached camera dimensions, fewer mask points, lighter refraction, and suspended surface drawing reduce the work during the descent.
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 

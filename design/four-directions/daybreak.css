@@ -127,9 +127,10 @@
   }
 }
 @keyframes daybreak-scroll-invite {
-  0% { opacity: 0; transform: translateY(5px); pointer-events: none; }
-  7%, 28% { opacity: 1; transform: none; pointer-events: auto; }
-  37%, 100% { opacity: 0; transform: translateY(5px); pointer-events: none; }
+  /* Only light changes. A touch begun between pulses must still land on
+     exactly the same target when the browser synthesizes its click. */
+  0%, 43%, 100% { opacity: .64; }
+  10%, 27% { opacity: 1; }
 }
 .shore h1 {
   font-size: clamp(2rem, 6.65vw, 7.25rem);
