@@ -2,6 +2,8 @@ import {copyFile, mkdir, readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {daybreakHeader, daybreakFooter, daybreakStyles, DAYBREAK_SURFACE_SCRIPT, galleryControls} from './daybreak-chrome.mjs';
 
+import {loadNarration, renderNarration} from './blog-narration.mjs';
+
 const folder = new URL('../writing/', import.meta.url);
 const tags = new Map([['p', 'p'], ['h2', 'h2'], ['quote', 'blockquote']]);
 const hasText = value => typeof value === 'string' && value.trim();
@@ -75,7 +77,8 @@ async function readPosts(esc) {
   for (const file of await readdir(folder)) {
     if (!file.endsWith('.json')) continue;
     const slug = file.slice(0, -5);
-    const {title, summary, date, draft = false, project, thumbnail, featuredLink, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
+    const article = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
+    const {title, summary, date, draft = false, project, thumbnail, featuredLink, blocks} = article;
     if (draft && !preview) continue;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !hasText(title) || !hasText(summary) ||
         !Array.isArray(blocks) || !blocks.length) throw new Error('Invalid article: ' + file);
@@ -89,7 +92,8 @@ async function readPosts(esc) {
     const action = featuredLink ? `<p>${esc(featuredLink.intro)}</p><p><a class="daybreak-action daybreak-action--solid" href="${esc(featuredLink.url)}">${esc(featuredLink.label)}</a></p>` : '';
     const body = blocks.map((block, position) => renderBlock(block, {esc, file, media, position})).join('\n');
     const label = draft ? 'Review draft · Anshul Ramprasad' : `<time datetime="${date}">${dateFormat.format(new Date(date))}</time>`;
-    posts.push({draft, project, media, thumbnail: thumbnailHTML, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body, action});
+    const narration = await loadNarration({post: article, slug, folder});
+    posts.push({draft, project, media, narration, thumbnail: thumbnailHTML, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body, action});
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -102,8 +106,15 @@ export async function renderBlog({out, write, origin, esc}) {
     await mkdir(target, {recursive: true});
     await Promise.all([...media].map(file => copyFile(new URL('media/' + file, folder), join(target, file))));
   }
+  const narrationMedia = posts.map(post => post.narration).filter(narration => narration?.local);
+  if (narrationMedia.length) {
+    const target = join(out, 'blog', 'audio');
+    await mkdir(target, {recursive: true});
+    await Promise.all(narrationMedia.map(({filename}) => copyFile(new URL('audio/' + filename, folder), join(target, filename))));
+  }
+  if (posts.some(post => post.narration)) await copyFile(new URL('../design/four-directions/blog-narration.js', import.meta.url), join(out, 'blog-narration.js'));
   const routes = [];
-  function page({route, title, summary, draft, hasImages = false}, content) {
+  function page({route, title, summary, draft, hasImages = false, narration}, content) {
     const url = esc(origin + route);
     if (!draft || route === '/blog/') routes.push(route);
     return write(route.slice(1) + 'index.html', `<!doctype html>
@@ -114,7 +125,7 @@ ${draft ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" hr
 <meta property="og:url" content="${url}"><meta property="og:type" content="${route === '/blog/' ? 'website' : 'article'}">
 <meta property="og:image" content="${esc(origin)}/assets/portfolio/daybreak-share.jpg">
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg">
-${daybreakStyles({project: hasImages})}<link rel="stylesheet" href="/blog.css">${DAYBREAK_SURFACE_SCRIPT}</head>
+${daybreakStyles({project: hasImages})}<link rel="stylesheet" href="/blog.css">${DAYBREAK_SURFACE_SCRIPT}${narration ? '<script type="module" src="/blog-narration.js"></script>' : ''}</head>
 <body class="reading-page daybreak home daybreak-subpage daybreak-blog"><a class="skip" href="#main">Skip to content</a>
 ${daybreakHeader({page: route === '/blog/' ? 'blog' : 'article'})}<main class="journal" id="main" tabindex="-1">${content}</main>
 ${daybreakFooter()}</body></html>`);
@@ -125,7 +136,7 @@ ${daybreakFooter()}</body></html>`);
     `<small>Anshul Ramprasad</small><h1>Writing</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
   for (const post of posts) {
     await page(post, `<a href="/blog/">← Writing</a><article><small>${post.label}</small>
-      <h1>${post.title}</h1>${post.action}${post.body}</article>`);
+      <h1>${post.title}</h1>${renderNarration(post.narration, esc)}${post.action}${post.body}</article>`);
   }
   const relatedWriting = new Map();
   for (const {project, route, title} of posts) {

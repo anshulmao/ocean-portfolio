@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "engine": "kokoro-v1.0-int8/onnx-0.4.9/mono-mp3-64k/script-v1",
+  "voice": "am_michael",
+  "lang": "en-US",
+  "revision": "82cc549ab8ef394b87dca5b3109df9fa4fb7d2040e3bd51d1df4ce0cd8a4ec9a",
+  "src": "/blog/audio/rim-rush-82cc549ab8ef394b87dca5b3109df9fa4fb7d2040e3bd51d1df4ce0cd8a4ec9a.mp3",
+  "duration": 248.808,
+  "sha256": "f371610299ea57d9368b5b04f3267b0d7c152095a47dba0324915026b5d366e2"
+}
