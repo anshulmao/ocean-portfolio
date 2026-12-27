@@ -196,7 +196,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main h1').count(), 1);
     assert.equal(await page.getByRole('heading', {level: 1, name: 'Between dives, I build AI products.'}).count(), 1);
-    const mission = 'I want to define the next generation of AI products by diffusing AI capabilities into workflows through exceptional user experiences.';
+    const mission = 'AI nerd and builder who wants to define the next generation of AI products. I aim to diffuse AI’s capabilities through exceptional experiences that create real value for customers and users around the world.';
     assert.equal(await page.locator('#about .about-mission').textContent(), mission);
     assert.equal(await page.locator('meta[name=description]').getAttribute('content'), mission);
     const placement = await page.evaluate(() => {
@@ -231,7 +231,7 @@ try {
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
     // The section and reading links share one row. The theme switch stays in the bar.
-    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', 'Blog', 'Bookshelf']);
+    assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', 'Writing', 'Bookshelf']);
     assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);
     assert.ok(structure.bar.contained && structure.bar.rows === 1, `bar does not hold its links in one row at ${width}px`);
     assert.ok(structure.bar.smallest >= 40, `a ${structure.bar.smallest}px target in the bar at ${width}px`);
@@ -587,7 +587,7 @@ try {
   await checkFlatArrow(ai.getByRole('button', {name: 'Send question'}));
   await checkArrowAlignment(page);
   await input.press('Enter');
-  await ai.getByText('Reading Anshul’s experience…', {exact: true}).waitFor();
+  await ai.getByText('Exploring the universe…', {exact: true}).waitFor();
   assert.ok((await ai.locator('.faq-ai-turn').boundingBox()).y - row.y < 160, 'response stays close to the input');
   if (shotFolder) await accordion.screenshot({path: path.join(shotFolder, 'desktop-inline-thinking.png')});
   assert.equal(await input.inputValue(), question);

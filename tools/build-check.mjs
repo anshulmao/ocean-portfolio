@@ -94,7 +94,7 @@ assert.ok(imports(await fs.readFile(path.join(root,'dist/analytics.js'),'utf8'))
 // rules (the host would let the later one win).
 {const rules=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8')).headers.map(rule=>({match:new RegExp(`^${rule.source}$`),cache:rule.headers.find(item=>item.key==='Cache-Control')?.value})).filter(rule=>rule.cache);
  const files=(await fs.readdir(path.join(root,'dist'),{recursive:true,withFileTypes:true})).filter(item=>item.isFile()).map(item=>'/'+path.relative(path.join(root,'dist'),path.join(item.parentPath,item.name)).replaceAll('\\','/'));
- for(const file of files){const matched=rules.filter(rule=>rule.match.test(file)),named=/^\/(?:site-[0-9a-f]{12}\.css|[a-z0-9-]+-[A-Z2-7]{8}\.js|assets\/.*\/v-[0-9a-f]{16}\/.*)$/.test(file);
+ for(const file of files){const matched=rules.filter(rule=>rule.match.test(file)),named=/^\/(?:site-[0-9a-f]{12}\.css|[a-z0-9-]+-[A-Z2-7]{8}\.js|assets\/.*\/v-[0-9a-f]{16}\/.*|blog\/audio\/[a-z0-9-]+-[a-f0-9]{64}\.mp3)$/.test(file);
   assert.ok(matched.length<2,`${file} is matched by ${matched.length} cache rules`);
   assert.equal(matched[0]?.cache.includes('immutable')??false,named,`${file} is ${named?'not ':''}cached for good`);}
  for(const file of ['/ocean.html','/index.html','/analytics.js','/services-config.js','/vendor/posthog.js'])assert.equal(rules.find(rule=>rule.match.test(file)).cache,'public, max-age=0, must-revalidate',file);}

@@ -7,7 +7,7 @@
 // disclosures work without JavaScript.
 import {readingIcon as icon} from './reading-icons.mjs';
 import {flush, galleryControls} from './daybreak-chrome.mjs';
-import {projectCopy} from './daybreak-copy.mjs';
+import {projectSections} from '../ocean-refined/portfolio-content.js';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 
 
@@ -157,7 +157,9 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // --- A project: what it is, my part, the screens, then the story in blocks ----------------------------------------
   const project = (index, stories = []) => {
     const entry = projects[index], prefix = '../../';
-    const copy = projectCopy[entry.id];
+    const [product, contribution] = projectSections(entry);
+    const lines = (section, anchor = false) => section.paragraphs.map(({text, outcome}, i) =>
+      `<p${anchor && i === 0 ? ' id="story-outcome"' : ''}${outcome ? ' class="case-outcome"' : ''}>${escape(text)}</p>`).join('');
     const rimRush = entry.id === 'rim-rush';
     const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? [])].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
@@ -183,10 +185,10 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const first = media[screens[0]];
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(copy?.title ?? entry.summary)}</p>${play}${related}</header>
+      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p>${play}${related}</header>
       <div class="case-notes">
-        <section id="story-what"><h2>The product</h2><p>${escape(copy?.product || entry.caseStudy.what)}</p></section>
-        <section id="case-evidence"><h2 id="story-role">My contribution</h2><p id="story-outcome">${escape(copy?.contribution || entry.caseStudy.role || entry.summary)}</p>${copy?.outcome ? `<p class="case-outcome">${escape(copy.outcome)}</p>` : ''}</section>
+        <section id="story-what"><h2>${escape(product.label)}</h2>${lines(product)}</section>
+        <section id="case-evidence"><h2 id="story-role">${escape(contribution.label)}</h2>${lines(contribution, true)}</section>
       </div>
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
         <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>

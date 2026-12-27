@@ -1,4 +1,4 @@
-import {PORTFOLIO_MEDIA} from '../ocean-refined/portfolio-content.js';
+import {PORTFOLIO_MEDIA, projectSections} from '../ocean-refined/portfolio-content.js';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -91,6 +91,9 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
       assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
+      const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
+      const expected = projectSections(entry).flatMap(section => section.paragraphs.map(({text})=>escapeHTML(text)));
+      assert.deepEqual([...notes.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(match=>match[1]),expected,file+' must render the shared case-study paragraphs in order');
       const screens=new Set([entry.readingCover,entry.id,...(entry.gallery??[]),...(entry.readingGalleryExtras??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
       assert.equal([...html.matchAll(/<figure data-screen-slide\b/g)].length,screens.size,file+' gallery mismatch');
     }
@@ -98,6 +101,20 @@ export async function checkPortfolioPages({out,content,siteURL}){
   const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');
   assert.ok(homepage.includes('class="reading-page daybreak home"') && homepage.includes('data-reading-section="projects"'),'Daybreak or its analytics hook is missing');
   assert.ok(homepage.includes('property="og:url" content="'+siteURL+'/"'),'Homepage social URL is not canonical');
+  const about=content.about.entries[0];
+  for (const paragraph of [about.identity,about.summary,...about.body,content.about.contactIntro]) {
+    assert.ok(homepage.includes(escapeHTML(paragraph)),'Homepage is missing shared copy: '+paragraph);
+  }
+  const rimRush=await fs.readFile(path.join(out,'blog/rim-rush/index.html'),'utf8');
+  const article=rimRush.match(/<article>([\s\S]*?)<\/article>/)?.[1] ?? '';
+  const play=[...article.matchAll(/<a[^>]+href="https:\/\/anshulmao\.github\.io\/rim-rush\/"[^>]*>Play Rim Rush<\/a>/g)];
+  assert.equal(play.length,1,'Rim Rush article must have one Play Rim Rush CTA');
+  const firstMention=article.indexOf('Basketball Legends');
+  assert.ok(play[0].index < firstMention,'Rim Rush CTA must precede the first article paragraph');
+  assert.equal(article.indexOf('<a href="https://www.y8.com/games/basketball_legends">Basketball Legends</a>'),
+    firstMention-'<a href="https://www.y8.com/games/basketball_legends">'.length,'The first Basketball Legends mention must link to the 2016 game');
+  assert.equal([...article.matchAll(/<figure data-screen-slide>/g)].length,5,'Rim Rush article lost a screenshot');
+  assert.ok(article.includes('https://forum.y8.com/t/basketball-legends/1741'),'Rim Rush article lost the original screenshot credit');
   const css=await fs.readFile(path.join(out,'portfolio-reading.css'),'utf8');
   assert.ok(css.includes('prefers-reduced-motion'),'Reading stylesheet lacks reduced-motion support');
   for(const match of css.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g))await fs.access(path.join(out,match[1]));

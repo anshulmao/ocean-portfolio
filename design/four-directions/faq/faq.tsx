@@ -1,5 +1,5 @@
 import {MotionConfig} from 'motion/react';
-import {useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Markdown from 'react-markdown';
 import {BookOpen, RotateCcw} from 'lucide-react';
@@ -9,6 +9,16 @@ import {StreamingResponse, type StreamingResponseFeedback} from '@/components/ag
 import {SoundProvider} from '@/lib/sound';
 import {readLines} from '../../../lib/portfolio-faq/lines.mjs';
 import {sources as portfolioSources} from '../../../lib/portfolio-faq/sources.mjs';
+
+const thinkingLines = ["Exploring the universe…","Parameterizing experience…","Decompressing…","Avoiding narcosis…","Surfacing"];
+function ThinkingStatus() {
+  const [line, setLine] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLine(i => (i + 1) % thinkingLines.length), 2200);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <span aria-hidden="true"><ThinkingShimmer duration={1.8}>{thinkingLines[line]}</ThinkingShimmer></span>;
+}
 
 type Status = 'thinking' | 'streaming' | 'complete' | 'error' | 'cancelled';
 type Turn = {
@@ -154,7 +164,7 @@ function Faq({initial, focus, submit}: {initial: string; focus: boolean; submit:
       <span className="sr-only" role="status">{announcement}</span>
       {turn && unchanged && <div className="faq-ai-turns" aria-label="FAQ conversation">
         <div className="faq-ai-turn" key={turn.question}>
-          {turn.status === 'thinking' ? <ThinkingShimmer duration={1.8}>Reading Anshul’s experience…</ThinkingShimmer> : (
+          {turn.status === 'thinking' ? <ThinkingStatus /> : (
             <StreamingResponse
               announce={false}
               status={turn.status === 'cancelled' ? 'error' : turn.status}
