@@ -1,0 +1,26 @@
+{
+  "schema": 2,
+  "defaultVoice": "paul",
+  "tracks": [
+    {
+      "schema": 1,
+      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
+      "voice": "paul",
+      "lang": "en",
+      "revision": "93526b88d437e006722434e079d5e8bbe5152f752203fb754311c817d1c0a82e",
+      "src": "/blog/audio/rim-rush-93526b88d437e006722434e079d5e8bbe5152f752203fb754311c817d1c0a82e.mp3",
+      "duration": 201.768,
+      "sha256": "cab5a6568dbb037dd0a560c3f2b44e424065afbfcc45ea215e8db0aec8e69d11"
+    },
+    {
+      "schema": 1,
+      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
+      "voice": "jane",
+      "lang": "en",
+      "revision": "253ad2ccc494f2b7a1cd07404e6dff3a51a4f2ac9bbfacf6170faf530352ab87",
+      "src": "/blog/audio/rim-rush-253ad2ccc494f2b7a1cd07404e6dff3a51a4f2ac9bbfacf6170faf530352ab87.mp3",
+      "duration": 194.424,
+      "sha256": "a8ddddc67668900a138829c8b17d970928a646da7f27d53cb853a3113326b2bf"
+    }
+  ]
+}

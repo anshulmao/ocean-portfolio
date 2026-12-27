@@ -131,7 +131,7 @@ const cached=(source,value)=>({source,headers:[{key:'Cache-Control',value}]});
 const headers=[{source:'/(.*)',headers:[{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},{key:'X-Frame-Options',value:'SAMEORIGIN'}]},
   cached('/((?!assets/|site-[0-9a-f]{12}\\.css|[a-z0-9-]+-[A-Z2-7]{8}\\.js).*)\\.(js|css|html|json)','public, max-age=0, must-revalidate'),
   cached('/assets/((?!.*v-[0-9a-f]{16}/).*)','public, max-age=3600, must-revalidate'),
-  ...['/assets/(.*/v-[0-9a-f]{16}/.*)','/(site-[0-9a-f]{12})\\.css','/([a-z0-9-]+-[A-Z2-7]{8})\\.js'].map(source=>cached(source,IMMUTABLE))];
+  ...['/assets/(.*/v-[0-9a-f]{16}/.*)','/(site-[0-9a-f]{12})\\.css','/([a-z0-9-]+-[A-Z2-7]{8})\\.js','/blog/audio/([a-z0-9-]+-[a-f0-9]{64}\\.mp3)'].map(source=>cached(source,IMMUTABLE))];
 const functions={'api/ask.mjs':{maxDuration:45,supportsCancellation:true}};
 await fs.writeFile(path.join(launch,'vercel.json'),JSON.stringify({$schema:'https://openapi.vercel.sh/vercel.json',framework:null,buildCommand:'npm run build',installCommand:'npm install --omit=dev',outputDirectory:'dist',functions,headers},null,2)+'\n');
 const files=[];async function inventory(dir){for(const item of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,item.name);if(item.isDirectory())await inventory(f);else files.push({file:path.relative(out,f).replaceAll('\\','/'),bytes:(await fs.stat(f)).size});}}await inventory(out);
