@@ -147,38 +147,101 @@ jobs:
       # Two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
       - run: npm run test:island
 
-  faq-mobile:
-    name: FAQ mobile WebKit
+  # Build the draft-enabled reading site once at the same Node version as
+  # the previous WebKit job; all WebKit shards consume this same-run output.
+  webkit-build:
+    name: WebKit reading build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          BLOG_DRAFTS: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-webkit-reading-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  webkit-reading:
+    name: WebKit reading navigation
+    needs: webkit-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/webkit-ci
+        id: prepare
+      - name: Daybreak reading navigation and gutters (isolated widths)
+        run: |
+          status=0
+          for width in 320 390 430 1440; do
+            echo "::group::Reading ${width}px"
+            node tools/test-daybreak-reading-nav.mjs --width="$width" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+  webkit-bookshelf:
+    name: WebKit Bookshelf navigation
+    needs: webkit-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - run: npm run build
-        env:
-          BLOG_DRAFTS: '1'
-      - name: Daybreak reading navigation and gutters
-        run: node tools/test-daybreak-reading-nav.mjs
-      - name: Bookshelf Day and Night behavior
-        run: node tools/test-daybreak-reading-nav.mjs --bookshelf
+          fetch-depth: 2
+      - uses: ./.github/actions/webkit-ci
+        id: prepare
+      - name: Bookshelf Day and Night behavior (isolated widths)
+        run: |
+          status=0
+          for width in 320 390 430 1440; do
+            echo "::group::Bookshelf ${width}px"
+            node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+      - name: Bookshelf real-tap round trip (390px)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: node tools/test-daybreak-reading-nav.mjs --bookshelf --width=390 --tap-navigation
+
+  webkit-media:
+    name: WebKit FAQ, hero and coverflow
+    needs: webkit-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/webkit-ci
+        id: prepare
       - name: Loading, cancel, retry, streaming and fallback on mobile WebKit
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: node tools/test-faq-loading.mjs
         env:
           FAQ_BROWSER: webkit
           FAQ_LOADING_SHOTS: faq-loading
       - name: Daybreak mobile hero rendered pixels and lifecycle
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: node tools/test-daybreak-mobile-motion.mjs
         env:
           HERO_BROWSER: webkit
           HERO_SHOTS: hero-motion
       - name: Responsive coverflow image gallery
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: node tools/test-coverflow.mjs
         env:
           COVERFLOW_BROWSER: webkit
@@ -186,7 +249,7 @@ jobs:
       # For the PR that removes the old sibling ring, reproduce the exact old UI
       # too. Once this fix lands, the base stops matching and this step is skipped.
       - name: Verify the original overlap against the PR base
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && github.event_name == 'pull_request' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           FAQ_BROWSER: webkit
@@ -207,6 +270,27 @@ jobs:
             faq-loading
             hero-motion
             coverflow-gallery
+
+  # Preserve the existing check name and fail if any WebKit coverage fails.
+  faq-mobile:
+    name: FAQ mobile WebKit
+    needs: [webkit-build, webkit-reading, webkit-bookshelf, webkit-media]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every WebKit shard
+        env:
+          BUILD: ${{ needs.webkit-build.result }}
+          READING: ${{ needs.webkit-reading.result }}
+          BOOKSHELF: ${{ needs.webkit-bookshelf.result }}
+          MEDIA: ${{ needs.webkit-media.result }}
+        run: |
+          echo "Build: $BUILD; reading: $READING; Bookshelf: $BOOKSHELF; FAQ/hero/gallery: $MEDIA"
+          test "$BUILD" = success
+          test "$READING" = success
+          test "$BOOKSHELF" = success
+          test "$MEDIA" = success
 
   # Retain all five WebGL layout profiles on every full run.
   layout:

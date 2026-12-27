@@ -1,0 +1,26 @@
+name: Prepare WebKit CI
+description: Install WebKit and reuse the draft-enabled reading build from this run.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - run: npx playwright install --with-deps webkit
+      shell: bash
+    - name: Restore this run's verified WebKit reading dist
+      id: site
+      uses: actions/download-artifact@v4
+      continue-on-error: true
+      with:
+        name: ci-webkit-reading-dist
+        path: dist
+    - name: Build if the same-run artifact is unavailable
+      if: steps.site.outcome != 'success'
+      run: npm run build
+      shell: bash
+      env:
+        BLOG_DRAFTS: '1'

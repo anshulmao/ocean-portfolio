@@ -5,6 +5,13 @@ import {extname, resolve, sep} from 'node:path';
 import {devices, webkit} from 'playwright';
 import {launchBrowser} from './browser.mjs';
 
+const widths = [320, 390, 430, 1440];
+const widthArg = process.argv.find(arg => arg.startsWith('--width='));
+const requestedWidth = widthArg ? Number(widthArg.slice('--width='.length)) : null;
+if (widthArg && !widths.includes(requestedWidth)) throw Error('Unknown reading test width: ' + widthArg);
+const bookshelfOnly = process.argv.includes('--bookshelf');
+const tapNavigation = process.argv.includes('--tap-navigation');
+if (tapNavigation && !bookshelfOnly) throw Error('--tap-navigation requires --bookshelf');
 const root = resolve('dist');
 const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
   '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml'};
@@ -177,7 +184,30 @@ async function checkBookshelfTheme(page, mobile) {
     assert.equal(destination, route);
     // The reading navigation suite exercises actual taps and focus. Here, follow
     // the real link destination to isolate theme persistence from scroll gestures.
-    assert.equal((await page.goto(new URL(destination, origin).href)).status(), 200);
+    const href = new URL(destination, origin).href;
+    if (tapNavigation) {
+      // Supplement the original same-tab direct navigation with a real user
+      // round trip. Bring the link into the horizontal nav viewport and verify
+      // it is the hit target before tapping (no hidden/programmatic click).
+      const target = await link.evaluate(async button => {
+        const row = button.parentElement;
+        const box = button.getBoundingClientRect(), bounds = row.getBoundingClientRect();
+        row.scrollLeft += (box.left + box.width / 2) - (bounds.left + bounds.width / 2);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const visible = button.getBoundingClientRect();
+        const x = visible.left + visible.width / 2, y = visible.top + visible.height / 2;
+        return {x, y, hittable: button.contains(document.elementFromPoint(x, y))};
+      });
+      assert.ok(target.hittable, name + ' remains hittable in the reading navigation');
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url() === href && r.request().isNavigationRequest()),
+        page.waitForURL(href),
+        mobile ? page.touchscreen.tap(target.x, target.y) : page.mouse.click(target.x, target.y),
+      ]);
+      assert.equal(response.status(), 200);
+    } else {
+      assert.equal((await page.goto(href)).status(), 200);
+    }
     await theme.waitFor();
     assert.equal(await theme.getAttribute('aria-checked'), 'false');
     assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'day');
@@ -239,11 +269,13 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
 }
 
-const bookshelfOnly = process.argv.includes('--bookshelf');
-let browser;
+let browser, closing = false;
 try {
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
-  for (const width of [320, 390, 430, 1440]) {
+  browser.on('disconnected', () => {
+    if (!closing) console.error('Reading browser disconnected unexpectedly');
+  });
+  for (const width of requestedWidth === null ? widths : [requestedWidth]) {
     const mobile = width < 500;
     const context = await browser.newContext({
       ...(mobile ? devices['iPhone 15'] : {}),
@@ -252,6 +284,8 @@ try {
     });
     try {
       const page = await context.newPage();
+      page.on('crash', () => console.error('Reading page crashed at ' + width + 'px: ' + page.url()));
+      page.on('close', () => console.log('Reading page closed at ' + width + 'px: ' + page.url()));
       await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
       if (bookshelfOnly) {
         await checkReadingPage(page, '/blog/');
@@ -260,7 +294,7 @@ try {
         if (width === 390) await checkBookshelfFirstPaint(page);
         else await checkReadingPage(page, '/bookshelf/');
         await checkBookshelfTheme(page, mobile);
-        console.log(`Bookshelf theme and navigation passed at ${width}px`);
+        console.log(`Bookshelf theme and ${tapNavigation ? 'real-tap' : 'direct'} navigation passed at ${width}px`);
         continue;
       }
       await checkReadingPage(page, '/blog/rim-rush/');
@@ -371,6 +405,7 @@ try {
     }
   }
 } finally {
+  closing = true;
   await browser?.close();
   await new Promise(resolveClose => server.close(resolveClose));
 }
