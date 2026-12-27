@@ -152,6 +152,10 @@ async function checkHomePolish(page, width) {
   await card.scrollIntoViewIfNeeded();
   await card.evaluate(el=>el.querySelector('img').decode());
   await page.waitForFunction(()=>document.querySelector('#file-rim-rush').hasAttribute('data-arrived'));
+  if (width === 390) {
+    assert.equal(await card.locator('img').evaluate(el=>getComputedStyle(el).objectFit),'cover','Rim Rush fills the mobile square');
+    assert.equal(await page.locator('#file-ocean-world img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 50%','Ocean World frames the diver');
+  }
   const reveal = await card.evaluate(el=>getComputedStyle(el).animationName);
   assert.equal(reveal,width===390?'none':'daybreak-lift');
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));

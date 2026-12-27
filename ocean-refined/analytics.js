@@ -34,8 +34,12 @@ export function track(event, properties = {}) {
 const isReading = document.body.classList.contains('reading-page');
 const pageProject = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
 if (isReading) captureReadingInteractions(track, () => enabled, pageProject);
-// Writing keeps its existing article layout and does not add a second feedback UI.
-if (!writingPage && !utility) feedbackEntry=mountFeedbackEntry(track);
+// Shared static footers offer the same private form. Writing and utility
+// pages keep their previous analytics contract: feedback is submission-only
+// there and does not create new analytics events.
+if ((!writingPage && !utility) || document.querySelector('[data-daybreak-feedback-slot]')) {
+  feedbackEntry=mountFeedbackEntry(writingPage || utility ? () => {} : track);
+}
 if (writingPage==='article') {
   let listened=false, clicked=false;
   document.addEventListener('click',event=>{

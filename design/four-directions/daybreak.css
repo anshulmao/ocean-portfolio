@@ -557,8 +557,6 @@
   .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-line { grid-area: line; padding-block: 4px 8px; }
   .daybreak-reading :is(.project-sage,.project-wattmana) .dv-find-art { padding: 4px; gap: 2px; }
   .daybreak-reading .project-ocean-world .dv-find-art img { object-position: 100% 50%; }
-  /* Keep the title artwork, not the black keyboard shortcut/footer band. */
-  .daybreak-reading .project-rim-rush .dv-find-art img { object-position: center; transform: scale(1.29); transform-origin: 50% 45%; }
 }
 @media (max-width: 350px) {
   /* Room for the whole address on one line. */

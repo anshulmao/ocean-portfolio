@@ -117,7 +117,7 @@ export async function renderBlog({out, write, origin, esc}) {
   function page({route, title, summary, draft, hasImages = false, narration}, content) {
     const url = esc(origin + route);
     const writingPage = route === '/blog/' ? 'index' : route === '/blog/narration-credits/' ? '' : 'article';
-    const analytics = writingPage ? '<script type="module" src="' + DAYBREAK_ASSETS + 'landing-analytics.js"></script>' : '';
+    const analytics = '<script type="module" src="' + DAYBREAK_ASSETS + 'landing-analytics.js"></script>';
     if (!draft || route === '/blog/') routes.push(route);
     return write(route.slice(1) + 'index.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -128,7 +128,7 @@ ${draft ? '<meta name="robots" content="noindex">' : ''}<link rel="canonical" hr
 <meta property="og:image" content="${esc(origin)}/assets/portfolio/daybreak-share.jpg">
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg">
 ${daybreakStyles({project: hasImages})}<link rel="stylesheet" href="/blog.css">${analytics}${DAYBREAK_SURFACE_SCRIPT}${narration ? '<script type="module" src="/blog-narration.js"></script>' : ''}</head>
-<body class="reading-page daybreak home daybreak-subpage daybreak-blog"${writingPage ? ` data-writing-page="${writingPage}"` : ''}><a class="skip" href="#main">Skip to content</a>
+<body class="reading-page daybreak home daybreak-subpage daybreak-blog${writingPage ? '' : ' daybreak-utility'}"${writingPage ? ` data-writing-page="${writingPage}"` : ''}><a class="skip" href="#main">Skip to content</a>
 ${daybreakHeader({page: route === '/blog/' ? 'blog' : 'article'})}<main class="journal" id="main" tabindex="-1"${writingPage === 'index' ? ' data-reading-section="writing"' : ''}>${content}</main>
 ${daybreakFooter()}</body></html>`);
   }

@@ -62,7 +62,11 @@ try{
  let all=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('analytics-test-events')));
  assert.ok(all.some(e=>e.event==='reading_cta_clicked'&&e.properties.action==='open_writing'));
  assert.ok(all.some(e=>e.properties.stage==='writing'&&e.properties.action==='clicked'));
- assert.equal(await page.locator('[data-feedback-entry]').count(),0,'No new feedback UX on Writing pages');
+ const feedback=page.locator('.daybreak-subpage-footer [data-feedback-entry]');
+ await feedback.waitFor();assert.equal(await feedback.count(),1,'Writing has one shared footer feedback form');
+ await feedback.click();await page.locator('dialog.portfolio-feedback[open]').waitFor();
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ assert.ok(!(await events(page)).some(e=>e.event.startsWith('feedback_')),'Writing feedback stays separate from analytics');
  await page.getByRole('switch',{name:'Night sky'}).click();await page.waitForFunction(()=>document.body.dataset.daybreakSky==='night');
  assert.equal((await events(page)).filter(e=>e.event==='$pageview').length,1,'Theme does not emit duplicate views');
  const id=(await events(page)).find(e=>e.properties.stage==='writing').properties.journey_id;
