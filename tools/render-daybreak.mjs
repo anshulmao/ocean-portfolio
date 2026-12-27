@@ -55,9 +55,9 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
           ? image(cover, false, `(max-width: 470px) 86vw, (max-width: 1100px) 44vw, ${featured ? 570 : 264}px`)
         : '<span class="daybreak-code" aria-hidden="true">' + readingIcon('code') + '</span>';
     return `<li id="file-${entry.id}" class="project project-${entry.id} dv-find-item${shape}" data-drift="card" style="--order:${i % 3};${accentStyle(entry.id)}">
-      <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/"><span class="sr-only">Learn more: </span>
+      <span class="daybreak-legacy-anchor" id="${entry.id}" aria-hidden="true"></span><a class="dv-find text-link" href="/projects/${entry.id}/">
         <span class="dv-find-art" aria-hidden="true">${art}</span>
-        <strong class="dv-find-name">${escape(entry.title)}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong>
+        <strong class="dv-find-name"><span>${escape(entry.title)}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong>
         <span class="dv-find-line">${escape(entry.summary)}</span>
       </a></li>`;
   }).join('');

@@ -73,6 +73,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/chromium-ci
+      - name: Project card geometry and text wrapping
+        run: node tools/test-project-grid.mjs
       - run: npm run smoke
       - name: Native emulated touchscreen coverflow swipe
         run: node tools/test-coverflow.mjs
@@ -183,6 +185,16 @@ jobs:
           fetch-depth: 2
       - uses: ./.github/actions/webkit-ci
         id: prepare
+      - name: Project card geometry and text wrapping (WebKit)
+        run: node tools/test-project-grid.mjs
+        env:
+          PROJECT_GRID_BROWSER: webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: project-grid-webkit
+          path: .taste-skill/ui-review
+          include-hidden-files: true
       - name: Daybreak reading navigation and gutters (isolated widths)
         run: |
           status=0
