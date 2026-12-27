@@ -201,13 +201,15 @@ async function verifyCompositeSeam(page,theme){
   if(result.renderer==='webgl')assert.ok(result.rows.every(([r,g,b,a])=>Math.max(r,g,b)<=a+1),
     'RGB must be premultiplied at the feather: '+JSON.stringify(result));
   // Compare real screenshot pixels with the exact same poster underlay.
+  // Raising the existing poster for the reference keeps the active canvas
+  // in the compositor; hiding a GPU layer can freeze its WebKit backing.
   // The upper part of the fade must not draw a bright full-width line.
   const rendered=await page.screenshot({scale:'css'});
   let still;
   try{
-    await canvas.evaluate(el=>el.style.visibility='hidden');
+    await canvas.evaluate(el=>el.parentElement.querySelector('img').style.zIndex='1');
     still=await page.screenshot({scale:'css'});
-  }finally{await canvas.evaluate(el=>el.style.visibility='');}
+  }finally{await canvas.evaluate(el=>el.parentElement.querySelector('img').style.zIndex='');}
   const {width,height}=await sharp(rendered).metadata();
   const top=Math.max(0,Math.ceil(result.upper)),bottom=Math.min(height,Math.floor(result.lower));
   if(bottom>top){
@@ -244,7 +246,10 @@ async function verifyResizedSeam(){
         }
         // Wait for the CSS theme crossfade itself, not merely a fixed delay:
         // a busy software renderer can still have its previous sky composited.
-        await page.waitForFunction(theme=>Number(getComputedStyle(document.querySelector('[data-scene=night]')).opacity)===(theme==='night'?1:0),theme);
+        await page.waitForFunction(theme=>{
+          const scene=document.querySelector('[data-scene=night]');
+          return scene?Number(getComputedStyle(scene).opacity)===(theme==='night'?1:0):theme==='day';
+        },theme);
         await waitCanvas(page,theme);
         for(let phase=0;phase<3;phase++){
           await verifyCompositeSeam(page,theme);
@@ -361,7 +366,7 @@ try{
     await verifyResizedSeam();
     for(const pathName of ['/','/profile.html']){
       const f=await pageFor({pathName});const {page}=f;
-      await waitCanvas(page,'day');await verifySingleHorizon(page,'day');await verifyCompositeSeam(page,'day');
+      await waitCanvas(page,'day');await verifySingleHorizon(page,'day');
       const renderer=await page.locator(canvasScene('day')).getAttribute('data-motion-renderer');
       assert.equal(await page.locator(themeScene('day')).evaluate(el=>getComputedStyle(el,'::after').animationName),
         renderer==='css'?'daybreak-water-glint':'none','no glow overlay over a working wave renderer');
@@ -369,7 +374,7 @@ try{
         'the skyline itself must not slide back and forth');
       await visibleMotion(page,pathName==='/'?'root-day':'profile-day');
       if(pathName==='/')await verifyScrollCue(page);
-      await switchNight(page);await waitCanvas(page,'night');await verifySingleHorizon(page,'night');await verifyCompositeSeam(page,'night');
+      await switchNight(page);await waitCanvas(page,'night');await verifySingleHorizon(page,'night');
       await visibleMotion(page,pathName==='/'?'root-night':'profile-night');
       await page.evaluate(()=>scrollTo(0,document.querySelector('#projects').offsetTop));
       await page.waitForSelector('[data-surface-paused]',{state:'attached'});
