@@ -36,7 +36,7 @@ const server = createServer((request, response) => {
   if (path === '/blog.css') return response.writeHead(200, {'Content-Type':'text/css'}).end(css);
   if (path === '/test') return response.writeHead(200, {'Content-Type':'text/html'}).end(
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/blog.css"><style>:root {--ink:#15353f;--ui-control:#dceaf0;--ui-control-base:linear-gradient(#edf8fa,#c6dce2);--ui-control-ink:#15353f;--ui-control-edge:#8ea8af;--ui-font:system-ui;--control-line:#9ebac3;--ui-control-drop:#00132333;}[data-theme=night] {--ink:#e5f7fb;--ui-control:#17333e;--ui-control-base:linear-gradient(#35505b,#17333e);--ui-control-ink:#e5f7fb;--ui-control-edge:#6a8993;--control-line:#6a8993;}</style><script type="module" src="/player.js"></script></head><body><main class="journal"><article><h1>Test article</h1>' +
-    renderNarration({defaultVoice:'alba',tracks:[{voice:'alba',src:'/test.wav',duration},{voice:'paul',src:'/other.wav',duration:6}]}, x=>x) + '<p>Written article always available.</p></article></main></body></html>');
+    renderNarration({defaultVoice:'paul',tracks:[{voice:'paul',src:'/test.wav',duration},{voice:'jane',src:'/other.wav',duration:6}]}, x=>x) + '<p>Written article always available.</p></article></main></body></html>');
   response.writeHead(404).end();
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
@@ -127,19 +127,19 @@ try {
     assert.equal(await speedTrigger.evaluate(el=>el===document.activeElement),true);
     assert.equal(await page.locator('audio').evaluate(audio=>audio.playbackRate),1.5);
     const select = page.getByRole('button',{name:/^Narration voice:/});
-    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Male');
     await select.click();
     const voiceList = page.getByRole('listbox',{name:'Narration voice'});
     await voiceList.waitFor();
     assert.deepEqual(await voiceList.getByRole('option').allTextContents(),['F','M']);
-    assert.equal(await voiceList.getByRole('option',{name:'Female'}).getAttribute('aria-selected'),'true');
-    await page.keyboard.press('ArrowDown');
+    assert.equal(await voiceList.getByRole('option',{name:'Male',exact:true}).getAttribute('aria-selected'),'true');
+    await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Escape');
     assert.equal(await voiceList.count(),0);
-    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
-    await select.click();
-    await voiceList.getByRole('option',{name:'Male',exact:true}).click();
     assert.equal(await select.getAttribute('aria-label'),'Narration voice: Male');
+    await select.click();
+    await voiceList.getByRole('option',{name:'Female',exact:true}).click();
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
     assert.equal(await voiceList.count(),0);
     await page.getByRole('button',{name:'Play article narration'}).waitFor();
     assert.equal(otherRequests,0,'Selected voice must remain unfetched until play');
@@ -169,9 +169,9 @@ try {
     await select.focus();
     await page.keyboard.press('ArrowDown');
     await voiceList.waitFor();
-    await page.keyboard.press('Home');
+    await page.keyboard.press('End');
     await page.keyboard.press('Space');
-    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Male');
     assert.equal(await page.locator('audio').getAttribute('src'),null);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     await context.close();

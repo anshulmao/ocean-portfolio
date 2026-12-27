@@ -1,17 +1,7 @@
 {
   "schema": 2,
-  "defaultVoice": "alba",
+  "defaultVoice": "paul",
   "tracks": [
-    {
-      "schema": 1,
-      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
-      "voice": "alba",
-      "lang": "en",
-      "revision": "3596f39c87c925cfa0e5a7987c3b4221def8e59f9dc14e9de8c9f726d1370d3b",
-      "src": "/blog/audio/rim-rush-3596f39c87c925cfa0e5a7987c3b4221def8e59f9dc14e9de8c9f726d1370d3b.mp3",
-      "duration": 170.664,
-      "sha256": "6fbc6fbc1611f45dd6d36a57ffd77d187f6e4d7bb9b35c7b92e6375167f2b0e1"
-    },
     {
       "schema": 1,
       "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
@@ -21,6 +11,16 @@
       "src": "/blog/audio/rim-rush-93526b88d437e006722434e079d5e8bbe5152f752203fb754311c817d1c0a82e.mp3",
       "duration": 201.768,
       "sha256": "cab5a6568dbb037dd0a560c3f2b44e424065afbfcc45ea215e8db0aec8e69d11"
+    },
+    {
+      "schema": 1,
+      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
+      "voice": "jane",
+      "lang": "en",
+      "revision": "253ad2ccc494f2b7a1cd07404e6dff3a51a4f2ac9bbfacf6170faf530352ab87",
+      "src": "/blog/audio/rim-rush-253ad2ccc494f2b7a1cd07404e6dff3a51a4f2ac9bbfacf6170faf530352ab87.mp3",
+      "duration": 194.424,
+      "sha256": "a8ddddc67668900a138829c8b17d970928a646da7f27d53cb853a3113326b2bf"
     }
   ]
 }

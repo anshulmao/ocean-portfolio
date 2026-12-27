@@ -5,9 +5,9 @@ import {readFile} from 'node:fs/promises';
 export const NARRATION_VERSION = 'pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1';
 const ENGINES = new Set([NARRATION_VERSION]);
 // Only authorized, commercially permitted and attributed stock presets.
-export const VOICES = Object.freeze({alba: 'en', paul: 'en'});
-export const DEFAULT_VOICE = 'alba';
-const VOICE_LABELS = Object.freeze({alba: {short:'F', full:'Female'}, paul: {short:'M', full:'Male'}});
+export const VOICES = Object.freeze({paul: 'en', jane: 'en'});
+export const DEFAULT_VOICE = 'paul';
+const VOICE_LABELS = Object.freeze({paul: {short:'M', full:'Male'}, jane: {short:'F', full:'Female'}});
 export function voiceLabel(voice) {
   return VOICE_LABELS[voice]?.short ?? '';
 }
