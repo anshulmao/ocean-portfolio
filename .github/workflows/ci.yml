@@ -1,5 +1,5 @@
-# Runs on every pull request and on main. Build/unit and browser should be required checks on main
-# (Settings → Branches → branch protection), so a broken build cannot be merged.
+# Required checks: Build and unit tests, Browser smoke test. Keep these names stable.
+# Unknown/shared changes, main pushes and manual runs always run the full suite.
 name: CI
 
 on:
@@ -20,41 +20,59 @@ jobs:
     name: Build and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           # The version Vercel builds the site with.
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Determine coverage from the tested revision
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope=$(node tools/ci-scope.mjs)
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "CI coverage: $scope"
       # Correctness only (eslint.config.mjs): undefined names and code that cannot run. Unused names are warnings.
       - run: npm run lint
       - run: npm run test:services
       - run: npm run test:unit
+      - name: CI scope safety
+        run: node --test tools/ci-scope.test.mjs
       - name: Ocean rain textures and whale cruise
         run: node --test tools/test-ocean-textures.mjs
       - name: Procedural reef residents
         run: node --test ocean-refined/newqa/reef-residents.mjs
-      # test:build owns the clean build, including stale-output regression checks.
+      # test:build owns the clean production build, including stale-output regression checks.
       - run: npm run test:build
-      # The build regenerates vercel.json; a difference means a build change was not committed.
       - name: Build leaves the repository unchanged
         run: git status --porcelain && test -z "$(git status --porcelain)"
+      - name: Publish the verified production dist for this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-production-dist
+          path: dist/
+          if-no-files-found: error
+          # Same-run dependency, not a cross-run cache. Keep failed-job reruns possible.
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
 
-  smoke:
-    name: Browser smoke test
+  smoke-core:
+    name: Chromium smoke · portfolio and UI
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run build
+      - uses: ./.github/actions/chromium-ci
       - run: npm run smoke
       - name: Native emulated touchscreen coverflow swipe
         run: node tools/test-coverflow.mjs
@@ -62,39 +80,70 @@ jobs:
           COVERFLOW_BROWSER: chromium
           COVERFLOW_WIDTHS: 320,390
           COVERFLOW_CASES: rae,wattmana,sage
-      - name: Guided return and replay
-        run: node tools/test-guided-return-browser.mjs
       - run: npm run test:services:browser
       - run: npm run test:banking
       - name: Offline ocean audio regression
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-review-screenshots
+          path: .taste-skill/ui-review
+          include-hidden-files: true
+
+  smoke-ocean:
+    name: Chromium smoke · ocean journeys
+    needs: checks
+    if: needs.checks.outputs.scope != 'reading'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/chromium-ci
+      - name: Guided return and replay
+        run: node tools/test-guided-return-browser.mjs
       - run: npm run test:tour
       - name: Memory Reef return and print
         run: node tools/test-memory-reef-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-review-screenshots
-          path: |
-            .taste-skill/ui-review
-            .taste-skill/guided-return
+          name: guided-return-screenshots
+          path: .taste-skill/guided-return
           include-hidden-files: true
 
-  # Beside the smoke test, not inside it: together they outlast its fifteen minutes.
+  # Keep the branch-protection check name and fail it if any expected shard fails.
+  smoke:
+    name: Browser smoke test
+    needs: [checks, smoke-core, smoke-ocean]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all expected Chromium shards
+        env:
+          SCOPE: ${{ needs.checks.outputs.scope }}
+          CORE: ${{ needs.smoke-core.result }}
+          OCEAN: ${{ needs.smoke-ocean.result }}
+        run: |
+          echo "Coverage: $SCOPE; portfolio and UI: $CORE; ocean journeys: $OCEAN"
+          test "$CORE" = success
+          if [ "$SCOPE" = reading ]; then
+            test "$OCEAN" = skipped
+          else
+            test "$OCEAN" = success
+          fi
+
   island:
     name: Island interface
+    needs: checks
+    if: needs.checks.outputs.scope != 'reading'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run build
+      - uses: ./.github/actions/chromium-ci
       # Two buttons at rest, each verb where it belongs, and nothing but the visitor's own keys moves them.
       - run: npm run test:island
 
@@ -159,10 +208,11 @@ jobs:
             hero-motion
             coverflow-gallery
 
-  # Phone, landscape and desktop layout (tools/test-mobile-layout.mjs). Software WebGL makes it the slowest job; keep it
-  # out of the required checks until it has proved steady on GitHub's runners.
+  # Retain all five WebGL layout profiles on every full run.
   layout:
     name: Mobile layout (${{ matrix.profile }})
+    needs: checks
+    if: needs.checks.outputs.scope != 'reading'
     strategy:
       fail-fast: false
       matrix:
@@ -171,13 +221,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run build
+      - uses: ./.github/actions/chromium-ci
       - run: npm run test:layout -- --only=${{ matrix.profile }}
         env:
           LAYOUT_OUT: layout-report
@@ -187,20 +231,18 @@ jobs:
           name: layout-${{ matrix.profile }}
           path: layout-report
 
-  # The reef audit (tools/audit-reef.mjs): every coral placement and the animals' motion in the real world, economy quality.
-  # Software WebGL and a world load make it a few minutes; like the layout job it stays out of the required checks.
+  # Every coral placement and the animals' motion in the real world, economy quality.
   reef:
     name: Reef audit
+    needs: checks
+    if: needs.checks.outputs.scope != 'reading'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/chromium-ci
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+          use-dist: 'false'
       - run: npm run audit:reef -- --quick --json=reef-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
