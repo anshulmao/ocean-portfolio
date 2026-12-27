@@ -181,8 +181,15 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       `<a href="${escape(route)}" aria-label="Read the story: ${title}">${stories.length === 1 ? 'Read the story' : title}</a>`).join('')}</div>` : '';
     if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
     const first = media[screens[0]];
+    const adjacent = (direction, item) => {
+      const previous = direction === 'Previous';
+      const chevron = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${previous ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}"/></svg>`;
+      return item
+        ? `<a class="case-page-arrow" href="/projects/${escape(item.id)}/" rel="${previous ? 'prev' : 'next'}" aria-label="${direction} project: ${escape(item.title)}" title="${direction}: ${escape(item.title)}">${chevron}</a>`
+        : `<span class="case-page-arrow" role="link" aria-disabled="true" aria-label="No ${direction.toLowerCase()} project">${chevron}</span>`;
+    };
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
-      <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
+      <nav class="dv-crumb" aria-label="Project navigation"><a href="/#projects">&larr; All projects</a><div class="case-page-navigation" role="group" aria-label="Adjacent projects">${adjacent("Previous", projects[index-1])}${adjacent("Next", projects[index+1])}</div></nav>
       <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p><section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', true, true)}</section>${related}</header>
       <div class="case-notes">
         <section id="story-what"><h2>${escape(product.label)}</h2>${lines(product)}</section>

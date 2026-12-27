@@ -8,7 +8,12 @@
 }
 .daybreak-project .reading-icon { width: 18px; height: 18px; flex: none; }
 .daybreak-project :is(.dv-crumb, .dv-pills) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.daybreak-project .dv-crumb { justify-content: space-between; gap: 14px; }
+.daybreak-project .dv-crumb { justify-content: space-between; gap: 8px; }
+.case-page-navigation { display:flex; align-items:center; gap:2px; margin-inline-start:auto; }
+.daybreak-project .case-page-arrow { display:inline-grid; place-items:center; width:44px; height:44px; min-width:44px; flex:none; color:var(--ink); text-decoration:none; border-radius:var(--ui-pill); }
+.daybreak-project .case-page-arrow[aria-disabled="true"] { opacity:.28; cursor:default; }
+.daybreak-project a.case-page-arrow:hover { background:color-mix(in srgb,var(--ink),transparent 91%); text-decoration:none; }
+.daybreak-project a.case-page-arrow:focus-visible { outline:2px solid var(--ui-focus); outline-offset:-4px; }
 .daybreak-project .dv-pill {
   display: inline-flex;
   align-items: center;

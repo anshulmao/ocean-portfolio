@@ -91,6 +91,14 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.includes(escapeHTML(entry.title)),file+' missing project title');
       assert.equal([...html.matchAll(/data-project-link="links"/g)].length,entry.links.length,file+' lost link attribution');
       assert.equal([...html.matchAll(/class="dv-project-links"/g)].length,1,file+' must render one project CTA group');
+      const idx=content.projects.entries.indexOf(entry);
+      const neighbours=[content.projects.entries[idx-1],content.projects.entries[idx+1]];
+      for(const [position,rel] of ['prev','next'].entries()){
+        const expected=neighbours[position];
+        const match=html.match(new RegExp(`<a class="case-page-arrow" href="([^"]+)" rel="${rel}"`));
+        if(expected)assert.equal(match?.[1],`/projects/${expected.id}/`,file+' adjacent '+rel);
+        else assert.ok(!match && html.includes(`aria-label="No ${rel==='prev'?'previous':'next'} project"`),file+' boundary arrow disabled');
+      }
       assert.ok(html.indexOf('class="dv-project-links"') < html.indexOf('class="case-notes"'),file+' all CTAs precede case notes');
       assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
       const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
@@ -103,6 +111,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
   const homepage=await fs.readFile(path.join(out,'index.html'),'utf8');
   assert.ok(homepage.includes('class="reading-page daybreak home"') && homepage.includes('data-reading-section="projects"'),'Daybreak or its analytics hook is missing');
   assert.ok(homepage.includes('property="og:url" content="'+siteURL+'/"'),'Homepage social URL is not canonical');
+  assert.ok(homepage.includes('viewBox="0 -70 1567 654"'),'Daybreak aura needs transparent feather headroom');
   const about=content.about.entries[0];
   for (const paragraph of [about.identity,about.summary,...about.body,content.about.contactIntro]) {
     assert.ok(homepage.replace(/<a\b[^>]*>(.*?)<\/a>/gs,'$1').includes(escapeHTML(paragraph)),'Homepage is missing shared copy: '+paragraph);

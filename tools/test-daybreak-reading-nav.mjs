@@ -134,6 +134,12 @@ async function checkHomePolish(page, width) {
   };
   await choose('about',3);
   await page.waitForFunction(() => document.querySelector('.site-bar a[aria-current]')?.hash === '#about');
+  const aboutLayout=await page.locator('#about').evaluate(section=>{
+    const boxes=[...section.querySelectorAll('.about-intro,.daybreak-portrait,.about-personal')].map(el=>el.getBoundingClientRect());
+    return {introRight:boxes[0].right,introBottom:boxes[0].bottom,introLeft:boxes[0].left,photoLeft:boxes[1].left,photoBottom:boxes[1].bottom,personalLeft:boxes[2].left,personalTop:boxes[2].top};
+  });
+  if(width===1440)assert.ok(Math.abs(aboutLayout.introLeft-aboutLayout.personalLeft)<=1 && aboutLayout.personalTop-aboutLayout.introBottom>=0 && aboutLayout.personalTop-aboutLayout.introBottom<=20 && aboutLayout.photoLeft>=aboutLayout.introRight,'desktop personal copy flows directly below intro beside photo: '+JSON.stringify(aboutLayout));
+  if(width===390)assert.ok(aboutLayout.personalTop>=aboutLayout.photoBottom,'mobile personal copy follows photo');
   await choose('projects',-24);
   await page.waitForTimeout(80);
   assert.equal(await nav.locator('a[aria-current]').getAttribute('href'),'#about','whitespace retains the last reading section');
@@ -157,10 +163,35 @@ async function checkHomePolish(page, width) {
     assert.equal(await page.locator('#file-ocean-world img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 50%','Ocean World frames the diver');
   }
   const reveal = await card.evaluate(el=>getComputedStyle(el).animationName);
-  assert.equal(reveal,width===390?'none':'daybreak-lift');
+  assert.equal(reveal,width===390?'none':'daybreak-card-arrive');
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   await card.scrollIntoViewIfNeeded();
   assert.ok(await card.evaluate(el=>el.hasAttribute('data-arrived')),'arrival remains a one-shot marker');
+  await choose('experience');
+  await page.waitForFunction(()=>document.querySelector('.daybreak-track').hasAttribute('data-arrived')&&document.querySelector('#product-manager').hasAttribute('data-arrived'));
+  assert.equal(await page.locator('#product-manager').evaluate(el=>getComputedStyle(el).animationName),width===390?'none':'daybreak-role-arrive');
+  assert.equal(await page.locator('.dv-track-bar').evaluate(el=>getComputedStyle(el,'::after').animationName),width===390?'none':'daybreak-track-bloom');
+  await choose('contact');
+  await page.waitForFunction(()=>document.querySelector('.daybreak-contact-links li').hasAttribute('data-arrived'));
+  assert.equal(await page.locator('.daybreak-contact-links li').first().evaluate(el=>getComputedStyle(el).animationName),width===390?'none':'daybreak-contact-arrive');
+}
+
+async function checkProjectAdjacency(page,mobile) {
+  await page.goto(origin+'/projects/rae/');
+  const nav=page.getByRole('navigation',{name:'Project navigation'});
+  assert.equal(await nav.getByRole('link',{name:'No previous project'}).getAttribute('aria-disabled'),'true');
+  const next=nav.getByRole('link',{name:'Next project: Rae Engage'});
+  const layout=await next.evaluate(link=>{
+    const target=link.getBoundingClientRect(), row=link.closest('nav').getBoundingClientRect(), back=link.closest('nav').querySelector('a[href="/#projects"]').getBoundingClientRect();
+    return {width:target.width,height:target.height,inside:target.right<=row.right+1,right:target.left>=back.right,aligned:Math.abs(target.top-back.top)<=1};
+  });
+  assert.ok(layout.width>=44&&layout.height>=44&&layout.inside&&layout.right&&layout.aligned,JSON.stringify(layout));
+  await (mobile?next.tap():next.click());await page.waitForURL('**/projects/reengage/');
+  const previous=nav.getByRole('link',{name:'Previous project: Rae'});
+  await previous.focus();await page.keyboard.press('Enter');await page.waitForURL('**/projects/rae/');
+  await page.goto(origin+'/projects/openclaw/');
+  assert.equal(await nav.getByRole('link',{name:'No next project'}).getAttribute('aria-disabled'),'true');
+  assert.equal(await nav.getByRole('link',{name:'Previous project: Rim Rush'}).getAttribute('href'),'/projects/rim-rush/');
 }
 
 async function checkBookshelfFirstPaint(page) {
@@ -360,7 +391,7 @@ try {
         console.log(`Bookshelf theme and ${tapNavigation ? 'real-tap' : 'direct'} navigation passed at ${width}px`);
         continue;
       }
-      if (width === 390 || width === 1440) await checkHomePolish(page,width);
+      if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {

@@ -350,7 +350,7 @@ try {
       }
       await caseMode.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
-      await page.locator('.dv-crumb a').click();
+      await page.locator('.dv-crumb > a[href="/#projects"]').click();
       await page.waitForURL(entry + '#projects');
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
     }

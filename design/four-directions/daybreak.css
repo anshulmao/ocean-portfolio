@@ -380,12 +380,15 @@
 .daybreak-reading .letter {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:center;
-  gap:28px var(--lane);
+  grid-template-rows:max-content 1fr;
+  align-items:start;
+  gap:14px var(--lane);
   padding-top: clamp(30px,5vw,72px);
 }
 .daybreak-reading .letter p { margin-top: 14px; }
-.daybreak-reading .about-personal { grid-column: 1 / -1; }
+.daybreak-reading .about-intro { grid-area:1 / 1; }
+.daybreak-reading .about-personal { grid-area:2 / 1; }
+.daybreak-reading .daybreak-portrait { grid-area:1 / 2 / 3 / 3; align-self:center; }
 .daybreak-reading .about-personal p:first-child { margin-top: 0; }
 .daybreak-reading :is(.letter,.daybreak-roles) p a { color: inherit; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: .07em; }
 /* Fragment navigation focuses About. Give keyboard focus a cue at the heading. */
@@ -509,11 +512,35 @@
 .daybreak-contact .reading-aurora svg { display:block;width:100%;height:100%;transform-origin:center bottom; }
 
 @keyframes daybreak-lift { from {opacity:.62;transform:translateY(12px);} to{opacity:1;transform:none;} }
+@keyframes daybreak-card-arrive {
+  0% {opacity:.4;transform:translateY(19px) scale(.984);}
+  72% {opacity:1;transform:translateY(-2px) scale(1.004);}
+  100% {opacity:1;transform:none;}
+}
+@keyframes daybreak-contact-arrive {
+  0% {opacity:.48;transform:translate(12px,10px);}
+  78% {opacity:1;transform:translate(-2px,-1px);}
+  100% {opacity:1;transform:none;}
+}
+@keyframes daybreak-role-arrive {
+  0% {opacity:.5;transform:translateY(15px);}
+  78% {opacity:1;transform:translateY(-2px);}
+  100% {opacity:1;transform:none;}
+}
+@keyframes daybreak-track-bloom {
+  0% {opacity:0;transform:translateY(-7%) scaleY(.9);}
+  38% {opacity:.65;}
+  100% {opacity:0;transform:translateY(13%) scaleY(1.08);}
+}
 @keyframes daybreak-portrait { from {opacity:.65;clip-path:inset(8% 0 0 round 50% 50% 0 0);} to{opacity:1;clip-path:inset(0 round 50% 50% 0 0);} }
 @keyframes daybreak-aura { from {opacity:.5;transform:scaleY(.2);} to{opacity:1;transform:scaleY(1);} }
 @media (prefers-reduced-motion:no-preference) {
   .shore-scene,.daybreak-camera-air::after { transition:opacity .48s ease,background-color .48s ease; }
   .daybreak.home [data-arrived]:not(.daybreak-track) { animation:daybreak-lift 420ms var(--ui-ease) calc(var(--order,0) * 55ms) both; }
+  .daybreak.home [data-drift="card"][data-arrived] { animation:daybreak-card-arrive 540ms var(--ui-ease) calc(var(--order,0) * 55ms) both; }
+  .daybreak.home [data-drift="contact"][data-arrived] { animation:daybreak-contact-arrive 500ms var(--ui-ease) calc(var(--order,0) * 60ms) both; }
+  .daybreak.home [data-drift="role"][data-arrived] { animation:daybreak-role-arrive 480ms var(--ui-ease) both; }
+  .daybreak-track[data-arrived] .dv-track-bar::after { animation:daybreak-track-bloom 1450ms ease-out both; }
   .daybreak.home [data-drift="portrait"][data-arrived] { animation:daybreak-portrait var(--ui-slow) var(--ui-ease) both; }
   @supports(animation-timeline:view()) {
     .daybreak-contact .reading-aurora svg { animation:daybreak-aura auto linear both;animation-timeline:--daybreak-aura;animation-range:entry 4% entry 96%; }
@@ -535,6 +562,8 @@
   .shore-actions { justify-content: center; }
   .shore-image,.shore-motion { object-position:63% 50%; }
   .daybreak-reading .daybreak-section-head,.daybreak-reading .letter,.daybreak-contact .daybreak-contact-inner { grid-template-columns:minmax(0,1fr); }
+  .daybreak-reading .letter { grid-template-rows:auto; row-gap:28px; }
+  .daybreak-reading :is(.about-intro,.about-personal,.daybreak-portrait) { grid-area:auto; }
   .daybreak-portrait { max-width:none;aspect-ratio:1;max-height:420px; }
   .daybreak-career-layout { --track:52px; --track-gap:16px; }
   .daybreak-reading .daybreak-section-head { margin-bottom: 24px; gap: 12px; }
@@ -1120,6 +1149,7 @@
   background-position:0 0,0 -290px,0 -175px,0 295px,0 0;
 }
 .daybreak-track .dv-track-bar::before { content:""; position:absolute; inset:0; background:var(--frost,none); opacity:.42; }
+.daybreak-track .dv-track-bar::after { content:""; position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse 70% 11% at 36% 19%,#fff7,transparent),radial-gradient(ellipse 85% 19% at 72% 48%,#b5f5ef65,transparent),radial-gradient(ellipse 70% 15% at 24% 70%,#73d4ff42,transparent); }
 @media (max-width:900px) { .daybreak-roles li { grid-template-columns:minmax(0,1fr); } }
 
 /* The link row can shrink and scroll without moving either adjacent control. */

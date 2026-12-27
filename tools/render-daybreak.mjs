@@ -137,6 +137,6 @@ export function renderDaybreakHome({ content, image, escape, assetRoute }) {
   const contact = `<footer id="contact" data-reading-section="contact" class="daybreak-contact"><div class="bound daybreak-contact-inner">
     <div class="daybreak-contact-summary"><h2 ${drift("section")}>Contact</h2><p ${drift("paragraph",1)}>${escape(content.about.contactIntro)}</p>${resumeLink}</div>
     <ul class="daybreak-contact-links" aria-label="Contact links" role="list">${contactLinks}</ul>
-    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-closing"><div class="daybreak-privacy"><a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a></div><div class="daybreak-utilities"><span data-daybreak-feedback-slot></span></div></div>${auroraFooter()}</footer>`;
+    </div>${renderFaq(escape, assetRoute)}<div class="bound daybreak-closing"><div class="daybreak-privacy"><a href="/bookshelf/">Bookshelf</a><a href="/privacy.html">Privacy</a></div><div class="daybreak-utilities"><span data-daybreak-feedback-slot></span></div></div>${auroraFooter({headroom:70})}</footer>`;
   return { main, contact };
 }
