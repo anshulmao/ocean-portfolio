@@ -42,7 +42,7 @@ try {
       assert.deepEqual(await page.locator('#main > .daybreak-reading section[id], footer#contact').evaluateAll(items => items.map(el => el.id)), ['about','projects','experience','contact']);
       assert.equal(await page.locator('#projects .dv-find-line').count(), 6);
       assert.ok(await fit(page));
-      assert.equal(await page.getByRole('link',{name:'Dive in',exact:true}).getAttribute('href'),'/ocean.html');
+      assert.equal(await page.getByRole('link',{name:'Dive the reef portfolio',exact:true}).getAttribute('href'),'/ocean.html');
       assert.equal(await page.getByRole('link',{name:/highlights|short dive/i}).count(),0);
       assert.equal(await page.locator('.shore-image').getAttribute('fetchpriority'),'high');
       if (captures) await page.screenshot({path:path.join(captures,`reading-${width}x${height}.png`)});

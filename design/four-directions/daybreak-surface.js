@@ -51,13 +51,13 @@ if (shore && skySwitch && air && ambient) {
   // Where the sea meets the sky in each picture, as a share of its height.
   const horizonOf = (poster) => poster.naturalHeight > poster.naturalWidth ? .608 : .466;
 
-  // A single textured quad over the picture from the ocean. The canvas has the screen's own pixels, and only the water
-  // below the horizon moves: swells that shorten with distance, with the light catching on their crests.
+  // Paint a moving surface over the original photograph's water only. The
+  // actual sky and island remain the unfiltered poster, at full resolution.
   function createSurface(scene) {
     const canvas = scene.canvas, poster = scene.poster;
     if (!poster.naturalWidth) return null;
     scene.triedWebGL = true;
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
     if (!gl) return null;
     const compile = (type, code) => {
       const shader = gl.createShader(type);
@@ -84,26 +84,50 @@ if (shore && skySwitch && air && ambient) {
       uniform float seconds;
       uniform float horizon;
       uniform float aspect;
+      uniform float night;
       varying vec2 uv;
       void main() {
         float d = uv.y - horizon;
-        float water = smoothstep(.004, .05, d);
+        if (d <= .007) {
+          gl_FragColor = vec4(0.);
+          return;
+        }
+        float water = smoothstep(.007, .049, d);
+        float distance = .82 / (d + .125);
+        vec2 plane = vec2((uv.x - .5) * aspect * distance, distance);
         float t = seconds;
-        float z = 1. / (max(d, 0.) + .085);
-        float x = (uv.x - .5) * aspect * z;
-        float swell = sin(z * 3.2 + t * 1.25 + sin(x * 1.1 + t * .21) * 1.3);
-        float chop = sin(z * 5.9 - x * 2.3 + t * 1.9 + sin(z * 1.7 - t * .6));
-        float ripple = sin(z * 9.1 + x * 4.7 + t * 2.7 + sin(x * 3.1 + t));
-        float height = swell * .55 + chop * .3 + ripple * .15;
-        vec2 shift = vec2(chop * .006 + ripple * .003, height * .019) * smoothstep(0., .3, d) * water;
-        vec2 at = uv + shift;
-        if (d > .004) at.y = max(at.y, horizon + .004);
-        vec3 color = texture2D(plate, at).rgb;
-        float light = dot(color, vec3(.299, .587, .114));
-        float glint = pow(max(0., chop * ripple), 4.) * smoothstep(.0, .12, d);
-        color *= 1. + height * .085 * water;
-        color += color * light * glint * .55 * water;
-        gl_FragColor = vec4(color, 1.);
+        // Frequencies live on a projected plane, so curved crests travel
+        // toward the lens and naturally spread out in the foreground.
+        float swell = dot(plane, vec2(.95, 8.2)) + t * 2.55 + .70 * sin(plane.x * 1.9);
+        float crossSwell = dot(plane, vec2(-3.0, 16.8)) + t * 3.38 + .48 * sin(plane.x * 3.1 + t * .25);
+        float ripple = dot(plane, vec2(7.5, 29.)) + t * 5.4;
+        vec3 waves = vec3(sin(swell), sin(crossSwell), sin(ripple));
+        vec3 slopes = vec3(cos(swell), cos(crossSwell), cos(ripple));
+        float height = dot(waves, vec3(.60, .30, .10));
+        float tilt = dot(slopes, vec3(.57, .29, .14));
+        float footprint = (d + .125) / distance;
+        float edge = smoothstep(0., .055, uv.x) * smoothstep(0., .055, 1. - uv.x);
+        vec2 shift = (d + .125) * water * vec2((waves.y + waves.z * .35) * .018 * edge, height * .046);
+        // Two offset cycles advect the photographed water texture continuously.
+        // Each reset is hidden by the other sample; reflections stay anchored
+        // to the lighting in the original shot rather than sliding with the sky.
+        float phase = fract(t * .31);
+        vec2 flow = vec2(-.022 * edge, -.12) * footprint * water;
+        vec2 a = uv + shift + flow * (phase - .5);
+        vec2 b = uv + shift + flow * (fract(phase + .5) - .5);
+        a.y = max(a.y, horizon + .007);
+        b.y = max(b.y, horizon + .007);
+        vec3 color = mix(texture2D(plate, a).rgb, texture2D(plate, b).rgb, abs(phase * 2. - 1.));
+        // Facing slopes pick up long, broken highlights; the back of the
+        // same moving crest rolls into shadow. No independent shimmer layer.
+        float crest = smoothstep(.28, .92, tilt);
+        float trough = smoothstep(.28, .93, -tilt);
+        float contrast = .52 + .48 * smoothstep(.023, .16, d);
+        float pool = mix(.5 + .5 * smoothstep(.20, .71, uv.x), .38 + .62 * smoothstep(.08, .32, d), night);
+        vec3 reflection = mix(vec3(.16, .107, .057), vec3(.016, .060, .078), night);
+        color *= 1. + contrast * (.14 * crest - .18 * trough);
+        color += reflection * crest * (.66 + waves.z * .34) * pool * contrast;
+        gl_FragColor = vec4(color, water);
       }`);
     const program = gl.createProgram();
     gl.attachShader(program, vertex);
@@ -127,16 +151,17 @@ if (shore && skySwitch && air && ambient) {
     if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return null;
     gl.uniform1i(gl.getUniformLocation(program, 'plate'), 0);
     gl.uniform1f(gl.getUniformLocation(program, 'horizon'), horizonOf(poster));
+    gl.uniform1f(gl.getUniformLocation(program, 'night'), poster.closest('[data-scene]').dataset.scene === 'night' ? 1 : 0);
     const time = gl.getUniformLocation(program, 'seconds');
     const aspect = gl.getUniformLocation(program, 'aspect');
     const cover = gl.getUniformLocation(program, 'cover');
-    let shown = '';
-    // Match the canvas to the screen, and crop the picture as the <img> beneath it is cropped (object-fit: cover).
+    // Bound pixel work irrespective of device scale. The original poster
+    // still supplies the full-resolution skyline during normal playback.
     const fit = () => {
-      const density = Math.min(devicePixelRatio || 1, 2);
-      const width = Math.round(canvas.clientWidth * density), height = Math.round(canvas.clientHeight * density);
-      if (!width || !height || shown === width + 'x' + height) return;
-      shown = width + 'x' + height;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const density = Math.min(devicePixelRatio || 1, 1.24, Math.sqrt(880000 / (w * h)));
+      const width = Math.round(w * density), height = Math.round(h * density);
       canvas.width = width;
       canvas.height = height;
       gl.viewport(0, 0, width, height);
@@ -145,17 +170,19 @@ if (shore && skySwitch && air && ambient) {
       const [left, top] = getComputedStyle(canvas).objectPosition.split(' ').map(v => (parseFloat(v) || 0) / 100);
       gl.uniform4f(cover, x, y, (1 - x) * left, (1 - y) * (top ?? .5));
       gl.uniform1f(aspect, picture);
+      scene.needsFit = false;
     };
     const paint = (seconds) => {
-      fit();
+      if (scene.needsFit) fit();
       gl.uniform1f(time, seconds);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
-    // A context that draws nothing must not cover a good picture: look at one pixel of the sky before showing it.
+    // Probe near water before allowing a compositor to cover the poster.
+    fit();
     paint(0);
     const pixel = new Uint8Array(4);
-    gl.readPixels(canvas.width >> 1, Math.round(canvas.height * .8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-    if (pixel[0] + pixel[1] + pixel[2] === 0) return null;
+    gl.readPixels(canvas.width >> 1, Math.round(canvas.height * .12), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    if (pixel[3] < 200 || pixel[0] + pixel[1] + pixel[2] === 0) return null;
     return (seconds) => {
       paint(seconds);
       recordSurfaceFrame(canvas, 'webgl', seconds);
@@ -187,7 +214,7 @@ if (shore && skySwitch && air && ambient) {
     }
     if (!scene.poster.naturalWidth) return null;
     const tall = scene.poster.naturalHeight > scene.poster.naturalWidth;
-    canvas.width = tall ? 720 : 960;
+    canvas.width = tall ? 540 : 800;
     canvas.height = Math.round(canvas.width * scene.poster.naturalHeight / scene.poster.naturalWidth);
     canvas.classList.remove('is-playing');
     delete canvas.dataset.motionRenderer;
@@ -235,40 +262,46 @@ if (shore && skySwitch && air && ambient) {
         && difference / (pixels.length * .75) < (index === 0 ? 8 : 30);
     });
     const horizon = Math.round(height * (horizonOf(scene.poster) + .014));
-    const bandHeight = 6;
-    const inset = width * .033;
+    const bandHeight = 8;
+    const inset = width * .022;
     const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
+    const distanceAt = (y) => .82 / (Math.max(0, y - horizon) / height + .125);
     const depthAt = (y) => Math.max(0, (y - horizon) / (height - horizon));
-    let directCopy = false, lastValidation = -Infinity;
+    let directCopy = false, lastValidation = -Infinity, lastProbe, lastMotion = 0;
+    const probeY = Math.round(height * .84), probeW = Math.round(width * .45);
     const paint = (seconds) => {
       if (directCopy) ctx.putImageData(raster, 0, 0);
       else ctx.drawImage(water, 0, 0);
       const sourceY = (y) => {
-        const depth = depthAt(y);
-        return y + Math.sin(seconds * 2.1 - depth * 7) * 9 * smooth(depth) * Math.sin(Math.PI * depth);
+        const depth = depthAt(y), z = distanceAt(y);
+        const wave = .68 * Math.sin(z * 8.2 + seconds * 2.55) + .32 * Math.sin(z * 16.8 + seconds * 3.38);
+        return Math.max(horizon, Math.min(height, y + wave * height * .014 * smooth(depth * 2.8) * (1 - depth ** 12)));
       };
+      let startY = sourceY(horizon);
       for (let y = horizon; y < height; y += bandHeight) {
         const end = Math.min(y + bandHeight, height);
         const depth = depthAt(y);
-        const amount = smooth(depth);
-        const crop = inset * amount;
-        const shiftX = Math.sin(seconds * 2.3 - depth * 9) * crop * .79;
-        const startY = sourceY(y), endY = sourceY(end);
+        const crop = inset * smooth(depth * 2);
+        const shiftX = Math.sin(distanceAt(y) * 11.7 + seconds * 3.1) * crop * .64;
+        const endY = Math.max(startY + .01, sourceY(end));
         ctx.drawImage(water, crop + shiftX, startY, width - 2 * crop, endY - startY, 0, y, width, end - y);
+        startY = endY;
       }
     };
     return (seconds) => {
       paint(seconds);
-      // Validate every initial frame while the browser promotes the canvas
-      // layer; later a small readback only once in a while is enough.
-      if (seconds < .45 || seconds - lastValidation >= 1.5) {
+      // Validate promotion, then probe infrequently. A live clock is not
+      // evidence of moving pixels if the browser has frozen the backing.
+      if (seconds < .5 || seconds - lastValidation >= 1.5) {
         if (!frameIsValid()) {
-          // Try the unambiguous CPU copy once. If the bands still do not
-          // composite correctly, leave the poster and CSS reflection visible.
           directCopy = true;
           paint(seconds);
           if (!frameIsValid()) throw new Error('The surface backing did not paint');
         }
+        const probe = ctx.getImageData(Math.round(width * .22), probeY, probeW, 2).data;
+        if (!lastProbe || probe.some((value, i) => value !== lastProbe[i])) lastMotion = seconds;
+        else if (seconds - lastMotion > .32) throw new Error('The surface backing stopped moving');
+        lastProbe = probe;
         lastValidation = seconds;
       }
       recordSurfaceFrame(canvas, '2d', seconds);
@@ -312,7 +345,7 @@ if (shore && skySwitch && air && ambient) {
     });
     const decoded = typeof poster.decode === 'function' ? Promise.resolve().then(() => poster.decode()).catch(() => loaded) : loaded;
     const ready = Promise.race([decoded, loaded.then(() => new Promise(resolve => setTimeout(resolve, 180)))]);
-    const scene = { poster, canvas, ready, seconds: 0 };
+    const scene = { poster, canvas, ready, seconds: 0, needsFit: true };
     watchCanvas(scene, canvas);
     const retry = () => {
       if (active === name && scene.draw == null) void playback();
@@ -334,7 +367,8 @@ if (shore && skySwitch && air && ambient) {
     }
     const scene = scenes.get(active);
     if (!scene.draw) return;
-    if (!lastFrame || timestamp - lastFrame >= 32) {
+    const interval = scene.canvas.dataset.motionRenderer === '2d' ? 41 : 32;
+    if (!lastFrame || timestamp - lastFrame >= interval) {
       scene.seconds += lastFrame ? Math.min(.1, (timestamp - lastFrame) / 1000) : 0;
       lastFrame = timestamp;
       if (!drawFrame(scene)) return;
@@ -457,6 +491,52 @@ if (shore && skySwitch && air && ambient) {
   let paintQueued = 0, lastProgress = -1, lastStageHeight = 0;
   let cameraTop = 0, cameraHeight = 0, cameraTravel = 1;
   let chromaticTimer = 0, previousScroll = scrollY, previousPaintTime = performance.now();
+  // Only an explicit activation of the hint runs a guided scroll. Ordinary
+  // scrolling still drives the same reversible camera, and can interrupt it.
+  const scrollHint = shore.querySelector('.shore-scroll');
+  let hintFrame = 0;
+  function cancelHint() {
+    if (hintFrame) cancelAnimationFrame(hintFrame);
+    hintFrame = 0;
+  }
+  scrollHint?.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      || !systemAllowsMotion() || !waterline.hasAttribute('data-camera-motion')) return;
+    const about = document.getElementById('about');
+    if (!about) return;
+    const start = scrollY;
+    const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const travel = about.getBoundingClientRect().top - inset;
+    if (travel <= 0) return;
+    event.preventDefault();
+    cancelHint();
+    const keyboard = event.detail === 0;
+    const duration = 1640;
+    let started;
+    function move(now) {
+      started ??= now;
+      const elapsed = clamp((now - started) / duration);
+      scrollTo({ top: start + travel * ease(elapsed), behavior: 'instant' });
+      if (elapsed < 1) {
+        hintFrame = requestAnimationFrame(move);
+      } else {
+        hintFrame = 0;
+        if (location.hash !== '#about') history.pushState(history.state, '', '#about');
+        about.toggleAttribute('data-keyboard-arrival', keyboard);
+        about.focus({ preventScroll: true });
+      }
+    }
+    hintFrame = requestAnimationFrame(move);
+  });
+  for (const event of ['wheel', 'touchstart', 'pointerdown']) {
+    window.addEventListener(event, cancelHint, { passive: true });
+  }
+  window.addEventListener('keydown', (event) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Escape', 'Tab'].includes(event.key)) cancelHint();
+  });
+  window.addEventListener('popstate', cancelHint);
+  window.addEventListener('pagehide', cancelHint);
+
   function updateChromatic() {
     const now = performance.now(), delta = scrollY - previousScroll;
     const velocity = Math.min(16, Math.abs(delta) / Math.max(8, now - previousPaintTime) * 10);
@@ -561,7 +641,12 @@ if (shore && skySwitch && air && ambient) {
     queueCameraPaint();
     if (!hasObserver) syncVisibility();
   }, { passive: true });
-  window.addEventListener('resize', () => { measureCamera(); queueCameraPaint(); syncVisibility(); }, { passive: true });
+  window.addEventListener('resize', () => {
+    for (const scene of scenes.values()) scene.needsFit = true;
+    measureCamera();
+    queueCameraPaint();
+    syncVisibility();
+  }, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(() => { measureCamera(); queueCameraPaint(); }).observe(waterline);
   skySwitch.hidden = false;
   syncCameraMode();
@@ -603,6 +688,7 @@ if (shore && skySwitch && air && ambient) {
     for (const part of document.querySelectorAll('[data-drift]')) reading.observe(part);
   }
   function updateSystemMotion() {
+    if (!systemAllowsMotion()) cancelHint();
     syncCameraMode();
     void playback();
   }

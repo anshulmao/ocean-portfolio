@@ -1,19 +1,20 @@
 # Daybreak's changing waterline
 
 Run `npm run build` and open `/` on the built site.
-Dive in opens the playable Ocean at `/ocean.html` on the same origin.
+The second hero action, **Dive the reef portfolio**, opens the playable Ocean at `/ocean.html` on the same origin. The first action jumps to Projects.
 
 ## Surface
 
-Both skies use their original Ocean stills and a continuously advancing,
-textured surface. Overlapping directional samples blend as the wave and cloud
-offsets wrap, preserving the original water texture without a secondary ripple pattern. Day also
-has a subtle variation in the sunlight. The effect draws at up to 30 fps and
-is suspended as the visitor starts descending, offscreen, in hidden tabs, or
-when reduced motion or Save-Data is enabled. If WebGL is unavailable or its
-context is lost, a lighter 2D renderer moves the water using the same image.
-Both renderers start automatically when the surface is visible; no video or
-media autoplay permission is required. The still is retained if neither is available.
+Both skies retain their original full-resolution sky and island. Below the
+waterline, moving wave crests are projected onto a receding plane. Surface
+slopes carry light across the same crests, while overlapping directional
+texture samples advect the water without a visible loop seam. The GPU paints
+one quad at up to 30 fps and at most 0.88 megapixels, with no new media or
+requests. If WebGL is unavailable or its context is lost, a smaller 2D
+renderer shifts water bands at up to 24 fps. If neither canvas works, the
+intact poster and a subdued CSS reflection remain. Animation suspends offscreen,
+in hidden tabs, below the surface, or with reduced motion or Save-Data.
+No video downloads or media autoplay permissions are required.
 
 A small group of gliding fish is a separate sighting after 32–74 seconds of
 visible daytime, then after 63–123 seconds. The up-to-four silhouettes vary
@@ -28,7 +29,7 @@ Native scroll moves the same horizon up and out of a pinned view. A matching
 wavy mask and highlight form the lens crossing; the shallow water, reef, and
 shaft light translate at different rates into the opening section. The reef
 still is from the actual playable world, adjusted for a static background.
-The transition is scrubbed by scroll and reverses along the same path. Cached camera dimensions, fewer mask points, lighter refraction, and suspended surface drawing reduce the work during the descent.
+The transition is scrubbed by scroll and reverses along the same path. The “Scroll down” cue gently brightens on a ten-second cycle. It reveals on keyboard focus and, only when activated, follows the same descent to About; user scroll input cancels the guided movement. Cached camera dimensions, fewer mask points, lighter refraction, and suspended surface drawing reduce the work during the descent.
 Reduced motion, Save-Data, or no JavaScript use the still hero and short static
 waterline without expanding the scroll sequence.
 
