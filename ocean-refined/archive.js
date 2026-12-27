@@ -243,7 +243,7 @@ function renderAbout() {
         el('p', { class: 'arc-strap', text: section.contactIntro }),
         el('div', { class: 'arc-pills arc-actions', role: 'group', 'aria-label': 'Résumé and contact' },
           resume && pill(resume, true),
-          contacts.map(link => anchorFor(link, 'arc-pill arc-pill--contact', contactMark(link), el('span', { text: link.label }))) ))),
+          contacts.map(link => anchorFor(link, 'arc-pill arc-pill--contact', contactMark(link), el('span', { text: link.label })))))),
     el('section', { class: 'arc-tale', 'data-pinned': 'false', 'aria-label': 'About me, in three parts' },
       el('div', { class: 'arc-stage' },
         el('nav', { class: 'arc-story-rail', 'aria-label': 'Parts of the story' }, chapters.map((item, index) =>
@@ -627,7 +627,7 @@ function printable() {
     el('section', {}, el('h2', { text: `${SECTIONS.projects.label} · ${content.projects.subtitle}` }), projects().map(find =>
       el('article', {},
         el('h3', {}, find.entry.title, el('span', { text: find.entry.tag })),
-        el('p', { class: 'arc-print-lead', text: find.entry.summary }), paragraphs(find.entry.body), facts(find.entry.facts, 'Highlights'), inline(find.entry.links)))),
+        el('p', { class: 'arc-print-lead', text: find.entry.summary }), paragraphs(projectSections(find.entry).flatMap(section => section.paragraphs.map(({text}) => text))), inline(find.entry.links)))),
     el('footer', {}, content.resume.entries.map(entry => inline(entry.links.filter(link => !link.download), `${SECTIONS.resume.label} · ${entry.facts.join(' · ')}.`)),
       el('p', { text: `Printed from ${home}` })));
 }

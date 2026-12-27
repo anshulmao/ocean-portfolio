@@ -95,13 +95,6 @@ export const PORTFOLIO_CONTENT = {
         "title": "Rae",
         "tag": "Enterprise AI · Live product",
         "summary": "Enterprise AI Platform for sales teams",
-        "body": [
-          "Rae is CelcomDigi’s enterprise AI sales-enablement platform, serving 350+ enterprise users across account management, pre-sales and business development. It helps account managers research accounts and competitors, answer product questions and draft proposals.",
-          "I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans.",
-          "I built a 104-case evaluation suite from about 4,000 real conversations across English, Malay and Chinese. I also used conversation data to improve prompts, retrieval and automatic routing so users no longer had to choose a mode.",
-          "Rae was directly responsible for RM 80M in TCV growth. I analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months."
-        ],
-        "facts": [],
         "links": [
           {
             "label": "Rae’s public product story",
@@ -120,7 +113,6 @@ export const PORTFOLIO_CONTENT = {
           ],
           "outcome": "Rae was directly responsible for RM 80M in TCV growth. I analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months."
         },
-        "role": "I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans.",
         "gallery": [
           "rae-chat",
           "rae-proposals",
@@ -145,13 +137,6 @@ export const PORTFOLIO_CONTENT = {
         "title": "Rae Engage",
         "tag": "Customer-facing AI · Live pilot",
         "summary": "Customer-facing lead capture & qualification agent",
-        "body": [
-          "Rae Engage is a live AI lead-capture agent that helps CelcomDigi’s website visitors find a business mobile plan and passes qualified leads to sales for follow-up.",
-          "I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. I aligned sales, CX, privacy and engineering on the qualification journey, data handling, human handoff and Salesforce integration.",
-          "I led weekly experiments informed by funnel data and sales feedback. One shortened the form from seven fields to three, and completion rose from 25% to 46% in the pilot.",
-          "I delivered RM 300K+ in TCV and 120 qualified leads per month. Rae Engage captured 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%."
-        ],
-        "facts": [],
         "links": [
           {
             "label": "Open Rae Engage",
@@ -166,7 +151,6 @@ export const PORTFOLIO_CONTENT = {
           ],
           "outcome": "I delivered RM 300K+ in TCV and 120 qualified leads per month. Rae Engage captured 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%."
         },
-        "role": "I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. I aligned sales, CX, privacy and engineering on the qualification journey, data handling, human handoff and Salesforce integration.",
         "gallery": [
           "reengage-welcome",
           "reengage-languages",
@@ -179,11 +163,6 @@ export const PORTFOLIO_CONTENT = {
         "title": "Sage",
         "tag": "Health AI · Hackathon finalist",
         "summary": "Voice-first personal health agent",
-        "body": [
-          "Sage brings voice notes, check-ins and reminders together so people can keep track of their care and recovery between appointments. It also keeps health documents and visit notes in one timeline, and users can review proposed records before saving.",
-          "I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. The one-day Lovable Vibeathon prototype reached the final. I talked with physiotherapists about where it could help their patients. The prototype is not a clinical tool."
-        ],
-        "facts": [],
         "links": [
           {
             "label": "Sage · Live demo",
@@ -200,7 +179,6 @@ export const PORTFOLIO_CONTENT = {
             "I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. The one-day Lovable Vibeathon prototype reached the final. I talked with physiotherapists about where it could help their patients. The prototype is not a clinical tool."
           ]
         },
-        "role": "I solo-built a voice-first health assistant with Lovable, Supabase, and Claude API, enabling logging and visit capture. The one-day Lovable Vibeathon prototype reached the final. I talked with physiotherapists about where it could help their patients. The prototype is not a clinical tool.",
         "gallery": [
           "sage-daily-check-in",
           "sage-measure-vitals",
@@ -218,12 +196,6 @@ export const PORTFOLIO_CONTENT = {
         "title": "WattMana",
         "tag": "Energy · Hackathon build",
         "summary": "Understand your electricity bill",
-        "body": [
-          "WattMana uses your bill, devices and routines to show what might be driving your electricity costs, without adding a meter.",
-          "I made web and mobile prototypes at a hackathon after my own bill left me wondering what had changed. The app keeps estimates separate from billed usage, so it’s clear what the devices explain and what’s still unknown.",
-          "I built a bill reader that uses printed text first and falls back to OCR. People review the extracted figures before saving."
-        ],
-        "facts": [],
         "links": [
           {
             "label": "WattMana · Live demo",
@@ -237,7 +209,6 @@ export const PORTFOLIO_CONTENT = {
             "I built a bill reader that uses printed text first and falls back to OCR. People review the extracted figures before saving."
           ]
         },
-        "role": "I made web and mobile prototypes at a hackathon after my own bill left me wondering what had changed. The app keeps estimates separate from billed usage, so it’s clear what the devices explain and what’s still unknown.",
         "gallery": [
           "wattmana-home",
           "wattmana-story",
@@ -252,17 +223,11 @@ export const PORTFOLIO_CONTENT = {
         "title": "A world to explore",
         "tag": "Creative web · This portfolio",
         "summary": "An ocean world that you can dive into and explore!",
-        "body": [
-          "Swim through a Three.js reef to find my work, either on your own or along a guided dive. The reading site is a quicker way to see the same projects. A map helps you find your way between stops.",
-          "I designed the reef, route and controls. I used Claude Code and Codex to build the world, reviewed their code and tested whether getting around felt natural on a keyboard or a touch screen.",
-          "I shaped the dive controls, map and tour in Three.js and set up repository instructions and automated checks as the experience grew."
-        ],
         "gallery": [
           "ocean-world-reef"
         ],
         "galleryIntro": "Two views from the playable world, above and below the waterline.",
         "galleryLayout": "wide",
-        "facts": [],
         "links": [
           {
             "label": "Source on GitHub",
@@ -275,20 +240,13 @@ export const PORTFOLIO_CONTENT = {
             "I designed the reef, route and controls. I used Claude Code and Codex to build the world, reviewed their code and tested whether getting around felt natural on a keyboard or a touch screen.",
             "I shaped the dive controls, map and tour in Three.js and set up repository instructions and automated checks as the experience grew."
           ]
-        },
-        "role": "I designed the reef, route and controls. I used Claude Code and Codex to build the world, reviewed their code and tested whether getting around felt natural on a keyboard or a touch screen."
+        }
       },
       {
         "id": "rim-rush",
         "title": "Rim Rush",
         "tag": "Games · Playable",
         "summary": "Arcade basketball with harder opponents and more ways to play",
-        "body": [
-          "A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each player has distinct ratings and a signature move.",
-          "My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest setting felt predictable. I designed Rim Rush and built it with Astra to make rematches more interesting. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defenses adapt to repeated shots.",
-          "I gave ten players distinct ratings and signature moves, added adaptive solo defense, and made it possible to start a 1v1 or 2v2 match with an invite link."
-        ],
-        "facts": [],
         "gallery": [
           "rim-rush-tactics",
           "rim-rush-gameplay"
@@ -314,22 +272,15 @@ export const PORTFOLIO_CONTENT = {
           "what": "A browser game with 1v1, 2v2, a four-round cup and online friend matches. Each player has distinct ratings and a signature move.",
           "role": [
             "My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest setting felt predictable. I designed Rim Rush and built it with Astra to make rematches more interesting. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defenses adapt to repeated shots.",
-            "I gave ten players distinct ratings and signature moves, added adaptive solo defense, and made it possible to start a 1v1 or 2v2 match with an invite link."
+            "The roster has ten players, each with different strengths, and you can start a 1v1 or 2v2 match with a friend by sharing an invite link."
           ]
-        },
-        "role": "My friends and I played Basketball Legends at school. Once we knew the basic moves, even the hardest setting felt predictable. I designed Rim Rush and built it with Astra to make rematches more interesting. I added passing, skill moves and signature powers, let players set teammate and opponent tactics, and made tougher solo defenses adapt to repeated shots."
+        }
       },
       {
         "id": "openclaw",
         "title": "OpenClaw",
         "tag": "Agents · Three-week experiment",
         "summary": "Three weeks with an always-on agent",
-        "body": [
-          "An experiment in what a personal agent could do outside a chat tab: save things I wanted to read, find them again and run jobs on a schedule. I connected Telegram and the Gemini API and synced the workspace to Git.",
-          "I set up OpenClaw, wrote its workspace rules and tracked where it broke or got expensive. I wrote up what persistence was useful for, and what I’d still want to verify before relying on it.",
-          "I spent about RM200 on API calls over three weeks. One short status request carried about 20,000 extra input tokens."
-        ],
-        "facts": [],
         "links": [
           {
             "label": "Read the write-up",
@@ -347,7 +298,6 @@ export const PORTFOLIO_CONTENT = {
             "I spent about RM200 on API calls over three weeks. One short status request carried about 20,000 extra input tokens."
           ]
         },
-        "role": "I set up OpenClaw, wrote its workspace rules and tracked where it broke or got expensive. I wrote up what persistence was useful for, and what I’d still want to verify before relying on it.",
         "diagram": {
           "label": "What the agent ran",
           "steps": [

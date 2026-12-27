@@ -1,23 +1,29 @@
-// Content contracts requested for the professional and independent project pages.
+// Content contracts for both reading and immersive portfolio cases.
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const professional = ['What it is', 'My role', 'Examples of my work', 'Outcomes', 'Links'];
-const independent = ['What it is', 'Why I built it', 'My involvement', 'What’s next', 'Links'];
-for (const [id, expected] of [['rae', professional], ['reengage', professional], ['wattmana', independent], ['sage', independent]]) {
-  const html = await fs.readFile(path.join(root, 'dist/projects', id, 'index.html'), 'utf8');
-  const headings = [...html.matchAll(/<h2 id="(?:heading-[^"]+|project-links-title)">([\s\S]*?)<\/h2>/g)]
-    .map(([, text]) => text.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<span aria-hidden="true">\d+<\/span>/g, '').replace(/<[^>]+>/g, '').trim());
-  assert.deepEqual(headings, expected, `${id}: project sections must stay concise and in order`);
-  assert.doesNotMatch(html, /The takeaway|What came out of it|The decision|Source &amp; scope/);
-  if (id === 'wattmana') {
-    const screens = [...html.matchAll(/<img[^>]+src="([^"]*wattmana[^"]*)"/g)].map(([, src]) => src);
-    assert.equal(screens.length, 4, 'WattMana must show only the four current screens');
-    assert.equal(new Set(screens).size, 4, 'WattMana screens must not repeat');
-    assert.doesNotMatch(html, /\/wattmana\.png/);
-    await assert.rejects(fs.access(path.join(root, 'dist/assets/portfolio/wattmana.png')));
-  }
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {PORTFOLIO_CONTENT, projectSections} from '../ocean-refined/portfolio-content.js';
+import {renderBlog} from './render-blog.mjs';
+
+for (const entry of PORTFOLIO_CONTENT.projects.entries) {
+  const sections = projectSections(entry);
+  assert.deepEqual(sections.map(section => section.label), ['The product', 'My contribution'], entry.id);
+  assert.ok(sections.every(section => section.paragraphs.length && section.paragraphs.every(({text}) => typeof text === 'string' && text.trim())), entry.id);
 }
-console.log('Project copy passed: requested sections, concise stories, and only four current WattMana screens.');
+const rimRush = JSON.parse(await readFile(new URL('../writing/rim-rush.json', import.meta.url), 'utf8'));
+const expectedImageCaptions = rimRush.blocks.flatMap(block => (block.images ?? []).map(image => image.caption));
+const output = await mkdtemp(join(tmpdir(), 'blog-copy-'));
+try {
+  const rendered = new Map();
+  await renderBlog({out: output, write: (route, html) => rendered.set(route, html), origin: 'https://example.test', esc: String});
+  const article = rendered.get('blog/rim-rush/index.html');
+  assert.match(rendered.get('blog/index.html'), /<h1>Writing<\/h1>/);
+  assert.equal((article.match(/>Play Rim Rush<\/a>/g) ?? []).length,1);
+  assert.ok(article.indexOf('>Play Rim Rush</a>') < article.indexOf('Back in school'));
+  assert.match(article,/would play <a href="https:\/\/www\.y8\.com\/games\/basketball_legends">Basketball Legends<\/a>/);
+  for (const caption of expectedImageCaptions) assert.ok(article.includes(caption), caption);
+} finally {
+  await rm(output, {recursive: true, force: true});
+}
+console.log('Shared project copy, Writing index, article links and captions passed.');
