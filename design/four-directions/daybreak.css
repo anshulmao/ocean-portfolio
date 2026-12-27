@@ -253,6 +253,9 @@
   outline-offset: 4px;
 }
 .daybreak-reading .dv-find-art {
+  grid-row: 1;
+  grid-column: 1;
+  min-width: 0;
   display: grid;
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -290,7 +293,10 @@
   --card-edge: #fff9;
   --card-drop: inset 0 1px 0 #fff8,0 10px 26px #153e5610;
 }
-.dv-find-name {
+.daybreak-reading .dv-find-name {
+  grid-row: 2;
+  grid-column: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -300,14 +306,15 @@
   line-height: 1.15;
   letter-spacing: -.045em;
 }
+.daybreak-reading .dv-find-name > span { min-width: 0; overflow-wrap: anywhere; }
 .dv-find-name svg { flex: none; color: var(--accent); }
-.dv-find-line { padding: 6px var(--card-pad) 12px; font-size: 15px; line-height: 1.48; font-weight: 510; color: var(--soft); }
+.daybreak-reading .dv-find-line { grid-row: 3; grid-column: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px var(--card-pad) 12px; font-size: 15px; line-height: 1.48; font-weight: 510; color: var(--soft); }
 /* The last project has no cover. Keep its icon beside the copy at every width. */
 .daybreak-reading .dv-find-item--line { grid-column: 1 / -1; grid-row: auto; grid-template-rows: none; }
-.dv-find-item--line .dv-find { grid-row: auto; grid-template: "art name" auto "art line" auto / 72px minmax(0,1fr); }
-.dv-find-item--line .dv-find-art { grid-area: art; align-self: center; aspect-ratio: 1; }
-.dv-find-item--line .dv-find-name { padding-top: 10px; }
-.dv-find-item--line .dv-find-line { padding-bottom: 10px; }
+.daybreak-reading .dv-find-item--line .dv-find { grid-row: auto; grid-template: "art name" auto "art line" auto / 72px minmax(0,1fr); }
+.daybreak-reading .dv-find-item--line .dv-find-art { grid-area: art; align-self: center; aspect-ratio: 1; }
+.daybreak-reading .dv-find-item--line .dv-find-name { grid-area: name; padding-top: 10px; }
+.daybreak-reading .dv-find-item--line .dv-find-line { grid-area: line; padding-bottom: 10px; }
 .daybreak-reading > section + section { margin-top: clamp(68px,9vw,132px); }
 /* The same dated career segments run up the left side of the role notes, from the first title to the last line. */
 .daybreak-career-layout {
@@ -533,13 +540,18 @@
 @media (max-width: 470px) {
   .daybreak-reading .dv-grid { grid-template-columns:minmax(0,1fr); }
   /* Two lead stories, then a list that keeps the other projects within easy reach. */
-  .dv-find-item:not(.dv-find-item--featured) .dv-find {
+  .daybreak-reading .dv-find-item:not(.dv-find-item--featured) {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+  .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find {
+    grid-row: auto;
     grid-template: "art name" auto "art line" auto / 32% minmax(0,1fr);
     align-content: center;
   }
-  .dv-find-item:not(.dv-find-item--featured) .dv-find-art { grid-area: art; align-self: center; aspect-ratio: 1; }
-  .dv-find-item:not(.dv-find-item--featured) .dv-find-name { font-size: 20px; padding-top: 8px; }
-  .dv-find-item:not(.dv-find-item--featured) .dv-find-line { padding-block: 4px 8px; }
+  .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-art { grid-area: art; align-self: center; aspect-ratio: 1; }
+  .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-name { grid-area: name; font-size: 20px; padding-top: 8px; }
+  .daybreak-reading .dv-find-item:not(.dv-find-item--featured) .dv-find-line { grid-area: line; padding-block: 4px 8px; }
   .daybreak-reading :is(.project-sage,.project-wattmana) .dv-find-art { padding: 4px; gap: 2px; }
   .daybreak-reading .project-ocean-world .dv-find-art img { object-position: center; }
 }
