@@ -163,6 +163,94 @@ async function verifySingleHorizon(page,theme){
   assert.ok(bands.pixels<=885000,'bounded surface backing at phone density: '+JSON.stringify(bands));
   console.log(theme+' horizon',JSON.stringify(bands));
 }
+// Assert the actual compositor boundary, not merely a moving clock. A
+// straight-alpha RGB value at the nearly-transparent edge can turn into a
+// disproportionately bright stripe in Safari's accelerated compositing.
+async function verifyCompositeSeam(page,theme){
+  const canvas=page.locator(canvasScene(theme));
+  const result=await canvas.evaluate(node=>{
+    const renderer=node.dataset.motionRenderer;
+    if(renderer==='css')return null;
+    const img=node.parentElement.querySelector('img');
+    const horizon=img.naturalHeight > img.naturalWidth ? .608 : .466;
+    const gl=renderer==='webgl'?node.getContext('webgl'):null;
+    const {width,height}=node;
+    const screen=node.clientWidth/node.clientHeight,picture=img.naturalWidth/img.naturalHeight;
+    const scaleY=gl?Math.min(1,picture/screen):1;
+    const top=parseFloat(getComputedStyle(img).objectPosition.split(' ')[1])/100;
+    const offset=(1-scaleY)*top;
+    const rows=[-.006,.014,.025,.04,.06,.08,.105,.120].map(d=>{
+      const y=Math.round(height*(horizon+d-offset)/scaleY);
+      if(y<0||y>=height)return null;
+      const sample=new Uint8Array(4);
+      if(gl)gl.readPixels(width>>1,height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
+      else sample.set(node.getContext('2d').getImageData(width>>1,y,1,1).data);
+      return [...sample];
+    }).filter(Boolean);
+    const box=node.getBoundingClientRect();
+    const actualScaleY=Math.min(1,picture/screen);
+    const actualOffset=(1-actualScaleY)*top;
+    const upper=box.top+box.height*(horizon+.007-actualOffset)/actualScaleY;
+    const lower=box.top+box.height*(horizon+.030-actualOffset)/actualScaleY;
+    return {renderer, premultiplied:gl?.getContextAttributes().premultipliedAlpha??true,rows,upper,lower};
+  });
+  if(!result)return;
+  const alphas=result.rows.map(v=>v[3]);
+  assert.ok(result.premultiplied && alphas[0]<=5 && alphas.at(-1)>=245
+    && alphas.some(a=>a>30&&a<200) && alphas.every((a,i)=>i===0||a>=alphas[i-1]-2),JSON.stringify(result));
+  if(result.renderer==='webgl')assert.ok(result.rows.every(([r,g,b,a])=>Math.max(r,g,b)<=a+1),
+    'RGB must be premultiplied at the feather: '+JSON.stringify(result));
+  // Compare real screenshot pixels with the exact same poster underlay.
+  // The upper part of the fade must not draw a bright full-width line.
+  const rendered=await page.screenshot({scale:'css'});
+  let still;
+  try{
+    await canvas.evaluate(el=>el.style.visibility='hidden');
+    still=await page.screenshot({scale:'css'});
+  }finally{await canvas.evaluate(el=>el.style.visibility='');}
+  const {width,height}=await sharp(rendered).metadata();
+  const top=Math.max(0,Math.ceil(result.upper)),bottom=Math.min(height,Math.floor(result.lower));
+  if(bottom>top){
+    const crop={left:Math.round(width*.10),width:Math.floor(width*.80),top,height:bottom-top};
+    const [a,b]=await Promise.all([rendered,still].map(image=>sharp(image).extract(crop).removeAlpha().raw().toBuffer()));
+    let maxRow=0,positiveRow=0;
+    for(let y=0;y<crop.height;y++){
+      let difference=0,bright=0;
+      for(let i=y*crop.width*3;i<(y+1)*crop.width*3;i++){
+        difference+=Math.abs(a[i]-b[i]);bright+=Math.max(0,a[i]-b[i]);
+      }
+      maxRow=Math.max(maxRow,difference/(crop.width*3));
+      positiveRow=Math.max(positiveRow,bright/(crop.width*3));
+    }
+    assert.ok(maxRow<8 && positiveRow<5,'shoreline must blend without a bright horizontal stripe: '+JSON.stringify({maxRow,positiveRow}));
+    console.log(theme+' rendered seam',JSON.stringify({maxRow,positiveRow}));
+  }
+  console.log(theme+' seam feather',JSON.stringify(result));
+}
+async function verifyResizedSeam(){
+  const f=await pageFor({viewport:{width:390,height:844}});
+  const {page}=f;
+  try{
+    // The browser chrome changes the available mobile height while retaining portrait media.
+    for(const viewport of [{width:390,height:664},{width:430,height:744},{width:844,height:390}]){
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(600);
+      for(const theme of ['day','night']){
+        if(theme==='night')await switchNight(page);
+        else if(await page.locator('body').getAttribute('data-daybreak-sky')==='night'){
+          await page.getByRole('switch').click();
+          await page.waitForTimeout(650);
+        }
+        await waitCanvas(page,theme);
+        for(let phase=0;phase<3;phase++){
+          await verifyCompositeSeam(page,theme);
+          await capture(page,'seam-'+viewport.width+'x'+viewport.height+'-'+theme+'-'+phase);
+          await page.waitForTimeout(420);
+        }
+      }
+    }
+  }finally{await close(f);}
+}
 async function close(f){assert.deepEqual(f.errors,[]);await f.context.close();}
 // Check the static text bands in the same actual iPhone rendering used for the motion tests, including a short browser.
 async function verifyHeroPlacement(){
@@ -266,9 +354,10 @@ try{
     await close(normal);
   }else{
     await verifyHeroPlacement();
+    await verifyResizedSeam();
     for(const pathName of ['/','/profile.html']){
       const f=await pageFor({pathName});const {page}=f;
-      await waitCanvas(page,'day');await verifySingleHorizon(page,'day');
+      await waitCanvas(page,'day');await verifySingleHorizon(page,'day');await verifyCompositeSeam(page,'day');
       const renderer=await page.locator(canvasScene('day')).getAttribute('data-motion-renderer');
       assert.equal(await page.locator(themeScene('day')).evaluate(el=>getComputedStyle(el,'::after').animationName),
         renderer==='css'?'daybreak-water-glint':'none','no glow overlay over a working wave renderer');
@@ -276,7 +365,7 @@ try{
         'the skyline itself must not slide back and forth');
       await visibleMotion(page,pathName==='/'?'root-day':'profile-day');
       if(pathName==='/')await verifyScrollCue(page);
-      await switchNight(page);await waitCanvas(page,'night');await verifySingleHorizon(page,'night');
+      await switchNight(page);await waitCanvas(page,'night');await verifySingleHorizon(page,'night');await verifyCompositeSeam(page,'night');
       await visibleMotion(page,pathName==='/'?'root-night':'profile-night');
       await page.evaluate(()=>scrollTo(0,document.querySelector('#projects').offsetTop));
       await page.waitForSelector('[data-surface-paused]',{state:'attached'});

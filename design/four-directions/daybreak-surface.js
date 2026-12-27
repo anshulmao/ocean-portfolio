@@ -57,7 +57,7 @@ if (shore && skySwitch && air && ambient) {
     const canvas = scene.canvas, poster = scene.poster;
     if (!poster.naturalWidth) return null;
     scene.triedWebGL = true;
-    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
     if (!gl) return null;
     const compile = (type, code) => {
       const shader = gl.createShader(type);
@@ -88,11 +88,14 @@ if (shore && skySwitch && air && ambient) {
       varying vec2 uv;
       void main() {
         float d = uv.y - horizon;
-        if (d <= .007) {
+        if (d <= .014) {
           gl_FragColor = vec4(0.);
           return;
         }
-        float water = smoothstep(.007, .049, d);
+        // Keep the far shoreline intact, then gradually introduce moving water.
+        // Premultiplication is essential: Safari may composite the transparent
+        // canvas differently from the still poster at this exact transition.
+        float water = smoothstep(.014, .105, d);
         float distance = .82 / (d + .125);
         vec2 plane = vec2((uv.x - .5) * aspect * distance, distance);
         float t = seconds;
@@ -115,19 +118,19 @@ if (shore && skySwitch && air && ambient) {
         vec2 flow = vec2(-.022 * edge, -.12) * footprint * water;
         vec2 a = uv + shift + flow * (phase - .5);
         vec2 b = uv + shift + flow * (fract(phase + .5) - .5);
-        a.y = max(a.y, horizon + .007);
-        b.y = max(b.y, horizon + .007);
+        a.y = max(a.y, horizon + .014);
+        b.y = max(b.y, horizon + .014);
         vec3 color = mix(texture2D(plate, a).rgb, texture2D(plate, b).rgb, abs(phase * 2. - 1.));
         // Facing slopes pick up long, broken highlights; the back of the
         // same moving crest rolls into shadow. No independent shimmer layer.
         float crest = smoothstep(.28, .92, tilt);
         float trough = smoothstep(.28, .93, -tilt);
-        float contrast = .52 + .48 * smoothstep(.023, .16, d);
+        float contrast = smoothstep(.025, .18, d);
         float pool = mix(.5 + .5 * smoothstep(.20, .71, uv.x), .38 + .62 * smoothstep(.08, .32, d), night);
         vec3 reflection = mix(vec3(.16, .107, .057), vec3(.016, .060, .078), night);
         color *= 1. + contrast * (.14 * crest - .18 * trough);
         color += reflection * crest * (.66 + waves.z * .34) * pool * contrast;
-        gl_FragColor = vec4(color, water);
+        gl_FragColor = vec4(clamp(color, 0., 1.) * water, water);
       }`);
     const program = gl.createProgram();
     gl.attachShader(program, vertex);
@@ -165,9 +168,9 @@ if (shore && skySwitch && air && ambient) {
       canvas.width = width;
       canvas.height = height;
       gl.viewport(0, 0, width, height);
-      const picture = poster.naturalWidth / poster.naturalHeight, screen = width / height;
+      const picture = poster.naturalWidth / poster.naturalHeight, screen = w / h;
       const x = Math.min(1, screen / picture), y = Math.min(1, picture / screen);
-      const [left, top] = getComputedStyle(canvas).objectPosition.split(' ').map(v => (parseFloat(v) || 0) / 100);
+      const [left, top] = getComputedStyle(poster).objectPosition.split(' ').map(v => (parseFloat(v) || 0) / 100);
       gl.uniform4f(cover, x, y, (1 - x) * left, (1 - y) * (top ?? .5));
       gl.uniform1f(aspect, picture);
       scene.needsFit = false;
@@ -262,6 +265,12 @@ if (shore && skySwitch && air && ambient) {
         && difference / (pixels.length * .75) < (index === 0 ? 8 : 30);
     });
     const horizon = Math.round(height * (horizonOf(scene.poster) + .014));
+    const feather = ctx.createLinearGradient(0, horizon, 0, horizon + height * .091);
+    // Mirror the GPU fade in premultiplied 2D space. The poster supplies the
+    // sky and the far shoreline in either renderer, including after resizing.
+    for (const [at, alpha] of [[0,0],[.125,.043],[.25,.156],[.5,.5],[.75,.844],[.875,.957],[1,1]]) {
+      feather.addColorStop(at, `rgba(0,0,0,${alpha})`);
+    }
     const bandHeight = 8;
     const inset = width * .022;
     const smooth = (v) => { const n = Math.max(0, Math.min(1, v)); return n * n * (3 - 2 * n); };
@@ -304,6 +313,10 @@ if (shore && skySwitch && air && ambient) {
         lastProbe = probe;
         lastValidation = seconds;
       }
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = feather;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = 'source-over';
       recordSurfaceFrame(canvas, '2d', seconds);
     };
   }

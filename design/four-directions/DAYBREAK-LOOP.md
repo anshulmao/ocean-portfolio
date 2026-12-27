@@ -8,7 +8,10 @@ The second hero action, **Dive the reef portfolio**, opens the playable Ocean at
 Both skies retain their original full-resolution sky and island. Below the
 waterline, moving wave crests are projected onto a receding plane. Surface
 slopes carry light across the same crests, while overlapping directional
-texture samples advect the water without a visible loop seam. The GPU paints
+texture samples advect the water without a visible loop seam. A wide,
+premultiplied-alpha feather keeps the far shoreline and water transition
+registered to the underlying poster at all viewport shapes, without a bright
+line at the canvas boundary. The 2D fallback uses the same shoreline fade. The GPU paints
 one quad at up to 30 fps and at most 0.88 megapixels, with no new media or
 requests. If WebGL is unavailable or its context is lost, a smaller 2D
 renderer shifts water bands at up to 24 fps. If neither canvas works, the
