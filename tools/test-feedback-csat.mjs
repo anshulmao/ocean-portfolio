@@ -115,6 +115,11 @@ try{
     const anon=[...saved.values()][1];assert.equal(anon.contact_name,null);assert.equal(anon.contact_email,null);assert.equal(anon.category,'enjoyed');
     await second.dialog.getByRole('button',{name:'Done',exact:true}).click();
     await page.waitForFunction(()=>window.__events.some(e=>e.event==='feedback_saved'),{},{timeout:10000});
+    const feedbackEvents=await page.evaluate(()=>window.__events.filter(e=>e.event.startsWith('feedback_')));
+    assert.equal(feedbackEvents.filter(e=>e.event==='feedback_submit_attempted').length,3);
+    assert.equal(feedbackEvents.filter(e=>e.event==='feedback_submit_failed').length,1);
+    assert.equal(feedbackEvents.filter(e=>e.event==='feedback_saved').length,2);
+    assert.ok(feedbackEvents.every(e=>Object.keys(e.properties).every(k=>k==='source'||k==='$host')));
     const events=JSON.stringify(await page.evaluate(()=>window.__events));for(const value of ['Synthetic Visitor','visitor@example.com','Synthetic private note','enjoyed','contact_name'])assert.ok(!events.includes(value));
     const dismissed=await open(page);await dismissed.dialog.locator('.csat-star').first().click();
     await assertStep(dismissed.dialog,1);await dismissed.next.click();await assertStep(dismissed.dialog,2);

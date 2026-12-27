@@ -1,5 +1,5 @@
 import {services} from './services-config.js';
-import {eventProperties, sanitizeEvent, campaignProperties} from './analytics-privacy.js';
+import {eventProperties, sanitizeEvent, campaignProperties, analyticsHostAllowed} from './analytics-privacy.js';
 
 import {captureReadingInteractions} from './reading-analytics.js';
 import {createEarlyAnalytics} from './early-analytics.js';
@@ -16,13 +16,15 @@ function savedConsent(fallback = true) {
   try { return localStorage.getItem(CONSENT_KEY) !== 'no'; } catch { return fallback; }
 }
 let enabled = savedConsent(), client = null, loading = null;
-const configured = /^phc_/.test(services.posthogToken) && /^https:\/\//.test(services.posthogHost);
+const configured = analyticsHostAllowed(location.hostname) && /^phc_/.test(services.posthogToken) && /^https:\/\//.test(services.posthogHost);
+const utility = document.body.classList.contains('daybreak-utility');
+const writingPage = document.body.dataset.writingPage;
 // The SDK arrives a few seconds after the page (see the end of this file). What a visitor does before then, a résumé
 // opened straight away, a dive begun at once, is kept and sent after the page view instead of being lost.
 const early = createEarlyAnalytics();
 export function track(event, properties = {}) {
   feedbackEntry?.observe(event);
-  if (!enabled) return;
+  if (!enabled || !configured || utility) return;
   journey?.observe(event, properties);
   const clean = eventProperties(event,properties);
   if (!clean) return;
@@ -32,8 +34,24 @@ export function track(event, properties = {}) {
 const isReading = document.body.classList.contains('reading-page');
 const pageProject = location.pathname.match(/\/projects\/([a-z0-9-]+)\//)?.[1];
 if (isReading) captureReadingInteractions(track, () => enabled, pageProject);
-feedbackEntry=mountFeedbackEntry(track);
-journey=mountJourney({
+// Writing keeps its existing article layout and does not add a second feedback UI.
+if (!writingPage && !utility) feedbackEntry=mountFeedbackEntry(track);
+if (writingPage==='article') {
+  let listened=false, clicked=false;
+  document.addEventListener('click',event=>{
+    if (!clicked && enabled && configured && event.isTrusted && event.target.closest?.('[data-narration-play]')) {
+      clicked=true;
+      track('article_audio_clicked');
+    }
+  },true);
+  document.addEventListener('playing', event=>{
+    if (event.isTrusted && event.target.matches?.('[data-narration-media]') && !listened && enabled && configured) {
+      listened=true;
+      track('article_audio_started');
+    }
+  },true); // Native media playing does not bubble.
+}
+journey=utility?{start(){},flush(){},reset(){},observe(){}}:mountJourney({
   allowed:()=>enabled && configured && (isReading || location.pathname==='/ocean.html') && location.hostname==='anshulramprasad-portfolio.vercel.app',
   campaign:campaignProperties(location.search),
   send:(event,properties)=>{if(!client || !enabled)return false;try{client.capture(event,eventProperties(event,properties));return true;}catch{return false;}},
@@ -45,7 +63,7 @@ function pageview() {
   if (project) track('project_opened',{project_id:project,experience:'reading'});
 }
 async function start() {
-  if (!configured || !enabled) return;
+  if (!configured || !enabled || utility) return;
   if (client) { client.opt_in_capturing({captureEventName:false}); pageview(); journey.flush(); return; }
   if (loading) return loading;
   loading = (async()=> {

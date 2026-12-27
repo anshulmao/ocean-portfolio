@@ -1,11 +1,11 @@
 // Public, finite measurement vocabulary. Never accept user text or position data here.
 export const JOURNEY_VERSION = 1;
 export const PROJECTS = ['rae','reengage','sage','wattmana','openclaw','ocean-world','rim-rush'];
-export const STAGES = ['entry','reading','ocean','about','experience','projects','resume','contact',
+export const STAGES = ['entry','reading','writing','article','article_audio','bookshelf','project_link','ocean','about','experience','projects','resume','contact',
   'dive','tour','tour_welcome','tour_about','tour_experience','tour_projects','tour_descent-line','tour_highlight-wreck',
-  'site_about','site_experience','site_projects','summary','feedback','photo','collection',
+  'site_about','site_experience','site_projects','summary','faq','feedback','photo','collection',
   ...PROJECTS.map(id=>`case_${id}`)];
-export const ACTIONS = ['entered','viewed','engaged','clicked','started','completed','taken_over','skipped','opened','submitted'];
+export const ACTIONS = ['entered','viewed','engaged','clicked','started','completed','taken_over','skipped','opened','submitted','failed','cancelled'];
 export const SOURCES = ['page','reading','ocean','summary','safety_stop'];
 export const AGE_BUCKETS = ['under_10s','10_29s','30_59s','1_2m','2_5m','5m_plus'];
 export function ageBucket(ms) { return AGE_BUCKETS[ms<10000?0:ms<30000?1:ms<60000?2:ms<120000?3:ms<300000?4:5]; }

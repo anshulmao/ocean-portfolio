@@ -129,7 +129,7 @@ function openStop() {
     <div class="feedback-contact"><label>Name <small>optional</small><input name="name" autocomplete="name" maxlength="100"></label><label>Email address <small>optional</small><input name="email" type="email" autocomplete="email" maxlength="254"></label></div>
     <label>Feedback <small>optional</small><textarea name="feedback" maxlength="2000" rows="3" placeholder="What worked well? What could be clearer?"></textarea></label>
     <p>Your feedback goes to Anshul when you send it. Add your email if you’d like a reply.</p></section><p class="feedback-error" role="alert" hidden></p><div class="feedback-actions"><button type="submit" data-submit class="expedition-primary" hidden>Send feedback</button></div></form>`, 'stop')) return;
-  track('feedback_started');
+  track('feedback_started',{source:'safety_stop'});
   const form = dialog.querySelector('form');
   offerLeft=0;offerUsed=true;stopButton.hidden=true;
   startStopClock();
@@ -158,10 +158,12 @@ function openStop() {
     const fields=[...form.querySelectorAll('input,textarea')];
     form.dataset.sending='true';submit.disabled=true;submit.textContent='Sending feedback…';fields.forEach(field=>field.disabled=true);
     try {
+      track('feedback_submit_attempted',{source:'safety_stop'});
       await sendFeedback(record);
-      track('feedback_saved',{rating:record.rating});say('Feedback sent to Anshul. Thank you.');
+      track('feedback_saved',{source:'safety_stop'});say('Feedback sent to Anshul. Thank you.');
       if(form.isConnected)dialog.close();
     } catch (failure) {
+      track('feedback_submit_failed',{source:'safety_stop'});
       if(form.isConnected){error.textContent="Could not send feedback. Try again; your text is still here.";error.hidden=false;}
     } finally {
       delete form.dataset.sending;submit.disabled=false;submit.textContent='Send feedback';fields.forEach(field=>field.disabled=false);

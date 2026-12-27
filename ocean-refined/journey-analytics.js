@@ -7,7 +7,8 @@ export function mountJourney({allowed, send, campaign}) {
   const reading=document.body.classList.contains('reading-page');
   const project=location.pathname.match(/^\/projects\/([a-z0-9-]+)\/(?:index\.html)?$/)?.[1];
   const surface=reading?'reading':'ocean';
-  const pageStage=PROJECTS.includes(project)?`case_${project}`:reading?'reading':'ocean';
+  const writingPage=document.body.dataset.writingPage;
+  const pageStage=writingPage==='index'?'writing':writingPage==='article'?'article':document.body.classList.contains('bookshelf-page')?'bookshelf':PROJECTS.includes(project)?`case_${project}`:reading?'reading':'ocean';
   function start(){if(allowed()){journal.record('entry','entered');journal.record(pageStage,'entered',surface);}}
   if(!allowed())journal.clear();
   start();
@@ -47,6 +48,16 @@ export function mountJourney({allowed, send, campaign}) {
   addEventListener('oceancheckpoint',e=>{const id=e.detail?.stage;if(['about','experience','projects'].includes(id))journal.record(`site_${id}`,'viewed','ocean');});
   function observe(event,p={}) {
     if(!allowed())return;
+    if(event==='article_audio_clicked' && writingPage==='article')journal.record('article_audio','clicked','reading');
+    if(event==='article_audio_started' && writingPage==='article')journal.record('article_audio','started','reading');
+    if(event==='reading_cta_clicked' && reading){
+      const destinations={open_writing:'writing',open_article:'article',open_bookshelf:'bookshelf',open_ocean:'ocean',open_home:'reading',project_link:'project_link'};
+      const target=p.action==='open_project'&&PROJECTS.includes(p.target_project)?`case_${p.target_project}`
+        :p.action==='section_jump'&&readingStages.includes(p.target_section)?p.target_section:destinations[p.action];
+      if(target)journal.record(target,'clicked','reading');
+      // Existing contact/resume events already supply a once-only journey click;
+      // do not duplicate them here. Feedback open/save remains explicit.
+    }
     if(event==='dive_started')journal.record('dive','started','ocean');
     if(event==='dive_completed')journal.record('dive','completed','ocean');
     const tour_variant=p.tour_version===13?'highlights':p.tour_version===12?'full':undefined;
@@ -62,11 +73,18 @@ export function mountJourney({allowed, send, campaign}) {
       journal.record(p.section,'opened','ocean');
       if(PROJECTS.includes(p.project_id))journal.record(`case_${p.project_id}`,'opened','ocean');
     }
+    if(event==='project_link_clicked' && !reading && PROJECTS.includes(p.project_id))journal.record('project_link','clicked','ocean');
     if(event==='project_previewed' && PROJECTS.includes(p.project_id))journal.record(`case_${p.project_id}`,'viewed','ocean');
     if(event==='dive_summary_opened')journal.record('summary','opened','summary');
     if(event==='resume_clicked')journal.record('resume','clicked',surface);
     if(event==='contact_clicked')journal.record('contact','clicked',surface);
+    if(event==='faq_question_submitted')journal.record('faq','submitted','reading');
+    if(event==='faq_answer_completed')journal.record('faq','completed','reading');
+    if(event==='faq_answer_failed')journal.record('faq','failed','reading');
+    if(event==='faq_answer_cancelled')journal.record('faq','cancelled','reading');
     if(event==='feedback_started')journal.record('feedback','opened',p.source||'safety_stop');
+    if(event==='feedback_submit_attempted')journal.record('feedback','started',p.source||'safety_stop');
+    if(event==='feedback_submit_failed')journal.record('feedback','failed',p.source||'safety_stop');
     if(event==='feedback_saved')journal.record('feedback','submitted',p.source||'safety_stop');
     if(event==='reef_photo_taken')journal.record('photo','completed','ocean');
     if(event==='artifact_collected')journal.record('collection','completed','ocean');
