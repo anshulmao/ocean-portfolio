@@ -229,6 +229,8 @@ async function verifyScrollCue(page) {
   });
   await page.keyboard.press('Enter');
   await page.waitForFunction(()=>location.hash==='#about'&&document.activeElement.id==='about');
+  assert.equal(await page.locator('#about h2').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline',
+    'keyboard-guided arrival keeps visible focus at About');
   assert.ok(await page.evaluate(()=>{window.cueCheck.disconnect();return window.sawCueDescent;}),
     'cue shows the existing transition rather than jumping to About');
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));

@@ -510,6 +510,7 @@ if (shore && skySwitch && air && ambient) {
     if (travel <= 0) return;
     event.preventDefault();
     cancelHint();
+    const keyboard = event.detail === 0;
     const duration = 1640;
     let started;
     function move(now) {
@@ -521,6 +522,7 @@ if (shore && skySwitch && air && ambient) {
       } else {
         hintFrame = 0;
         if (location.hash !== '#about') history.pushState(history.state, '', '#about');
+        about.toggleAttribute('data-keyboard-arrival', keyboard);
         about.focus({ preventScroll: true });
       }
     }
