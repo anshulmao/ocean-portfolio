@@ -108,7 +108,7 @@ try {
 
   await check('the reading entrance still leads to a free dive', async () => {
     const {page, problems} = await open('./', {width:390,height:844}, {reducedMotion:'reduce'});
-    await page.getByRole('link',{name:'Dive in',exact:true}).click();
+    await page.getByRole('link',{name:'Dive the reef portfolio',exact:true}).click();
     await page.locator('#dive').click({timeout:35000});
     await page.waitForFunction(() => ['transition','diver'].includes(window.oceanControls?.getMode()) && window.oceanTour?.status === 'off',
       null, {timeout:25000});

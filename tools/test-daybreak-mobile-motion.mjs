@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import {devices, webkit} from 'playwright';
 import {launchBrowser} from './browser.mjs';
 
-const root=path.resolve('dist');
+const root=path.resolve(process.env.HERO_DIST||'dist');
 const baseline=process.env.HERO_BASELINE_DIR;
 const shots=process.env.HERO_SHOTS;
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'};
@@ -89,7 +89,7 @@ async function capture(page,label){
   if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),image);}
   const {width,height}=await sharp(image).metadata();
   // Only open water, below the headline and horizon; not UI, island or sky.
-  return sharp(image).extract({left:Math.round(width*.10),top:Math.round(height*.73),width:Math.round(width*.80),height:Math.round(height*.23)}).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  return sharp(image).extract({left:Math.round(width*.10),top:Math.round(height*.70),width:Math.round(width*.80),height:Math.round(height*.18)}).removeAlpha().raw().toBuffer({resolveWithObject:true});
 }
 function difference(a,b){
   assert.equal(a.data.length,b.data.length);
@@ -143,25 +143,31 @@ async function verifySingleHorizon(page,theme){
     const scale=Math.max(canvas.width/img.naturalWidth,canvas.height/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
     ctx.drawImage(img,(canvas.width-w)*left,(canvas.height-h)*top,w,h);
     const actual=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
-    actual.canvas.width=canvas.width;actual.canvas.height=canvas.height;actual.drawImage(canvas,0,0);
+    actual.canvas.width=canvas.width;actual.canvas.height=canvas.height;
+    actual.drawImage(original,0,0);actual.drawImage(canvas,0,0);
+    const gl=canvas.dataset.motionRenderer==='webgl'?canvas.getContext('webgl'):null;
+    const skyPixel=new Uint8Array(4);
+    if(gl)gl.readPixels(canvas.width>>1,Math.round(canvas.height*.77),1,1,gl.RGBA,gl.UNSIGNED_BYTE,skyPixel);
     const mae=(y,h)=>{
       const rect=[Math.round(canvas.width*.18),Math.round(canvas.height*y),Math.round(canvas.width*.65),Math.round(canvas.height*h)];
       const a=ctx.getImageData(...rect).data,b=actual.getImageData(...rect).data;
       let total=0;for(let i=0;i<a.length;i+=4)for(let c=0;c<3;c++)total+=Math.abs(a[i+c]-b[i+c]);
       return total/(a.length/4*3);
     };
-    return {sky:mae(.25,.20),waterline:mae(.57,.11)};
+    return {sky:mae(.25,.20),waterline:mae(.57,.11),skyAlpha:gl?skyPixel[3]:null,pixels:canvas.width*canvas.height};
   });
   // Sky/island aren't warped; the first part of the water stays in the same
   // region. The old density-rect failure sampled a second sky into this band.
   assert.ok(bands.sky<1&&bands.waterline<24,'single normalized sea horizon: '+JSON.stringify(bands));
+  assert.ok(bands.skyAlpha===null||bands.skyAlpha===0,'WebGL must leave the original high-resolution skyline in place');
+  assert.ok(bands.pixels<=885000,'bounded surface backing at phone density: '+JSON.stringify(bands));
   console.log(theme+' horizon',JSON.stringify(bands));
 }
 async function close(f){assert.deepEqual(f.errors,[]);await f.context.close();}
 // Check the static text bands in the same actual iPhone rendering used for the motion tests, including a short browser.
 async function verifyHeroPlacement(){
-  for(const viewport of [{width:320,height:568},{width:390,height:664},{width:430,height:932},{width:844,height:390}]){
-    const f=await pageFor({viewport,reduce:true});
+  for(const viewport of [{width:320,height:568},{width:390,height:664},{width:430,height:932},{width:844,height:390},{width:1440,height:900}]){
+    const f=await pageFor({viewport,reduce:true,desktop:viewport.width===1440});
     const {page}=f;
     try{
       for(const theme of ['day','night']){
@@ -170,16 +176,82 @@ async function verifyHeroPlacement(){
           const r=(name)=>document.querySelector(name).getBoundingClientRect();
           const hero=r('#top'),nav=r('.site-bar'),title=r('#daybreak-title'),actions=r('.shore-actions');
           const scroll=r('.shore-scroll');
+          const buttons=[...document.querySelectorAll('.shore-actions a')];
+          const linePositions=new Set();
+          for(const node of document.querySelector('.daybreak-chromatic-face').childNodes){
+            if(node.nodeType!==Node.TEXT_NODE)continue;
+            const range=document.createRange();range.selectNodeContents(node);
+            for(const row of range.getClientRects())if(row.width)linePositions.add(Math.round(row.top));
+          }
           return {title:title.top,nav:nav.bottom,titleEnd:title.bottom,actionTop:actions.top,actionEnd:actions.bottom,
-            scrollTop:scroll.top,scrollEnd:scroll.bottom,heroEnd:hero.bottom,
-            contained:Math.max(title.right,actions.right,scroll.right)<=innerWidth+1};
+            scrollTop:scroll.top,scrollEnd:scroll.bottom,heroEnd:hero.bottom,lines:linePositions.size,
+            center:(title.top+actions.bottom)/(2*innerHeight),spacing:parseFloat(getComputedStyle(document.querySelector('.shore-actions')).gap),
+            labels:buttons.map(link=>link.textContent.trim()),targets:buttons.map(link=>link.getBoundingClientRect().height),
+            hasFlag:!!buttons[1].querySelector('.dive-flag'),noArrows:!document.querySelector('.shore-actions svg,.shore-scroll svg'),
+            contained:Math.max(title.right,actions.right,scroll.right,...buttons.map(link=>link.getBoundingClientRect().right))<=innerWidth+1};
         });
         assert.ok(p.title>=p.nav-1 && p.actionTop>=p.titleEnd-1 && p.actionTop-p.titleEnd<=32
           && p.scrollTop>=p.actionEnd && p.scrollEnd<=p.heroEnd && p.contained,JSON.stringify({viewport,theme,p}));
+        if(viewport.width===390||viewport.width===430)assert.equal(p.lines,2,JSON.stringify({viewport,theme,p}));
+        assert.ok(p.center>=.39&&p.center<=.67,JSON.stringify({viewport,theme,p}));
+        assert.deepEqual(p.labels,['Explore projects','Dive the reef portfolio']);
+        assert.ok(p.hasFlag&&p.noArrows&&p.spacing>=12&&p.targets.every(h=>h>=52),JSON.stringify(p));
         await capture(page,'hero-layout-'+viewport.width+'x'+viewport.height+'-'+theme);
       }
     }finally{await close(f);}
   }
+}
+
+async function verifyScrollCue(page) {
+  const cue=page.getByRole('link',{name:'Scroll down to About',exact:true});
+  assert.equal(await cue.textContent(),'Scroll down');
+  assert.equal(await cue.evaluate(el=>getComputedStyle(el).animationDuration),'10s');
+  const quietHit=await cue.evaluate(el=>{
+    const animation=el.getAnimations()[0];
+    animation.currentTime=5000;
+    const box=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+  });
+  assert.ok(quietHit,'the cue is a stable touch target even between pulses');
+  // Keyboard focus reveals the cue even when its decorative cycle is hidden.
+  await cue.focus();
+  assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+  // Capture the intermediate positions inside the page, independent of
+  // screenshot/automation latency on software-rendered WebKit runners.
+  await page.evaluate(()=>{
+    const camera=document.querySelector('.daybreak-camera');
+    window.sawCueDescent=false;
+    window.cueCheck=new MutationObserver(()=>{
+      const progress=Number(camera.dataset.cameraProgress);
+      if(progress>.08&&progress<.95&&location.hash!=='#about')window.sawCueDescent=true;
+    });
+    window.cueCheck.observe(camera,{attributes:true,attributeFilter:['data-camera-progress']});
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>location.hash==='#about'&&document.activeElement.id==='about');
+  assert.equal(await page.locator('#about h2').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline',
+    'keyboard-guided arrival keeps visible focus at About');
+  assert.ok(await page.evaluate(()=>{window.cueCheck.disconnect();return window.sawCueDescent;}),
+    'cue shows the existing transition rather than jumping to About');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>Number(document.querySelector('.daybreak-camera').dataset.cameraProgress)===0);
+  await cue.focus();
+  await page.evaluate(()=>{
+    window.stoppedCue=undefined;
+    function stop(){
+      if(scrollY<=18)return;
+      removeEventListener('scroll',stop);
+      dispatchEvent(new WheelEvent('wheel'));
+      window.stoppedCue=scrollY;
+    }
+    addEventListener('scroll',stop,{passive:true});
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>window.stoppedCue>18);
+  await page.waitForTimeout(350);
+  assert.ok(await page.evaluate(()=>Math.abs(scrollY-window.stoppedCue)<2),'intentional scroll input interrupts the cue without fighting the visitor');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>Number(document.querySelector('.daybreak-camera').dataset.cameraProgress)===0);
 }
 
 try{
@@ -197,8 +269,13 @@ try{
     for(const pathName of ['/','/profile.html']){
       const f=await pageFor({pathName});const {page}=f;
       await waitCanvas(page,'day');await verifySingleHorizon(page,'day');
-      assert.equal(await page.locator(themeScene('day')).evaluate(el=>getComputedStyle(el,'::after').animationName),'daybreak-water-glint');
+      const renderer=await page.locator(canvasScene('day')).getAttribute('data-motion-renderer');
+      assert.equal(await page.locator(themeScene('day')).evaluate(el=>getComputedStyle(el,'::after').animationName),
+        renderer==='css'?'daybreak-water-glint':'none','no glow overlay over a working wave renderer');
+      assert.equal(await page.locator(themeScene('day')).evaluate(el=>getComputedStyle(el).animationName),'none',
+        'the skyline itself must not slide back and forth');
       await visibleMotion(page,pathName==='/'?'root-day':'profile-day');
+      if(pathName==='/')await verifyScrollCue(page);
       await switchNight(page);await waitCanvas(page,'night');await verifySingleHorizon(page,'night');
       await visibleMotion(page,pathName==='/'?'root-night':'profile-night');
       await page.evaluate(()=>scrollTo(0,document.querySelector('#projects').offsetTop));
