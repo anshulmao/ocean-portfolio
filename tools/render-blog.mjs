@@ -53,6 +53,12 @@ function renderBlock(block, options) {
   const keys = Object.keys(block);
   const [key] = keys;
   const value = block[key];
+  if (keys.length === 2 && hasText(block.p) && block.inlineLink) {
+    const {label, url} = block.inlineLink;
+    const at = hasText(label) ? block.p.indexOf(label) : -1;
+    if (at < 0 || !httpsURL(url)) throw new Error('Invalid inline link: ' + file);
+    return `<p>${esc(block.p.slice(0, at))}<a href="${esc(url)}">${esc(label)}</a>${esc(block.p.slice(at + label.length))}</p>`;
+  }
   if (keys.length === 1) {
     if (tags.has(key) && hasText(value)) return `<${tags.get(key)}>${esc(value)}</${tags.get(key)}>`;
     if (key === 'link' && hasText(value?.label) && httpsURL(value?.url)) {
@@ -69,7 +75,7 @@ async function readPosts(esc) {
   for (const file of await readdir(folder)) {
     if (!file.endsWith('.json')) continue;
     const slug = file.slice(0, -5);
-    const {title, summary, date, draft = false, project, thumbnail, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
+    const {title, summary, date, draft = false, project, thumbnail, featuredLink, blocks} = JSON.parse(await readFile(new URL(file, folder), 'utf8'));
     if (draft && !preview) continue;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !hasText(title) || !hasText(summary) ||
         !Array.isArray(blocks) || !blocks.length) throw new Error('Invalid article: ' + file);
@@ -77,9 +83,13 @@ async function readPosts(esc) {
         new Date(date).toISOString().slice(0, 10) !== date)) throw new Error('Invalid date: ' + file);
     const media = new Set();
     const thumbnailHTML = renderThumbnail(thumbnail, {esc, file, media});
+    if (featuredLink && (!hasText(featuredLink.label) || !hasText(featuredLink.intro) || !httpsURL(featuredLink.url))) {
+      throw new Error('Invalid featured link: ' + file);
+    }
+    const action = featuredLink ? `<p>${esc(featuredLink.intro)}</p><p><a class="daybreak-action daybreak-action--solid" href="${esc(featuredLink.url)}">${esc(featuredLink.label)}</a></p>` : '';
     const body = blocks.map((block, position) => renderBlock(block, {esc, file, media, position})).join('\n');
     const label = draft ? 'Review draft · Anshul Ramprasad' : `<time datetime="${date}">${dateFormat.format(new Date(date))}</time>`;
-    posts.push({draft, project, media, thumbnail: thumbnailHTML, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body});
+    posts.push({draft, project, media, thumbnail: thumbnailHTML, hasImages: blocks.some(block => block.images), date: draft ? '' : date, route: '/blog/' + slug + '/', title: esc(title), summary: esc(summary), label, body, action});
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -111,11 +121,11 @@ ${daybreakFooter()}</body></html>`);
   }
   const list = posts.map(post => `<li><a class="journal-post-link${post.thumbnail ? ' journal-post-link--thumbnail' : ''}" href="${post.route}"><div class="journal-post-copy"><small>${post.label}</small>
     <h2>${post.title}</h2><p>${post.summary}</p></div>${post.thumbnail}</a></li>`).join('');
-  await page({route: '/blog/', title: 'Blog', summary: 'Essays and notes by Anshul Ramprasad.', draft: posts.some(post => post.draft)},
-    `<small>Anshul Ramprasad</small><h1>Blog</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
+  await page({route: '/blog/', title: 'Writing', summary: 'Essays and notes by Anshul Ramprasad.', draft: posts.some(post => post.draft)},
+    `<small>Anshul Ramprasad</small><h1>Writing</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
   for (const post of posts) {
-    await page(post, `<a href="/blog/">← Blog</a><article><small>${post.label}</small>
-      <h1>${post.title}</h1>${post.body}</article>`);
+    await page(post, `<a href="/blog/">← Writing</a><article><small>${post.label}</small>
+      <h1>${post.title}</h1>${post.action}${post.body}</article>`);
   }
   const relatedWriting = new Map();
   for (const {project, route, title} of posts) {

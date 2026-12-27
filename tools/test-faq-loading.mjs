@@ -142,7 +142,7 @@ try {
     await sendButton.tap();
     const first = await nextRequest();
     assert.deepEqual(first.request, {question:'Test',previous:[]});
-    await faq.getByText('Reading Anshul’s experience…', {exact:true}).waitFor();
+    await faq.getByText('Exploring the universe…', {exact:true}).waitFor();
     await page.waitForTimeout(350);
     await loading(faq, stop);
     if (shots) await faq.screenshot({path:path.join(shots, (baseline ? 'original-' : 'loading-') + name + '.png')});

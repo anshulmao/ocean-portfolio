@@ -5,7 +5,7 @@
 // project on either side. Every value shown comes from PORTFOLIO_CONTENT; the few derived figures (time in a
 // role, the career track) are computed here from the dates stored with each entry. Nothing runs while the dialog
 // is closed: a page is built when it is shown, and entry motion is CSS on the shared tokens in motion.css.
-import { PORTFOLIO_CONTENT, PORTFOLIO_MEDIA, PROJECT_SECTIONS } from './portfolio-content.js';
+import { PORTFOLIO_CONTENT, PORTFOLIO_MEDIA, projectSections } from './portfolio-content.js';
 import { icon } from './ui-icons.js';
 import { openLightbox, closeLightbox, lightboxOpen } from './archive-lightbox.js';
 import { track as trackEvent } from './analytics.js';
@@ -187,7 +187,7 @@ export function parseHash(hash = location.hash) {
 function stopsFor(id) {
   if (id === 'about') return [
     { section: id, id: 'overview', slug: null, aliases: ['card', 'overview', 'glance'], title: SECTIONS.about.label },
-    { section: id, id: 'approach', slug: 'rules', aliases: ['approach', 'how'], anchor: '#arc-how', title: 'How I work' },
+    { section: id, id: 'approach', slug: 'rules', aliases: ['approach', 'how'], anchor: '#arc-how', title: 'Away from my agents' },
     { section: id, id: 'contact', slug: 'contact', aliases: [], anchor: '#arc-contact', title: 'Contact' },
   ];
   if (id === 'experience') return roles().map((entry, index) => ({ section: id, id: entry.id, slug: index ? entry.id : null, aliases: [entry.id], anchor: index ? `#arc-role-${entry.id}` : null, title: entry.title }));
@@ -222,41 +222,28 @@ function chapter(id, label, ...children) {
 }
 function renderAbout() {
   wordNo = 0;
-  const section = PORTFOLIO_CONTENT.about, card = section.entries[0], approach = section.entries.find(entry => entry.id === 'approach');
-  const now = roles().find(entry => entry.start && !entry.end), art = media[card.id];
+  const section = PORTFOLIO_CONTENT.about, card = section.entries[0], art = media[card.id];
   const resume = safeLinks(PORTFOLIO_CONTENT.resume.entries[0]?.links).find(link => link.download);
   const contacts = safeLinks(card.links);
   const contactMark = link => link.url.startsWith('mailto:') ? glyph('mail') : /github\.com/.test(link.url) ? glyph('code') : icon('overview');
-  const rules = (approach?.facts || []).map((fact, index) => ({ title: fact, text: approach.body[index] || null }));
-  const examples = approach?.examples || [];
   const chapters = [
     chapter('arc-short', 'In short',
-      el('p', { class: 'arc-lead', text: card.summary }), el('div', { class: 'arc-spoken' }, card.body.map(spoken)),
+      el('p', { class: 'arc-lead', text: card.summary }), el('div', { class: 'arc-spoken' }, spoken(card.body[0])),
       el('button', { type: 'button', class: 'arc-pill arc-pill--primary arc-dive', 'data-start-dive': '', hidden: submerged(), disabled: document.querySelector('#dive')?.disabled }, el('span', { text: document.querySelector('#dive')?.disabled ? 'Preparing the ocean…' : 'Dive in and explore' }), icon('arrow'))),
-    approach && chapter('arc-how', approach.tag || 'How I work',
-      el('p', { class: 'arc-chapter-title', text: approach.title }), el('p', { class: 'arc-chapter-strap', text: approach.summary }),
-      rules.length > 0 && el('ol', { class: 'arc-focus', 'aria-label': 'Working principles' }, rules.map(rule => el('li', {}, el('strong', { text: rule.title }), rule.text && el('p', { text: rule.text }))))),
-    examples.length > 0 && chapter('arc-work', 'In the work',
-      el('p', { class: 'arc-chapter-title', text: 'Examples from my work' }),
-      el('ul', { class: 'arc-focus', 'aria-label': 'In the work' }, examples.map(example => {
-        const project = PORTFOLIO_CONTENT.projects.entries.find(entry => entry.id === example.project);
-        return el('li', {}, el('strong', { text: example.title }), el('p', { text: example.text }), project && el('span', { class: 'arc-chip', text: project.title }));
-      }))),
-  ].filter(Boolean);
+    chapter('arc-how', 'Away from my agents', el('div', { class: 'arc-spoken' }, spoken(card.body[1]))),
+    chapter('arc-work', 'Why a reef', el('div', { class: 'arc-spoken' }, spoken(card.body[2]))),
+  ];
   return [
     el('section', { class: 'arc-hero' },
       art && el('figure', { class: 'arc-portrait' }, picture(art)),
-      el('div', { class: 'arc-hero-text' },
-        el('h3', { id: 'archive-entry-title', text: `Hi, I’m ${card.name || 'Anshul'}.` }),
-        (card.role || card.title) && el('p', { class: 'arc-hero-role', text: card.role || card.title }),
-        el('ul', { class: 'arc-where', 'aria-label': 'Where and what' },
-          card.base && el('li', {}, glyph('pin'), el('span', { text: card.base })),
-          now && el('li', {}, icon('experience'), el('span', { text: `${now.title}${now.org ? ` at ${now.org}` : ''}` })))),
+      el('div', { class: 'arc-hero-text' }, el('h3', { id: 'archive-entry-title', text: card.identity })),
       // The guided dive's welcome, only while the tour is on (release/guided-dive/SPEC.md, D6).
       window.oceanTour?.welcome && el('p', { class: 'arc-welcome', text: window.oceanTour.welcome }),
-      el('div', { class: 'arc-pills arc-actions', id: 'arc-contact', role: 'group', 'aria-label': 'Résumé and contact' },
-        resume && pill(resume, true),
-        contacts.map(link => anchorFor(link, 'arc-pill arc-pill--contact', contactMark(link), el('span', { text: link.label }))))),
+      el('div', { id: 'arc-contact' },
+        el('p', { class: 'arc-strap', text: section.contactIntro }),
+        el('div', { class: 'arc-pills arc-actions', role: 'group', 'aria-label': 'Résumé and contact' },
+          resume && pill(resume, true),
+          contacts.map(link => anchorFor(link, 'arc-pill arc-pill--contact', contactMark(link), el('span', { text: link.label }))) ))),
     el('section', { class: 'arc-tale', 'data-pinned': 'false', 'aria-label': 'About me, in three parts' },
       el('div', { class: 'arc-stage' },
         el('nav', { class: 'arc-story-rail', 'aria-label': 'Parts of the story' }, chapters.map((item, index) =>
@@ -393,12 +380,9 @@ function careerStat(list) {
 }
 function roleCard(entry) {
   const months = entry.start ? roleEnd(entry) - monthIndex(entry.start) : null;
-  // Titles held, newest first, like the roles themselves.
-  const stages = (entry.stages || []).filter(stage => stage.start && stage.end).sort((a, b) => monthIndex(b.start) - monthIndex(a.start));
-  const facts = entry.facts.filter(fact => !(entry.stages || []).some(stage => fact.startsWith(stage.label)) && fact !== entry.site);
+  const facts = entry.facts;
   const current = Boolean(entry.start && !entry.end);
-  const detail = [el('div', { class: 'arc-prose' }, paragraphs(entry.body)),
-    stages.length > 0 && el('ul', { class: 'arc-stages', 'aria-label': 'Titles held' }, stages.map(stage => el('li', {}, el('b', { text: stage.label }), el('span', { text: `${monthLabel(stage.start)} — ${monthLabel(stage.end)}` })))),
+  const detail = [
     facts.length > 0 && el('ul', { class: 'arc-facts', 'aria-label': 'Covered' }, facts.map(text => el('li', {}, glyph('check'), el('span', { text })))),
     pills(entry.links, `${entry.title} links`)].filter(Boolean);
   return el('article', { class: 'arc-role', id: `arc-role-${entry.id}`, 'data-role': entry.id, 'data-now': current, 'aria-labelledby': `arc-role-title-${entry.id}` },
@@ -414,7 +398,7 @@ function roleCard(entry) {
 function renderExperience() {
   const section = PORTFOLIO_CONTENT.experience, list = roles();
   return [
-    Object.assign(head(section.title, section.subtitle, careerStat(list)), { className: 'arc-head arc-head--exp' }),
+    Object.assign(head(section.title, '', careerStat(list)), { className: 'arc-head arc-head--exp' }),
     careerTrack(list),
     el('div', { class: 'arc-roles' }, el('i', { class: 'arc-roles-fill', 'aria-hidden': 'true' }), list.map(roleCard)),
     foot('experience'),
@@ -475,7 +459,7 @@ function findCard(find) {
       el('span', { class: 'arc-find-kind', text: find.kind }),
       el('strong', { text: find.entry.title }),
       el('span', { class: 'arc-find-line', text: find.entry.summary })),
-    el('span', { class: 'arc-find-foot' }, find.status && el('span', { class: 'arc-chip', text: find.status }), el('span', { class: 'arc-find-open', 'aria-hidden': 'true' }, 'View project', glyph('next')))));
+    el('span', { class: 'arc-find-foot' }, find.status && el('span', { class: 'arc-chip', text: find.status }), el('span', { class: 'arc-find-open', 'aria-hidden': 'true' }, 'Learn more', glyph('next')))));
 }
 function renderProjects() {
   const section = PORTFOLIO_CONTENT.projects, list = projects();
@@ -487,7 +471,7 @@ function renderProjects() {
 }
 // Each project uses the same concise sections as its reading page.
 function renderProject(id) {
-  const list = projects(), index = Math.max(0, list.findIndex(item => item.entry.id === id)), find = list[index], entry = find.entry, story = entry.caseStudy;
+  const list = projects(), index = Math.max(0, list.findIndex(item => item.entry.id === id)), find = list[index], entry = find.entry;
   const screens = [entry.id, ...(entry.gallery || [])].filter((id, index, ids) => media[id] && ids.findIndex(other => media[other]?.src === media[id].src) === index);
   const visual = carousel(screens, `${entry.title} screens`), neighbours = [[list[index - 1], -1, 'Previous'], [list[index + 1], 1, 'Next']].filter(([target]) => target);
   return [
@@ -501,9 +485,8 @@ function renderProject(id) {
         el('p', { class: 'arc-strap arc-strap--case', text: entry.summary })),
       visual,
       visual && screens.length > 1 && (entry.galleryTitle || entry.galleryIntro) && el('p', { class: 'arc-strip-lead' }, entry.galleryTitle && el('b', { text: entry.galleryTitle }), entry.galleryIntro && ` ${entry.galleryIntro}`)),
-    story ? el('div', { class: 'arc-story' }, PROJECT_SECTIONS.filter(([key]) => story[key]).map(([key, label], step) =>
-      el('section', { class: 'arc-block', 'aria-label': label }, el('h4', {}, el('span', { 'aria-hidden': 'true', text: pad(step + 1) }), label), [].concat(story[key]).map(line => el('p', { text: line })))))
-      : el('div', { class: 'arc-prose arc-prose--lead' }, paragraphs(entry.body)),
+    el('div', { class: 'arc-story' }, projectSections(entry).map(({label, paragraphs}, step) =>
+      el('section', { class: 'arc-block', 'aria-label': label }, el('h4', {}, el('span', { 'aria-hidden': 'true', text: pad(step + 1) }), label), paragraphs.map(({text}) => el('p', { text }))))),
     !visual && diagram(entry),
     visual && entry.diagram && el('div', { class: 'arc-case-diagram' }, diagram(entry)),
     entry.links.length > 0 && el('section', { class: 'arc-block arc-project-links', 'aria-label': 'Links' }, pills(entry.links, `${entry.title} links`)),
@@ -622,7 +605,7 @@ export function leave() {
 // archive-print.css. It exists only between beforeprint and afterprint.
 let sheet = null;
 function printable() {
-  const content = PORTFOLIO_CONTENT, card = content.about.entries[0], rules = content.about.entries.find(entry => entry.id === 'approach');
+  const content = PORTFOLIO_CONTENT, card = content.about.entries[0];
   const base = card.base ? `Based in ${card.base}` : null, home = `${location.origin}${location.pathname}`;
   const where = link => link.url.replace(/^mailto:|^https:\/\/(www\.)?/, '').replace(/\/$/, '').replace(/^\.\//, home.replace(/[^/]*$/, ''));
   const inline = (links, label) => safeLinks(links).length ? el('p', { class: 'arc-print-links' }, label && el('b', { text: `${label} ` }), safeLinks(links).flatMap((link, index) => [index ? ' · ' : '', `${link.label}: `, el('a', { href: link.url, text: where(link) })])) : null;
@@ -630,12 +613,11 @@ function printable() {
   return el('div', { id: 'arc-print-sheet', class: 'arc-print' },
     el('header', {},
       el('p', { class: 'arc-print-kicker', text: `Anshul Ramprasad · Portfolio${card.tag ? ` · ${card.tag}` : ''}` }),
-      el('h1', { text: card.name ? `${card.name} · ${card.title}` : card.title }),
+      el('h1', { text: card.identity }),
       el('p', { class: 'arc-print-lead', text: card.summary }),
       el('p', { class: 'arc-print-meta', text: [content.about.subtitle, base].filter(Boolean).join(' · ') }),
       inline(card.links)),
-    el('section', {}, el('h2', { text: SECTIONS.about.label }), paragraphs(card.body), facts(card.facts.filter(fact => fact !== base), 'Focus'),
-      rules && [el('h3', { text: `How I work · ${rules.title}` }), el('p', { text: rules.summary }), el('ol', {}, rules.facts.map(text => el('li', { text }))), ...paragraphs(rules.body)]),
+    el('section', {}, el('h2', { text: SECTIONS.about.label }), paragraphs(card.body), facts(card.facts.filter(fact => fact !== base), 'Focus')),
     el('section', {}, el('h2', { text: `${SECTIONS.experience.label} · ${content.experience.subtitle}` }), roles().map(entry => {
       const months = entry.start ? roleEnd(entry) - monthIndex(entry.start) : null;
       return el('article', {},

@@ -212,7 +212,7 @@ async function checkBookshelfTheme(page, mobile) {
     assert.equal(await theme.getAttribute('aria-checked'), 'false');
     assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), 'day');
   };
-  await visit('Blog', '/blog/');
+  await visit('Writing', '/blog/');
   await visit('Bookshelf', '/bookshelf/');
   await switchSky();
   await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
@@ -306,7 +306,7 @@ try {
       const nav = page.getByRole('navigation', {name:'Portfolio'});
       const theme = page.getByRole('switch', {name:'Night sky'});
       const themeBox = await theme.boundingBox();
-      const active = nav.getByRole('link', {name:'Blog', exact:true});
+      const active = nav.getByRole('link', {name:'Writing', exact:true});
       const canClip = await active.evaluate(link => {
         const row = link.parentElement;
         const clippedPosition = link.offsetLeft + link.offsetWidth - row.clientWidth - 10;
