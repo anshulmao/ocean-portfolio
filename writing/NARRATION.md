@@ -1,7 +1,7 @@
 # Article narration
 Published text is the accessible equivalent of the article narration.
 The player begins as one **Listen to this article** pill and expands only when activated.
-Choose a voice from the exact, valid tracks in the article manifest. Choosing another voice
+Choose Female (F, Alba) or Male (M, Paul) from the exact, valid tracks in the article manifest. Both selectors use themed listboxes with keyboard and touch navigation. Choosing another voice
 pauses the current voice, resets the progress, and preserves the playback-speed preference;
 the newly selected voice does not load until Play.
 
@@ -12,7 +12,7 @@ No model weights, inference calls, or audio downloads occur on normal builds or 
 Use Node 22+ and FFmpeg/FFprobe with libmp3lame on Linux x86-64. The official Kyutai
 Pocket TTS CPU runtime is downloaded separately; no Python/GPU/cloud service is required.
 Only the two approved, licensed **stock precomputed embeddings** are accepted: `alba`
-(Alba is the default) and `jane`. The no-cloning weights are used explicitly.
+(Alba is the default) and `paul`. The no-cloning weights are used explicitly.
 No raw voice sample, arbitrary cloning, remote inference, credentials, or provider fallback.
 
 Download the official v4.0.1 Linux release:
@@ -25,7 +25,7 @@ save `official-config.yaml`. The current full English model uses the ungated
 `english_2026-10` checkpoint, revision
 `a7056f505a4a8ca72d8b5fb1440071d6f1a35739` in the [no-cloning repository](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/tree/a7056f505a4a8ca72d8b5fb1440071d6f1a35739/languages/english_2026-10).
 Download its `model.safetensors`, `embeddings/alba.safetensors` and
-`embeddings/jane.safetensors` to that same assets directory (omit the embeddings/ prefix locally).
+`embeddings/paul.safetensors` to that same assets directory (omit the embeddings/ prefix locally).
 Use the official tokenizer at
 [revision 00eac05e…](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/00eac05ed3d16bdc3f6b5d598874019c34a89214/languages/english_2026-09/tokenizer.json).
 
@@ -35,7 +35,7 @@ checkpoint. Never commit the runtime, model, presets or tokenizer into the portf
 
 ```sh
 POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs rim-rush alba
-POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs rim-rush jane
+POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs rim-rush paul
 ```
 
 Title and p/h2/quote blocks are extracted in reading order (including inline-linked prose,
@@ -64,11 +64,11 @@ seeking before replacing a local file. No storage service is created by the auth
 - Pocket TTS runtime: [Kyutai's official release](https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.1), MIT.
 - Model: [Kyutai Pocket TTS without voice cloning](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning), CC BY 4.0.
 - Alba: [Alba MacKenna, Casual character voice](https://huggingface.co/kyutai/tts-voices/blob/main/alba-mackenna/casual.wav), CC BY 4.0.
-- Jane: [VCTK p339 preset source](https://huggingface.co/kyutai/tts-voices/blob/main/vctk/p339_023_enhanced.wav),
+- Paul: [VCTK p259 preset source](https://huggingface.co/kyutai/tts-voices/blob/main/vctk/p259_023_enhanced.wav),
   Yamagishi, Junichi; Veaux, Christophe; MacDonald, Kirsten (2019),
   [CSTR VCTK Corpus v0.92](https://doi.org/10.7488/ds/2645), University of Edinburgh, Centre for Speech Technology Research, CC BY 4.0.
 - Official [voice source and license guide](https://huggingface.co/kyutai/tts-voices).
-  Both selected stock presets allow reuse with attribution; Jean's EARS source is CC BY-NC and is intentionally not used.
+  Both selected stock presets allow reuse with attribution; Paul maps to the VCTK p259 male speaker (English), not Jane (a female speaker). Jean's EARS source is CC BY-NC and is intentionally not used.
   The release model and preset embeddings were obtained from their official ungated repository.
 - These are generated readings conditioned on official presets, not recordings or statements by the author or original voice actors.
   Public articles link discreetly to narration credits; voice actors are credited and no impersonation is implied.

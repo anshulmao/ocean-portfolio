@@ -21,7 +21,8 @@ test('Narrates actual title, body and headings, not links or image captions', ()
   assert.equal(contentRevision({...post, blocks: [...post.blocks, {link:{label:'Different CTA',url:'https://example.com'}}]}, voice), revision);
   assert.notEqual(contentRevision({...post,title:'New title'}, voice), revision);
   assert.notEqual(contentRevision({...post, blocks:[...post.blocks,{p:'New sentence'}]}, voice), revision);
-  assert.notEqual(contentRevision(post, 'jane'), revision);
+  assert.notEqual(contentRevision(post, 'paul'), revision);
+  assert.throws(() => contentRevision(post, 'jane'));
 });
 
 test('Rejects malformed, stale, untrusted and traversal manifests', () => {
@@ -60,7 +61,7 @@ test('No narration shown on missing file, malformed JSON, stale text, or media c
     await writeFile(join(dir,filename), bytes);
     assert.equal((await loadNarration(options)).tracks[0].filename, filename);
     assert.equal(await loadNarration({...options,post:{...post,title:'updated'} }), null);
-    const otherVoice = 'jane', otherRev = contentRevision(post, otherVoice), otherFile = mediaName(slug, otherRev);
+    const otherVoice = 'paul', otherRev = contentRevision(post, otherVoice), otherFile = mediaName(slug, otherRev);
     const other = {...manifest, voice:otherVoice, lang:'en', revision:otherRev, src:'/blog/audio/' + otherFile, duration:139.2};
     // Missing second voice is omitted without breaking the first or rendering a broken choice.
     await writeFile(metadata, JSON.stringify({schema:2, defaultVoice:otherVoice, tracks:[manifest,other]}));
@@ -86,11 +87,14 @@ test('Player is hidden before progressive enhancement, and audio has no source a
   assert.match(html, /Narration voice/);
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /Listen to this article/);
-  assert.equal((html.match(/data-narration-reveal inert/g) ?? []).length,3);
-  const second = {...manifest, voice:'jane', duration:140, src:'/blog/audio/another.mp3'};
-  const multi = renderNarration({tracks:[manifest,second],defaultVoice:'jane'}, s=>s);
-  assert.match(multi, /value="jane"[^>]+selected>Jane/);
-  assert.match(multi, /value="alba"[^>]+>Alba/);
+  assert.equal((html.match(/data-narration-reveal[^>]* inert/g) ?? []).length,3);
+  const second = {...manifest, voice:'paul', duration:140, src:'/blog/audio/another.mp3'};
+  const multi = renderNarration({tracks:[manifest,second],defaultVoice:'paul'}, s=>s);
+  assert.match(multi, /data-value="paul" aria-label="Male" aria-selected="true"/);
+  assert.match(multi, /data-value="alba" aria-label="Female" aria-selected="false"/);
+  assert.doesNotMatch(multi, /<select\b/);
+  assert.match(multi, /aria-haspopup="listbox"/);
+  assert.match(multi, /data-menu-value>M<\/span>/);
   assert.match(multi, /data-narration-duration>2:20/);
   assert.match(html, /role="status"/);
   assert.equal(durationLabel(61.9), '1:01');

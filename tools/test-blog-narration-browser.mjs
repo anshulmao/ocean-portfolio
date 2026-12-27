@@ -35,8 +35,8 @@ const server = createServer((request, response) => {
   if (path === '/player.js') return response.writeHead(200, {'Content-Type':'text/javascript'}).end(script);
   if (path === '/blog.css') return response.writeHead(200, {'Content-Type':'text/css'}).end(css);
   if (path === '/test') return response.writeHead(200, {'Content-Type':'text/html'}).end(
-    '<!doctype html><html><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/blog.css"><script type="module" src="/player.js"></script></head><body><main class="journal"><article><h1>Test article</h1>' +
-    renderNarration({defaultVoice:'alba',tracks:[{voice:'alba',src:'/test.wav',duration},{voice:'jane',src:'/other.wav',duration:6}]}, x=>x) + '<p>Written article always available.</p></article></main></body></html>');
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/blog.css"><style>:root {--ink:#15353f;--ui-control:#dceaf0;--ui-control-base:linear-gradient(#edf8fa,#c6dce2);--ui-control-ink:#15353f;--ui-control-edge:#8ea8af;--ui-font:system-ui;--control-line:#9ebac3;--ui-control-drop:#00132333;}[data-theme=night] {--ink:#e5f7fb;--ui-control:#17333e;--ui-control-base:linear-gradient(#35505b,#17333e);--ui-control-ink:#e5f7fb;--ui-control-edge:#6a8993;--control-line:#6a8993;}</style><script type="module" src="/player.js"></script></head><body><main class="journal"><article><h1>Test article</h1>' +
+    renderNarration({defaultVoice:'alba',tracks:[{voice:'alba',src:'/test.wav',duration},{voice:'paul',src:'/other.wav',duration:6}]}, x=>x) + '<p>Written article always available.</p></article></main></body></html>');
   response.writeHead(404).end();
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
@@ -55,8 +55,8 @@ try {
     assert.equal(await page.locator('audio').getAttribute('autoplay'), null);
     assert.ok((await button.boundingBox()).height >= 44, 'Touch target too small');
     assert.equal(await button.getAttribute('aria-expanded'),'false');
-    assert.equal(await page.getByRole('combobox',{name:'Narration voice'}).count(),0);
-    assert.equal(await page.getByRole('combobox',{name:'Playback speed'}).count(),0);
+    assert.equal(await page.getByRole('button',{name:/^Narration voice:/}).count(),0);
+    assert.equal(await page.getByRole('button',{name:/^Playback speed:/}).count(),0);
     assert.equal(await page.getByRole('slider',{name:'Seek in article narration'}).count(),0);
     const collapsed = await page.locator('[data-narration]').evaluate(el=>({button:el.querySelector('button').getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
     await page.evaluate(()=>{
@@ -94,23 +94,59 @@ try {
     assert.ok(new Set(motion.map(frame=>Math.round(frame.height))).size>3,'Progress area interpolates through multiple heights');
     assert.ok(motion.every(frame=>frame.body<=width+1),'No viewport overflow even during the morph');
     assert.equal(await page.locator('[data-narration-play]').getAttribute('aria-expanded'),'true');
-    const row = await page.locator('.narration-top').evaluate(el => [...el.querySelectorAll('button,select')].map(control=>({top:control.getBoundingClientRect().top,height:control.getBoundingClientRect().height,left:control.getBoundingClientRect().left,right:control.getBoundingClientRect().right})));
+    const row = await page.locator('.narration-top').evaluate(el => [...el.querySelectorAll('button')].map(control=>({top:control.getBoundingClientRect().top,height:control.getBoundingClientRect().height,left:control.getBoundingClientRect().left,right:control.getBoundingClientRect().right})));
     assert.equal(new Set(row.map(control=>Math.round(control.top))).size,1,'Player controls on the same row');
     assert.ok(row.every(control=>control.height>=44),'Every control meets touch target');
     assert.ok(row.every((item,i)=>i===0||item.left>=row[i-1].right-1),'No overlapping controls');
+    const geometry = await page.locator('.narration-menu-trigger').evaluateAll(els => els.map(el => {
+      const rect = el.getBoundingClientRect(), label = el.querySelector('[data-menu-value]').getBoundingClientRect(), chevron = el.querySelector('svg').getBoundingClientRect();
+      return {width:rect.width, labelHeight:Math.abs((label.top+label.bottom-rect.top-rect.bottom)/2), chevronHeight:Math.abs((chevron.top+chevron.bottom-rect.top-rect.bottom)/2)};
+    }));
+    assert.ok(geometry[0].width<=60, 'Voice field is compact');
+    assert.ok(geometry.every(g=>g.labelHeight<2&&g.chevronHeight<2),'Labels and chevrons vertically centered');
+    await page.evaluate(()=>{document.documentElement.dataset.theme='night';});
+    await page.getByRole('button',{name:/^Narration voice:/}).click();
+    const night = await page.getByRole('listbox',{name:'Narration voice'}).evaluate(el=>getComputedStyle(el).backgroundColor);
+    assert.equal(night,'rgb(23, 51, 62)');
+    await page.keyboard.press('Escape');
+    await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
+
     assert.ok(requests > 0);
     // Choose a new voice while audio is playing; this must pause and clear
     // the prior source without fetching the new track or losing the speed.
-    await page.getByRole('combobox',{name:'Playback speed'}).selectOption('1.5');
+    const speedTrigger = page.getByRole('button',{name:/^Playback speed:/});
+    await speedTrigger.click();
+    const speedList = page.getByRole('listbox',{name:'Playback speed'});
+    await speedList.waitFor();
+    assert.equal(await speedTrigger.getAttribute('aria-expanded'),'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await speedTrigger.getAttribute('aria-label'),'Playback speed: 1.5×');
+    assert.equal(await speedList.count(),0);
+    assert.equal(await speedTrigger.evaluate(el=>el===document.activeElement),true);
     assert.equal(await page.locator('audio').evaluate(audio=>audio.playbackRate),1.5);
-    const select = page.getByRole('combobox',{name:'Narration voice'});
-    await select.selectOption('jane');
+    const select = page.getByRole('button',{name:/^Narration voice:/});
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
+    await select.click();
+    const voiceList = page.getByRole('listbox',{name:'Narration voice'});
+    await voiceList.waitFor();
+    assert.deepEqual(await voiceList.getByRole('option').allTextContents(),['F','M']);
+    assert.equal(await voiceList.getByRole('option',{name:'Female'}).getAttribute('aria-selected'),'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    assert.equal(await voiceList.count(),0);
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
+    await select.click();
+    await voiceList.getByRole('option',{name:'Male',exact:true}).click();
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Male');
+    assert.equal(await voiceList.count(),0);
     await page.getByRole('button',{name:'Play article narration'}).waitFor();
     assert.equal(otherRequests,0,'Selected voice must remain unfetched until play');
     assert.equal(await page.locator('audio').getAttribute('src'),null);
     assert.ok(await page.locator('audio').evaluate(audio=>audio.paused));
     assert.equal(await page.locator('[data-narration-duration]').textContent(),'0:06');
-    assert.equal(await page.getByRole('combobox',{name:'Playback speed'}).inputValue(),'1.5');
+    assert.equal(await speedTrigger.getAttribute('aria-label'),'Playback speed: 1.5×');
     await page.getByRole('button',{name:'Play article narration'}).click();
     await page.getByRole('button',{name:'Pause article narration'}).waitFor();
     assert.ok(otherRequests>0);
@@ -126,7 +162,16 @@ try {
     await page.waitForFunction(()=>document.querySelector('audio').currentTime>.5);
     await page.keyboard.press('Home');
     await page.waitForFunction(()=>document.querySelector('audio').currentTime<.2);
-    await select.selectOption('alba');
+    await select.click();
+    await voiceList.waitFor();
+    await page.getByRole('heading',{name:'Test article'}).click();
+    assert.equal(await voiceList.count(),0,'Outside click dismisses listbox');
+    await select.focus();
+    await page.keyboard.press('ArrowDown');
+    await voiceList.waitFor();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Space');
+    assert.equal(await select.getAttribute('aria-label'),'Narration voice: Female');
     assert.equal(await page.locator('audio').getAttribute('src'),null);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     await context.close();
@@ -139,7 +184,7 @@ try {
   await reducedButton.waitFor();
   assert.equal(await reducedButton.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
   await reducedButton.click();
-  await reducedPage.getByRole('combobox',{name:'Narration voice'}).waitFor();
+  await reducedPage.getByRole('button',{name:/^Narration voice:/}).waitFor();
   assert.equal(await reducedPage.locator('[data-narration-play]').getAttribute('aria-expanded'),'true');
   await reduced.close();
   deny=true;

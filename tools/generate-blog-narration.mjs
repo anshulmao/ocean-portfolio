@@ -8,7 +8,7 @@ import {renderPocketNarration} from './render-pocket-narration.mjs';
 
 const [slug, voice = DEFAULT_VOICE] = process.argv.slice(2);
 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug ?? '') || !Object.hasOwn(VOICES, voice) || !process.env.POCKET_TTS_DIR) {
-  throw Error('Usage: POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs <slug> [alba|jane]');
+  throw Error('Usage: POCKET_TTS_DIR=/path/to/pinned-pocket-assets node tools/generate-blog-narration.mjs <slug> [alba|paul]');
 }
 const folder = new URL('../writing/', import.meta.url);
 const post = JSON.parse(await readFile(new URL(slug + '.json', folder), 'utf8'));

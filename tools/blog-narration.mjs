@@ -5,10 +5,27 @@ import {readFile} from 'node:fs/promises';
 export const NARRATION_VERSION = 'pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1';
 const ENGINES = new Set([NARRATION_VERSION]);
 // Only authorized, commercially permitted and attributed stock presets.
-export const VOICES = Object.freeze({alba: 'en', jane: 'en'});
+export const VOICES = Object.freeze({alba: 'en', paul: 'en'});
 export const DEFAULT_VOICE = 'alba';
+const VOICE_LABELS = Object.freeze({alba: {short:'F', full:'Female'}, paul: {short:'M', full:'Male'}});
 export function voiceLabel(voice) {
-  return voice[0].toUpperCase() + voice.slice(1);
+  return VOICE_LABELS[voice]?.short ?? '';
+}
+const speedOptions = [
+  {value:'0.75', short:'0.75×', full:'0.75×'},
+  {value:'1', short:'1×', full:'1×'},
+  {value:'1.25', short:'1.25×', full:'1.25×'},
+  {value:'1.5', short:'1.5×', full:'1.5×'},
+  {value:'2', short:'2×', full:'2×'},
+];
+function renderMenu(kind, title, options, value, esc) {
+  const selected = options.find(option => option.value === value) ?? options[0];
+  const id = 'article-narration-' + kind;
+  const menu = options.map(option => `<div role="option" tabindex="-1" class="narration-option" data-value="${esc(option.value)}" aria-label="${esc(option.full)}" aria-selected="${option === selected}"${option.src ? ' data-src="' + esc(option.src) + '" data-duration="' + option.duration + '"' : ''}><span>${esc(option.short)}</span><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8l3 3 7-7"/></svg></div>`).join('');
+  return `<div class="narration-${kind} narration-menu" id="${id}" data-narration-reveal data-narration-${kind} data-value="${esc(selected.value)}" inert>
+    <button type="button" class="narration-menu-trigger" aria-label="${title}: ${esc(selected.full)}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list" data-menu-trigger data-menu-name="${title}"><span data-menu-value>${esc(selected.short)}</span><svg class="narration-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></button>
+    <div role="listbox" aria-label="${title}" class="narration-menu-options" id="${id}-list" hidden>${menu}</div>
+  </div>`;
 }
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const shaPattern = /^[a-f0-9]{64}$/;
@@ -106,12 +123,14 @@ export function renderNarration(narration, esc) {
   if (!narration) return '';
   const tracks = narration.tracks ?? [narration];
   const selected = tracks.find(track => track.voice === narration.defaultVoice) ?? tracks[0];
-  const options = tracks.slice().sort((a,b) => voiceLabel(a.voice).localeCompare(voiceLabel(b.voice))).map(track => `<option value="${esc(track.voice)}" data-src="${esc(track.src)}" aria-label="${esc(voiceLabel(track.voice))}" data-duration="${track.duration}"${track === selected ? ' selected' : ''}>${esc(voiceLabel(track.voice))}</option>`).join('');
+  const options = tracks.slice().sort((a,b) => voiceLabel(a.voice).localeCompare(voiceLabel(b.voice))).map(track => ({
+    value: track.voice, ...VOICE_LABELS[track.voice], src: track.src, duration: track.duration,
+  }));
   return `<section class="journal-narration" role="group" aria-label="Listen to this article" data-narration data-expanded="false" hidden>
   <div class="narration-top">
     <button type="button" class="narration-play" data-narration-play aria-label="Listen to this article" aria-expanded="false" aria-controls="article-narration-voice article-narration-speed article-narration-progress"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><path data-narration-icon d="M7 4L20 12L7 20Z"/></svg><span data-narration-label>Listen to this article</span></button>
-    <label class="narration-voice" id="article-narration-voice" data-narration-reveal inert><span class="narration-sr-only">Narration voice</span><select aria-label="Narration voice" data-narration-voice>${options}</select></label>
-    <label class="narration-speed" id="article-narration-speed" data-narration-reveal inert><span class="narration-sr-only">Playback speed</span><select aria-label="Playback speed" data-narration-speed><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+    ${renderMenu('voice', 'Narration voice', options, selected.voice, esc)}
+    ${renderMenu('speed', 'Playback speed', speedOptions, '1', esc)}
   </div>
   <div class="narration-controls" id="article-narration-progress" data-narration-controls data-narration-reveal inert><div class="narration-controls-inner">
     <label class="narration-seek"><span class="narration-sr-only">Seek in article narration</span><input type="range" data-narration-seek min="0" max="${selected.duration}" value="0" step="0.1" aria-valuetext="0:00 of ${durationLabel(selected.duration)}" disabled></label>

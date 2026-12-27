@@ -3,6 +3,75 @@ const clock = seconds => {
   return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
 };
 
+// Native buttons plus a single-select listbox keep the menu themed on iOS
+// without invoking the system picker. Focus follows the active option; only
+// Enter/Space/tap commits a value. Tab/outside click/Escape close the popup.
+function mountMenu(menu, onChange) {
+  const trigger = menu.querySelector('[data-menu-trigger]');
+  const list = menu.querySelector('[role="listbox"]');
+  const options = [...list.querySelectorAll('[role="option"]')];
+  let selected = options.find(option => option.getAttribute('aria-selected') === 'true') ?? options[0];
+  let open = false;
+  const hide = (restore = false) => {
+    if (!open) return;
+    open = false;
+    list.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (restore) trigger.focus({preventScroll:true});
+  };
+  const show = () => {
+    open = true;
+    list.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    selected.focus({preventScroll:true});
+  };
+  const select = option => {
+    if (option !== selected) {
+      selected.setAttribute('aria-selected', 'false');
+      selected = option;
+      selected.setAttribute('aria-selected', 'true');
+      menu.dataset.value = selected.dataset.value;
+      trigger.querySelector('[data-menu-value]').textContent = selected.querySelector('span').textContent;
+      trigger.setAttribute('aria-label', trigger.dataset.menuName + ': ' + selected.getAttribute('aria-label'));
+      onChange(selected);
+    }
+    hide(true);
+  };
+  trigger.addEventListener('click', () => { if (open) hide(true); else show(); });
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) show();
+    }
+  });
+  list.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (option && list.contains(option)) select(option);
+  });
+  list.addEventListener('keydown', event => {
+    const index = options.indexOf(document.activeElement);
+    if (event.key === 'Escape') { event.preventDefault(); hide(true); return; }
+    if (event.key === 'Tab') {
+      // Focus returns to the trigger before native Tab moves to the next control.
+      hide(true); return;
+    }
+    let next;
+    if (event.key === 'ArrowDown') next = options[Math.min(options.length-1, index+1)];
+    else if (event.key === 'ArrowUp') next = options[Math.max(0,index-1)];
+    else if (event.key === 'Home') next = options[0];
+    else if (event.key === 'End') next = options.at(-1);
+    else if ((event.key === 'Enter' || event.key === ' ') && index >= 0) {
+      event.preventDefault(); select(options[index]); return;
+    } else if (/^[a-z0-9]$/i.test(event.key)) next = options.find(option => option.textContent.trim().toLowerCase().startsWith(event.key.toLowerCase()));
+    if (next) { event.preventDefault(); next.focus({preventScroll:true}); }
+  });
+  menu.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) hide();
+  });
+  document.addEventListener('pointerdown', event => { if (!menu.contains(event.target)) hide(); });
+  return { get selected() { return selected; }, get value() { return selected.dataset.value; } };
+}
+
 for (const player of document.querySelectorAll('[data-narration]')) {
   const button = player.querySelector('[data-narration-play]');
   const icon = player.querySelector('[data-narration-icon]');
@@ -10,12 +79,12 @@ for (const player of document.querySelectorAll('[data-narration]')) {
   const media = player.querySelector('[data-narration-media]');
   const reveal = [...player.querySelectorAll('[data-narration-reveal]')];
   const seek = player.querySelector('[data-narration-seek]');
-  const speed = player.querySelector('[data-narration-speed]');
-  const voice = player.querySelector('[data-narration-voice]');
+  const speedMenu = player.querySelector('[data-narration-speed]');
+  const voiceMenu = player.querySelector('[data-narration-voice]');
   const durationLabel = player.querySelector('[data-narration-duration]');
   const time = player.querySelector('[data-narration-time]');
   const status = player.querySelector('[data-narration-status]');
-  let active = voice.selectedOptions[0], expectedDuration = Number(active.dataset.duration);
+  let active = voiceMenu.querySelector('[aria-selected="true"]'), expectedDuration = Number(active.dataset.duration);
   let state = 'idle', started = false, wantedPlayback = false, generation = 0;
   player.hidden = false;
   let expanded = false;
@@ -67,11 +136,13 @@ for (const player of document.querySelectorAll('[data-narration]')) {
     updateProgress();
   }
 
-  voice.addEventListener('change', () => {
-    const next = voice.selectedOptions[0];
+  mountMenu(voiceMenu, next => {
     if (next === active) return;
     active = next;
     resetTrack();
+  });
+  const speed = mountMenu(speedMenu, option => {
+    media.playbackRate = Number(option.dataset.value);
   });
 
   function expandPlayer() {
@@ -142,6 +213,5 @@ for (const player of document.querySelectorAll('[data-narration]')) {
     seek.style.setProperty('--narration-progress', Math.min(100, position / duration * 100) + '%');
     time.textContent = clock(position);
   });
-  speed.addEventListener('change', () => { media.playbackRate = Number(speed.value); });
   window.addEventListener('pagehide', () => { wantedPlayback = false; media.pause(); if (started && state !== 'error') showState('paused'); });
 }

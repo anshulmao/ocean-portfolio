@@ -11,12 +11,12 @@ export const POCKET_PINS = Object.freeze({
   'model.safetensors': '4c56cbd171c63e8a26ea61f5d48b8a0cd8f3c51f4652c0ab9a19bfcced8c931d',
   'tokenizer.json': 'f498428e1eafee50492f7be13dc9bfafcfc12e508cd0eb1b01c92ecd5d8c6687',
   'alba.safetensors': '5850f417028fb2bf6de31e5e395e56ee7a21ac0e52ef31aebd4a6a2847d72e9c',
-  'jane.safetensors': 'f802b7b0ce91578dc5448e1cdf4827695e64a34cc6b2f95989dc335082522887',
+  'paul.safetensors': '940ebd4c051aec0a9f7802f5ba36f3265be68029f5ae01c4b1322d50cfb4e03d',
 });
 const BINARY = 'pocket-tts-3.3.0-x86_64-unknown-linux-gnu/pocket-tts';
 
 export async function renderPocketNarration({assets, voice, paragraphs, workDir, output}) {
-  if (!['alba','jane'].includes(voice) || !Array.isArray(paragraphs) || !paragraphs.length ||
+  if (!['alba','paul'].includes(voice) || !Array.isArray(paragraphs) || !paragraphs.length ||
       !paragraphs.every(text => typeof text === 'string' && text.trim())) throw Error('Invalid approved Pocket TTS input');
   const root = resolve(assets);
   const required = [BINARY, 'official-config.yaml', 'model.safetensors', 'tokenizer.json', voice + '.safetensors'];
