@@ -59,6 +59,62 @@ export function createIntakeHandler({url, secret, publicKey, origins = DEFAULT_O
     if (!response.ok) throw Error('storage');
     return await response.json() === true;
   }
+  // A UUID is a retry key, not authentication. Only acknowledge an existing photo
+  // after comparing its private metadata AND the actual JPEG, never by ID alone.
+  const matchingRecord = (stored, record) => stored?.id === record.id &&
+    stored.storage_path === record.storage_path && stored.bytes === record.bytes &&
+    (stored.note ?? null) === (record.note ?? null);
+  async function photoRecord(id) {
+    // id has already been validated as a canonical UUID, so this is an exact row lookup.
+    const response = await fetcher(`${url}/rest/v1/portfolio_photos?id=eq.${id}&select=id,storage_path,bytes,note`, {
+      method:'GET', headers:serverHeaders, signal:AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw Error('storage');
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length > 1) throw Error('storage');
+    return rows[0] ?? null;
+  }
+  async function verifyPhoto(record, bytes) {
+    const response = await fetcher(`${url}/storage/v1/object/authenticated/reef-photos/${record.storage_path}`, {
+      method:'GET', headers:serverHeaders, signal:AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw Error('storage');
+    const stored = await readLimited(response, MAX_PHOTO).catch(() => { throw Error('storage'); });
+    if (stored.length !== bytes.length || !stored.every((value, i) => value === bytes[i])) throw Error('storage');
+  }
+  async function savePhoto(record, bytes) {
+    const existing = await photoRecord(record.id);
+    if (existing) {
+      if (!matchingRecord(existing, record)) throw Error('storage');
+      await verifyPhoto(record, bytes);
+      return;
+    }
+    // Supabase's non-upsert upload is immutable. A concurrent or interrupted
+    // upload may already have won: confirm that exact content before inserting.
+    const objectURL = `${url}/storage/v1/object/reef-photos/${record.storage_path}`;
+    let uploaded;
+    try {
+      uploaded = await fetcher(objectURL, {
+        method:'POST', headers:{...serverHeaders, 'Content-Type':'image/jpeg', 'x-upsert':'false'},
+        body:bytes, signal:AbortSignal.timeout(15000),
+      });
+    } catch { /* The write may have succeeded even if its response was lost. */ }
+    if (!uploaded?.ok) await verifyPhoto(record, bytes);
+
+    // First-writer wins. A request may race another submission or lose the
+    // database acknowledgement. Never delete the object here: that could delete
+    // a concurrently committed photo, leaving its completed row broken.
+    let saved;
+    try {
+      const response = await rest('portfolio_photos?on_conflict=id', record, {Prefer:'resolution=ignore-duplicates,return=representation'});
+      if (response.ok) {
+        const rows = await response.json();
+        if (Array.isArray(rows) && rows.length === 1) saved = rows[0];
+      }
+    } catch { /* Reconcile the exact committed row if the response was lost. */ }
+    saved ??= await photoRecord(record.id);
+    if (!matchingRecord(saved, record)) throw Error('storage');
+  }
   return async request => {
     const origin = request.headers.get('origin');
     const headers = {'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin'};
@@ -87,7 +143,7 @@ export function createIntakeHandler({url, secret, publicKey, origins = DEFAULT_O
         if (!UUID.test(id || '') || request.headers.get('content-type') !== 'image/jpeg' || bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217) return respond(400, {error: 'Share a JPEG reef photo, up to 1 MB.'});
         let note;
         try { note = readPhotoNote(request.headers.get('x-photo-note')); } catch (error) { return respond(400, {error: error.message}); }
-        record = {id, storage_path: `${id}.jpg`, bytes: bytes.length, ...(note ? {note} : {})};
+        record = {id: id.toLowerCase(), storage_path: `${id.toLowerCase()}.jpg`, bytes: bytes.length, ...(note ? {note} : {})};
       }
       // The daily global ceiling bounds abuse even if forwarded IP headers are spoofed.
       // Only an HMAC is persisted, never a raw address.
@@ -100,14 +156,7 @@ export function createIntakeHandler({url, secret, publicKey, origins = DEFAULT_O
         const saved = await rest('portfolio_feedback?on_conflict=id', record, {Prefer: 'resolution=ignore-duplicates,return=minimal'});
         if (!saved.ok) throw Error('storage');
       } else {
-        const objectURL = `${url}/storage/v1/object/reef-photos/${record.storage_path}`;
-        const uploaded = await fetcher(objectURL, {method:'POST', headers:{apikey:secret, Authorization:`Bearer ${secret}`, 'Content-Type':'image/jpeg', 'x-upsert':'false'}, body:bytes, signal:AbortSignal.timeout(15000)});
-        if (!uploaded.ok) throw Error('storage');
-        const saved = await rest('portfolio_photos', record);
-        if (!saved.ok) {
-          await fetcher(`${url}/storage/v1/object/reef-photos`, {method:'DELETE', headers:serverHeaders, body:JSON.stringify({prefixes:[record.storage_path]}), signal:AbortSignal.timeout(10000)});
-          throw Error('storage');
-        }
+        await savePhoto(record, bytes);
       }
       return respond(201, {id:record.id, saved:true});
     } catch (error) {

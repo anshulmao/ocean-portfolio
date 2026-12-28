@@ -344,8 +344,30 @@ async function checkBookshelfTheme(page, mobile) {
   });
   const {scheme: nightScheme, ink: nightInk, ledge: nightLedge, detail: nightDetail, ...night} = await shelfState();
   const switchBox = await theme.boundingBox();
+  // Observe the actual route-specific paint path. Full-root snapshots are
+  // deliberately avoided on the composited shelf, including on WebKit.
+  const reduce = await page.evaluate(() => {
+    const root = document.documentElement;
+    window.shelfSpills = [];
+    new MutationObserver(() => {
+      if (!root.hasAttribute('data-theme-spill')) return;
+      window.shelfSpills.push({kind: root.dataset.themeSpill,
+        origin: root.style.getPropertyValue('--spill-origin').split(' ').map(parseFloat)});
+    }).observe(root, {attributes:true, attributeFilter:['data-theme-spill']});
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
   await switchSky();
   await page.waitForFunction(() => document.body.dataset.daybreakSky === 'day');
+  if (!reduce) {
+    await page.waitForFunction(() => window.shelfSpills.length > 0);
+    const spills = await page.evaluate(() => window.shelfSpills);
+    assert.ok(spills.every(spill => spill.kind === 'fallback'), 'Bookshelf uses the lightweight wash, not a full-root snapshot');
+    assert.ok(Math.abs(spills[0].origin[0] - (switchBox.x + switchBox.width / 2)) < 1 &&
+      Math.abs(spills[0].origin[1] - (switchBox.y + switchBox.height / 2)) < 1, 'wash begins at the actual toggle');
+  } else {
+    assert.deepEqual(await page.evaluate(() => window.shelfSpills), [], 'reduced motion does not animate the shelf palette');
+  }
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme-spill') && !document.querySelector('.daybreak-theme-wash'));
   assert.equal(await theme.getAttribute('aria-checked'), 'false');
   const {scheme: dayScheme, ink: dayInk, ledge: dayLedge, detail: dayDetail, ...day} = await shelfState();
   assert.equal(day.selection, 'game-frame');
@@ -357,6 +379,24 @@ async function checkBookshelfTheme(page, mobile) {
   assert.notEqual(dayInk, nightInk);
   assert.notEqual(dayLedge, nightLedge);
   assert.notEqual(dayDetail, nightDetail);
+  // The failing 430px path must survive repeated real touch switches with
+  // every transition cleaned up and the same selected book/scroll state.
+  if (page.viewportSize()?.width === 430 && !reduce) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const palette = attempt % 2 === 0 ? 'night' : 'day';
+      await switchSky();
+      await page.waitForFunction(sky => document.body.dataset.daybreakSky === sky &&
+        !document.documentElement.hasAttribute('data-theme-spill') && !document.querySelector('.daybreak-theme-wash'), palette);
+      assert.equal(await theme.getAttribute('aria-checked'), String(palette === 'night'));
+      const {scheme, ink, ledge, detail, ...settled} = await shelfState();
+      assert.equal(scheme, palette === 'night' ? nightScheme : dayScheme);
+      assert.deepEqual(settled, day, 'repeated theme switch preserves route, scroll, shelf and selection');
+    }
+    const repeated = await page.evaluate(() => window.shelfSpills);
+    assert.equal(repeated.length, 11, 'one lightweight wash per switch, including initial Night to Day');
+    assert.ok(repeated.every(spill => spill.kind === 'fallback'));
+    console.log('Bookshelf 430px: 10 repeated real-tap theme switches passed without stale paint');
+  }
   const links = page.getByRole('navigation', {name:'Portfolio'});
   const visit = async (name, route) => {
     const link = links.getByRole('link', {name, exact:true});

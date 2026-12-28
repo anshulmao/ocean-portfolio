@@ -20,9 +20,9 @@ await fs.writeFile(path.join(root,'dist/retired-test-model.glb'),'stale');run('t
 await assert.rejects(fs.access(path.join(root,'dist/retired-test-model.glb')));
 await assert.rejects(fs.access(path.join(root,'dist/creature-pack.js')));
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/creatures')));
-await fs.mkdir(path.join(root,'.vercel/output/static'),{recursive:true});
-await fs.writeFile(path.join(root,'.vercel/output/static/retired-test-model.glb'),'stale');run('tools/prepare-output.mjs');
-await assert.rejects(fs.access(path.join(root,'.vercel/output/static/retired-test-model.glb')));
+const unsafePrebuild=spawnSync(process.execPath,[path.join(root,'tools/prepare-output.mjs')],{cwd:root,encoding:'utf8'});
+assert.equal(unsafePrebuild.status,1,'static-only prebuilt deployment must fail closed');
+assert.match(unsafePrebuild.stderr,/omits the FAQ function/,'the release blocker must explain the missing FAQ function');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 // The imported coral habitats and their prepared cache are retired: none of it may ship.
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/prepared-corals')));

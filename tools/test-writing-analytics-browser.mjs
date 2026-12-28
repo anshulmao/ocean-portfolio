@@ -19,7 +19,7 @@ function silence(seconds){
 const article=await readFile(resolve(root,'blog/rim-rush/index.html'),'utf8');
 const audio=new Map([...article.matchAll(/data-src="([^"]+)"[^>]*data-duration="([0-9.]+)"/g)].map(([,url,duration])=>[url,silence(Number(duration))]));
 assert.ok(audio.size>=1,'Published article should have narration');
-async function setup(origin=canonical, privacy='on', delayed=false){
+async function setup(origin=canonical, privacy='on', delayed=false, reefArrivalFixture=false){
  const context=await browser.newContext({...(engine==='webkit'?devices['iPhone 15']:{}),viewport:{width:390,height:844},reducedMotion:'reduce'});
  let faqAttempts=0;let release;const gate=new Promise(r=>release=r);
  await context.addInitScript(p=>{window.__events=[];window.__init=0;if(p==='off')localStorage.setItem('ocean-analytics-consent-v1','no');if(p==='gpc')Object.defineProperty(navigator,'globalPrivacyControl',{value:true});if(p==='dnt')Object.defineProperty(navigator,'doNotTrack',{value:'1'});},privacy);
@@ -31,6 +31,9 @@ async function setup(origin=canonical, privacy='on', delayed=false){
    return route.fulfill({contentType:'application/x-ndjson',body:[{type:'delta',text:'Synthetic private answer.'},{type:'complete',id:'690fabcf-b70e-4378-9bc4-1c956bc00728',sources:[]}].map(e=>JSON.stringify(e)+'\n').join('')});
   }
   if(route.request().method()!=='GET')return route.abort();
+  // This fixture isolates arrival instrumentation at the real reef URL; full
+  // world loading/input is separately covered by the ocean smoke suites.
+  if(reefArrivalFixture && url.pathname==='/ocean.html')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><script type="module" src="/analytics.js"></script></body></html>'});
   if(url.pathname==='/services-config.js')return route.fulfill({contentType:'text/javascript',body:"export const services={posthogToken:'phc_mock',posthogHost:'https://collector.invalid',supabaseURL:'https://intake.invalid',supabaseKey:'mock'}"});
   if(url.pathname==='/vendor/posthog.js'){if(delayed) await gate;return route.fulfill({contentType:'text/javascript',body:sdk});}
   if(audio.has(url.pathname)){
@@ -50,7 +53,50 @@ async function setup(origin=canonical, privacy='on', delayed=false){
 const events=page=>page.evaluate(()=>window.__events);
 const captured=async(page,name)=>page.waitForFunction(name=>window.__events.some(e=>e.event===name),name,{timeout:25000});
 const view=async page=>{await captured(page,'$pageview');assert.equal((await events(page)).filter(x=>x.event==='$pageview').length,1);};
+async function checkProjectCtas(){
+ // OCE-04: project CTA markers must not turn internal navigation into an
+ // outbound funnel event. Keep distinct contexts so once-per-journey events
+ // cannot disguise a misclassified second click.
+ for(const [project,name,target,action,stage] of [
+   ['rim-rush','Read blog post','/blog/rim-rush/','open_article','article'],
+   ['ocean-world','Dive in','/ocean.html#finds/ocean-world','open_ocean','ocean'],
+ ]){
+   const x=await setup(canonical,'on',false,true);
+   try{
+     await x.page.goto(canonical+'/projects/'+project+'/');await view(x.page);
+     await x.page.getByRole('link',{name,exact:true}).click();await x.page.waitForURL(canonical+target);await view(x.page);
+     await x.page.waitForFunction(stage=>window.__events.some(e=>e.properties.stage===stage&&e.properties.action==='entered'),stage);
+     const records=await x.page.evaluate(()=>JSON.parse(sessionStorage.getItem('analytics-test-events')));
+     const intent=records.filter(e=>e.event==='reading_cta_clicked'&&e.properties.project_id===project);
+     assert.equal(intent.length,1,'one intent from the project CTA');
+     assert.equal(intent[0].properties.action,action);
+     const clicks=records.filter(e=>e.event==='journey_step'&&e.properties.stage===stage&&e.properties.action==='clicked');
+     const arrivals=records.filter(e=>e.event==='journey_step'&&e.properties.stage===stage&&e.properties.action==='entered');
+     assert.equal(clicks.length,1);assert.equal(arrivals.length,1);
+     assert.equal(clicks[0].properties.journey_id,arrivals[0].properties.journey_id);
+     assert.ok(clicks[0].properties.sequence<arrivals[0].properties.sequence);
+     assert.ok(!records.some(e=>e.event==='project_link_clicked'||e.event==='journey_step'&&e.properties.stage==='project_link'),'internal CTA must not record an exit');
+   }finally{await x.context.close();}
+ }
+ const external=await setup();
+ try{
+   await external.page.goto(canonical+'/projects/rim-rush/');await view(external.page);
+   // Browser popup target is blocked by the setup route; only the click is
+   // measured, never a visit to the linked game.
+   await external.page.getByRole('link',{name:/Try Rim Rush/}).click();
+   await captured(external.page,'project_link_clicked');
+   const records=await events(external.page);
+   const clicks=records.filter(e=>e.event==='project_link_clicked');
+   assert.equal(clicks.length,1);assert.equal(clicks[0].properties.project_id,'rim-rush');
+   assert.equal(clicks[0].properties.destination,'anshulmao_github_io');
+   assert.equal(records.filter(e=>e.event==='reading_cta_clicked'&&e.properties.action==='project_link').length,1);
+   assert.equal(records.filter(e=>e.event==='journey_step'&&e.properties.stage==='project_link'&&e.properties.action==='clicked').length,1);
+ }finally{await external.context.close();}
+ console.log(engine+': project → article/reef internal intent + arrival; one genuine outbound event');
+}
 try{
+ if(process.argv.includes('--project-ctas'))await checkProjectCtas();
+ else{
  const {context,page}=await setup();
  await page.goto(canonical+'/?utm_source=linkedin&utm_medium=social&utm_campaign=job-search&email=private-example@example.com');await view(page);
  await page.getByRole('link',{name:'About',exact:true}).first().click();
@@ -115,6 +161,7 @@ try{
  assert.ok(all.some(e=>e.properties.stage==='bookshelf'&&e.properties.action==='clicked'));
  await context.close();
  console.log(engine+': home → Writing → article → real playback/pause/resume → home → project; shared journey, one pageview, dark theme, no PII');
+ await checkProjectCtas();
  for(const privacy of ['gpc','dnt','off']){
    const x=await setup(canonical,privacy);
    await x.page.goto(canonical+'/blog/rim-rush/');await x.page.getByRole('button',{name:'Listen to this article'}).click();
@@ -134,4 +181,5 @@ try{
  await eager.page.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});assert.equal((await events(eager.page)).length,0);
  eager.release();await captured(eager.page,'article_audio_started');assert.equal((await events(eager.page)).filter(e=>e.event==='article_audio_started').length,1);await eager.context.close();
  console.log(engine+': off/GPC/DNT, preview exclusion, credits/privacy no capture, privacy toggle, and early play queue passed');
+ }
 }finally{await browser.close();}

@@ -62,7 +62,9 @@ export function captureReadingInteractions(track, enabled, project_id) {
     const home=sameSite&&['/','/index.html','/profile.html'].includes(url.pathname);
     const target_section=home&&NAV_SECTIONS.includes(url.hash.slice(1))?url.hash.slice(1):undefined;
     const section = link.closest('[data-reading-section]')?.dataset.readingSection;
-    const action = link.hasAttribute('data-project-link') ? 'project_link'
+    // A marked project CTA may stay within this portfolio (Writing or the reef).
+    // Only cross-origin HTTP(S) links count as outbound project clicks.
+    const action = !sameSite && ['https:', 'http:'].includes(url.protocol) && link.hasAttribute('data-project-link') ? 'project_link'
       : url.protocol === 'mailto:' ? 'email'
       : /^(www\.)?linkedin\.com$/.test(url.hostname) ? 'linkedin'
       : /\.pdf$/i.test(url.pathname) ? (link.hasAttribute('download') ? 'resume_download' : 'resume_open')

@@ -79,7 +79,13 @@ function revealSky(commit, animate, valid = () => true) {
     wash.addEventListener('animationend', clean, {once: true});
     setTimeout(clean, 800);
   };
-  if (typeof document.startViewTransition === 'function' && CSS.supports('selector(::view-transition-new(root))')) {
+  // The bookshelf combines cover transforms, filters and overlapping composited
+  // layers. The full-root theme transition repeatedly failed on 430px
+  // WebKit CI, though local controls passed. Use the same origin-based wash on
+  // this surface, without allocating a root snapshot; keep native paint for
+  // other surfaces and avoid relying on user-agent detection.
+  const snapshotSafe = !document.querySelector('[data-bookshelf]');
+  if (snapshotSafe && typeof document.startViewTransition === 'function' && CSS.supports('selector(::view-transition-new(root))')) {
     spillRoot.dataset.themeSpill = 'native';
     // During the snapshot reveal, leave the already-painted water in place
     // and pause canvas work. It resumes exactly once after the effect.
