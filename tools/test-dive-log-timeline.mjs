@@ -108,25 +108,38 @@ async function zoom(page,direction){
   const button=page.locator(`[data-timeline-zoom="${direction}"]`);await button.click();await settle(page);
 }
 async function pinched(page){
-  // Synthetic TouchEvents exercise the real touch handler where CDP isn't
-  // available (WebKit). Do not call a JS zoom function or mutate scroll state.
-  const can=await page.evaluate(()=>typeof Touch==='function'&&typeof TouchEvent==='function');
-  if(!can)return 'unavailable';
+  // Exercise the actual touch listeners. Some WebKit versions expose Touch
+  // and TouchEvent but throw on construction; a touch-shaped synthetic Event
+  // still exercises the same listener without calling the zoom implementation.
   const wrap=page.locator('.ds-line-wrap');await wrap.scrollIntoViewIfNeeded();
   const before=await geometry(page);
-  await wrap.evaluate(el=>{
+  const inputKind=await wrap.evaluate(el=>{
     const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+    const init=(distance)=>[-1,1].map((sign,i)=>({identifier:i+1,target:el,clientX:cx+sign*distance/2,clientY:cy,pageX:cx+sign*distance/2,pageY:cy}));
+    let nativeConstructors=false;
+    try {
+      const touches=init(50).map(point=>new Touch(point));
+      const event=new TouchEvent('touchstart',{touches,targetTouches:touches,changedTouches:touches,bubbles:true,cancelable:true});
+      nativeConstructors=event.targetTouches.length===2;
+    } catch { /* WebKit exposes constructors which can throw Illegal constructor. */ }
     const fire=(type,distance)=>{
-      const touches=[-1,1].map((sign,i)=>new Touch({identifier:i+1,target:el,clientX:cx+sign*distance/2,clientY:cy,pageX:cx+sign*distance/2,pageY:cy}));
-      el.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'?[]:touches,targetTouches:type==='touchend'?[]:touches,changedTouches:touches,bubbles:true,cancelable:true}));
+      const points=init(distance),touches=nativeConstructors?points.map(point=>new Touch(point)):points;
+      const active=type==='touchend'?[]:touches;
+      const options={touches:active,targetTouches:active,changedTouches:touches,bubbles:true,cancelable:true};
+      const event=nativeConstructors?new TouchEvent(type,options):new Event(type,options);
+      if(!nativeConstructors)Object.defineProperties(event,{
+        touches:{value:active},targetTouches:{value:active},changedTouches:{value:touches},
+      });
+      el.dispatchEvent(event);
     };
     fire('touchstart',50);fire('touchmove',100);fire('touchend',100);
+    return nativeConstructors?'synthetic TouchEvents':'synthetic touch-shaped Events';
   });
   await settle(page);const after=await geometry(page);
   assert.ok(after.trackWidth>before.trackWidth+1,'pinch apart zooms only the timeline');
   assert.equal(after.scale,before.scale,'pinch does not zoom the browser viewport');
   contained(after);assert.ok(Math.abs(after.centre-before.centre)<.04,`pinch keeps time under its midpoint (before ${before.centre.toFixed(3)}; after ${after.centre.toFixed(3)}; scroll ${before.scrollLeft}→${after.scrollLeft}; widths ${before.trackWidth}→${after.trackWidth}; viewport ${after.wrapWidth})`);
-  return 'pass (synthetic TouchEvents)';
+  return `pass (${inputKind})`;
 }
 async function nativeDrag(page){
   // Chromium only: trusted touch input through CDP, not DOM event dispatch.
