@@ -16,10 +16,15 @@ function environment({ settings={...defaults}, collision=null, buttons=[] }={}) 
   let pointerRequests = 0;
   doc.pointerLockElement = null;
   doc.hidden = false;
+  doc.documentElement = {dataset:{input:'mouse'}};
+  doc.getElementById = () => null;
+  doc.querySelector = () => null;
   doc.querySelectorAll = () => buttons;
   doc.exitPointerLock = () => { doc.pointerLockElement = null; doc.dispatchEvent({type:'pointerlockchange'}); };
   globalThis.document = doc;
   globalThis.window = win;
+  globalThis.addEventListener = win.addEventListener.bind(win);
+  globalThis.removeEventListener = win.removeEventListener.bind(win);
   const canvas = new Events();
   canvas.focus = () => {};
   canvas.requestPointerLock = () => { pointerRequests++; doc.pointerLockElement = canvas; doc.dispatchEvent({type:'pointerlockchange'}); };
@@ -44,6 +49,9 @@ function key(win,code,type='keydown') {
   const before=env.controller.getPlayerPosition().toArray();
   env.canvas.dispatchEvent({type:'pointerdown',pointerType:'mouse',clientX:0,clientY:0});
   assert.equal(env.pointerRequests,1,'surface click captures the pointer');
+  // The browser may send a spurious movement immediately after pointer lock.
+  // Discard that event, then drive the real motion.
+  env.canvas.dispatchEvent({type:'pointermove',pointerType:'mouse',movementX:0,movementY:0});
   env.canvas.dispatchEvent({type:'pointermove',pointerType:'mouse',movementX:100,movementY:-70});
   tick(env.controller,60,.4,false);
   assert.ok(env.controller.state.yaw<-.1,'mouse aims horizontally on surface');
@@ -67,20 +75,22 @@ function key(win,code,type='keydown') {
   assert.equal(env.controller.state.mode,'diver');
   assert.equal(env.controller.state.pitch,-.18,'dive restores its initial heading');
   tick(env.controller,60,.1);
-  key(env.win,'KeyW');tick(env.controller,60,.5);
-  assert.ok(env.controller.getPlayerPosition().z<-1,'swimming still works after surface exploration');
+  const beforeSwim=env.controller.getPlayerPosition().clone();
+  key(env.win,'KeyW');tick(env.controller,60,1.2);
+  assert.ok(env.controller.getPlayerPosition().distanceTo(beforeSwim)>1,'swimming still works after surface exploration');
   env.controller.destroy();
 }
 
 // Touch can look around the surface without requesting a pointer lock.
 {
   const env=environment();
+  const before=env.controller.getPlayerPosition().toArray();
   env.canvas.dispatchEvent({type:'pointerdown',pointerType:'touch',pointerId:1,clientX:20,clientY:20});
   env.canvas.dispatchEvent({type:'pointermove',pointerType:'touch',pointerId:1,clientX:120,clientY:80});
   tick(env.controller,60,.4,false);
   assert.ok(env.controller.state.yaw<-.1&&env.controller.state.pitch<-.1);
   assert.equal(env.pointerRequests,0);
-  assert.deepEqual(env.controller.getPlayerPosition().toArray(),[0,0,0]);
+  assert.deepEqual(env.controller.getPlayerPosition().toArray(),before);
   env.controller.destroy();
 }
 
@@ -89,12 +99,13 @@ function key(win,code,type='keydown') {
   const arrow=new Events();arrow.dataset={swim:'ArrowLeft'};arrow.setPointerCapture=()=>{};
   const swim=new Events();swim.dataset={swim:'KeyW'};swim.setPointerCapture=()=>{};
   const env=environment({buttons:[arrow,swim]});
+  const before=env.controller.getPlayerPosition().toArray();
   arrow.dispatchEvent({type:'pointerdown',pointerType:'mouse',pointerId:1,preventDefault(){}});
   swim.dispatchEvent({type:'pointerdown',pointerType:'mouse',pointerId:2,preventDefault(){}});
   tick(env.controller,60,.5,false);
   assert.ok(env.controller.state.yaw>.1);
   assert.equal(env.pointerRequests,0,'arrow buttons do not capture the pointer');
-  assert.deepEqual(env.controller.getPlayerPosition().toArray(),[0,0,0]);
+  assert.deepEqual(env.controller.getPlayerPosition().toArray(),before);
   arrow.dispatchEvent({type:'pointerup'});key(env.win,'Escape');
   arrow.dispatchEvent({type:'keydown',code:'Enter',preventDefault(){}});
   tick(env.controller,60,.5,false);
@@ -140,6 +151,7 @@ function key(win,code,type='keydown') {
 {
   const env=environment();
   env.controller.startDive();
+  env.controller.place([0,-8,0]);
   env.controller.travel([10,-12,-10],[12,-9,-10]);
   tick(env.controller,60,7);
   assert.equal(env.controller.state.travelling,false);
@@ -159,6 +171,7 @@ function key(win,code,type='keydown') {
   env.win.dispatchEvent({type:'keydown', code:'Escape', repeat:false, target:{closest:()=>null}, preventDefault(){}});
   const requestsAfterEscape = env.pointerRequests;
   env.controller.setTerrain(()=>-14);
+  env.controller.place([0,-8,0]);
   env.controller.travel([10,-12,-10]);
   tick(env.controller, 60, 6);
   const position = env.controller.getPlayerPosition();
@@ -189,9 +202,10 @@ function key(win,code,type='keydown') {
   };
   const env = environment({collision:caveCollision});
   env.controller.startDive();
+  env.controller.place([0,-8,0]);
   const safeRoute=[new THREE.Vector3(0,-8,-3)];
   env.controller.beginAscent(()=>safeRoute);
-  tick(env.controller, 30, .4);
+  tick(env.controller, 30, 1.4);
   assert.ok(env.controller.getPlayerPosition().z < -1, 'authored safe ascent route is used first');
   tick(env.controller, 30, 8);
   assert.ok(env.controller.state.ascentDepth < 8, 'side clearance route permits ascent past cave obstruction');

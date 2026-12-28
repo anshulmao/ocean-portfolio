@@ -14,6 +14,10 @@ function fixture({savedStatus=201,quota=true,uploadStatus=200}={}) {
     calls.push({url,init});
     if(url.includes('/rpc/'))return Response.json(quota);
     if(url.includes('/storage/'))return new Response(null,{status:uploadStatus});
+    if(url.includes('/portfolio_photos')) {
+      if(init.method==='GET') return Response.json([]);
+      if(savedStatus<300) return Response.json([JSON.parse(init.body)],{status:savedStatus});
+    }
     return new Response(null,{status:savedStatus});
   }});
   return {handler,calls};
@@ -68,14 +72,107 @@ test('quota rejection prevents writes',async()=>{
   const {handler,calls}=fixture({quota:false});assert.equal((await handler(request())).status,429);
   assert.equal(calls.length,1);assert.match(calls[0].url,/rpc/);
 });
-test('validates private JPEG uploads and removes objects when metadata save fails',async()=>{
+test('validates private JPEG uploads and leaves a recoverable object when metadata save fails',async()=>{
   const photo=new Uint8Array([255,216,1,2,255,217]);
   const headers={'content-type':'image/jpeg','x-request-id':id};
   const ok=fixture();assert.equal((await ok.handler(request('photo',photo,headers))).status,201);
   assert.match(ok.calls.find(call=>call.url.includes('/storage/')).url,/reef-photos/);
   assert.equal((await ok.handler(request('photo','bad',headers))).status,400);
   const fail=fixture({savedStatus:500});assert.equal((await fail.handler(request('photo',photo,headers))).status,503);
-  assert.equal(fail.calls.at(-1).init.method,'DELETE');
+  assert.ok(fail.calls.every(c=>c.init.method!=='DELETE'),'ambiguous writes must not delete another request’s committed object');
+});
+
+// Stateful private Storage and PostgREST fixtures: immutable object creation,
+// first-writer-wins metadata, independent ack losses and no real provider calls.
+function photoFixture() {
+  const objects=new Map(), rows=new Map(), calls=[];
+  const faults={upload:null,metadata:null,quota:true};
+  const handler=createIntakeHandler({url:'https://db.invalid',secret:'test-secret',publicKey:'public',fetcher:async(url,init)=>{
+    calls.push({url,init});
+    if(url.includes('/rpc/'))return Response.json(faults.quota);
+    if(url.includes('/storage/')){
+      const path=url.split('/').at(-1);
+      if(init.method==='GET'){
+        assert.match(url,/\/object\/authenticated\/reef-photos\//);
+        assert.equal(init.headers.apikey,'test-secret');
+        return objects.has(path)?new Response(objects.get(path)):new Response(null,{status:404});
+      }
+      assert.equal(init.method,'POST');
+      assert.equal(init.headers['x-upsert'],'false');
+      if(objects.has(path))return new Response(null,{status:409});
+      const fault=faults.upload;faults.upload=null;
+      if(fault==='throw-before')throw Error('upload interrupted before commit');
+      objects.set(path,new Uint8Array(init.body));
+      if(fault==='throw-after')throw Error('upload acknowledgement lost');
+      return new Response(null,{status:200});
+    }
+    if(init.method==='GET'){
+      const key=new URL(url).searchParams.get('id');
+      assert.match(key,/^eq\.[a-f0-9-]+$/);
+      const row=rows.get(key.slice(3));
+      return Response.json(row?[row]:[]);
+    }
+    assert.equal(init.method,'POST');
+    assert.match(init.headers.Prefer,/ignore-duplicates/);
+    const row={note:null,...JSON.parse(init.body)};
+    const fault=faults.metadata;faults.metadata=null;
+    if(fault==='throw-before')throw Error('metadata interrupted before commit');
+    if(fault==='http-error')return new Response(null,{status:500});
+    if(rows.has(row.id))return Response.json([]);
+    rows.set(row.id,row);
+    if(fault==='throw-after')throw Error('metadata acknowledgement lost');
+    return Response.json([row],{status:201});
+  }});
+  const photo=new Uint8Array([255,216,1,2,255,217]), different=new Uint8Array([255,216,3,4,255,217]);
+  const share=(image=photo,note='reef note',requestId=id)=>handler(request('photo',image,{'content-type':'image/jpeg','x-request-id':requestId,'x-photo-note':encodeURIComponent(note)}));
+  return {objects,rows,calls,faults,share,photo,different};
+}
+test('photo replay after completed save verifies immutable bytes and matching metadata, within quota',async()=>{
+  const f=photoFixture();
+  assert.equal((await f.share()).status,201);
+  assert.deepEqual(await (await f.share()).json(),{id,saved:true});
+  assert.equal(f.objects.size,1);assert.equal(f.rows.size,1);
+  assert.equal(f.calls.filter(c=>c.url.includes('/storage/')&&c.init.method==='POST').length,1);
+  assert.equal((await f.share(f.different)).status,503,'same length, different bytes cannot claim a saved photo');
+  assert.equal((await f.share(f.photo,'different note')).status,503);
+  f.objects.delete(id+'.jpg');
+  assert.equal((await f.share()).status,503,'existing row with missing object is not successful or overwritten');
+  assert.equal(f.objects.size,0);
+  f.faults.quota=false;
+  const start=f.calls.length;
+  assert.equal((await f.share()).status,429);
+  assert.ok(f.calls.slice(start).every(c=>c.url.includes('/rpc/')),'replays do not bypass quota');
+});
+test('photo reconciliation survives lost upload/metadata responses and retries a partial metadata failure',async()=>{
+  for(const failure of ['throw-before','http-error','throw-after']){
+    const f=photoFixture();f.faults.metadata=failure;
+    const response=await f.share();
+    assert.equal(response.status,failure==='throw-after'?201:503);
+    assert.equal(f.objects.size,1);
+    assert.equal(f.rows.size,failure==='throw-after'?1:0);
+    if(f.rows.size===0) assert.equal((await f.share(f.different)).status,503,'cannot use an incomplete UUID with a different JPEG');
+    assert.equal((await f.share()).status,201);
+    assert.equal(f.objects.size,1);assert.equal(f.rows.size,1);
+    assert.ok(f.calls.every(c=>c.init.method!=='DELETE'));
+  }
+  for(const failure of ['throw-before','throw-after']){
+    const f=photoFixture();f.faults.upload=failure;
+    assert.equal((await f.share()).status,failure==='throw-after'?201:503);
+    assert.equal((await f.share()).status,201);
+    assert.equal(f.rows.size,1);assert.equal(f.objects.size,1);
+  }
+});
+test('concurrent photo retries are idempotent, do not overwrite or delete a competing record',async()=>{
+  const same=photoFixture();
+  assert.deepEqual((await Promise.all([same.share(),same.share()])).map(r=>r.status),[201,201]);
+  assert.equal(same.objects.size,1);assert.equal(same.rows.size,1);
+  const competing=photoFixture();
+  assert.deepEqual((await Promise.all([competing.share(),competing.share(competing.different)])).map(r=>r.status).sort(),[201,503]);
+  assert.equal(competing.objects.size,1);assert.equal(competing.rows.size,1);
+  const notes=photoFixture();
+  assert.deepEqual((await Promise.all([notes.share(),notes.share(notes.photo,'another note')])).map(r=>r.status).sort(),[201,503]);
+  assert.equal(notes.objects.size,1);assert.equal(notes.rows.size,1);
+  for(const f of [same,competing,notes]) assert.ok(f.calls.every(c=>c.init.method!=='DELETE'));
 });
 test('a shared photo keeps an optional note of up to 40 words',async()=>{
   const photo=new Uint8Array([255,216,1,2,255,217]);
