@@ -265,6 +265,10 @@ dialog.ds[data-closing="true"]::backdrop{opacity:0;transition:opacity var(--moti
 .ds-foot div{display:flex;gap:8px;flex-wrap:wrap}
 
 @media (prefers-reduced-motion:reduce){
+  /* The global .01ms duration also activates the default "all" transition on
+     elements that normally have none. Some WebKit builds leave those colour
+     and width transitions unfinished; genuinely disable them in this log. */
+  dialog.ds,dialog.ds *,dialog.ds::backdrop,dialog.ds::before,dialog.ds::after,dialog.ds *::before,dialog.ds *::after{transition-property:none!important}
   dialog.ds[open],dialog.ds[open] .ds-step,dialog.ds[data-closing="true"],.ds-more[open] .ds-more-list,.ds-detail[data-swap="true"] :is(.art img,.copy),.ds-place{animation:none}
   .pz-stage img,:is(.ds-pin,.ds-glyph){transition:none !important}
   .postcard,.species{transition:none}
