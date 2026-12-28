@@ -1112,10 +1112,11 @@
     .daybreak-accordion details[open]::details-content { block-size: auto; }
     .daybreak-accordion summary {
       padding-bottom: 4px;
-      border-bottom: 12px solid transparent;
-      transition: border-bottom-width 260ms var(--daybreak-settle);
+      min-height: 44px;
+      margin-bottom: 12px;
+      transition: margin-bottom 260ms var(--daybreak-settle);
     }
-    .daybreak-accordion details[open] summary { border-bottom-width: 0; }
+    .daybreak-accordion details[open] summary { margin-bottom: 0; }
   }
 }
 @media (prefers-reduced-motion: reduce) { .daybreak-accordion summary svg { transition: none; } }
