@@ -87,16 +87,26 @@ function revealSky(commit, animate, valid = () => true) {
     try {
       const transition = document.startViewTransition(apply);
       runningSpill = transition;
-      let snapshotFailed = false;
+      let snapshotFailed = false, handled = false;
       void transition.ready.catch(() => { snapshotFailed = true; });
       void transition.updateCallbackDone.catch(apply);
       const done = () => {
-        if (ticket !== spillTicket) return;
+        if (ticket !== spillTicket || handled) return;
+        handled = true;
         runningSpill = undefined;
         if (snapshotFailed) startWash();
         else clean();
       };
       void transition.finished.then(done, () => { apply(); done(); });
+      // A stalled or backgrounded snapshot must not trap the palette or
+      // the live surface. Settle without motion rather than replaying it.
+      setTimeout(() => {
+        if (ticket !== spillTicket || handled) return;
+        handled = true;
+        transition.skipTransition();
+        apply();
+        clean();
+      }, 1800);
       return;
     } catch { /* Older implementations may throw before taking a snapshot. */ }
   }
@@ -772,13 +782,18 @@ if (shore && skySwitch && air && ambient) {
     // alternate poster is loading or its snapshot has not painted yet.
     if (remember) rememberSky(name);
     const ticket = ++action;
+    // Cancel the old visual immediately; the new request owns the palette.
+    if (remember) finishSpill();
     skySwitch.setAttribute('aria-busy', 'true');
     if (name === 'night' && !scenes.has(name)) {
       const node = night.content.firstElementChild.cloneNode(true);
       air.insertBefore(node, night);
       register(node, name);
     }
-    await scenes.get(name).ready;
+    // The reading area needs its palette immediately; no need to wait for
+    // decoding a hero poster wholly outside the viewport. Playback still
+    // awaits the poster if the visitor returns to the surface.
+    if (surfaceInViewport() && !submergedCamera) await scenes.get(name).ready;
     if (ticket !== action) return;
     const changed = active !== name;
     revealSky(() => {
