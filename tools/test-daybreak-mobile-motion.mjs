@@ -119,6 +119,50 @@ async function waitCanvas(page,theme){
     return canvas?.dataset.motionRenderer==='css'||(canvas?.classList.contains('is-playing')&&['webgl','2d'].includes(canvas.dataset.motionRenderer)&&Number(canvas.dataset.motionTime)>.2);
   },canvasScene(theme),{timeout:10000});
 }
+// A matching body palette and computed scene opacity do NOT prove the
+// browser has stopped displaying the old root View Transition snapshot.
+// Also, inactive canvases retain is-playing/motionTime from an earlier visit.
+// Wait for the actual theme lifecycle and one fresh frame at the current
+// viewport, before measuring the live compositor against its poster.
+async function waitCompositeReady(page,theme){
+  const selector=canvasScene(theme);
+  await page.waitForFunction(({theme,selector})=>{
+    const canvas=document.querySelector(selector),night=document.querySelector('[data-scene=night]');
+    const air=document.querySelector('[data-daybreak-air]'),toggle=document.querySelector('[data-daybreak-switch]');
+    const sky=document.body.dataset.daybreakSky==='night'?'night':'day';
+    return sky===theme && !document.documentElement.hasAttribute('data-theme-spill')
+      && toggle?.getAttribute('aria-checked')===String(theme==='night') && !toggle.hasAttribute('aria-busy') && air?.hasAttribute('data-surface-running')
+      && (night?Number(getComputedStyle(night).opacity)===(theme==='night'?1:0):theme==='day')
+      && canvas?.parentElement.querySelector('img')?.complete && canvas.parentElement.querySelector('img').naturalWidth>0
+      && (canvas.dataset.motionRenderer==='css'||(canvas.classList.contains('is-playing')&&['webgl','2d'].includes(canvas.dataset.motionRenderer)));
+  },{theme,selector},{timeout:10000});
+  const before=await page.locator(selector).getAttribute('data-motion-time');
+  await page.waitForFunction(({selector,before})=>{
+    const canvas=document.querySelector(selector),renderer=canvas?.dataset.motionRenderer;
+    if(renderer==='css')return true;
+    if(!canvas?.classList.contains('is-playing')||!['webgl','2d'].includes(renderer)
+      ||canvas.dataset.motionTime===before||!Number.isFinite(Number(canvas.dataset.motionTime)))return false;
+    if(renderer==='webgl'){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      const density=Math.min(devicePixelRatio||1,1.24,Math.sqrt(880000/(w*h)));
+      if(canvas.width!==Math.round(w*density)||canvas.height!==Math.round(h*density))return false;
+    }
+    return true;
+  },{selector,before},{timeout:10000});
+  // Yield a presentation opportunity after the newly fitted frame, rather
+  // than relying on a fixed delay from the switch click.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+}
+async function compositeState(page,theme){
+  return page.evaluate(({theme,selector})=>{
+    const canvas=document.querySelector(selector),night=document.querySelector('[data-scene=night]'),toggle=document.querySelector('[data-daybreak-switch]');
+    return {theme,sky:document.body.dataset.daybreakSky==='night'?'night':'day',spill:document.documentElement.dataset.themeSpill||null,
+      nightOpacity:night?Number(getComputedStyle(night).opacity):0,running:document.querySelector('[data-daybreak-air]')?.hasAttribute('data-surface-running'),
+      frame:canvas?.dataset.motionTime||null,renderer:canvas?.dataset.motionRenderer,playing:canvas?.classList.contains('is-playing'),
+      toggle:toggle?.getAttribute('aria-checked'),busy:toggle?.hasAttribute('aria-busy'),visible:!document.hidden,
+      viewport:[innerWidth,innerHeight],canvas:[canvas?.width,canvas?.height],cssCanvas:[canvas?.clientWidth,canvas?.clientHeight],dpr:devicePixelRatio,poster:canvas?.parentElement.querySelector('img')?.currentSrc?.split('/').at(-1)};
+  },{theme,selector:canvasScene(theme)});
+}
 async function switchNight(page){
   await page.getByRole('switch',{name:'Night sky'}).click();
   await page.waitForFunction(()=>document.body.dataset.daybreakSky==='night');
@@ -166,7 +210,7 @@ async function verifySingleHorizon(page,theme){
 // Assert the actual compositor boundary, not merely a moving clock. A
 // straight-alpha RGB value at the nearly-transparent edge can turn into a
 // disproportionately bright stripe in Safari's accelerated compositing.
-async function verifyCompositeSeam(page,theme){
+async function verifyCompositeSeam(page,theme,label){
   const canvas=page.locator(canvasScene(theme));
   const result=await canvas.evaluate(node=>{
     const renderer=node.dataset.motionRenderer;
@@ -204,11 +248,14 @@ async function verifyCompositeSeam(page,theme){
   // Raising the existing poster for the reference keeps the active canvas
   // in the compositor; hiding a GPU layer can freeze its WebKit backing.
   // The upper part of the fade must not draw a bright full-width line.
+  const before=await compositeState(page,theme);
   const rendered=await page.screenshot({scale:'css'});
-  let still;
+  const renderedState=await compositeState(page,theme);
+  let still,stillState;
   try{
     await canvas.evaluate(el=>el.parentElement.querySelector('img').style.zIndex='1');
     still=await page.screenshot({scale:'css'});
+    stillState=await compositeState(page,theme);
   }finally{await canvas.evaluate(el=>el.parentElement.querySelector('img').style.zIndex='');}
   const {width,height}=await sharp(rendered).metadata();
   const top=Math.max(0,Math.ceil(result.upper)),bottom=Math.min(height,Math.floor(result.lower));
@@ -224,7 +271,19 @@ async function verifyCompositeSeam(page,theme){
       maxRow=Math.max(maxRow,difference/(crop.width*3));
       positiveRow=Math.max(positiveRow,bright/(crop.width*3));
     }
-    assert.ok(maxRow<8 && positiveRow<5,'shoreline must blend without a bright horizontal stripe: '+JSON.stringify({maxRow,positiveRow}));
+    const settled=[before,renderedState,stillState].every(state=>state.sky===theme&&state.spill===null&&state.running
+      &&state.nightOpacity===(theme==='night'?1:0)&&state.viewport.join()===before.viewport.join()
+      &&state.canvas.join()===before.canvas.join()&&state.poster===before.poster&&state.renderer===before.renderer);
+    if(!settled||maxRow>=8||positiveRow>=5){
+      const detail={label,maxRow,positiveRow,crop,feather:result,before,renderedState,stillState};
+      if(shots){await fs.mkdir(shots,{recursive:true});await Promise.all([
+        fs.writeFile(path.join(shots,label+'-composite.png'),rendered),
+        fs.writeFile(path.join(shots,label+'-poster.png'),still),
+        fs.writeFile(path.join(shots,label+'-diagnostic.json'),JSON.stringify(detail,null,2))
+      ]);}
+      assert.ok(settled,'composite capture must use the completed matching theme and viewport: '+JSON.stringify(detail));
+      assert.ok(maxRow<8&&positiveRow<5,'shoreline must blend without a bright horizontal stripe: '+JSON.stringify(detail));
+    }
     console.log(theme+' rendered seam',JSON.stringify({maxRow,positiveRow}));
   }
   console.log(theme+' seam feather',JSON.stringify(result));
@@ -244,16 +303,45 @@ async function verifyResizedSeam(){
           await page.getByRole('switch').click();
           await page.waitForTimeout(650);
         }
-        // Wait for the CSS theme crossfade itself, not merely a fixed delay:
-        // a busy software renderer can still have its previous sky composited.
+        // Keep the old readiness checkpoint visible as a diagnostic. During a
+        // native ripple the CSS opacity can already match while the old root
+        // snapshot is still being shown and the previous canvas clock remains.
         await page.waitForFunction(theme=>{
           const scene=document.querySelector('[data-scene=night]');
           return scene?Number(getComputedStyle(scene).opacity)===(theme==='night'?1:0):theme==='day';
         },theme);
         await waitCanvas(page,theme);
+        const early=await compositeState(page,theme);
+        const label='seam-'+viewport.width+'x'+viewport.height+'-'+theme;
+        let earlyImage;
+        if(early.spill||!early.running||early.sky!==theme){
+          earlyImage=await page.screenshot({scale:'css'});
+          console.log(label+' old capture checkpoint still unsettled',JSON.stringify(early));
+        }
+        try{await waitCompositeReady(page,theme);}
+        catch(error){
+          const state=await compositeState(page,theme);
+          console.error(label+' compositor failed to settle',JSON.stringify(state));
+          if(shots){await fs.mkdir(shots,{recursive:true});await page.screenshot({path:path.join(shots,label+'-readiness-timeout.png'),scale:'css'});}
+          throw error;
+        }
+        if(earlyImage){
+          const settledImage=await page.screenshot({scale:'css'}),settled=await compositeState(page,theme);
+          const {width,height}=await sharp(earlyImage).metadata();
+          const crop={left:Math.round(width*.15),top:Math.round(height*.25),width:Math.floor(width*.7),height:Math.max(1,Math.floor(height*.10))};
+          const bands=await Promise.all([earlyImage,settledImage].map(image=>sharp(image).extract(crop).removeAlpha().raw().toBuffer({resolveWithObject:true})));
+          const comparison={early,settled,skyBand:difference(...bands)};
+          console.log(label+' after compositor settles',JSON.stringify(comparison));
+          if(shots){await fs.mkdir(shots,{recursive:true});await Promise.all([
+            fs.writeFile(path.join(shots,label+'-before-settle.png'),earlyImage),
+            fs.writeFile(path.join(shots,label+'-after-settle.png'),settledImage),
+            fs.writeFile(path.join(shots,label+'-readiness.json'),JSON.stringify(comparison,null,2))
+          ]);}
+        }
         for(let phase=0;phase<3;phase++){
-          await verifyCompositeSeam(page,theme);
-          await capture(page,'seam-'+viewport.width+'x'+viewport.height+'-'+theme+'-'+phase);
+          const label='seam-'+viewport.width+'x'+viewport.height+'-'+theme+'-'+phase;
+          await verifyCompositeSeam(page,theme,label);
+          await capture(page,label);
           await page.waitForTimeout(420);
         }
       }
@@ -353,7 +441,9 @@ async function verifyScrollCue(page) {
 
 try{
   browser=process.env.HERO_BROWSER==='chromium'?await launchBrowser():await webkit.launch();
-  if(baseline){
+  if(process.env.HERO_RESIZED_ONLY==='1'){
+    await verifyResizedSeam();
+  }else if(baseline){
     const f=await pageFor({mode:'no-startup'});
     await visibleMotion(f.page,'baseline-script-blocked',{expected:false});
     await close(f);
