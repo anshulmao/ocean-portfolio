@@ -26,7 +26,7 @@
 .daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
 /* The sky switch shows the sky it is set to; the other one sets behind it. */
 /* Reserve the fixed switch slot while the reading script is still loading. */
-.daybreak.home.bookshelf-page .daybreak-site-bar > .daybreak-switch[hidden] {
+.daybreak.home:is(.bookshelf-page,.daybreak-project) .daybreak-site-bar > .daybreak-switch[hidden] {
   display: inline-grid !important;
   visibility: hidden;
 }
@@ -46,4 +46,8 @@
 .daybreak.home .rim-rush-case-actions .dv-pill { font-weight: 800; }
 .daybreak.home .project-rim-rush .dv-find-art { background: #100e24; }
 .daybreak.home .project-rim-rush .dv-find-art img { object-fit: contain; }
+@media (max-width:470px) {
+  /* The square preview focuses on the title artwork, not the game chrome. */
+  .daybreak.home .project-rim-rush .dv-find-art img { object-fit:cover; object-position:center; transform:scale(1.29); transform-origin:50% 45%; }
+}
 

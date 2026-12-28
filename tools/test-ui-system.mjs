@@ -201,6 +201,14 @@ try {
           assert.equal(await page.evaluate(() => window.oceanArchive.current.section),section);
           await fit(page, '#landmark-dialog');
           await fit(page, '#landmark-dialog .arc-page');
+          if(section==='about' && touch){
+            const about=await page.locator('.arc-hero').evaluate( hero=>{
+              const bounds=hero.getBoundingClientRect(), contact=hero.querySelector('#arc-contact').getBoundingClientRect(), photo=hero.querySelector('.arc-portrait').getBoundingClientRect();
+              const actions=hero.querySelector('.arc-actions'), resume=actions.querySelector('.arc-pill--primary'), control=resume.getBoundingClientRect();
+              return {full:Math.abs(bounds.width-contact.width)<=2,below:contact.top>=photo.bottom-1,tap:control.width>=130&&control.height>=44,nowrap:getComputedStyle(resume).whiteSpace==='nowrap',overflow:actions.scrollWidth-actions.clientWidth};
+            });
+            if(viewport.width<=760||viewport.height<499)assert.ok(about.full&&about.below&&about.tap&&about.nowrap&&about.overflow<=1,JSON.stringify(about));
+          }
         }
         await page.evaluate(() => window.oceanArchive.open('projects','rae'));
         await fit(page, '#landmark-dialog .arc-page');

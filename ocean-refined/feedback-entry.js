@@ -8,7 +8,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function mountFeedbackEntry(track) {
   // Keep the playable Ocean summary and safety-stop experience unchanged.
-  if(!document.body.classList.contains('reading-page'))return mountDiveFeedbackEntry(track);
+  if(!document.body.classList.contains('reading-page') && !document.querySelector('[data-daybreak-feedback-slot]'))return mountDiveFeedbackEntry(track);
   let dialog, previous, origin='reading', step=0, category=null, requestId='', lastPayload='', sending=false;
   const style=document.createElement('style');
   style.textContent=`

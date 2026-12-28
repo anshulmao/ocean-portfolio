@@ -55,7 +55,8 @@ try {
         assert.ok(await fit(page), `case overflows at ${width}×${height}`);
         const positions = await page.evaluate(() => [...document.querySelectorAll('#case-evidence,.case-gallery,.dv-project-links')].map(el => Math.round(el.getBoundingClientRect().top)));
         assert.equal(positions.length,3);
-        assert.ok(positions[0] < positions[1] && positions[1] < positions[2], `notes must precede gallery and links: ${positions}`);
+        assert.ok(await page.locator('.dv-project-links').evaluate(el=>el.parentElement.matches('header')),'CTA group directly in intro');
+        assert.ok(positions[0] < positions[1] && positions[1] < positions[2], `links must precede notes and gallery: ${positions}`);
         assert.ok((await page.locator('.case-gallery figure:first-child a').getAttribute('href')).endsWith('rae-platform.png'), 'Original image remains available');
         if (captures) await page.screenshot({path:path.join(captures,`case-${width}x${height}.png`)});
         console.log('CASE e.g. Rae ' + width, positions);

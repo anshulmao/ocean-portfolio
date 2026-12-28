@@ -64,7 +64,8 @@ try {
       })(),
       sections: [...document.querySelectorAll('.daybreak-reading > section')].map((section) => section.id),
       aboutPortrait: document.querySelector('#about .daybreak-portrait img')?.getAttribute('alt'),
-      aboutCta: document.querySelector('#about a'),
+      aboutCta: [...document.querySelectorAll('#about a')].some(link => !link.closest('p')),
+      aboutCompany: document.querySelector('#about p a')?.getAttribute('href'),
       hasIntro: Boolean(document.querySelector('.daybreak-intro')),
       header: document.querySelector('header').textContent,
       barPaint: getComputedStyle(document.querySelector('.site-bar')).backgroundImage,
@@ -103,6 +104,11 @@ try {
     for (const id of ['about', 'projects', 'experience', 'contact']) {
       await page.locator(`.site-bar a[href="#${id}"]`).click();
       await page.waitForFunction((id) => document.querySelector('.site-bar [aria-current]')?.hash === '#' + id, id);
+      await page.waitForFunction(() => {
+        const link=document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
+        const bead=document.querySelector('.site-bar-bead').getBoundingClientRect();
+        return Math.abs(link.left-bead.left)<=1 && Math.abs(link.width-bead.width)<=1;
+      });
       const gap = await page.evaluate(() => {
         const link = document.querySelector('.site-bar [aria-current]').getBoundingClientRect();
         const bead = document.querySelector('.site-bar-bead').getBoundingClientRect();
@@ -152,6 +158,9 @@ try {
       assert.equal(await row.locator('a').count(), 0);
       assert.equal(await page.locator('footer a[href="/classic.html"], footer a[href="#top"]').count(), 0);
       assert.deepEqual(await page.locator('.daybreak-privacy a').evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/bookshelf/', '/privacy.html']);
+    } else {
+      assert.deepEqual(await row.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('href'))), ['/','/privacy.html']);
+      assert.ok(await row.evaluate(el=>el.querySelector('button').getBoundingClientRect().bottom < el.querySelector('a').getBoundingClientRect().top),'feedback above secondary links');
     }
     assert.equal(await feedback.evaluate(node => getComputedStyle(node).borderRadius), '999px');
     await feedback.click();
@@ -230,6 +239,7 @@ try {
     const structure = await assertPageStructure(page);
     assert.deepEqual(structure.sections, ['about', 'projects', 'experience']);
     assert.ok(structure.aboutPortrait && !structure.aboutCta && !structure.hasIntro);
+    assert.equal(structure.aboutCompany, 'https://twimbit.com');
     // The section and reading links share one row. The theme switch stays in the bar.
     assert.deepEqual(structure.bar.labels, ['About', 'Projects', 'Experience', 'Contact', 'Writing', 'Bookshelf']);
     assert.ok(structure.bar.offCentre <= 1, `bar is ${structure.bar.offCentre}px off centre at ${width}px`);
@@ -340,7 +350,7 @@ try {
       }
       await caseMode.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
-      await page.locator('.dv-crumb a').click();
+      await page.locator('.dv-crumb > a[href="/#projects"]').click();
       await page.waitForURL(entry + '#projects');
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
     }
@@ -437,9 +447,9 @@ try {
       const value = (property) => parseFloat(stage.style.getPropertyValue(property));
       return {
         lift: value('--camera-lift'), shallowLift: value('--camera-shallow-lift'),
-        depthLift: value('--camera-deep-lift'), seam: value('--camera-seam'),
-        mask: stage.style.getPropertyValue('--camera-mask'),
-        curve: stage.querySelector('[data-daybreak-edge]').getAttribute('d'),
+        depthLift: value('--camera-deep-lift'),
+        featherStart: value('--camera-feather-start'), featherEnd: value('--camera-feather-end'), fadeEnd: value('--camera-fade-end'),
+        mask: getComputedStyle(stage.querySelector('.daybreak-camera-under')).maskImage,
         zenith: stage.querySelector('.daybreak-camera-air').getBoundingClientRect().top,
         top: stage.getBoundingClientRect().top,
       };
@@ -469,12 +479,15 @@ try {
     assert.ok(crossing.lift < -110 && crossing.zenith < surface.zenith - 100, label + ': horizon and camera move upward');
     assert.ok(Math.abs(crossing.top) < 2, label + ': view stays pinned while the page scrolls');
     assert.ok(crossing.shallowLift < crossing.depthLift * 2, label + ': near and far layers move at different rates');
-    assert.ok(crossing.seam > .5 && crossing.curve?.startsWith('M '), label + ': waterline visibly crosses the frame');
+    assert.ok(crossing.featherStart > 0 && crossing.featherEnd < 100, label + ': soft waterline visibly crosses the frame');
+    assert.ok(crossing.featherEnd-crossing.featherStart>20&&crossing.mask.includes('linear-gradient'),label+': the crossing blends both moving layers across a broad band');
     await shot('crossing');
     await move(.84);
     const deep = await read();
-    assert.ok(deep.lift < crossing.lift && deep.curve !== crossing.curve, label + ': going deeper raises the waterline');
+    assert.ok(deep.lift < crossing.lift && deep.featherStart < crossing.featherStart, label + ': going deeper raises the waterline');
     await shot('submerged');
+    await move(1);
+    assert.equal((await read()).fadeEnd,0,label+': the stage clears to the actual page background');
     if (shotFolder) {
       await page.evaluate(() => document.querySelector('#about').scrollIntoView({ block: 'start' }));
       await page.waitForTimeout(700);

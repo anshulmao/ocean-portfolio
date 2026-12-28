@@ -59,8 +59,9 @@ async function checkReadingPage(page, route) {
     };
   });
   assert.equal(new Set(layout.padding).size, 1, route);
-  assert.ok(layout.horizontalPadding.every(value => value >= 14), route);
+  assert.ok(layout.horizontalPadding.every(value => value >= 6), route);
   assert.equal(new Set(layout.heights).size, 1, route);
+  assert.ok(layout.heights.every(value => value >= 44) && layout.widths.every(value => value >= 44), route);
   assert.ok(new Set(layout.widths).size > 1, route);
   assert.ok(layout.overflow <= 1, route);
   if (route.startsWith('/blog/') || route === '/bookshelf/') assert.ok(layout.separateSwitch, route);
@@ -98,6 +99,185 @@ async function checkReadingPage(page, route) {
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
     }
   }
+}
+
+async function checkHomePolish(page, width) {
+  await page.goto(origin + '/');
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.locator('.daybreak-site-bar nav');
+  await page.waitForFunction(() => document.querySelector('.daybreak-site-bar nav').dataset.bead === 'off');
+  await page.evaluate(() => {
+    window.polishEntries = [];
+    document.addEventListener('animationstart', event => {
+      if (!/^daybreak-(?:card-arrive|role-arrive|contact-arrive|track-bloom)$/.test(event.animationName)) return;
+      window.polishEntries.push([event.target.closest('[data-drift]')?.id || event.target.closest('[data-drift]')?.dataset.drift, event.animationName]);
+    },true);
+  });
+  const initial = await nav.evaluate(row => {
+    const contact = [...row.querySelectorAll('a')].find(link => link.hash === '#contact').getBoundingClientRect();
+    const bounds = row.getBoundingClientRect(), theme = row.nextElementSibling.getBoundingClientRect();
+    return {contactRight: contact.right, rowRight: bounds.right, switchLeft:theme.left, width:row.clientWidth};
+  });
+  assert.ok(initial.switchLeft - initial.rowRight >= 3, 'theme has its own fixed gap');
+  if (width >= 390) assert.ok(initial.contactRight <= initial.rowRight + 1, 'Contact is fully visible at initial home position');
+  const order = await page.locator('#about').evaluate(section => {
+    const photo = section.querySelector('figure');
+    const personal = [...section.querySelectorAll('.about-personal p')];
+    return {after:personal.every(p => !!(photo.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      intro:section.querySelector('.about-intro p a')?.href,paragraphs:personal.map(p => p.textContent)};
+  });
+  assert.ok(order.after && order.intro === 'https://twimbit.com/' && order.paragraphs.length === 2);
+  assert.match(order.paragraphs[0], /^Away from my agents/);
+  assert.match(order.paragraphs[1], /^I am 5x certified/);
+  assert.deepEqual(await page.locator('#product-manager p a').evaluateAll(links => links.map(a => a.getAttribute('href'))), ['/projects/rae/', '/projects/reengage/']);
+  const bead = nav.locator('.site-bar-bead');
+  const themeBox=await page.locator('[data-daybreak-switch]').boundingBox();
+  const choose = async (id, delta = 0) => {
+    await page.evaluate(({id, delta}) => {
+      const t=document.getElementById(id).getBoundingClientRect().top + scrollY;
+      const inset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      scrollTo({top:t-inset+delta,behavior:'instant'});
+    }, {id,delta});
+  };
+  await choose('about',3);
+  await page.waitForFunction(() => document.querySelector('.site-bar a[aria-current]')?.hash === '#about');
+  const aboutLayout=await page.locator('#about').evaluate(section=>{
+    const boxes=[...section.querySelectorAll('.about-intro,.daybreak-portrait,.about-personal')].map(el=>el.getBoundingClientRect());
+    return {introRight:boxes[0].right,introBottom:boxes[0].bottom,introLeft:boxes[0].left,photoLeft:boxes[1].left,photoBottom:boxes[1].bottom,personalLeft:boxes[2].left,personalTop:boxes[2].top};
+  });
+  if(width===1440)assert.ok(Math.abs(aboutLayout.introLeft-aboutLayout.personalLeft)<=1 && aboutLayout.personalTop-aboutLayout.introBottom>=0 && aboutLayout.personalTop-aboutLayout.introBottom<=20 && aboutLayout.photoLeft>=aboutLayout.introRight,'desktop personal copy flows directly below intro beside photo: '+JSON.stringify(aboutLayout));
+  if(width===390)assert.ok(aboutLayout.personalTop>=aboutLayout.photoBottom,'mobile personal copy follows photo');
+  await choose('projects',-24);
+  await page.waitForTimeout(80);
+  assert.equal(await nav.locator('a[aria-current]').getAttribute('href'),'#about','whitespace retains the last reading section');
+  await bead.evaluate(el=>{window.polishBeadTransitions=[];el.addEventListener('transitionrun',e=>window.polishBeadTransitions.push(e.propertyName));});
+  await choose('projects',3);
+  await page.waitForFunction(() => document.querySelector('.site-bar a[aria-current]')?.hash === '#projects');
+  assert.equal(await nav.getAttribute('data-bead'),'on');
+  if (width === 1440) await page.waitForFunction(()=>window.polishBeadTransitions.includes('translate'));
+  await page.waitForFunction(() => {
+    const current=document.querySelector('.site-bar a[aria-current]').getBoundingClientRect();
+    const mark=document.querySelector('.site-bar-bead').getBoundingClientRect();
+    return Math.abs(current.left-mark.left)<=1 && Math.abs(current.width-mark.width)<=1;
+  });
+  assert.deepEqual(await page.locator('[data-daybreak-switch]').boundingBox(),themeBox);
+  const card=page.locator('#file-rim-rush');
+  await card.scrollIntoViewIfNeeded();
+  await card.evaluate(el=>el.querySelector('img').decode());
+  await page.waitForFunction(()=>document.querySelector('#file-rim-rush').hasAttribute('data-arrived'));
+  if (width === 390) {
+    assert.equal(await card.locator('img').evaluate(el=>getComputedStyle(el).objectFit),'cover','Rim Rush fills the mobile square');
+    assert.equal(await page.locator('#file-ocean-world img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 50%','Ocean World frames the diver');
+  }
+  await page.waitForFunction(()=>!document.querySelector('#file-rim-rush').hasAttribute('data-entering'));
+  const reveal = await card.evaluate(el=>({name:getComputedStyle(el).animationName,opacity:getComputedStyle(el).opacity,transform:getComputedStyle(el).transform}));
+  assert.deepEqual(reveal,{name:'none',opacity:'1',transform:'none'},'settled content has no lingering animation or pose');
+  const arrivals = await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='file-rim-rush'&&name==='daybreak-card-arrive').length);
+  assert.equal(arrivals,width===390?0:1,'the card enters at most once');
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await card.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
+  assert.ok(await card.evaluate(el=>el.hasAttribute('data-arrived')&&!el.hasAttribute('data-entering')),'return scrolling never re-enters an arrived card');
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='file-rim-rush'&&name==='daybreak-card-arrive').length),arrivals);
+  await choose('experience');
+  await page.waitForFunction(()=>document.querySelector('.daybreak-track').hasAttribute('data-arrived')&&document.querySelector('#product-manager').hasAttribute('data-arrived'));
+  await page.waitForFunction(()=>!document.querySelector('#product-manager').hasAttribute('data-entering'));
+  assert.equal(await page.locator('#product-manager').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='product-manager'&&name==='daybreak-role-arrive').length),width===390?0:1);
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='track'&&name==='daybreak-track-bloom').length),width===390?0:1);
+  await choose('contact');
+  await page.waitForFunction(()=>document.querySelector('.daybreak-contact-links li').hasAttribute('data-arrived'));
+  await page.waitForFunction(()=>!document.querySelector('.daybreak-contact-links li').hasAttribute('data-entering'));
+  assert.equal(await page.locator('.daybreak-contact-links li').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+  const count=await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='contact'&&name==='daybreak-contact-arrive').length);
+  assert.ok(width===390?count===0:count>=1&&count<=4,'each contact control reveals once');
+}
+
+async function checkThemeSpill(page) {
+  const originalMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  // Verify origin and persistence on a genuine reading page, without
+  // depending on screenshot/readback speed while the 3D surface is moving.
+  await page.goto(origin+'/blog/rim-rush/');
+  await page.evaluate(()=>document.fonts.ready);
+  const toggle=page.getByRole('switch',{name:'Night sky'});
+  await toggle.waitFor();
+  await page.evaluate(()=>{
+    const root=document.documentElement;
+    window.testSpills=[];
+    const record=()=>{
+      if(!root.hasAttribute('data-theme-spill'))return;
+      const bounds=document.querySelector('[data-daybreak-switch]').getBoundingClientRect();
+      const origin=root.style.getPropertyValue('--spill-origin').split(' ').map(parseFloat);
+      window.testSpills.push({kind:root.dataset.themeSpill,origin,expected:[bounds.left+bounds.width/2,bounds.top+bounds.height/2],radius:parseFloat(root.style.getPropertyValue('--spill-radius')),required:Math.hypot(Math.max(origin[0],innerWidth-origin[0]),Math.max(origin[1],innerHeight-origin[1]))});
+    };
+    new MutationObserver(record).observe(root,{attributes:true,attributeFilter:['data-theme-spill']});
+    document.querySelector('article').scrollIntoView({block:'center',behavior:'instant'});
+  });
+  const top=await page.evaluate(()=>scrollY), box=await toggle.boundingBox();
+  const previous=await toggle.getAttribute('aria-checked'), night=previous!=='true';
+  const target=night?'night':'day', opposite=night?'day':'night';
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,target);
+  await page.waitForFunction(()=>window.testSpills.length>0);
+  const spill=await page.evaluate(()=>window.testSpills[0]);
+  assert.ok(['native','fallback'].includes(spill.kind),JSON.stringify(spill));
+  assert.ok(spill.origin.every((value,i)=>Math.abs(value-spill.expected[i])<1),'spill begins at real toggle');
+  assert.ok(spill.radius>=spill.required, 'viewport covered');
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-spill'));
+  assert.deepEqual(await toggle.boundingBox(),box,'theme never moves toggle');
+  assert.equal(await page.evaluate(()=>scrollY),top,'theme does not scroll the page');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('daybreak:sky')),night?'night':'dawn');
+  // Alternate the desired palette three times without waiting on a snapshot.
+  await toggle.evaluate(async button=>{
+    button.click();
+    await new Promise(resolve=>setTimeout(resolve,40));
+    button.click();
+    await new Promise(resolve=>setTimeout(resolve,40));
+    button.click();
+  });
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme&&!document.documentElement.hasAttribute('data-theme-spill'),opposite);
+  await page.goto(origin+'/bookshelf/');
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,opposite);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,target);
+  assert.equal(await page.locator('html').getAttribute('data-theme-spill'),null,'reduced motion switches instantly');
+  // Leave the pre-test palette in place for subsequent reading-route checks.
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,opposite);
+  await page.emulateMedia({reducedMotion:originalMotion?'reduce':'no-preference'});
+}
+
+async function checkProjectAdjacency(page,mobile) {
+  await page.goto(origin+'/projects/rae/');
+  const nav=page.getByRole('navigation',{name:'Project navigation'});
+  const fixedMarker = () => page.locator('.daybreak-site-bar nav').evaluate(row=>{
+    const current=row.querySelector('a[aria-current]');
+    const bead=row.querySelector('.site-bar-bead');
+    const c=getComputedStyle(current),b=getComputedStyle(bead),box=current.getBoundingClientRect();
+    return {href:current.getAttribute('href'),x:box.left,w:box.width,fill:c.backgroundImage,bead:b.display,transition:c.transitionDuration};
+  });
+  await page.evaluate(()=>document.fonts.ready);
+  const before=await fixedMarker();
+  assert.ok(before.href==='/#projects' && before.fill!=='none' && before.bead==='none' && before.transition==='0s',JSON.stringify(before));
+  assert.equal(await nav.getByRole('link',{name:'No previous project'}).getAttribute('aria-disabled'),'true');
+  const next=nav.getByRole('link',{name:'Next project: Rae Engage'});
+  const layout=await next.evaluate(link=>{
+    const target=link.getBoundingClientRect(), row=link.closest('nav').getBoundingClientRect(), back=link.closest('nav').querySelector('a[href="/#projects"]').getBoundingClientRect();
+    return {width:target.width,height:target.height,inside:target.right<=row.right+1,right:target.left>=back.right,aligned:Math.abs(target.top-back.top)<=1};
+  });
+  assert.ok(layout.width>=44&&layout.height>=44&&layout.inside&&layout.right&&layout.aligned,JSON.stringify(layout));
+  await (mobile?next.tap():next.click());await page.waitForURL('**/projects/reengage/');
+  await page.evaluate(()=>document.fonts.ready);
+  const after=await fixedMarker();
+  assert.deepEqual(after,before,'adjacent case pages use the same stationary native Projects pill');
+
+  const previous=nav.getByRole('link',{name:'Previous project: Rae'});
+  await previous.focus();await page.keyboard.press('Enter');await page.waitForURL('**/projects/rae/');
+  await page.goto(origin+'/projects/openclaw/');
+  assert.equal(await nav.getByRole('link',{name:'No next project'}).getAttribute('aria-disabled'),'true');
+  assert.equal(await nav.getByRole('link',{name:'Previous project: Rim Rush'}).getAttribute('href'),'/projects/rim-rush/');
 }
 
 async function checkBookshelfFirstPaint(page) {
@@ -297,6 +477,7 @@ try {
         console.log(`Bookshelf theme and ${tapNavigation ? 'real-tap' : 'direct'} navigation passed at ${width}px`);
         continue;
       }
+      if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {

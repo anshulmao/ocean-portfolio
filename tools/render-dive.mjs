@@ -61,7 +61,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // The sheet's pill: filled for the action the page is for.
   const pill = (link, prefix, primary = false, stripDiagonal = false) => {
     const url = localURL(link.url, prefix); if (!url) return '';
-    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}><span>${escape(link.label)}</span>${!stripDiagonal || linkIcon(link) !== 'diagonal' ? icon(linkIcon(link)) : ''}${newTab(url)}</a>`;
+    return `<a class="dv-pill${primary ? ' dv-pill--primary' : ''}" href="${escape(url)}"${link.analyticsProjectLink ? ` data-project-link="${link.analyticsProjectLink}"` : ''}${link.download ? ' download' : ''}${external(url)}>${link.icon === 'dive-flag' ? '<i class="dive-flag" aria-hidden="true"></i>' : ''}<span>${escape(link.label)}</span>${link.icon !== 'dive-flag' && (!stripDiagonal || linkIcon(link) !== 'diagonal') ? icon(linkIcon(link)) : ''}${newTab(url)}</a>`;
   };
   const pills = (links, prefix, label, primaryFirst = false, stripDiagonal = false) => {
     const items = (links ?? []).map((link, i) => pill(link, prefix, primaryFirst && i === 0, stripDiagonal)).filter(Boolean);
@@ -176,16 +176,24 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original </a><form method="dialog"><button type="submit" data-screen-close>Close image</button></form></div>
       <div class="screen-lightbox-content"></div><p id="screen-lightbox-caption"></p>
     </dialog>` : '';
-    const links = entry.links.map(link => ({...link, analyticsProjectLink: 'links'}));
-    const playable = rimRush ? links.shift() : null;
-    const play = playable ? `<div class="rim-rush-case-actions">${pill({...playable, label: 'Try Rim Rush', icon: 'basketball'}, prefix, true, true)}</div>` : '';
-    const related = stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
+    const reef = entry.id === 'ocean-world';
+    const links = (reef ? [] : entry.links.filter(link => !rimRush || !link.url.startsWith('https://github.com/')))
+      .map((link, i) => ({...link, ...(rimRush && i === 0 ? {label: 'Try Rim Rush', icon: 'basketball'} : {}), analyticsProjectLink: 'links'}));
+    if (rimRush) links.push({label: 'Read blog post', url: '/blog/rim-rush/', analyticsProjectLink: 'links'});
+    const related = !rimRush && stories.length ? `<div class="case-related-writing">${stories.map(({route, title}) =>
       `<a href="${escape(route)}" aria-label="Read the story: ${title}">${stories.length === 1 ? 'Read the story' : title}</a>`).join('')}</div>` : '';
-    if (entry.id === 'ocean-world') links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world'});
+    if (reef) links.unshift({label: 'Dive in', url: '/ocean.html#finds/ocean-world', icon: 'dive-flag', analyticsProjectLink: 'links'});
     const first = media[screens[0]];
+    const adjacent = (direction, item) => {
+      const previous = direction === 'Previous';
+      const chevron = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${previous ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}"/></svg>`;
+      return item
+        ? `<a class="case-page-arrow" href="/projects/${escape(item.id)}/" rel="${previous ? 'prev' : 'next'}" aria-label="${direction} project: ${escape(item.title)}" title="${direction}: ${escape(item.title)}">${chevron}</a>`
+        : `<span class="case-page-arrow" role="link" aria-disabled="true" aria-label="No ${direction.toLowerCase()} project">${chevron}</span>`;
+    };
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
-      <nav class="dv-crumb"><a href="/#projects">&larr; All projects</a></nav>
-      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p>${play}${related}</header>
+      <nav class="dv-crumb" aria-label="Project navigation"><a href="/#projects">&larr; All projects</a><div class="case-page-navigation" role="group" aria-label="Adjacent projects">${adjacent("Previous", projects[index-1])}${adjacent("Next", projects[index+1])}</div></nav>
+      <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p><section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', true, true)}</section>${related}</header>
       <div class="case-notes">
         <section id="story-what"><h2>${escape(product.label)}</h2>${lines(product)}</section>
         <section id="case-evidence"><h2 id="story-role">${escape(contribution.label)}</h2>${lines(contribution, true)}</section>
@@ -193,7 +201,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
         <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
         <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
-      <section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', !rimRush, true)}</section>
+      ${entry.id === 'ocean-world' ? '<aside class="case-credits"><a href="/assets/models/CREDITS.md">Model credits</a></aside>' : ''}
     </article>`;
   };
 

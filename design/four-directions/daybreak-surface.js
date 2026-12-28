@@ -9,13 +9,120 @@ function savedSky() {
   try { return sessionStorage.getItem(themeKey) === 'night' ? 'night' : 'dawn'; }
   catch { return 'dawn'; }
 }
+function rememberSky(name) {
+  try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
+}
 function paintSky(name, remember = false) {
   document.body.dataset.daybreakSky = name === 'night' ? 'night' : 'day';
   skySwitch?.setAttribute('aria-checked', String(name === 'night'));
-  if (remember) {
-    try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
-  }
+  if (remember) rememberSky(name);
 }
+// A single same-document theme transition wraps a synchronous palette commit.
+// Only explicit input animates; restoration and reduced-motion paint directly.
+const spillRoot = document.documentElement;
+const spillReduced = matchMedia('(prefers-reduced-motion: reduce)');
+let spillTicket = 0, runningSpill, fallbackSpill;
+function clearSpill() {
+  const wasSpilling = spillRoot.hasAttribute('data-theme-spill');
+  spillRoot.removeAttribute('data-theme-spill');
+  spillRoot.style.removeProperty('--spill-origin');
+  spillRoot.style.removeProperty('--spill-radius');
+  if (wasSpilling) document.dispatchEvent(new Event('daybreak-theme-spill'));
+}
+function finishSpill() {
+  ++spillTicket;
+  runningSpill?.skipTransition();
+  runningSpill = undefined;
+  fallbackSpill?.remove();
+  fallbackSpill = undefined;
+  clearSpill();
+}
+function revealSky(commit, animate, valid = () => true) {
+  // Supersede rather than queue an old colour. Native skipTransition can
+  // still invoke its callback, so every commit also checks its token.
+  finishSpill();
+  const ticket = spillTicket;
+  if (!valid()) return;
+  let committed = false;
+  const apply = () => {
+    if (ticket !== spillTicket || committed || !valid()) return;
+    committed = true;
+    commit();
+  };
+  if (!animate || spillReduced.matches || navigator.connection?.saveData || document.hidden || !skySwitch) {
+    apply();
+    return;
+  }
+  const box = skySwitch.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+  spillRoot.style.setProperty('--spill-origin', `${x}px ${y}px`);
+  spillRoot.style.setProperty('--spill-radius', `${radius}px`);
+  const clean = () => {
+    if (ticket !== spillTicket) return;
+    runningSpill = undefined;
+    fallbackSpill?.remove();
+    fallbackSpill = undefined;
+    clearSpill();
+  };
+  const startWash = () => {
+    if (ticket !== spillTicket || !valid()) return;
+    if (spillReduced.matches || document.hidden) { apply(); clean(); return; }
+    spillRoot.dataset.themeSpill = 'fallback';
+    document.dispatchEvent(new Event('daybreak-theme-spill'));
+    apply();
+    const wash = document.createElement('i');
+    wash.className = 'daybreak-theme-wash';
+    wash.setAttribute('aria-hidden','true');
+    document.body.append(wash);
+    fallbackSpill = wash;
+    wash.addEventListener('animationend', clean, {once: true});
+    setTimeout(clean, 800);
+  };
+  if (typeof document.startViewTransition === 'function' && CSS.supports('selector(::view-transition-new(root))')) {
+    spillRoot.dataset.themeSpill = 'native';
+    // During the snapshot reveal, leave the already-painted water in place
+    // and pause canvas work. It resumes exactly once after the effect.
+    document.dispatchEvent(new Event('daybreak-theme-spill'));
+    try {
+      const transition = document.startViewTransition(apply);
+      runningSpill = transition;
+      let snapshotFailed = false, handled = false;
+      void transition.ready.catch(() => { snapshotFailed = true; });
+      void transition.updateCallbackDone.catch(apply);
+      const done = () => {
+        if (ticket !== spillTicket || handled) return;
+        handled = true;
+        runningSpill = undefined;
+        if (snapshotFailed) startWash();
+        else clean();
+      };
+      void transition.finished.then(done, () => { apply(); done(); });
+      // A stalled or backgrounded snapshot must not trap the palette or
+      // the live surface. Settle without motion rather than replaying it.
+      setTimeout(() => {
+        if (ticket !== spillTicket || handled) return;
+        handled = true;
+        transition.skipTransition();
+        apply();
+        clean();
+      }, 1800);
+      return;
+    } catch { /* Older implementations may throw before taking a snapshot. */ }
+  }
+  // Unsupported engines commit once and show a lightweight expanding accent
+  // wash, rather than cloning the page or painting a giant bitmap.
+  startWash();
+}
+spillReduced.addEventListener?.('change', (event) => {
+  if (!event.matches) return;
+  if (runningSpill) runningSpill.skipTransition();
+  else if (fallbackSpill) finishSpill();
+});
+window.addEventListener('pagehide', finishSpill);
+// A hidden document or changing viewport must not hold a stale snapshot.
+window.addEventListener('resize', () => { if (runningSpill) runningSpill.skipTransition(); }, {passive:true});
+
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
@@ -46,7 +153,7 @@ if (shore && skySwitch && air && ambient) {
   let submergedCamera = false, action = 0, request = 0;
 
   const systemAllowsMotion = () => !reduced.matches && !connection?.saveData;
-  const mayAnimate = () => systemAllowsMotion() && !submergedCamera && pageActive && !document.hidden && visible;
+  const mayAnimate = () => systemAllowsMotion() && spillRoot.dataset.themeSpill !== 'native' && !submergedCamera && pageActive && !document.hidden && visible;
 
   // Where the sea meets the sky in each picture, as a share of its height.
   const horizonOf = (poster) => poster.naturalHeight > poster.naturalWidth ? .608 : .466;
@@ -501,10 +608,8 @@ if (shore && skySwitch && air && ambient) {
   }
 
   // Reversible scroll progress drives a virtual camera, not a timed transition.
-  // The waterline mask and its highlight use the same wave points.
+  // The traveling optical feather and camera motion share scroll progress.
   const stage = waterline.querySelector('.daybreak-camera');
-  const edge = stage.querySelector('[data-daybreak-edge]');
-  const band = stage.querySelector('[data-daybreak-band]');
   const clamp = (value) => Math.max(0, Math.min(1, value));
   const ease = (value) => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const ramp = (value, start, end) => ease((value - start) / (end - start));
@@ -587,20 +692,23 @@ if (shore && skySwitch && air && ambient) {
     lastStageHeight = height;
     const p = ease(progress);
     const y = 110 - 128 * p;
-    const swell = 1.4 + 1.8 * Math.sin(Math.PI * p);
-    const points = Array.from({ length: 31 }, (_, i) => {
-      const x = i * 100 / 30;
-      const wave = Math.sin(x * .073 + p * 3.2) + .40 * Math.sin(x * .173 + .6 - p * 3) + .11 * Math.sin(x * .37 + p * 4.3);
-      return [x, y + wave * swell + (x - 50) * .048];
-    });
-    const mask = points.map(([x, depth]) => `${x.toFixed(2)}% ${depth.toFixed(2)}%`).join(', ');
-    const path = (curve, shift = 0) =>
-      curve.map(([x, depth]) => `${x.toFixed(2)} ${(depth + shift).toFixed(2)}`).join(' L ');
+    // Keep the water broad enough to blend both moving images, then finish
+    // by revealing the real background behind the pinned stage.
+    const feather = 17 * ramp(progress, .02, .23);
+    const featherStart = y - feather;
+    const featherEnd = y + feather * .6;
+    const paper = ramp(progress, .56, 1);
+    const airFade = ramp(progress, .005, .12);
     const change = {
       '--camera-lift': `${(-height * (.69 * p)).toFixed(2)}px`,
       '--camera-pitch': `${(8.5 * p).toFixed(2)}deg`,
       '--camera-near': (1 + p * .19).toFixed(4),
-      '--camera-mask': `polygon(${mask},100% 100%,0 100%)`,
+      '--camera-air-feather': `${(airFade * 18).toFixed(2)}%`,
+      '--camera-air-end': (1 - airFade).toFixed(4),
+      '--camera-feather-start': `${featherStart.toFixed(2)}%`,
+      '--camera-feather-end': `${Math.max(featherStart + 1, featherEnd).toFixed(2)}%`,
+      '--camera-fade-span': `${(paper * 72).toFixed(2)}%`,
+      '--camera-fade-end': (1 - paper).toFixed(4),
       '--camera-shallows': (.98 - .34 * ramp(progress, .48, 1)).toFixed(4),
       '--camera-shallow-lift': `${(-height * .31 * p).toFixed(2)}px`,
       '--camera-shallow-scale': (1.07 + p * .27).toFixed(4),
@@ -611,17 +719,15 @@ if (shore && skySwitch && air && ambient) {
       '--camera-light-shear': `${(54 * p).toFixed(2)}px`,
       '--camera-roll': `${(9 * p).toFixed(2)}deg`,
       '--camera-rays': (.63 * ramp(progress, .12, .54) * (1 - .34 * ramp(progress, .67, 1))).toFixed(4),
-      '--camera-seam': (.67 * ramp(progress, .08, .25) * (1 - ramp(progress, .76, .98))).toFixed(4),
-      '--camera-paper': ramp(progress, .65, 1).toFixed(4),
+      '--camera-paper': paper.toFixed(4),
     };
     for (const [property, value] of Object.entries(change)) stage.style.setProperty(property, value);
-    edge.setAttribute('d', `M ${path(points)}`);
-    band.setAttribute('d', `M ${path(points, -1.2)} L ${path([...points].reverse(), 2.4)} Z`);
     stage.dataset.cameraProgress = progress.toFixed(3);
     if (progress < .9) updateChromatic();
     waterline.style.setProperty('--camera-copy-lift', `${(-height * .146 * ramp(progress, .27, .87)).toFixed(2)}px`);
-    // Keep rendering until even the crest has left the stage.
-    const below = points.every(([, depth]) => depth < 0);
+    // Keep the living surface rendering until even the feather has passed
+    // above the frame. The 2° incline needs a few extra percentage points.
+    const below = featherEnd < -3;
     if (below !== submergedCamera) {
       submergedCamera = below;
       void playback();
@@ -672,25 +778,36 @@ if (shore && skySwitch && air && ambient) {
   syncCameraMode();
   async function selectSky(name, remember = false) {
     desired = name;
+    // Keep the user's latest selection even if they navigate while the
+    // alternate poster is loading or its snapshot has not painted yet.
+    if (remember) rememberSky(name);
     const ticket = ++action;
+    // Cancel the old visual immediately; the new request owns the palette.
+    if (remember) finishSpill();
     skySwitch.setAttribute('aria-busy', 'true');
     if (name === 'night' && !scenes.has(name)) {
       const node = night.content.firstElementChild.cloneNode(true);
       air.insertBefore(node, night);
       register(node, name);
     }
-    await scenes.get(name).ready;
+    // The reading area needs its palette immediately; no need to wait for
+    // decoding a hero poster wholly outside the viewport. Playback still
+    // awaits the poster if the visitor returns to the surface.
+    if (surfaceInViewport() && !submergedCamera) await scenes.get(name).ready;
     if (ticket !== action) return;
-    active = name;
-    paintSky(name, remember);
-    skySwitch.removeAttribute('aria-busy');
-    void playback();
+    const changed = active !== name;
+    revealSky(() => {
+      active = name;
+      paintSky(name, remember);
+      skySwitch.removeAttribute('aria-busy');
+      void playback();
+    }, remember && changed, () => ticket === action);
   }
   skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
   if (savedSky() === 'night') void selectSky('night');
   window.addEventListener('pageshow', (event) => {
     pageActive = true;
-    if (event.persisted && savedSky() !== active) void selectSky(savedSky());
+    if (event.persisted && (savedSky() !== active || skySwitch.hasAttribute('aria-busy'))) void selectSky(savedSky());
     syncVisibility(true);
   });
   window.addEventListener('pagehide', () => { pageActive = false; void playback(); });
@@ -698,14 +815,55 @@ if (shore && skySwitch && air && ambient) {
     // The observer pauses offscreen work; it is not a prerequisite to start.
     const surfaceObserver = new IntersectionObserver(() => syncVisibility());
     surfaceObserver.observe(shore);
+    const pendingEntries = new Map();
+    const finishEntry = (part) => {
+      const end = pendingEntries.get(part);
+      if (end) {
+        part.removeEventListener('animationend',end);
+        part.removeEventListener('animationcancel',end);
+      }
+      part.removeAttribute('data-entering');
+      pendingEntries.delete(part);
+    };
     const reading = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.dataset.arrived = '';
-        reading.unobserve(entry.target);
+        const part = entry.target;
+        reading.unobserve(part);
+        if (part.hasAttribute('data-arrived')) continue;
+        part.dataset.arrived = '';
+        if (systemAllowsMotion()) {
+          const track = part.dataset.drift === 'track';
+          const lastBubble = track ? part.querySelector('.dv-track-dot i:last-of-type') : null;
+          const end = event => {
+            if (track ? (lastBubble ? event.target === lastBubble && event.animationName === 'bubble-rise' : event.animationName === 'daybreak-track-bloom')
+              : event.target === part && /^daybreak-(lift|card-arrive|role-arrive|contact-arrive|portrait)$/.test(event.animationName)) finishEntry(part);
+          };
+          pendingEntries.set(part,end);
+          part.addEventListener('animationend',end);
+          part.addEventListener('animationcancel',end);
+          part.dataset.entering = '';
+          // Retire on the actual animation's completion, not a wall-clock
+          // timer that might elapse before a slow browser paints its frame.
+        }
+        part.removeAttribute('data-entry-pending');
       }
-    }, { threshold: .12 });
-    for (const part of document.querySelectorAll('[data-drift]')) reading.observe(part);
+    }, { rootMargin: '0px 0px 12px 0px', threshold: 0 });
+    // Do not dim or translate content that may already have been painted at
+    // startup (including BFCache/restored scroll and fragment navigation).
+    // Prepare only below-viewport reading units before observing them.
+    const parts = [...document.querySelectorAll('[data-drift]')].map(part =>
+      [part, part.getBoundingClientRect().top]);
+    for (const [part, top] of parts) {
+      if (top <= innerHeight + 12) part.dataset.arrived = '';
+      else { part.dataset.entryPending = ''; reading.observe(part); }
+    }
+    // Motion disabled mid-entry must settle immediately, with no later replay.
+    const settleEntries = () => {
+      if (!systemAllowsMotion()) for (const part of pendingEntries.keys()) finishEntry(part);
+    };
+    watchQuery(reduced, settleEntries);
+    connection?.addEventListener?.('change', settleEntries);
   }
   function updateSystemMotion() {
     if (!systemAllowsMotion()) cancelHint();
@@ -715,6 +873,7 @@ if (shore && skySwitch && air && ambient) {
   watchQuery(reduced, updateSystemMotion);
   connection?.addEventListener?.('change', updateSystemMotion);
   document.addEventListener('visibilitychange', () => syncVisibility(true));
+  document.addEventListener('daybreak-theme-spill', () => void playback());
   syncVisibility(true);
 } else if (skySwitch) {
   let theme = savedSky();
@@ -722,7 +881,10 @@ if (shore && skySwitch && air && ambient) {
   skySwitch.hidden = false;
   skySwitch.addEventListener('click', () => {
     theme = theme === 'dawn' ? 'night' : 'dawn';
-    paintSky(theme, true);
+    const next = theme;
+    rememberSky(next);
+    const changed = document.body.dataset.daybreakSky !== (next === 'night' ? 'night' : 'day');
+    revealSky(() => paintSky(next, true), changed);
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) { theme = savedSky(); paintSky(theme); }
@@ -928,36 +1090,43 @@ if (sectionNav) {
     }).observe(sectionNav);
   } else window.addEventListener('resize', layout);
   document.fonts?.ready.then(layout);
-  const targets = new Map(links.filter((link) => link.hash && link.pathname === location.pathname)
-    .map((link) => [document.querySelector(link.hash), link]).filter(([section]) => section));
-  if (targets.size && typeof IntersectionObserver === 'function') {
-    const last = [...targets.keys()].pop();
-    if (shore) targets.set(shore, undefined);
-    const order = [...targets.keys()].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
-    const held = new Set();
-    let ended = false, reading, asked = 0;
+  const sections = links.filter(link => link.hash && link.pathname === location.pathname)
+    .map(link => ({link, section: document.querySelector(link.hash)})).filter(item => item.section);
+  if (sections.length) {
+    // The current section persists through its lower whitespace until the next
+    // heading crosses the reading line. This keeps one bead sliding between
+    // tabs instead of switching it off whenever the line falls into a gap.
+    let asked = 0, readingLine = 0, lastScroll = Infinity, stops = [];
     const settle = () => {
-      const section = ended ? last : order.filter((each) => held.has(each)).pop();
-      mark(section ? targets.get(section) : undefined);
+      asked = 0;
+      const y = scrollY;
+      let next;
+      for (const {link, top} of stops) {
+        if (top <= y + readingLine) next = link;
+        else break;
+      }
+      if (lastScroll - y <= 2 && y > 0) next = sections.at(-1).link;
+      mark(next);
     };
-    // What lies on one line across the page is being read. The line is close under the bar, where a section arrives when
-    // its link is pressed: on a tall window, any lower and it would already lie on the next one.
-    const watch = () => {
-      reading?.disconnect();
-      held.clear();
-      const line = Math.round(Math.min(innerHeight * .38, sectionNav.getBoundingClientRect().bottom + 160));
-      reading = new IntersectionObserver((entries) => {
-        for (const entry of entries) held[entry.isIntersecting ? 'add' : 'delete'](entry.target);
-        settle();
-      }, { rootMargin: `${-line}px 0px ${line + 1 - innerHeight}px 0px` });
-      for (const section of order) reading.observe(section);
+    const schedule = () => { if (!asked) asked = requestAnimationFrame(settle); };
+    // Measure only after a layout change. Scrolling itself reads scrollY and
+    // updates the pill only when the selected section actually changes.
+    const measure = () => {
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 80;
+      readingLine = Math.min(innerHeight * .65, inset + 10);
+      lastScroll = document.documentElement.scrollHeight - innerHeight;
+      stops = sections.map(({link, section}) => ({link, top: section.getBoundingClientRect().top + scrollY}));
+      schedule();
     };
-    watch();
-    window.addEventListener('resize', () => { cancelAnimationFrame(asked); asked = requestAnimationFrame(watch); });
-    // At the end of the page the last section may be too short to reach the line.
-    new IntersectionObserver((entries) => {
-      ended = entries.pop().intersectionRatio >= .99;
-      settle();
-    }, { threshold: .99 }).observe(last);
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', measure, {passive:true});
+    window.addEventListener('pageshow', measure);
+    document.fonts?.ready.then(measure);
+    if (typeof ResizeObserver === 'function') {
+      const size = new ResizeObserver(measure);
+      size.observe(document.body);
+      for (const {section} of sections) size.observe(section);
+    }
+    measure();
   }
 }
