@@ -1,6 +1,7 @@
 /* Daybreak's reading page, made from the dive portfolio's own component language. */
 .daybreak.home {
   /* Keep the reading palette local to Daybreak. The ocean and its HUD share portfolio-ui.css. */
+  --daybreak-settle: cubic-bezier(.22,.8,.2,1);
   --ui-page: #eaf4f0;
   --ui-ground: #fbfffb;
   --ui-ink: #143e43;
@@ -155,12 +156,11 @@
   color: inherit;
   font-size: clamp(.875rem, 3.75vw, 1rem);
   font-weight: 760;
-  transition: filter var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
 }
 .daybreak-action--solid { color: #fff9eb; background: #23474c; border-color: #274b43; }
 [data-daybreak-sky="night"] .daybreak-action--solid { background: #c9ecdf; color: #143137; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .daybreak-action:hover:not(:active) { transform: translateY(-2px); }
+  .daybreak-action:hover:not(:active) { transform: translateY(-1px); }
 }
 .daybreak-descent {
   position: relative;
@@ -241,7 +241,7 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dv-find-name svg { transition: transform var(--ui-fast) var(--ui-ease); }
-  .dv-find:hover .dv-find-name svg { transform: translateX(3px); }
+  .dv-find:is(:hover,:focus-visible) .dv-find-name svg { transform: translateX(3px); }
 }
 .daybreak-reading .dv-find:focus-visible {
   outline: 2px solid var(--ink);
@@ -443,7 +443,6 @@
   border: 1px solid #b1dfe52b;
   border-radius: 9px;
   background: #133742;
-  transition: background-color .18s ease, border-color .18s ease;
 }
 .daybreak-contact .daybreak-contact-link:hover {
   background: #1b4751;
@@ -525,8 +524,12 @@
   .daybreak.home [data-entry-pending]:not(.daybreak-track) {
     opacity:.82; transform:translateY(7px);
   }
-  .daybreak.home [data-entering]:not(.daybreak-track) { animation:daybreak-lift 300ms cubic-bezier(.2,.7,.23,1) calc(var(--order,0) * 25ms) both; }
+  .daybreak.home [data-entering]:not(.daybreak-track) { animation:daybreak-lift 320ms var(--daybreak-settle) calc(var(--order,0) * 25ms) both; }
   .daybreak.home [data-drift="card"][data-entering] { animation-name:daybreak-card-arrive; }
+  /* Only stagger the row when the cards actually share a reading line. */
+  @media (max-width: 470px) {
+    .daybreak.home [data-drift="card"][data-entering] { animation-delay:0s; }
+  }
   .daybreak.home [data-drift="contact"][data-entering] { animation-name:daybreak-contact-arrive; }
   .daybreak.home [data-drift="role"][data-entering] { animation-name:daybreak-role-arrive; }
   .daybreak-track[data-entering] .dv-track-bar::after { animation:daybreak-track-bloom 900ms ease-out both; }
@@ -938,7 +941,9 @@
   filter: saturate(1.08);
 }
 .daybreak-book[aria-pressed="true"]::after { opacity: 1; }
-.daybreak-book:not([aria-pressed="true"]):hover { transform: translateY(-9px); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .daybreak-book:not([aria-pressed="true"]):hover { transform: translateY(-9px); }
+}
 /* Under the shelves and the open book alike, so those two end on one line. */
 .daybreak-bookshelf-controls { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .daybreak-bookshelf-controls p { color: var(--soft); font-size: 13px; }
@@ -1095,8 +1100,24 @@
 .daybreak-accordion [data-slot="accordion-content"] { display: block; padding: 0 26px 18px 0; color: #b8d2d2; font-size: 15px; line-height: 1.65; }
 .daybreak-accordion [data-slot="accordion-content"] a { color: #dcf7f5; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes daybreak-accordion-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  .daybreak-accordion details[open] [data-slot="accordion-content"] { animation: daybreak-accordion-open .2s ease-out both; }
+  /* Native details keeps its keyboard and exclusive-open behavior. The
+     trigger gives up 12px as the answer unfolds, on the same clock. */
+  @supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+    .daybreak-accordion details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 260ms var(--daybreak-settle), content-visibility 260ms allow-discrete;
+    }
+    .daybreak-accordion details[open]::details-content { block-size: auto; }
+    .daybreak-accordion summary {
+      padding-bottom: 4px;
+      min-height: 44px;
+      margin-bottom: 12px;
+      transition: margin-bottom 260ms var(--daybreak-settle);
+    }
+    .daybreak-accordion details[open] summary { margin-bottom: 0; }
+  }
 }
 @media (prefers-reduced-motion: reduce) { .daybreak-accordion summary svg { transition: none; } }
 @media (max-width: 710px) { .daybreak-faq { grid-template-columns: 1fr; gap: 15px; } }
@@ -1153,10 +1174,10 @@
   min-width: var(--ui-tap);
 }
 .daybreak-site-bar > .site-bar-tool { flex: none; min-width: var(--ui-tap); width:var(--ui-tap); }
-/* A single spring slides between section destinations. The sticky theme control
+/* The bead stays inside the row even when reversing toward its edge. The sticky theme control
    is outside the scrolling row and always has its own 4px breathing space. */
 @media (prefers-reduced-motion: no-preference) {
-  .daybreak-site-bar .site-bar-bead { transition: translate .48s cubic-bezier(.2,1.16,.36,1), width .48s cubic-bezier(.2,1.12,.36,1), opacity var(--ui-normal) var(--ui-ease); }
+  .daybreak-site-bar .site-bar-bead { transition: translate 320ms var(--daybreak-settle), width 320ms var(--daybreak-settle), opacity var(--ui-normal) var(--ui-ease); }
 }
 @media (max-width: 410px) {
   .daybreak-site-bar nav > a { padding-inline: clamp(6px, calc(7.1429vw - 16.857px), 11px); }

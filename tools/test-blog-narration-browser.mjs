@@ -63,7 +63,11 @@ try {
       const player=document.querySelector('[data-narration]'),button=player.querySelector('button'),progress=player.querySelector('.narration-controls');
       window.__originalNarrationButton=button;
       window.__narrationMotion=[];
-      const sample=()=>window.__narrationMotion.push({width:button.getBoundingClientRect().width,height:progress.getBoundingClientRect().height,body:document.documentElement.scrollWidth});
+      const menus = [...player.querySelectorAll('.narration-menu-trigger')];
+      const sample=()=>window.__narrationMotion.push({
+        width:button.getBoundingClientRect().width,height:progress.getBoundingClientRect().height,body:document.documentElement.scrollWidth,
+        labelsFit:menus.every(menu=>Number(getComputedStyle(menu.parentElement).opacity)===0 || menu.scrollWidth<=menu.clientWidth+1),
+      });
       sample();
       // This test listener is added after the real click handler. Scrub the
       // actual CSS transitions, independent of headless audio decoder frame latency.
@@ -92,6 +96,7 @@ try {
     const motion=await page.evaluate(()=>window.__narrationMotion);
     assert.ok(new Set(motion.map(frame=>Math.round(frame.width))).size>3,'The actual pill interpolates through multiple widths');
     assert.ok(new Set(motion.map(frame=>Math.round(frame.height))).size>3,'Progress area interpolates through multiple heights');
+    assert.ok(motion.every(frame=>frame.labelsFit),'Voice and speed labels fit as soon as their controls appear');
     assert.ok(motion.every(frame=>frame.body<=width+1),'No viewport overflow even during the morph');
     assert.equal(await page.locator('[data-narration-play]').getAttribute('aria-expanded'),'true');
     const row = await page.locator('.narration-top').evaluate(el => [...el.querySelectorAll('button')].map(control=>({top:control.getBoundingClientRect().top,height:control.getBoundingClientRect().height,left:control.getBoundingClientRect().left,right:control.getBoundingClientRect().right})));

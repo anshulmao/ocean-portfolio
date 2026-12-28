@@ -630,6 +630,9 @@ if (shore && skySwitch && air && ambient) {
     if (hintFrame) cancelAnimationFrame(hintFrame);
     hintFrame = 0;
   }
+  // A keyboard or assistive-tech activation elsewhere can arrive without
+  // pointerdown. Never let the guided descent reclaim scroll or focus.
+  document.addEventListener('click', cancelHint, true);
   scrollHint?.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
       || !systemAllowsMotion() || !waterline.hasAttribute('data-camera-motion')) return;
@@ -861,12 +864,28 @@ if (shore && skySwitch && air && ambient) {
     const parts = [...document.querySelectorAll('[data-drift]')].map(part =>
       [part, part.getBoundingClientRect().top]);
     for (const [part, top] of parts) {
-      if (top <= innerHeight + 12) part.dataset.arrived = '';
+      if (!systemAllowsMotion() || top <= innerHeight + 12) part.dataset.arrived = '';
       else { part.dataset.entryPending = ''; reading.observe(part); }
     }
+    // A tab or a fragment can reach a link before the observer's first
+    // frame. Keep its focus outline stationary, including on a return visit.
+    document.addEventListener('focusin', event => {
+      const part = event.target.closest?.('[data-drift]');
+      if (!part || part.dataset.drift === 'track' || !part.matches('[data-entry-pending],[data-entering]')) return;
+      reading.unobserve(part);
+      part.dataset.arrived = '';
+      part.removeAttribute('data-entry-pending');
+      finishEntry(part);
+    });
     // Motion disabled mid-entry must settle immediately, with no later replay.
     const settleEntries = () => {
-      if (!systemAllowsMotion()) for (const part of pendingEntries.keys()) finishEntry(part);
+      if (systemAllowsMotion()) return;
+      reading.disconnect();
+      for (const part of document.querySelectorAll('[data-entry-pending]')) {
+        part.removeAttribute('data-entry-pending');
+        part.dataset.arrived = '';
+      }
+      for (const part of pendingEntries.keys()) finishEntry(part);
     };
     watchQuery(reduced, settleEntries);
     connection?.addEventListener?.('change', settleEntries);
@@ -911,15 +930,21 @@ if (shelf) {
   const sound = document.querySelector('[data-book-sound]');
   const shelfSelections = [...shelf.querySelectorAll('[data-shelf-selection]')];
   let audio, coverAnimation;
+  const settleCover = () => {
+    coverAnimation?.cancel();
+    coverAnimation = undefined;
+  };
+  spillReduced.addEventListener?.('change', settleCover);
+  document.addEventListener('daybreak-theme-spill', settleCover);
   // A quick departure after choosing a book can leave both effects running.
   // Release them on pagehide and let a restored shelf start fresh on the next selection.
   window.addEventListener('pagehide', () => {
-    coverAnimation?.cancel();
-    coverAnimation = undefined;
+    settleCover();
     if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
     audio = undefined;
   });
   function selectBook(book) {
+    if (book.getAttribute('aria-pressed') === 'true') return;
     for (const item of books) item.setAttribute('aria-pressed', String(item === book));
     for (const selection of shelfSelections) {
       const active = selection.closest('.daybreak-shelf-group') === book.closest('.daybreak-shelf-group');
@@ -936,12 +961,14 @@ if (shelf) {
     cover.style.setProperty('--book-color', book.dataset.color);
     cover.style.setProperty('--book-ink', book.dataset.ink);
     cover.style.setProperty('--book-accent', book.dataset.accent);
-    if (cover.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      coverAnimation?.cancel();
+    // Each spine follows its own selection. The preview has one hinge:
+    // rapid arrow presses change the book without rewinding that hinge.
+    if (cover.animate && !spillReduced.matches && !navigator.connection?.saveData &&
+        (!coverAnimation || coverAnimation.playState === 'finished')) {
       coverAnimation = cover.animate([
-        { transform: 'translateY(14px) rotateY(-38deg) scale(.94)', opacity: .75 },
-        { transform: 'none', opacity: 1 },
-      ], { duration: 360, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        { transform: 'rotateY(-24deg)' },
+        { transform: 'rotateY(0deg)' },
+      ], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)' });
     }
     if (sound.checked && 'AudioContext' in window) {
       try {
