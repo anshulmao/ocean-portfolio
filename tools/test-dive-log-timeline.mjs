@@ -61,26 +61,34 @@ function chronology(g,expected){
   }
 }
 async function inspectTheme(page){
-  const result=await page.evaluate(()=>{
-    const root=document.documentElement,dialog=document.querySelector('#dive-summary');
-    const panel=dialog.querySelector('.ds-panel'),chip=dialog.querySelector('.map-layers [aria-pressed="true"]'),signal=dialog.querySelector('.ds-line [data-kind="site"]');
-    const expected=(name,property)=>{const probe=document.createElement('div');probe.style[property]=`var(${name})`;dialog.append(probe);const value=getComputedStyle(probe)[property];probe.remove();return value;};
-    const read=()=>({background:getComputedStyle(dialog).backgroundColor,gradient:getComputedStyle(dialog).backgroundImage,
+  const read=()=>page.evaluate(()=>{
+    const dialog=document.querySelector('#dive-summary'),panel=dialog.querySelector('.ds-panel'),chip=dialog.querySelector('.map-layers [aria-pressed="true"]'),signal=dialog.querySelector('.ds-line [data-kind="site"]');
+    return {background:getComputedStyle(dialog).backgroundColor,gradient:getComputedStyle(dialog).backgroundImage,
       card:getComputedStyle(panel).backgroundColor,text:getComputedStyle(dialog).color,pressed:getComputedStyle(chip).backgroundColor,
-      signal:getComputedStyle(signal).getPropertyValue('--signal').trim()});
-    root.dataset.theme='day';const day=read();root.dataset.theme='night';const night=read();
-    const tokens={background:expected('--w-sheet','backgroundColor'),card:expected('--w-lift','backgroundColor'),text:expected('--w-ink','color'),pressed:expected('--w-go','backgroundColor')};
-    root.dataset.theme='day';const restored=read();
-    return {day,night,tokens,restored};
+      signal:getComputedStyle(signal).getPropertyValue('--signal').trim()};
   });
-  assert.ok(result.day.gradient.includes('gradient'),'daytime original gradient remains');
-  assert.equal(result.day.gradient,result.restored.gradient,'day gradient restored');
-  assert.equal(result.day.signal,result.night.signal,'site marker signal survives theme switch');
-  for(const [key,value] of Object.entries(result.tokens))assert.equal(result.night[key],value,`Night theme uses ${key} world token`);
-  assert.equal(result.night.gradient,'none','surface night uses sailcloth rather than underwater gradient');
-  assert.notEqual(result.night.background,result.day.background,'night palette visibly differs');
+  await page.evaluate(()=>document.documentElement.dataset.theme='day');await settle(page);const day=await read();
+  await page.evaluate(()=>document.documentElement.dataset.theme='night');
+  const tokens=await page.evaluate(()=>{
+    const dialog=document.querySelector('#dive-summary');
+    const expected=(name,property)=>{const probe=document.createElement('div');probe.style[property]=`var(${name})`;dialog.append(probe);const value=getComputedStyle(probe)[property];probe.remove();return value;};
+    return {background:expected('--w-sheet','backgroundColor'),card:expected('--w-lift','backgroundColor'),text:expected('--w-ink','color'),pressed:expected('--w-go','backgroundColor')};
+  });
+  // Browser interpolates the background and text even under reduced motion;
+  // wait for the actual final palette, never accept a partially painted frame.
+  await page.waitForFunction(expected=>{
+    const dialog=document.querySelector('#dive-summary'),panel=dialog.querySelector('.ds-panel'),chip=dialog.querySelector('.map-layers [aria-pressed="true"]');
+    return getComputedStyle(dialog).backgroundColor===expected.background && getComputedStyle(panel).backgroundColor===expected.card &&
+      getComputedStyle(dialog).color===expected.text && getComputedStyle(chip).backgroundColor===expected.pressed;
+  },tokens,{timeout:10000}).catch(async error=>{throw new Error(`Night token settlement failed: ${JSON.stringify({actual:await read(),expected:tokens})}`,{cause:error});});
+  const night=await read();await page.evaluate(()=>document.documentElement.dataset.theme='day');await settle(page);const restored=await read();
+  assert.ok(day.gradient.includes('gradient'),'daytime original gradient remains');
+  assert.equal(day.gradient,restored.gradient,'day gradient restored');
+  assert.equal(day.signal,night.signal,'site marker signal survives theme switch');
+  for(const [key,value] of Object.entries(tokens))assert.equal(night[key],value,`Night theme uses ${key} world token`);
+  assert.equal(night.gradient,'none','surface night uses sailcloth rather than underwater gradient');
+  assert.notEqual(night.background,day.background,'night palette visibly differs');
 }
-
 async function openDive(page){
   await page.goto(origin);await page.waitForFunction(()=>window.oceanDiveSummary);await page.evaluate(()=>{
     const time=180, started=Date.UTC(2026,0,2,12);
@@ -117,8 +125,33 @@ async function pinched(page){
   await settle(page);const after=await geometry(page);
   assert.ok(after.trackWidth>before.trackWidth+1,'pinch apart zooms only the timeline');
   assert.equal(after.scale,before.scale,'pinch does not zoom the browser viewport');
-  contained(after);assert.ok(Math.abs(after.centre-before.centre)<.04,'pinch keeps time under its midpoint');
+  contained(after);assert.ok(Math.abs(after.centre-before.centre)<.04,`pinch keeps time under its midpoint (before ${before.centre.toFixed(3)}; after ${after.centre.toFixed(3)}; scroll ${before.scrollLeft}→${after.scrollLeft}; widths ${before.trackWidth}→${after.trackWidth}; viewport ${after.wrapWidth})`);
   return 'pass (synthetic TouchEvents)';
+}
+async function nativeDrag(page){
+  // Chromium only: trusted touch input through CDP, not DOM event dispatch.
+  const wrap=page.locator('.ds-line-wrap');await wrap.scrollIntoViewIfNeeded();
+  const client=await page.context().newCDPSession(page);
+  const rect=await wrap.boundingBox();const visibleTop=Math.max(rect.y,0),visibleBottom=Math.min(rect.y+rect.height,844);
+  const x=rect.x+rect.width*.75, y=(visibleTop+visibleBottom)/2;
+  const read=()=>page.evaluate(()=>({left:document.querySelector('.ds-line-wrap').scrollLeft,top:document.querySelector('#dive-summary').scrollTop}));
+  const drag=async(dx,dy)=>{
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+    for(let i=1;i<=8;i++){
+      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8,id:1}]});
+      await page.waitForTimeout(25);
+    }
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(300);
+  };
+  try {
+    await wrap.evaluate(el=>{el.scrollLeft=(el.scrollWidth-el.clientWidth)/2;});await settle(page);
+    const before=await read();await drag(-Math.min(100,rect.width*.5),0);const horizontal=await read();
+    assert.ok(horizontal.left>before.left+12,`native horizontal drag pans timeline (${before.left}→${horizontal.left})`);
+    assert.ok(Math.abs(horizontal.top-before.top)<3,'horizontal drag does not vertically scroll the log');
+    await drag(0,-80);const vertical=await read();
+    assert.ok(vertical.top>horizontal.top+12,`native vertical drag still scrolls log (${horizontal.top}→${vertical.top})`);
+    assert.ok(Math.abs(vertical.left-horizontal.left)<3,'vertical drag does not pan timeline');
+  }finally{await client.detach();}
 }
 const expected=['00:00','00:14','00:18','00:20','00:20','00:21','01:00','01:03','01:04','01:20','01:35','03:00'];
 try{
@@ -127,7 +160,7 @@ try{
     const mobile=width<500;
     const context=await browser.newContext({...(mobile&&engine==='webkit'?devices['iPhone 15']:{}),viewport:{width,height:844},hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'});
     await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
-    const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));page.setDefaultTimeout(12000);
+    const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));page.setDefaultTimeout(30000);
     try {
       await openDive(page);const initial=await geometry(page);contained(initial);chronology(initial,expected);await inspectTheme(page);
       if(width===390)await page.evaluate(()=>document.documentElement.dataset.theme='night');
@@ -156,9 +189,11 @@ try{
       assert.equal(await scale(),100,'bounded minimum / fit zoom');contained(await geometry(page));
       await zoom(page,'in');await zoom(page,'in');await wrap.evaluate(el=>{el.scrollLeft=(el.scrollWidth-el.clientWidth)/2;});await settle(page);
       let pinch='not mobile';if(mobile)pinch=await pinched(page);
+      if(width===390&&engine==='chromium'&&process.env.TIMELINE_NATIVE_TOUCH==='1')await nativeDrag(page);
       // Verify an actual timeline marker still opens its detail and remains selectable after zoom.
       const marker=page.locator('.ds-line button[data-key="site:projects"]');await marker.click();
-      assert.equal(await marker.getAttribute('aria-pressed'),'true');assert.match(await page.locator('.ds-place h3').innerText(),/the wreck/i);
+      assert.equal(await marker.getAttribute('aria-pressed'),'true');const detail=page.locator('.ds-place h3');assert.match(await detail.innerText(),/the wreck/i);
+      await zoom(page,'in');assert.equal(await marker.getAttribute('aria-pressed'),'true','selection survives zoom');assert.match(await detail.innerText(),/the wreck/i);
       assert.deepEqual(errors,[],'no uncaught page errors');
       console.log(`PASS ${engine} ${width}px: chronology, containment, scroll endpoints, bounded zoom, anchor, marker selection; pinch: ${pinch}`);
     }finally{await context.close();}

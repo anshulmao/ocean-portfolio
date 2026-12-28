@@ -282,7 +282,7 @@ function paintSites() {
 const story = $('.ds-story', dialog), storyWrap = $('.ds-line-wrap', story), storyContent = $('.ds-line-content', story), storyLine = $('.ds-line', story);
 const zoomOut = $('[data-timeline-zoom="out"]', story), zoomIn = $('[data-timeline-zoom="in"]', story), zoomLevel = $('.ds-timeline-level', story);
 const STORY_GUTTER = 12, STORY_DEFAULT_WIDTH = 620, STORY_MIN_ZOOM = 1, STORY_MAX_ZOOM = 8, STORY_ZOOM_STEP = 1.35;
-let storyScale = 1, storyFit = 0, storyPinch = null, storyFrame = 0, storyPending = null;
+let storyScale = 1, storyFit = 0, storyPinch = null, storyFrame = 0, storyPending = null, storyAnchorFrame = 0;
 const storyClamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function storyTimeAt(x) {
   return storyClamp((storyWrap.scrollLeft + x - STORY_GUTTER) / Math.max(1, storyLine.clientWidth), 0, 1);
@@ -317,11 +317,20 @@ function setStoryScale(value, anchor, x) {
   storyScale = storyClamp(value, STORY_MIN_ZOOM, STORY_MAX_ZOOM);
   const width = Math.round(storyFit * storyScale);
   storyContent.style.setProperty('--timeline-width', `${width}px`);
-  storyWrap.scrollLeft = STORY_GUTTER + anchor * width - x;
+  // Resolve the resized content before assigning scrollLeft. A compositor may
+  // still expose the previous scroll extent during a touch event; reconcile
+  // again on the next frame using the new measured width, only for this zoom.
+  const align = () => {
+    layoutStory();
+    const actualWidth = storyLine.clientWidth, maxScroll = storyWrap.scrollWidth - storyWrap.clientWidth;
+    storyWrap.scrollLeft = storyClamp(STORY_GUTTER + anchor * actualWidth - x, 0, Math.max(0, maxScroll));
+  };
+  cancelAnimationFrame(storyAnchorFrame);
+  align();
+  storyAnchorFrame = requestAnimationFrame(() => { storyAnchorFrame = 0; if (story.open) align(); });
   zoomLevel.value = `${Math.round(storyScale * 100)}%`;
   zoomOut.disabled = storyScale <= STORY_MIN_ZOOM + .001;
   zoomIn.disabled = storyScale >= STORY_MAX_ZOOM - .001;
-  layoutStory();
 }
 function resizeStory() {
   const viewport = storyWrap.clientWidth;
@@ -335,7 +344,7 @@ function resizeStory() {
   setStoryScale(previous ? storyScale : Math.max(1, STORY_DEFAULT_WIDTH / fit), anchor, previous ? viewport / 2 : STORY_GUTTER);
 }
 function resetStory() {
-  cancelAnimationFrame(storyFrame); storyFrame = 0; storyPending = null; storyPinch = null;
+  cancelAnimationFrame(storyFrame); cancelAnimationFrame(storyAnchorFrame); storyFrame = 0; storyAnchorFrame = 0; storyPending = null; storyPinch = null;
   storyFit = 0; storyScale = 1; storyWrap.scrollLeft = 0;
   storyContent.style.removeProperty('--timeline-width');
 }

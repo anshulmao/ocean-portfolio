@@ -244,8 +244,10 @@ try {
         await page.waitForFunction(() => document.querySelector('.ds-line-content').style.getPropertyValue('--timeline-width'));
         const initial=await timeline.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,track:el.querySelector('.ds-line').clientWidth}));
         if(viewport.width<500) assert.ok(initial.scroll>initial.width,'timeline pans on a phone');
-        await page.getByRole('button',{name:'Zoom in timeline'}).click();
-        assert.ok(await timeline.evaluate((el,width)=>el.querySelector('.ds-line').clientWidth>width, initial.track),'timeline zoom enlarges the time axis');
+        const zoom=page.getByRole('button',{name:'Zoom in timeline'});
+        if(touch) await zoom.tap(); else await zoom.click();
+        // The browser may defer the resized scroll extent until its next frame.
+        await page.waitForFunction(width=>document.querySelector('.ds-line').clientWidth>width,initial.track,{timeout:8000});
         await fit(page, '#dive-summary');
         await timeline.evaluate(el=>el.scrollLeft=el.scrollWidth);
         assert.ok(await timeline.evaluate(el=>el.scrollLeft>0),'timeline can reach its right edge');

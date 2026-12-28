@@ -232,6 +232,10 @@ html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ho
 html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.holo-chip--go,.holo-chip[aria-pressed="true"],.map-layers button[aria-pressed="true"]):not(:disabled):hover{
   background:var(--w-go);color:var(--w-go-ink);border-color:var(--w-mark);
 }
+/* Keep the small zoom controls visibly separate from their raised card. */
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-timeline-zoom .holo-chip{
+  background:var(--w-sheet);border-color:color-mix(in srgb,var(--w-quiet) 45%,transparent);
+}
 html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .species[aria-pressed="true"]{border-color:var(--w-mark)}
 html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-more-list button[aria-current="true"] span{color:var(--w-go-ink)}
 html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-more-list button:not([aria-current="true"]):is(:hover,:focus-visible){
