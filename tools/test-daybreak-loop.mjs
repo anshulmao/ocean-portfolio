@@ -646,6 +646,23 @@ try {
   assert.equal(await page.locator('[data-cover-id]').getAttribute('data-cover-id'), 'blind-watchmaker');
   await page.waitForTimeout(400);
   if (shotFolder) await page.screenshot({path: path.join(shotFolder, 'desktop-bookshelf-page.png')});
+  const interruption = await shelf.evaluate(el => {
+    const cover = el.querySelector('[data-book-cover]');
+    const select = id => el.querySelector('[data-book="' + id + '"]').click();
+    select('game-frame');
+    const [turn] = cover.getAnimations();
+    turn.pause();
+    turn.currentTime = 160;
+    const edge = cover.getBoundingClientRect().right;
+    select('escaping-build-trap');
+    const jump = Math.abs(cover.getBoundingClientRect().right - edge);
+    turn.finish();
+    select('escaping-build-trap');
+    return {jump, id:cover.dataset.coverId, replay:cover.getAnimations().length};
+  });
+  assert.ok(interruption.jump < 1, 'changing books mid-turn never rewinds the cover');
+  assert.equal(interruption.id, 'escaping-build-trap');
+  assert.equal(interruption.replay, 0, 'reselecting a book does not replay the turn');
   await page.getByRole('link', {name: 'Back to portfolio'}).click();
   await page.waitForURL(entry);
   await continuousMotion(dawn);

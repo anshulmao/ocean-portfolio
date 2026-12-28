@@ -114,6 +114,18 @@
   .case-notes { grid-template-columns:1fr; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  /* Keep the Projects marker, arrows and reading column fixed. Only the
+     new title settles in. Fragment jumps go straight to their target. */
+  .daybreak-project:not(:has(:target)) .dv-case > header h1 {
+    transition: opacity 320ms var(--daybreak-settle), translate 320ms var(--daybreak-settle);
+    @starting-style { opacity: .82; translate: 0 6px; }
+  }
+  .daybreak-project a.case-page-arrow svg,
+  .daybreak-project .dv-crumb > a { transition: translate 160ms var(--daybreak-settle); }
+  .daybreak-project a.case-page-arrow[rel="prev"]:is(:active,:focus-visible) svg,
+  .daybreak-project .dv-crumb > a:is(:active,:focus-visible) { translate: -3px 0; }
+  .daybreak-project a.case-page-arrow[rel="next"]:is(:active,:focus-visible) svg { translate: 3px 0; }
+
   .screen-strip { scroll-behavior:smooth; }
   .screen-lightbox[open] .screen-lightbox-content { animation:screen-reveal 160ms ease-out both; }
   @keyframes screen-reveal { from { opacity:.35; transform:scale(.985); } to { opacity:1; transform:scale(1); } }

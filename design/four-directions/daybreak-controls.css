@@ -24,16 +24,23 @@
   outline-offset: 3px;
 }
 .daybreak.home :is(button[hidden], .screen-controls[hidden]) { display: none !important; }
-/* The sky switch shows the sky it is set to; the other one sets behind it. */
 /* Reserve the fixed switch slot while the reading script is still loading. */
-.daybreak.home:is(.bookshelf-page,.daybreak-project) .daybreak-site-bar > .daybreak-switch[hidden] {
-  display: inline-grid !important;
-  visibility: hidden;
+@media (scripting: enabled) {
+  .daybreak.home .daybreak-site-bar > .daybreak-switch[hidden] {
+    display: inline-grid !important;
+    visibility: hidden;
+  }
 }
 .daybreak-switch svg > * { transform-box: fill-box; transform-origin: center; }
 .daybreak-switch[aria-checked="false"] .daybreak-switch-night,
 .daybreak-switch[aria-checked="true"] .daybreak-switch-day { opacity: 0; scale: .4; rotate: -70deg; }
 @media (prefers-reduced-motion: no-preference) {
+  .daybreak.home :is(.daybreak-action, .daybreak-contact-link, .daybreak-resume-download, .dv-pill) {
+    transition: transform 120ms var(--daybreak-settle), filter var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+  }
+  .daybreak.home :is(.daybreak-action, .daybreak-contact-link, .daybreak-resume-download, .dv-pill):active {
+    transform: scale(.985);
+  }
   .daybreak-switch svg > * { transition: opacity var(--ui-normal) var(--ui-ease), scale var(--ui-slow) var(--ui-spring), rotate var(--ui-slow) var(--ui-spring); }
 }
 .daybreak-switch[aria-busy="true"] { cursor: progress; }
