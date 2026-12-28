@@ -76,7 +76,16 @@ dialog.innerHTML = `<div class="ds-inner">
         <article class="ds-place" aria-live="polite"></article>
       </div>
     </div>
-    <details class="ds-story"><summary>Timeline</summary><div class="ds-line-wrap" data-scroll-x tabindex="0" role="group" aria-label="The dive, in order. Scrolls sideways."><ol class="ds-line"></ol></div></details>
+    <details class="ds-story"><summary>Timeline</summary>
+      <div class="ds-timeline-toolbar"><p id="ds-timeline-hint">Swipe or scroll sideways. Pinch or use the buttons to zoom.</p>
+        <div class="ds-timeline-zoom" role="group" aria-label="Timeline zoom">
+          <button type="button" class="holo-chip" data-timeline-zoom="out" aria-label="Zoom out timeline" aria-controls="ds-timeline-track">−</button>
+          <output class="ds-timeline-level" aria-label="Timeline zoom level">100%</output>
+          <button type="button" class="holo-chip" data-timeline-zoom="in" aria-label="Zoom in timeline" aria-controls="ds-timeline-track">+</button>
+        </div>
+      </div>
+      <div class="ds-line-wrap" data-scroll-x tabindex="0" role="group" aria-label="The dive, in order" aria-describedby="ds-timeline-hint"><div class="ds-line-content"><ol class="ds-line" id="ds-timeline-track"></ol></div></div>
+    </details>
   </section>
 
   <section class="ds-panel ds-step ds-photos" style="--i:2" aria-labelledby="ds-photos-title" aria-roledescription="carousel">
@@ -268,21 +277,112 @@ function paintSites() {
   paintPlace(place);
   setLayer(place.startsWith("feature:") ? "features" : "sites");
 }
-// Lanes for the timeline's labels: 0 and 1 just above and below the line, 2 and 3 further out. Each label takes the
-// first lane, alternating sides, where it clears the one before it in that lane.
-function layoutStory() {
-  const line = $('.ds-line', dialog), width = line.clientWidth; if (!width) return;
-  const ends = [-Infinity, -Infinity, -Infinity, -Infinity], items = [...line.querySelectorAll('li:not(.ds-line-axis)')];
-  items.forEach((item, index) => {
-    const label = item.lastElementChild, w = label.offsetWidth + 10, x = parseFloat(item.style.getPropertyValue('--at')) / 100 * width;
-    // Centred on its moment, but kept inside the line's ends.
-    const left = Math.min(Math.max(0, x - w / 2), Math.max(0, width - w));
-    const order = index % 2 ? [1, 0, 3, 2] : [0, 1, 2, 3];
-    const lane = order.find(l => left > ends[l]) ?? order.reduce((best, l) => ends[l] < ends[best] ? l : best, order[0]);
-    ends[lane] = left + w; item.dataset.lane = lane; label.style.left = `${(left - x).toFixed(1)}px`;
-  });
+// The timeline uses real scrollable width, not a CSS transform: only the time axis
+// stretches, never the labels. Zoom is centred on a time, not the left edge.
+const story = $('.ds-story', dialog), storyWrap = $('.ds-line-wrap', story), storyContent = $('.ds-line-content', story), storyLine = $('.ds-line', story);
+const zoomOut = $('[data-timeline-zoom="out"]', story), zoomIn = $('[data-timeline-zoom="in"]', story), zoomLevel = $('.ds-timeline-level', story);
+const STORY_GUTTER = 12, STORY_DEFAULT_WIDTH = 620, STORY_MIN_ZOOM = 1, STORY_MAX_ZOOM = 8, STORY_ZOOM_STEP = 1.35;
+let storyScale = 1, storyFit = 0, storyPinch = null, storyFrame = 0, storyPending = null;
+const storyClamp = (value, min, max) => Math.min(max, Math.max(min, value));
+function storyTimeAt(x) {
+  return storyClamp((storyWrap.scrollLeft + x - STORY_GUTTER) / Math.max(1, storyLine.clientWidth), 0, 1);
 }
-new ResizeObserver(() => { if (dialog.open) layoutStory(); }).observe($('.ds-line', dialog));
+// Label offsets never change the time of their marker. Four alternating lanes
+// cover ordinary dives. Extra lanes below the axis prevent dense events from
+// covering one another without moving the time axis when changing zoom.
+function layoutStory() {
+  const width = storyLine.clientWidth; if (!width || !story.open) return;
+  const items = [...storyLine.querySelectorAll('li:not(.ds-line-axis)')];
+  const sizes = items.map(item => item.lastElementChild.offsetWidth);
+  const ends = [-Infinity, -Infinity, -Infinity, -Infinity];
+  let lowest = 1;
+  items.forEach((item, index) => {
+    const label = item.lastElementChild, w = sizes[index], x = parseFloat(item.style.getPropertyValue('--at')) / 100 * width;
+    const left = storyClamp(x - w / 2, 0, Math.max(0, width - w));
+    const order = index % 2 ? [1, 0, 3, 2] : [0, 1, 2, 3];
+    let lane = [...order, ...ends.keys()].find(l => left >= ends[l]);
+    if (lane === undefined) { lane = ends.length; ends.push(-Infinity); }
+    ends[lane] = left + w + 8;
+    const above = lane === 0 || lane === 2;
+    const row = lane < 4 ? Math.floor(lane / 2) : lane - 2;
+    item.dataset.lane = lane; item.dataset.laneSide = above ? 'above' : 'below';
+    item.style.setProperty('--stem', `${16 + row * 52}px`);
+    label.style.left = `${(left - x).toFixed(1)}px`;
+    if (!above) lowest = Math.max(lowest, row);
+  });
+  storyLine.style.setProperty('--timeline-height', `${126 + 16 + lowest * 52 + 52}px`);
+}
+function setStoryScale(value, anchor, x) {
+  if (!storyFit) return;
+  storyScale = storyClamp(value, STORY_MIN_ZOOM, STORY_MAX_ZOOM);
+  const width = Math.round(storyFit * storyScale);
+  storyContent.style.setProperty('--timeline-width', `${width}px`);
+  storyWrap.scrollLeft = STORY_GUTTER + anchor * width - x;
+  zoomLevel.value = `${Math.round(storyScale * 100)}%`;
+  zoomOut.disabled = storyScale <= STORY_MIN_ZOOM + .001;
+  zoomIn.disabled = storyScale >= STORY_MAX_ZOOM - .001;
+  layoutStory();
+}
+function resizeStory() {
+  const viewport = storyWrap.clientWidth;
+  if (!story.open || !viewport) return;
+  const fit = Math.max(1, viewport - 2 * STORY_GUTTER);
+  if (fit === storyFit) { layoutStory(); return; }
+  // On rotation/resize, preserve the time formerly at the viewport centre.
+  const previous = storyFit;
+  const anchor = previous ? storyTimeAt((previous + 2 * STORY_GUTTER) / 2) : 0;
+  storyFit = fit;
+  setStoryScale(previous ? storyScale : Math.max(1, STORY_DEFAULT_WIDTH / fit), anchor, previous ? viewport / 2 : STORY_GUTTER);
+}
+function resetStory() {
+  cancelAnimationFrame(storyFrame); storyFrame = 0; storyPending = null; storyPinch = null;
+  storyFit = 0; storyScale = 1; storyWrap.scrollLeft = 0;
+  storyContent.style.removeProperty('--timeline-width');
+}
+function stepStory(direction) {
+  const x = storyWrap.clientWidth / 2;
+  setStoryScale(storyScale * (direction > 0 ? STORY_ZOOM_STEP : 1 / STORY_ZOOM_STEP), storyTimeAt(x), x);
+}
+zoomOut.addEventListener('click', () => stepStory(-1));
+zoomIn.addEventListener('click', () => stepStory(1));
+storyWrap.addEventListener('keydown', event => {
+  if (event.target !== storyWrap || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === '+' || event.key === '=' || event.key === '-') {
+    event.preventDefault(); stepStory(event.key === '-' ? -1 : 1);
+  }
+});
+function storyFingers(event) {
+  const touches = event.targetTouches;
+  if (touches.length !== 2) return null;
+  const [a, b] = [touches[0], touches[1]], rect = storyWrap.getBoundingClientRect();
+  return {distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2 - rect.left};
+}
+// A single finger uses the browser's native horizontal or vertical scroll.
+// Only a two-finger gesture that starts inside the timeline is intercepted.
+storyWrap.addEventListener('touchstart', event => {
+  const fingers = storyFingers(event);
+  if (!fingers || !storyFit || fingers.distance < 4) return;
+  if (storyFrame) { cancelAnimationFrame(storyFrame); storyFrame = 0; }
+  storyPending = null;
+  storyPinch = {distance: fingers.distance, scale: storyScale, anchor: storyTimeAt(fingers.x)};
+  if (event.cancelable) event.preventDefault();
+}, {passive: false});
+storyWrap.addEventListener('touchmove', event => {
+  const fingers = storyFingers(event);
+  if (!storyPinch || !fingers) return;
+  if (event.cancelable) event.preventDefault();
+  storyPending = {scale: storyPinch.scale * fingers.distance / storyPinch.distance, anchor: storyPinch.anchor, x: fingers.x};
+  if (!storyFrame) storyFrame = requestAnimationFrame(() => {
+    storyFrame = 0;
+    const next = storyPending; storyPending = null;
+    if (next) setStoryScale(next.scale, next.anchor, next.x);
+  });
+}, {passive: false});
+for (const name of ['touchend', 'touchcancel']) storyWrap.addEventListener(name, () => { storyPinch = null; }, {passive: true});
+// Safari may emit a proprietary gesture event as well as touch events.
+for (const name of ['gesturestart', 'gesturechange']) storyWrap.addEventListener(name, event => { if (storyPinch && event.cancelable) event.preventDefault(); }, {passive: false});
+new ResizeObserver(resizeStory).observe(storyWrap);
+document.fonts?.ready.then(layoutStory);
 // Shift only colliding pins. A short leader preserves the precise chart location.
 function layoutMarkers(){
   const map=$('.ds-map',dialog), w=map.clientWidth, h=map.clientHeight;
@@ -323,7 +423,7 @@ function setLayer(layer) {
     ? (map.querySelector('.ds-treasure')?'Select a gold marker to view the find.':'Collected finds appear here. Open Collectibles below for clues.')
     : layer==='route'?'Follow the line from entry to exit.':layer==='photos'?'Choose a camera to open its photo.':'Select a marker or a name for details.';
 }
-$('.ds-story',dialog).addEventListener('toggle',layoutStory);
+story.addEventListener('toggle', resizeStory);
 $('.log-jumps',dialog).addEventListener('click',event=>{
   const section=event.target.closest('[data-jump]')?.dataset.jump;
   if(!section)return;
@@ -528,7 +628,7 @@ function paint() {
   $('#ds-title', dialog).textContent = 'Your dive';
   $('.ds-sub', dialog).textContent = `${started.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${time(started)} to ${time(ended)}`;
   $('.ds-finds',dialog).innerHTML=collectionLink();
-  $('.ds-story',dialog).open=false;
+  story.open = false; resetStory();
   memoryPanel.open=false;
   stopGrowth();
   $('.memory',memoryPanel).replaceChildren();

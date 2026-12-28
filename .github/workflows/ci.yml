@@ -89,6 +89,8 @@ jobs:
       - name: Offline ocean audio regression
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
+      - name: Dive log timeline scroll and anchored zoom (Chromium)
+        run: node tools/test-dive-log-timeline.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -201,6 +203,10 @@ jobs:
         run: node tools/test-writing-analytics-browser.mjs
         env:
           WRITING_ANALYTICS_BROWSER: webkit
+      - name: Dive log timeline scroll and anchored zoom (WebKit)
+        run: node tools/test-dive-log-timeline.mjs
+        env:
+          TIMELINE_BROWSER: webkit
       - name: Daybreak reading navigation and gutters (isolated widths)
         run: |
           status=0

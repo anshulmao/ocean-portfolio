@@ -180,3 +180,74 @@ html body button.collection-link{display:flex;align-items:center;gap:8px;border:
   #collectibles-page .reef-collection ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .log-jumps .log-icon{width:14px;margin-right:4px}
 }
+
+/* The surface log at night uses the same lantern-lit sailcloth as Settings.
+   Reuse world-ui's night roles; chart marks, site colours and status signals
+   remain the reef's own. Daytime and submerged instruments stay untouched. */
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary{
+  --holo:var(--w-mark);--holo-ink:var(--w-ink);--holo-strong:var(--w-ink);
+  --holo-faint:var(--w-line);--holo-dim:var(--w-line);--holo-focus:var(--w-mark);
+  --holo-fill:var(--w-lift);--holo-fill-hover:color-mix(in srgb,var(--w-lift) 88%,var(--w-ink));
+  --holo-fill-on:var(--w-go);
+  --ui-deep:var(--w-sheet);--ui-deep-raised:var(--w-lift);
+  --ui-foam:var(--w-ink);--ui-foam-muted:var(--w-quiet);
+  --ds-story-label-bg:var(--w-sheet);--ds-story-muted:var(--w-quiet);
+  color:var(--w-ink);background:var(--w-sheet);border-color:var(--w-line);box-shadow:var(--w-drop);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-panel,.ds-tiles,.ds-finds,.ds-place,.ds-detail,.species,.postcard,.ds-share){
+  background:var(--w-lift);border-color:var(--w-line);box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-place{
+  border-left-color:var(--signal,var(--w-mark));
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-tiles{
+  --row-label:var(--w-quiet);--row-line:var(--w-line);--row-accent:var(--w-mark);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-sub,.ds-label>span:last-child:not(.holo-label),.ds-more-list span,.ds-sites-hint,.ds-place p,.ds-empty,.ds-share .meta,.ds-foot p,.ds-detail .sci,.species .name small,.species[data-seen="false"] .name,.postcard figcaption small,.ds-checks small,.ds-features button span,.ds-profile figcaption,.ds-tiles dd[data-ok="false"]){
+  color:var(--w-quiet);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-kicker,.ds-story>summary,.log-jumps .log-icon,.collection-link small){
+  color:var(--w-mark);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-label>.holo-label,.ds-features li[data-done="true"] button span,.ds-place h3){
+  color:var(--w-ink);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-place[data-done="true"] .ds-place-status{
+  color:var(--holo-mint);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .pf-tick{fill:var(--w-quiet)}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .pf-line{filter:none}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-more-list,.ds-share textarea){
+  background:var(--w-sheet);border-color:var(--w-line);color:var(--w-ink);box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.holo-chip,.log-jumps button,.map-layers button,button.collection-link){
+  background:var(--w-lift);color:var(--w-ink);border-color:var(--w-line);box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.holo-chip,.log-jumps button,.map-layers button,button.collection-link):not(:disabled):hover{
+  background:var(--holo-fill-hover);border-color:var(--w-mark);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.holo-chip--go,.holo-chip[aria-pressed="true"],.map-layers button[aria-pressed="true"],.ds-more-list button[aria-current="true"]){
+  background:var(--w-go);color:var(--w-go-ink);border-color:transparent;box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.holo-chip--go,.holo-chip[aria-pressed="true"],.map-layers button[aria-pressed="true"]):not(:disabled):hover{
+  background:var(--w-go);color:var(--w-go-ink);border-color:var(--w-mark);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .species[aria-pressed="true"]{border-color:var(--w-mark)}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-more-list button[aria-current="true"] span{color:var(--w-go-ink)}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-more-list button:not([aria-current="true"]):is(:hover,:focus-visible){
+  background:var(--w-lift);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-checks,.ds-features) button{
+  background:var(--w-sheet);color:var(--w-ink);box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary :is(.ds-checks,.ds-features) button:is(:hover,[aria-pressed="true"]){
+  background:var(--holo-fill-hover);box-shadow:none;
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-line li>div{
+  background:var(--ds-story-label-bg);
+}
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-line time{color:var(--ds-story-muted)}
+/* Chart annotations stay readable on the existing blue bathymetry. */
+html[data-theme="night"] body:not([data-submerged="true"]) #dive-summary .ds-map{
+  --holo:#8ff4ff;--holo-ink:#f0f8f4;--holo-strong:#f0f8f4;--holo-faint:#e1f6f124;--holo-focus:#63e2cf;
+}
