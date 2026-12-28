@@ -73,6 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/chromium-ci
+        id: prepare
       - name: Project card geometry and text wrapping
         run: node tools/test-project-grid.mjs
       - run: npm run smoke
@@ -89,6 +90,12 @@ jobs:
       - name: Offline ocean audio regression
         run: node tools/test-ocean-sound.mjs
       - run: npm run test:ui
+      - name: Dive log timeline scroll and anchored zoom (Chromium)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: node tools/test-dive-log-timeline.mjs
+        env:
+          TIMELINE_NATIVE_TOUCH: '1'
+          TIMELINE_SHOTS: .taste-skill/ui-review/timeline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -210,6 +217,18 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
+      - name: Dive log timeline scroll and anchored zoom (WebKit)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: node tools/test-dive-log-timeline.mjs
+        env:
+          TIMELINE_BROWSER: webkit
+          TIMELINE_SHOTS: .taste-skill/timeline-webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dive-log-timeline-webkit
+          path: .taste-skill/timeline-webkit
+          include-hidden-files: true
 
   webkit-bookshelf:
     name: WebKit Bookshelf navigation

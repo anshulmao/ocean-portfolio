@@ -152,30 +152,40 @@ dialog.ds[data-closing="true"]::backdrop{opacity:0;transition:opacity var(--moti
 
 
 /* The dive in order: one line left to right, a dot at each moment's time, its label above or below on a stem. */
-.ds-story{display:grid;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--holo-faint)}
-/* Meant to scroll sideways on a narrow screen (data-scroll-x, as the archive's carousel is), so it takes the keyboard too. */
-.ds-line-wrap{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:0 6px}
-.ds-line-wrap:focus-visible{outline:2px solid var(--holo-focus);outline-offset:2px}
-.ds-line{position:relative;min-width:620px;height:204px;margin:0 8px;padding:0;list-style:none}
-.ds-line-axis{position:absolute;left:0;right:0;top:50%;height:2px;translate:0 -50%;border-radius:2px;background:linear-gradient(90deg,var(--holo-mint),#8ff4ff 50%,#ffffff)}
-.ds-line>li:not(.ds-line-axis){position:absolute;left:var(--at);top:50%;width:0;height:0;z-index:1}
+.ds-story{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--holo-faint)}
+.ds-timeline-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
+.ds-timeline-toolbar p{flex:1 1 140px;color:var(--ds-story-muted,#bfe9f2);font:400 12px/1.4 var(--holo-font)}
+.ds-timeline-zoom{display:flex;align-items:center;gap:8px;flex:none}
+.ds-timeline-zoom button.holo-chip{min-width:44px;min-height:44px;justify-content:center;padding:0;font-size:21px;line-height:1}
+.ds-timeline-zoom button:disabled{opacity:.45;cursor:default}
+.ds-timeline-level{min-width:4em;text-align:center;font:500 12px/1 var(--holo-mono);color:var(--ds-story-muted,#bfe9f2);font-variant-numeric:tabular-nums}
+/* Keep the scrollport inside its card, including the grid's min-content sizing.
+   The content owns the width; padding leaves room for the end markers at both ends. */
+.ds-line-wrap{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;touch-action:pan-x pan-y;overflow-anchor:none}
+.ds-line-wrap:focus-visible{outline:2px solid var(--holo-focus);outline-offset:-2px}
+.ds-line-content{box-sizing:content-box;width:var(--timeline-width,calc(100% - 24px));padding-inline:12px}
+.ds-line{position:relative;width:100%;height:var(--timeline-height,246px);margin:0;padding:0;list-style:none}
+.ds-line-axis{position:absolute;left:0;right:0;top:126px;height:2px;translate:0 -50%;border-radius:2px;background:linear-gradient(90deg,var(--holo-mint),#8ff4ff 50%,#ffffff)}
+.ds-line>li:not(.ds-line-axis){position:absolute;left:var(--at);top:126px;width:0;height:0;z-index:1}
 .ds-line i{position:absolute;left:0;top:0;width:11px;height:11px;translate:-50% -50%;border-radius:50%;background:#05222f;border:2px solid var(--holo-dim);z-index:2}
 .ds-line li[data-kind="site"] i{width:15px;height:15px;background:var(--signal);border-color:#05222f;box-shadow:0 0 0 2px var(--signal),0 0 10px var(--signal)}
 .ds-line li[data-kind="feature"] i{border-color:#fff4c7}
 .ds-line li[data-kind="photo"] i{border-radius:2px;background:#ffffff;border-color:#05222f}
 .ds-line li[data-kind="entry"] i{background:var(--holo-mint);border-color:#05222f;box-shadow:0 0 0 2px var(--holo-mint)}
-/* The label and its stem: lanes 0 and 2 above the line, 1 and 3 below; 2 and 3 further out. */
-.ds-line li>div{position:absolute;display:grid;gap:3px;width:max-content;max-width:160px;padding:5px 7px;border-radius:3px;background:#05222fd9;border:1px solid var(--holo-faint)}
-.ds-line li[data-lane="0"]>div{bottom:16px}.ds-line li[data-lane="2"]>div{bottom:52px}
-.ds-line li[data-lane="1"]>div{top:16px}.ds-line li[data-lane="3"]>div{top:52px}
-.ds-line li::before{content:"";position:absolute;left:0;width:1px;background:var(--holo-dim)}
-.ds-line li[data-lane="0"]::before{bottom:6px;height:12px}.ds-line li[data-lane="2"]::before{bottom:6px;height:48px}
-.ds-line li[data-lane="1"]::before{top:6px;height:12px}.ds-line li[data-lane="3"]::before{top:6px;height:48px}
+/* Labels keep their natural font and size at every scale. The stem connects a
+   shifted label to its exact timestamp. Even crowded dives get a clear lane. */
+.ds-line li>div{position:absolute;display:grid;align-content:center;gap:3px;width:max-content;max-width:160px;min-height:44px;box-sizing:border-box;padding:5px 7px;border-radius:3px;background:var(--ds-story-label-bg,#05222fd9);border:1px solid var(--holo-faint)}
+.ds-line li[data-lane-side="above"]>div{bottom:var(--stem,16px)}
+.ds-line li[data-lane-side="below"]>div{top:var(--stem,16px)}
+.ds-line li::before{content:"";position:absolute;left:0;width:1px;background:var(--holo-dim);height:calc(var(--stem,16px) - 6px)}
+.ds-line li[data-lane-side="above"]::before{bottom:6px}
+.ds-line li[data-lane-side="below"]::before{top:6px}
 .ds-line li[data-kind="site"]>div{border-color:var(--signal)}
-.ds-line time{font:500 9px/1 var(--holo-mono);color:#9fcfd9}
-.ds-line :is(button,span){padding:0;border:0;background:none;color:var(--holo-ink);font:500 11px/1.2 var(--holo-font);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-line time{font:500 10px/1 var(--holo-mono);color:var(--ds-story-muted,#9fcfd9)}
+.ds-line :is(button,span){padding:0;border:0;background:none;color:var(--holo-ink);font:500 12px/1.2 var(--holo-font);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ds-line button{cursor:pointer}
-.ds-line button:hover,.ds-line button[aria-pressed="true"]{color:#ffffff;text-decoration:underline;text-underline-offset:3px}
+.ds-line button::after{content:"";position:absolute;inset:0}
+.ds-line button:hover,.ds-line button[aria-pressed="true"]{color:var(--holo-strong);text-decoration:underline;text-underline-offset:3px}
 .ds-line button:focus-visible{outline:2px solid var(--holo-focus);outline-offset:2px}
 
 /* Postcards: this session's photos, newest dive first. */
@@ -255,6 +265,10 @@ dialog.ds[data-closing="true"]::backdrop{opacity:0;transition:opacity var(--moti
 .ds-foot div{display:flex;gap:8px;flex-wrap:wrap}
 
 @media (prefers-reduced-motion:reduce){
+  /* The global .01ms duration also activates the default "all" transition on
+     elements that normally have none. Some WebKit builds leave those colour
+     and width transitions unfinished; genuinely disable them in this log. */
+  dialog.ds,dialog.ds *,dialog.ds::backdrop,dialog.ds::before,dialog.ds::after,dialog.ds *::before,dialog.ds *::after{transition-property:none!important}
   dialog.ds[open],dialog.ds[open] .ds-step,dialog.ds[data-closing="true"],.ds-more[open] .ds-more-list,.ds-detail[data-swap="true"] :is(.art img,.copy),.ds-place{animation:none}
   .pz-stage img,:is(.ds-pin,.ds-glyph){transition:none !important}
   .postcard,.species{transition:none}

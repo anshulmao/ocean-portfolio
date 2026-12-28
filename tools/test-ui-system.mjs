@@ -236,6 +236,22 @@ try {
         await page.locator('#dive-summary[open]').waitFor();
         await checkLedger(page, '#dive-summary .ds-tiles', 6);
         await fit(page, '#dive-summary'); await shot(page, `dive-log-${viewport.width}`);
+        // The full log is entered through its real post-dive recap action. Its
+        // expandable timeline must keep overflow local on the built ocean page.
+        await page.locator('#dive-summary .ds-story summary').click();
+        const timeline=page.locator('#dive-summary .ds-line-wrap');
+        await timeline.waitFor({state:'visible'});
+        await page.waitForFunction(() => document.querySelector('.ds-line-content').style.getPropertyValue('--timeline-width'));
+        const initial=await timeline.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,track:el.querySelector('.ds-line').clientWidth}));
+        if(viewport.width<500) assert.ok(initial.scroll>initial.width,'timeline pans on a phone');
+        const zoom=page.getByRole('button',{name:'Zoom in timeline'});
+        if(touch) await zoom.tap(); else await zoom.click();
+        // The browser may defer the resized scroll extent until its next frame.
+        await page.waitForFunction(width=>document.querySelector('.ds-line').clientWidth>width,initial.track,{timeout:8000});
+        await fit(page, '#dive-summary');
+        await timeline.evaluate(el=>el.scrollLeft=el.scrollWidth);
+        assert.ok(await timeline.evaluate(el=>el.scrollLeft>0),'timeline can reach its right edge');
+        await shot(page, `dive-log-timeline-${viewport.width}`);
         await page.keyboard.press('Escape');
         await page.locator('#dive-summary').waitFor({state:'hidden'});
         await page.evaluate(() => window.oceanProfile.open());
