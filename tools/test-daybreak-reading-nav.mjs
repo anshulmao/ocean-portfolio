@@ -106,6 +106,13 @@ async function checkHomePolish(page, width) {
   await page.evaluate(() => document.fonts.ready);
   const nav = page.locator('.daybreak-site-bar nav');
   await page.waitForFunction(() => document.querySelector('.daybreak-site-bar nav').dataset.bead === 'off');
+  await page.evaluate(() => {
+    window.polishEntries = [];
+    document.addEventListener('animationstart', event => {
+      if (!/^daybreak-(?:card-arrive|role-arrive|contact-arrive|track-bloom)$/.test(event.animationName)) return;
+      window.polishEntries.push([event.target.closest('[data-drift]')?.id || event.target.closest('[data-drift]')?.dataset.drift, event.animationName]);
+    },true);
+  });
   const initial = await nav.evaluate(row => {
     const contact = [...row.querySelectorAll('a')].find(link => link.hash === '#contact').getBoundingClientRect();
     const bounds = row.getBoundingClientRect(), theme = row.nextElementSibling.getBoundingClientRect();
@@ -162,18 +169,84 @@ async function checkHomePolish(page, width) {
     assert.equal(await card.locator('img').evaluate(el=>getComputedStyle(el).objectFit),'cover','Rim Rush fills the mobile square');
     assert.equal(await page.locator('#file-ocean-world img').evaluate(el=>getComputedStyle(el).objectPosition),'100% 50%','Ocean World frames the diver');
   }
-  const reveal = await card.evaluate(el=>getComputedStyle(el).animationName);
-  assert.equal(reveal,width===390?'none':'daybreak-card-arrive');
+  await page.waitForFunction(()=>!document.querySelector('#file-rim-rush').hasAttribute('data-entering'));
+  const reveal = await card.evaluate(el=>({name:getComputedStyle(el).animationName,opacity:getComputedStyle(el).opacity,transform:getComputedStyle(el).transform}));
+  assert.deepEqual(reveal,{name:'none',opacity:'1',transform:'none'},'settled content has no lingering animation or pose');
+  const arrivals = await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='file-rim-rush'&&name==='daybreak-card-arrive').length);
+  assert.equal(arrivals,width===390?0:1,'the card enters at most once');
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   await card.scrollIntoViewIfNeeded();
-  assert.ok(await card.evaluate(el=>el.hasAttribute('data-arrived')),'arrival remains a one-shot marker');
+  await page.waitForTimeout(350);
+  assert.ok(await card.evaluate(el=>el.hasAttribute('data-arrived')&&!el.hasAttribute('data-entering')),'return scrolling never re-enters an arrived card');
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='file-rim-rush'&&name==='daybreak-card-arrive').length),arrivals);
   await choose('experience');
   await page.waitForFunction(()=>document.querySelector('.daybreak-track').hasAttribute('data-arrived')&&document.querySelector('#product-manager').hasAttribute('data-arrived'));
-  assert.equal(await page.locator('#product-manager').evaluate(el=>getComputedStyle(el).animationName),width===390?'none':'daybreak-role-arrive');
-  assert.equal(await page.locator('.dv-track-bar').evaluate(el=>getComputedStyle(el,'::after').animationName),width===390?'none':'daybreak-track-bloom');
+  await page.waitForFunction(()=>!document.querySelector('#product-manager').hasAttribute('data-entering'));
+  assert.equal(await page.locator('#product-manager').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='product-manager'&&name==='daybreak-role-arrive').length),width===390?0:1);
+  assert.equal(await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='track'&&name==='daybreak-track-bloom').length),width===390?0:1);
   await choose('contact');
   await page.waitForFunction(()=>document.querySelector('.daybreak-contact-links li').hasAttribute('data-arrived'));
-  assert.equal(await page.locator('.daybreak-contact-links li').first().evaluate(el=>getComputedStyle(el).animationName),width===390?'none':'daybreak-contact-arrive');
+  await page.waitForFunction(()=>!document.querySelector('.daybreak-contact-links li').hasAttribute('data-entering'));
+  assert.equal(await page.locator('.daybreak-contact-links li').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+  const count=await page.evaluate(()=>window.polishEntries.filter(([id,name])=>id==='contact'&&name==='daybreak-contact-arrive').length);
+  assert.ok(width===390?count===0:count>=1&&count<=4,'each contact control reveals once');
+}
+
+async function checkThemeSpill(page) {
+  const originalMotion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  // Verify origin and persistence on a genuine reading page, without
+  // depending on screenshot/readback speed while the 3D surface is moving.
+  await page.goto(origin+'/blog/rim-rush/');
+  await page.evaluate(()=>document.fonts.ready);
+  const toggle=page.getByRole('switch',{name:'Night sky'});
+  await toggle.waitFor();
+  await page.evaluate(()=>{
+    const root=document.documentElement;
+    window.testSpills=[];
+    const record=()=>{
+      if(!root.hasAttribute('data-theme-spill'))return;
+      const bounds=document.querySelector('[data-daybreak-switch]').getBoundingClientRect();
+      const origin=root.style.getPropertyValue('--spill-origin').split(' ').map(parseFloat);
+      window.testSpills.push({kind:root.dataset.themeSpill,origin,expected:[bounds.left+bounds.width/2,bounds.top+bounds.height/2],radius:parseFloat(root.style.getPropertyValue('--spill-radius')),required:Math.hypot(Math.max(origin[0],innerWidth-origin[0]),Math.max(origin[1],innerHeight-origin[1]))});
+    };
+    new MutationObserver(record).observe(root,{attributes:true,attributeFilter:['data-theme-spill']});
+    document.querySelector('article').scrollIntoView({block:'center',behavior:'instant'});
+  });
+  const top=await page.evaluate(()=>scrollY), box=await toggle.boundingBox();
+  const previous=await toggle.getAttribute('aria-checked'), night=previous!=='true';
+  const target=night?'night':'day', opposite=night?'day':'night';
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,target);
+  await page.waitForFunction(()=>window.testSpills.length>0);
+  const spill=await page.evaluate(()=>window.testSpills[0]);
+  assert.ok(['native','fallback'].includes(spill.kind),JSON.stringify(spill));
+  assert.ok(spill.origin.every((value,i)=>Math.abs(value-spill.expected[i])<1),'spill begins at real toggle');
+  assert.ok(spill.radius>=spill.required, 'viewport covered');
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-spill'));
+  assert.deepEqual(await toggle.boundingBox(),box,'theme never moves toggle');
+  assert.equal(await page.evaluate(()=>scrollY),top,'theme does not scroll the page');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('daybreak:sky')),night?'night':'dawn');
+  // Alternate the desired palette three times without waiting on a snapshot.
+  await toggle.evaluate(async button=>{
+    button.click();
+    await new Promise(resolve=>setTimeout(resolve,40));
+    button.click();
+    await new Promise(resolve=>setTimeout(resolve,40));
+    button.click();
+  });
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme&&!document.documentElement.hasAttribute('data-theme-spill'),opposite);
+  await page.goto(origin+'/bookshelf/');
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,opposite);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,target);
+  assert.equal(await page.locator('html').getAttribute('data-theme-spill'),null,'reduced motion switches instantly');
+  // Leave the pre-test palette in place for subsequent reading-route checks.
+  await toggle.click();
+  await page.waitForFunction(theme=>document.body.dataset.daybreakSky===theme,opposite);
+  await page.emulateMedia({reducedMotion:originalMotion?'reduce':'no-preference'});
 }
 
 async function checkProjectAdjacency(page,mobile) {
@@ -404,7 +477,7 @@ try {
         console.log(`Bookshelf theme and ${tapNavigation ? 'real-tap' : 'direct'} navigation passed at ${width}px`);
         continue;
       }
-      if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); }
+      if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {

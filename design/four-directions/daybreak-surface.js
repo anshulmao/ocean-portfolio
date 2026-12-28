@@ -9,13 +9,110 @@ function savedSky() {
   try { return sessionStorage.getItem(themeKey) === 'night' ? 'night' : 'dawn'; }
   catch { return 'dawn'; }
 }
+function rememberSky(name) {
+  try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
+}
 function paintSky(name, remember = false) {
   document.body.dataset.daybreakSky = name === 'night' ? 'night' : 'day';
   skySwitch?.setAttribute('aria-checked', String(name === 'night'));
-  if (remember) {
-    try { sessionStorage.setItem(themeKey, name); } catch { /* Private browsing may block storage. */ }
-  }
+  if (remember) rememberSky(name);
 }
+// A single same-document theme transition wraps a synchronous palette commit.
+// Only explicit input animates; restoration and reduced-motion paint directly.
+const spillRoot = document.documentElement;
+const spillReduced = matchMedia('(prefers-reduced-motion: reduce)');
+let spillTicket = 0, runningSpill, fallbackSpill;
+function clearSpill() {
+  const wasSpilling = spillRoot.hasAttribute('data-theme-spill');
+  spillRoot.removeAttribute('data-theme-spill');
+  spillRoot.style.removeProperty('--spill-origin');
+  spillRoot.style.removeProperty('--spill-radius');
+  if (wasSpilling) document.dispatchEvent(new Event('daybreak-theme-spill'));
+}
+function finishSpill() {
+  ++spillTicket;
+  runningSpill?.skipTransition();
+  runningSpill = undefined;
+  fallbackSpill?.remove();
+  fallbackSpill = undefined;
+  clearSpill();
+}
+function revealSky(commit, animate, valid = () => true) {
+  // Supersede rather than queue an old colour. Native skipTransition can
+  // still invoke its callback, so every commit also checks its token.
+  finishSpill();
+  const ticket = spillTicket;
+  if (!valid()) return;
+  let committed = false;
+  const apply = () => {
+    if (ticket !== spillTicket || committed || !valid()) return;
+    committed = true;
+    commit();
+  };
+  if (!animate || spillReduced.matches || navigator.connection?.saveData || document.hidden || !skySwitch) {
+    apply();
+    return;
+  }
+  const box = skySwitch.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+  spillRoot.style.setProperty('--spill-origin', `${x}px ${y}px`);
+  spillRoot.style.setProperty('--spill-radius', `${radius}px`);
+  const clean = () => {
+    if (ticket !== spillTicket) return;
+    runningSpill = undefined;
+    fallbackSpill?.remove();
+    fallbackSpill = undefined;
+    clearSpill();
+  };
+  const startWash = () => {
+    if (ticket !== spillTicket || !valid()) return;
+    if (spillReduced.matches || document.hidden) { apply(); clean(); return; }
+    spillRoot.dataset.themeSpill = 'fallback';
+    document.dispatchEvent(new Event('daybreak-theme-spill'));
+    apply();
+    const wash = document.createElement('i');
+    wash.className = 'daybreak-theme-wash';
+    wash.setAttribute('aria-hidden','true');
+    document.body.append(wash);
+    fallbackSpill = wash;
+    wash.addEventListener('animationend', clean, {once: true});
+    setTimeout(clean, 800);
+  };
+  if (typeof document.startViewTransition === 'function' && CSS.supports('selector(::view-transition-new(root))')) {
+    spillRoot.dataset.themeSpill = 'native';
+    // During the snapshot reveal, leave the already-painted water in place
+    // and pause canvas work. It resumes exactly once after the effect.
+    document.dispatchEvent(new Event('daybreak-theme-spill'));
+    try {
+      const transition = document.startViewTransition(apply);
+      runningSpill = transition;
+      let snapshotFailed = false;
+      void transition.ready.catch(() => { snapshotFailed = true; });
+      void transition.updateCallbackDone.catch(apply);
+      const done = () => {
+        if (ticket !== spillTicket) return;
+        runningSpill = undefined;
+        if (snapshotFailed) startWash();
+        else clean();
+      };
+      void transition.finished.then(done, () => { apply(); done(); });
+      return;
+    } catch { /* Older implementations may throw before taking a snapshot. */ }
+  }
+  // Unsupported engines commit once and show a lightweight expanding accent
+  // wash, rather than cloning the page or painting a giant bitmap.
+  startWash();
+}
+spillReduced.addEventListener?.('change', (event) => {
+  if (!event.matches) return;
+  if (runningSpill) runningSpill.skipTransition();
+  else if (fallbackSpill) finishSpill();
+});
+window.addEventListener('pagehide', finishSpill);
+// A hidden document or changing viewport must not hold a stale snapshot.
+window.addEventListener('resize', () => { if (runningSpill) runningSpill.skipTransition(); }, {passive:true});
+
 if (shore && skySwitch && air && ambient) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const connection = navigator.connection;
@@ -46,7 +143,7 @@ if (shore && skySwitch && air && ambient) {
   let submergedCamera = false, action = 0, request = 0;
 
   const systemAllowsMotion = () => !reduced.matches && !connection?.saveData;
-  const mayAnimate = () => systemAllowsMotion() && !submergedCamera && pageActive && !document.hidden && visible;
+  const mayAnimate = () => systemAllowsMotion() && spillRoot.dataset.themeSpill !== 'native' && !submergedCamera && pageActive && !document.hidden && visible;
 
   // Where the sea meets the sky in each picture, as a share of its height.
   const horizonOf = (poster) => poster.naturalHeight > poster.naturalWidth ? .608 : .466;
@@ -671,6 +768,9 @@ if (shore && skySwitch && air && ambient) {
   syncCameraMode();
   async function selectSky(name, remember = false) {
     desired = name;
+    // Keep the user's latest selection even if they navigate while the
+    // alternate poster is loading or its snapshot has not painted yet.
+    if (remember) rememberSky(name);
     const ticket = ++action;
     skySwitch.setAttribute('aria-busy', 'true');
     if (name === 'night' && !scenes.has(name)) {
@@ -680,16 +780,19 @@ if (shore && skySwitch && air && ambient) {
     }
     await scenes.get(name).ready;
     if (ticket !== action) return;
-    active = name;
-    paintSky(name, remember);
-    skySwitch.removeAttribute('aria-busy');
-    void playback();
+    const changed = active !== name;
+    revealSky(() => {
+      active = name;
+      paintSky(name, remember);
+      skySwitch.removeAttribute('aria-busy');
+      void playback();
+    }, remember && changed, () => ticket === action);
   }
   skySwitch.addEventListener('click', () => void selectSky(desired === 'dawn' ? 'night' : 'dawn', true));
   if (savedSky() === 'night') void selectSky('night');
   window.addEventListener('pageshow', (event) => {
     pageActive = true;
-    if (event.persisted && savedSky() !== active) void selectSky(savedSky());
+    if (event.persisted && (savedSky() !== active || skySwitch.hasAttribute('aria-busy'))) void selectSky(savedSky());
     syncVisibility(true);
   });
   window.addEventListener('pagehide', () => { pageActive = false; void playback(); });
@@ -697,14 +800,55 @@ if (shore && skySwitch && air && ambient) {
     // The observer pauses offscreen work; it is not a prerequisite to start.
     const surfaceObserver = new IntersectionObserver(() => syncVisibility());
     surfaceObserver.observe(shore);
+    const pendingEntries = new Map();
+    const finishEntry = (part) => {
+      const end = pendingEntries.get(part);
+      if (end) {
+        part.removeEventListener('animationend',end);
+        part.removeEventListener('animationcancel',end);
+      }
+      part.removeAttribute('data-entering');
+      pendingEntries.delete(part);
+    };
     const reading = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.dataset.arrived = '';
-        reading.unobserve(entry.target);
+        const part = entry.target;
+        reading.unobserve(part);
+        if (part.hasAttribute('data-arrived')) continue;
+        part.dataset.arrived = '';
+        if (systemAllowsMotion()) {
+          const track = part.dataset.drift === 'track';
+          const lastBubble = track ? part.querySelector('.dv-track-dot i:last-of-type') : null;
+          const end = event => {
+            if (track ? (lastBubble ? event.target === lastBubble && event.animationName === 'bubble-rise' : event.animationName === 'daybreak-track-bloom')
+              : event.target === part && /^daybreak-(lift|card-arrive|role-arrive|contact-arrive|portrait)$/.test(event.animationName)) finishEntry(part);
+          };
+          pendingEntries.set(part,end);
+          part.addEventListener('animationend',end);
+          part.addEventListener('animationcancel',end);
+          part.dataset.entering = '';
+          // Retire on the actual animation's completion, not a wall-clock
+          // timer that might elapse before a slow browser paints its frame.
+        }
+        part.removeAttribute('data-entry-pending');
       }
-    }, { threshold: .12 });
-    for (const part of document.querySelectorAll('[data-drift]')) reading.observe(part);
+    }, { rootMargin: '0px 0px 12px 0px', threshold: 0 });
+    // Do not dim or translate content that may already have been painted at
+    // startup (including BFCache/restored scroll and fragment navigation).
+    // Prepare only below-viewport reading units before observing them.
+    const parts = [...document.querySelectorAll('[data-drift]')].map(part =>
+      [part, part.getBoundingClientRect().top]);
+    for (const [part, top] of parts) {
+      if (top <= innerHeight + 12) part.dataset.arrived = '';
+      else { part.dataset.entryPending = ''; reading.observe(part); }
+    }
+    // Motion disabled mid-entry must settle immediately, with no later replay.
+    const settleEntries = () => {
+      if (!systemAllowsMotion()) for (const part of pendingEntries.keys()) finishEntry(part);
+    };
+    watchQuery(reduced, settleEntries);
+    connection?.addEventListener?.('change', settleEntries);
   }
   function updateSystemMotion() {
     if (!systemAllowsMotion()) cancelHint();
@@ -714,6 +858,7 @@ if (shore && skySwitch && air && ambient) {
   watchQuery(reduced, updateSystemMotion);
   connection?.addEventListener?.('change', updateSystemMotion);
   document.addEventListener('visibilitychange', () => syncVisibility(true));
+  document.addEventListener('daybreak-theme-spill', () => void playback());
   syncVisibility(true);
 } else if (skySwitch) {
   let theme = savedSky();
@@ -721,7 +866,10 @@ if (shore && skySwitch && air && ambient) {
   skySwitch.hidden = false;
   skySwitch.addEventListener('click', () => {
     theme = theme === 'dawn' ? 'night' : 'dawn';
-    paintSky(theme, true);
+    const next = theme;
+    rememberSky(next);
+    const changed = document.body.dataset.daybreakSky !== (next === 'night' ? 'night' : 'day');
+    revealSky(() => paintSky(next, true), changed);
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) { theme = savedSky(); paintSky(theme); }

@@ -349,9 +349,9 @@
   to { top:95%; left:50%; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .daybreak-track[data-arrived] .dv-track-dot i { animation:bubble-rise 2.4s ease-out; }
-  .daybreak-track[data-arrived] .dv-track-dot i:nth-of-type(2) { animation-delay:.35s; }
-  .daybreak-track[data-arrived] .dv-track-dot i:nth-of-type(3) { animation-delay:.7s; }
+  .daybreak-track[data-entering] .dv-track-dot i { animation:bubble-rise 2.4s ease-out; }
+  .daybreak-track[data-entering] .dv-track-dot i:nth-of-type(2) { animation-delay:.35s; }
+  .daybreak-track[data-entering] .dv-track-dot i:nth-of-type(3) { animation-delay:.7s; }
   @supports (animation-timeline:view()) {
     .daybreak-track .dv-track { view-timeline-name: --daybreak-career-progress; }
     .daybreak-track .dv-track-dot {
@@ -506,37 +506,31 @@
 .daybreak-contact .reading-aurora { --o-abyss:#04161c;--o-twilight:#06323b;--o-sunlit:#0a4f5a;--o-sunlit-2:#0f6e78;--o-world:#178f96;--o-engage:#25aeb0;--o-surface-2:#3fc9c4;--o-surface-0:#6fe0d6; height: clamp(175px,41vw,455px); margin-top: clamp(28px,4vw,56px); overflow:hidden; pointer-events:none; view-timeline-name:--daybreak-aura; view-timeline-axis:block; }
 .daybreak-contact .reading-aurora svg { display:block;width:100%;height:100%;transform-origin:center bottom; }
 
-@keyframes daybreak-lift { from {opacity:.62;transform:translateY(12px);} to{opacity:1;transform:none;} }
-@keyframes daybreak-card-arrive {
-  0% {opacity:.4;transform:translateY(19px) scale(.984);}
-  72% {opacity:1;transform:translateY(-2px) scale(1.004);}
-  100% {opacity:1;transform:none;}
-}
-@keyframes daybreak-contact-arrive {
-  0% {opacity:.48;transform:translate(12px,10px);}
-  78% {opacity:1;transform:translate(-2px,-1px);}
-  100% {opacity:1;transform:none;}
-}
-@keyframes daybreak-role-arrive {
-  0% {opacity:.5;transform:translateY(15px);}
-  78% {opacity:1;transform:translateY(-2px);}
-  100% {opacity:1;transform:none;}
-}
+/* The pending pose is used only offscreen. The first visible frame of
+   each entrance starts at exactly that pose, progresses monotonically and
+   never overshoots or resets to a darker frame. */
+@keyframes daybreak-lift { from {opacity:.82;transform:translateY(7px);} to{opacity:1;transform:none;} }
+@keyframes daybreak-card-arrive { from {opacity:.82;transform:translateY(7px);} to{opacity:1;transform:none;} }
+@keyframes daybreak-contact-arrive { from {opacity:.82;transform:translateY(7px);} to{opacity:1;transform:none;} }
+@keyframes daybreak-role-arrive { from {opacity:.82;transform:translateY(7px);} to{opacity:1;transform:none;} }
 @keyframes daybreak-track-bloom {
-  0% {opacity:0;transform:translateY(-7%) scaleY(.9);}
-  38% {opacity:.65;}
-  100% {opacity:0;transform:translateY(13%) scaleY(1.08);}
+  0% {opacity:0;transform:translateY(-5%) scaleY(.94);}
+  45% {opacity:.48;}
+  100% {opacity:0;transform:translateY(8%) scaleY(1.03);}
 }
-@keyframes daybreak-portrait { from {opacity:.65;clip-path:inset(8% 0 0 round 50% 50% 0 0);} to{opacity:1;clip-path:inset(0 round 50% 50% 0 0);} }
+@keyframes daybreak-portrait { from {opacity:.82;transform:translateY(7px);} to{opacity:1;transform:none;} }
 @keyframes daybreak-aura { from {opacity:.5;transform:scaleY(.2);} to{opacity:1;transform:scaleY(1);} }
 @media (prefers-reduced-motion:no-preference) {
   .shore-scene,.daybreak-camera-air::after { transition:opacity .48s ease,background-color .48s ease; }
-  .daybreak.home [data-arrived]:not(.daybreak-track) { animation:daybreak-lift 420ms var(--ui-ease) calc(var(--order,0) * 55ms) both; }
-  .daybreak.home [data-drift="card"][data-arrived] { animation:daybreak-card-arrive 540ms var(--ui-ease) calc(var(--order,0) * 55ms) both; }
-  .daybreak.home [data-drift="contact"][data-arrived] { animation:daybreak-contact-arrive 500ms var(--ui-ease) calc(var(--order,0) * 60ms) both; }
-  .daybreak.home [data-drift="role"][data-arrived] { animation:daybreak-role-arrive 480ms var(--ui-ease) both; }
-  .daybreak-track[data-arrived] .dv-track-bar::after { animation:daybreak-track-bloom 1450ms ease-out both; }
-  .daybreak.home [data-drift="portrait"][data-arrived] { animation:daybreak-portrait var(--ui-slow) var(--ui-ease) both; }
+  .daybreak.home [data-entry-pending]:not(.daybreak-track) {
+    opacity:.82; transform:translateY(7px);
+  }
+  .daybreak.home [data-entering]:not(.daybreak-track) { animation:daybreak-lift 300ms cubic-bezier(.2,.7,.23,1) calc(var(--order,0) * 25ms) both; }
+  .daybreak.home [data-drift="card"][data-entering] { animation-name:daybreak-card-arrive; }
+  .daybreak.home [data-drift="contact"][data-entering] { animation-name:daybreak-contact-arrive; }
+  .daybreak.home [data-drift="role"][data-entering] { animation-name:daybreak-role-arrive; }
+  .daybreak-track[data-entering] .dv-track-bar::after { animation:daybreak-track-bloom 900ms ease-out both; }
+  .daybreak.home [data-drift="portrait"][data-entering] { animation-name:daybreak-portrait;animation-duration:360ms; }
   @supports(animation-timeline:view()) {
     .daybreak-contact .reading-aurora svg { animation:daybreak-aura auto linear both;animation-timeline:--daybreak-aura;animation-range:entry 4% entry 96%; }
   }
@@ -1199,4 +1193,42 @@
   background: var(--ui-primary) var(--ui-primary-base);
   color: var(--ui-primary-ink);
   transition: none;
+}
+
+/* Theme is a ripple of the actual newly painted view from the fixed switch.
+   Turn off independent colour transitions so the new snapshot is coherent.
+   The underlying page remains interactive, including quick repeat taps. */
+html[data-theme-spill] .daybreak.home *,
+html[data-theme-spill] .daybreak.home *::before,
+html[data-theme-spill] .daybreak.home *::after { transition:none !important; }
+html[data-theme-spill="native"]::view-transition { pointer-events:none; }
+html[data-theme-spill="native"]::view-transition-group(root) { animation:none; }
+html[data-theme-spill="native"]::view-transition-image-pair(root) { isolation:isolate; }
+html[data-theme-spill="native"]::view-transition-old(root),
+html[data-theme-spill="native"]::view-transition-new(root) {
+  animation:none;mix-blend-mode:normal;pointer-events:none;
+}
+html[data-theme-spill="native"]::view-transition-old(root) { z-index:1; }
+html[data-theme-spill="native"]::view-transition-new(root) {
+  z-index:2;
+  animation:daybreak-paint-spill 580ms cubic-bezier(.2,.72,.23,1) both;
+}
+@keyframes daybreak-paint-spill {
+  from { clip-path:circle(0px at var(--spill-origin)); }
+  to { clip-path:circle(var(--spill-radius) at var(--spill-origin)); }
+}
+.daybreak-theme-wash {
+  position:fixed;z-index:100;pointer-events:none;
+  left:0;top:0;width:100vw;height:100vh;
+  background:radial-gradient(circle at var(--spill-origin), transparent 0%, color-mix(in srgb,var(--ui-accent),transparent 82%) 60%, transparent 100%);
+  animation:daybreak-wash-spill 580ms cubic-bezier(.2,.72,.23,1) both;
+}
+@keyframes daybreak-wash-spill {
+  0% {clip-path:circle(0 at var(--spill-origin));opacity:.88;}
+  72% {opacity:.58;}
+  100% {clip-path:circle(var(--spill-radius) at var(--spill-origin));opacity:0;}
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme-spill="native"]::view-transition-new(root) { animation:none;clip-path:none; }
+  .daybreak-theme-wash {display:none;}
 }
