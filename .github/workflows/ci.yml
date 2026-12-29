@@ -242,11 +242,28 @@ jobs:
       - uses: ./.github/actions/webkit-ci
         id: prepare
       - name: Bookshelf Day and Night behavior (isolated widths)
+        env:
+          DEBUG: pw:api,pw:browser
         run: |
           status=0
           for width in 320 390 430 1440; do
             echo "::group::Bookshelf ${width}px"
             node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+      - name: Compare desktop locator and rendered center click
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          DEBUG: pw:api,pw:browser
+        run: |
+          status=0
+          for attempt in 1 2 3; do
+            echo "::group::Desktop locator attempt ${attempt}"
+            node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
+            echo "::endgroup::"
+            echo "::group::Desktop center attempt ${attempt}"
+            BOOKSHELF_CENTER_CLICK=1 node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
             echo "::endgroup::"
           done
           exit "$status"

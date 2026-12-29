@@ -129,7 +129,7 @@ async function run(profileName) {
     if (problems.length > 12) console.log(`       … ${problems.length - 12} more`);
     if (problems.length) failures.push(`${profileName}/${label}`);
   };
-  const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.log(`FAIL ${profileName}/${label}: could not reach this state (${error.message.split('\n')[0]})`); } };
+  const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.error(`FAIL ${profileName}/${label}: could not reach this state`, error); } };
   await page.goto(target ? base : new URL('ocean.html', base).href, {waitUntil: 'domcontentloaded', timeout: 120000});
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanArchive, null, {timeout: 180000});
   // A real phone switches the page to touch input on the first touch (touch-controls.js); emulation sends none.
@@ -137,7 +137,13 @@ async function run(profileName) {
   await page.waitForTimeout(2500);
   await state('surface');
   // On a phone the summary is tapped: a click is a mouse event, and the page would rightly switch back to mouse input.
-  const press = locator => phone ? locator.tap({timeout: 5000}) : locator.click({timeout: 5000});
+  const press = async locator => {
+    try {
+      await (phone ? locator.tap({timeout: 5000}) : locator.click({timeout: 5000}));
+    } catch (error) {
+      throw Error(`Could not press ${locator}`, {cause: error});
+    }
+  };
   // The diver's profile card (diver-profile.js), opened the way a visitor does: a tap or a click on the diver.
   await step('surface-profile', async () => {
     const [x, y] = await page.evaluate(() => oceanProfile.screenPoint());
