@@ -166,7 +166,7 @@ try {
       // The editorial case now has a real H2 Deep dive section. Its H3
       // subsections are still native, readable headings with JavaScript off.
       await page.getByRole('heading',{level:2,name:'TL;DR',exact:true}).waitFor({state:'visible'});
-      assert.equal(await page.locator('.case-brief-grid dt').count(),5,'all brief labels available without scripts');
+      assert.equal(await page.getByRole('table',{name:'TL;DR',exact:true}).locator('th[scope="row"]').count(),5,'all brief labels available without scripts');
       const gallery=page.getByRole('region',{name:'Project images',exact:true});
       assert.equal(await gallery.locator('.screen-strip[data-coverflow]').count(),0,'no enhanced carousel without scripts');
       const images=gallery.locator('[data-screen-slide] a.screen-view');

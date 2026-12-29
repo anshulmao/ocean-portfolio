@@ -203,12 +203,10 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       : [];
     const briefMarkup = rows.length ? `<section class="case-brief" aria-labelledby="case-brief-title">
       <h2 id="case-brief-title">TL;DR</h2>
-      <dl class="case-brief-grid">
-        ${rows.map(([label, value], i) => `<div class="case-brief-item${label === 'What' ? ' case-brief-what' : ''}" style="--brief-order:${i}">
-          <dt>${escape(label)}</dt>
-          <dd>${escape(value)}</dd>
-        </div>`).join('')}
-      </dl>
+      <table class="case-brief-table" aria-labelledby="case-brief-title">
+        <colgroup><col class="case-brief-label-column"><col></colgroup>
+        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${escape(label)}</th><td>${escape(value)}</td></tr>`).join('')}</tbody>
+      </table>
       <a class="case-brief-jump" href="#deep-dive">Read the deep dive <span aria-hidden="true">↓</span></a>
     </section>` : '';
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">

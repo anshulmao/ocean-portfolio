@@ -117,7 +117,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.slice(brief,deepDive).includes('<h2 id="case-brief-title">TL;DR</h2>'),file+' missing project brief heading');
       const excerpt = html.slice(brief,html.indexOf('</section>',brief));
       assert.ok(excerpt.includes('href="#deep-dive"'),file+' project brief must link to the deep dive');
-      assert.ok(excerpt.includes('<dl class="case-brief-grid">') && excerpt.includes('<dt>What</dt>'),file+' brief must have semantic definition-list labels');
+      assert.ok(excerpt.includes('<table class="case-brief-table" aria-labelledby="case-brief-title">') && excerpt.includes('<th scope="row">What</th>'),file+' brief must have native table rows and header association');
       const gallery = html.indexOf('class="case-gallery"');
       if(gallery >= 0) assert.ok(brief < gallery && gallery < deepDive,file+' gallery must precede deep dive');
       assert.ok(html.slice(deepDive,caseNotes).includes('<h2 id="deep-dive" tabindex="-1">Deep dive</h2>'),file+' missing focusable deep dive target');

@@ -70,39 +70,55 @@ try {
         }
         console.log('All seven project cards passed: '+engine+' '+width+'px '+sky);
       }
-      for(const sky of ['night','day']) {
-        if(sky==='day') await page.evaluate(()=>sessionStorage.setItem('daybreak:sky','day'));
-        assert.equal((await page.goto(origin+'/projects/rae/')).status(),200);
-        await page.evaluate(()=>document.fonts.ready);
-        assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
-        const brief=page.locator('.case-brief');
-        assert.equal(await brief.locator('dt').count(),5);
-        assert.equal(await brief.locator('dd').count(),5);
-        const layout=await brief.evaluate(section=>{
-          function fits(text, cell) {
-            const range=document.createRange();
-            range.selectNodeContents(text);
-            const box=cell.getBoundingClientRect();
-            return [...range.getClientRects()].every(rect=>rect.left>=box.left-1&&rect.right<=box.right+1);
+      for(const id of ['rae','ocean-world']){
+        for(const sky of ['night','day']) {
+          await page.evaluate(sky=>sessionStorage.setItem('daybreak:sky',sky),sky);
+          assert.equal((await page.goto(origin+'/projects/'+id+'/')).status(),200);
+          await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
+          assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
+          const brief=page.locator('.case-brief'), table=brief.getByRole('table',{name:'TL;DR',exact:true});
+          const expected=id==='rae'?5:4;
+          assert.equal(await table.locator('th[scope="row"]').count(),expected);
+          assert.equal(await table.locator('td').count(),expected);
+          const layout=await brief.evaluate(section=>{
+            function fits(cell) {
+              const range=document.createRange();
+              range.selectNodeContents(cell);
+              const box=cell.getBoundingClientRect();
+              return [...range.getClientRects()].every(rect=>rect.left>=box.left-1&&rect.right<=box.right+1);
+            }
+            const bounds=section.getBoundingClientRect(), table=section.querySelector('table'), rows=[...table.rows];
+            const first=table.querySelector('th').getBoundingClientRect(), tableBounds=table.getBoundingClientRect();
+            const title=section.querySelector('h2').getBoundingClientRect();
+            const gallery=document.querySelector('.case-gallery').getBoundingClientRect(),deep=document.querySelector('#deep-dive').getBoundingClientRect();
+            const styles=rows.flatMap(row=>[...row.cells].map(cell=>({family:getComputedStyle(cell).fontFamily,size:getComputedStyle(cell).fontSize,visibility:getComputedStyle(cell).visibility,opacity:getComputedStyle(cell).opacity})));
+            const panel=getComputedStyle(section);
+            return {
+              fraction:first.width/tableBounds.width,
+              consistent:styles.every(s=>s.family===styles[0].family&&s.size===styles[0].size&&s.visibility==='visible'&&Number(s.opacity)===1),
+              titleVisible:scrollY<=1&&title.top>=0&&title.bottom<=innerHeight,
+              panelBackground:panel.backgroundColor, panelVisible:panel.visibility==='visible'&&Number(panel.opacity)===1&&panel.display!=='none',
+              width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+              briefFits:bounds.left>=0&&bounds.right<=innerWidth+1,
+              ordered:bounds.bottom<=gallery.top&&gallery.top<deep.top,
+              allTextFits:rows.every(row=>[...row.cells].every(fits)),
+            };
+          });
+          const label=engine+' '+width+'px '+sky+' '+id+' '+JSON.stringify(layout);
+          assert.ok(layout.fraction>=.23&&layout.fraction<=.41,label+' : label column width');
+          assert.ok(layout.consistent,label+' : equal font family/size and fully visible text');
+          assert.ok(layout.panelVisible&&layout.titleVisible,label+' : TL;DR visibly present on initial viewport');
+          assert.notEqual(layout.panelBackground,'rgba(0, 0, 0, 0)',label+' : visibly grouped panel');
+          assert.ok(layout.briefFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
+          assert.ok(layout.ordered,label+' : TL;DR then gallery then deep dive');
+          if(width<=430||width===1440) {
+            const folder='.taste-skill/ui-review';
+            await mkdir(folder,{recursive:true});
+            await page.screenshot({path:folder+'/project-brief-viewport-'+engine+'-'+id+'-'+width+'-'+sky+'.png',animations:'disabled'});
+            await brief.screenshot({path:folder+'/project-brief-'+engine+'-'+id+'-'+width+'-'+sky+'.png',animations:'disabled'});
           }
-          const bounds=section.getBoundingClientRect(), items=[...section.querySelectorAll('.case-brief-item')];
-          const values=items.map(row=>({family:getComputedStyle(row.querySelector('dd')).fontFamily, size:getComputedStyle(row.querySelector('dd')).fontSize}));
-          const columns=new Set(items.slice(1).map(row=>Math.round(row.getBoundingClientRect().left))).size;
-          const gallery=document.querySelector('.case-gallery').getBoundingClientRect();
-          const deep=document.querySelector('#deep-dive').getBoundingClientRect();
-          return {columns, fontConsistent:values.every(v=>v.family===values[0].family&&v.size===values[0].size), briefFits:bounds.left>=0&&bounds.right<=innerWidth,
-            width:innerWidth, documentWidth:document.documentElement.scrollWidth, ordered:bounds.bottom<=gallery.top&&gallery.top<deep.top,
-            allTextFits:items.every(row=>fits(row.querySelector('dt'),row)&&fits(row.querySelector('dd'),row))};
-        });
-        const label=engine+' '+width+'px '+sky+' brief '+JSON.stringify(layout);
-        assert.equal(layout.columns,width<=700?1:2,label+' : responsive columns');
-        assert.ok(layout.fontConsistent,label+' : consistent body typography');
-        assert.ok(layout.briefFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
-        assert.ok(layout.ordered,label+' : TL;DR then gallery then deep dive');
-        if(width===390||width===1440) {
-          await page.locator('.case-brief').screenshot({path:'.taste-skill/ui-review/project-brief-'+engine+'-'+width+'-'+sky+'.png',animations:'disabled'});
+          console.log('Project summary passed: '+label);
         }
-        console.log('Rae summary passed: '+label);
       }
     } finally {await context.close();}
   }
