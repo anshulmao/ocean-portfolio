@@ -174,3 +174,104 @@
 }
 
 .journal p.narration-credit { color: var(--soft); font-size: .8rem; margin-block-start: 2rem; }
+
+/* Sage comparison captions stay in document flow, even with long credits or narrow phones. */
+.journal article[data-blog-project="sage"] {
+  --sage-figure-ink: #245b4a;
+  --sage-figure-tint: #dbeee3;
+  --sage-figure-edge: #397f67;
+  min-inline-size: 0;
+}
+[data-daybreak-sky="night"] .journal article[data-blog-project="sage"] {
+  --sage-figure-ink: #c5f0d8;
+  --sage-figure-tint: #183e36;
+  --sage-figure-edge: #84cba7;
+}
+.journal article[data-blog-project="sage"] :is(.case-gallery,.coverflow-caption,figcaption) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.journal article[data-blog-project="sage"] :is(.coverflow-caption,figcaption) {
+  white-space: normal;
+  grid-auto-rows: auto;
+  line-height: 1.5;
+  gap: .4rem;
+}
+.journal article[data-blog-project="sage"] :is(.coverflow-caption,figcaption) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view {
+  background: var(--sage-figure-tint);
+  outline: 2px solid var(--sage-figure-edge);
+  outline-offset: -2px;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.journal article[data-blog-project="sage"] .sage-figure-label {
+  order: -1;
+  justify-self: center;
+  display: inline-block;
+  width: fit-content;
+  background: var(--sage-figure-tint);
+  color: var(--sage-figure-ink);
+  border: 1px solid var(--sage-figure-edge);
+  border-radius: 99px;
+  padding: .22rem .6rem;
+  font: 650 .75rem/1.4 var(--ui-font);
+}
+.journal .journal-social-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  max-inline-size: 100%;
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.journal .journal-social-link a span { min-inline-size: 0; overflow-wrap: anywhere; }
+.journal .journal-linkedin-icon { width: 1em; height: 1em; flex: none; }
+@media (max-width: 480px) {
+  .journal article[data-blog-project="sage"] .coverflow-caption { padding-inline: 0; }
+}
+
+/* A single image is not a coverflow. Constrain the image itself rather than
+   clipping its link's box; otherwise a tall image can spill over the caption
+   when Safari's viewport is short. Captions and credits always follow it. */
+.journal .case-gallery[data-blog-single] .screen-view {
+  display: grid;
+  inline-size: fit-content;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: none;
+  aspect-ratio: auto;
+}
+.journal .case-gallery[data-blog-single] .screen-view img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: min(76svh, 540px);
+  object-fit: contain;
+}
+.journal .case-gallery[data-blog-single] figcaption {
+  position: static;
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  grid-auto-rows: auto;
+  gap: .35rem;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal .case-gallery[data-blog-single] figcaption > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

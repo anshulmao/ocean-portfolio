@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {readFile, stat} from 'node:fs/promises';
+import {mkdir, readFile, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {extname, resolve, sep} from 'node:path';
 import {devices, webkit} from 'playwright';
 import {launchBrowser} from './browser.mjs';
 
-const widths = [320, 390, 430, 1440];
+const widths = [320, 375, 390, 430, 1440];
 const widthArg = process.argv.find(arg => arg.startsWith('--width='));
 const requestedWidth = widthArg ? Number(widthArg.slice('--width='.length)) : null;
 if (widthArg && !widths.includes(requestedWidth)) throw Error('Unknown reading test width: ' + widthArg);
@@ -121,6 +121,65 @@ async function checkReadingPage(page, route) {
   }
 }
 
+// A single image's link must contain its img even when mobile browser chrome
+// leaves a short visual layout. Keep the caption/credit out of the image.
+async function checkSingleImageCaption(page, palette) {
+  const viewport = page.viewportSize();
+  if (viewport.width > 430) return;
+  await checkReadingPage(page, '/blog/rim-rush/');
+  const single = page.locator('article [data-blog-single]').first();
+  assert.ok(await single.count(), 'Published article has a single-image fixture');
+  const image = single.locator('img');
+  const original = await image.evaluate(el => Object.fromEntries(['src','width','height','alt'].map(name => [name,el.getAttribute(name)])));
+  async function inspect(height, name) {
+    await page.setViewportSize({width:viewport.width,height});
+    const src = await image.getAttribute('src');
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(src => {
+      const image = document.querySelector('article [data-blog-single] img');
+      return image?.getAttribute('src')===src && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+    },src);
+    const geometry = await single.evaluate(el => {
+      const view=el.querySelector('.screen-view'), img=el.querySelector('img'), cap=el.querySelector('figcaption');
+      const a=view.getBoundingClientRect(), b=img.getBoundingClientRect(), c=cap.getBoundingClientRect(),
+        next=el.nextElementSibling?.getBoundingClientRect();
+      return {viewBottom:a.bottom,imgBottom:b.bottom,captionTop:c.top,captionBottom:c.bottom,
+        nextTop:next?.top ?? Infinity,captionOverflow:cap.scrollWidth-cap.clientWidth};
+    });
+    assert.ok(geometry.imgBottom<=geometry.viewBottom+1 && geometry.imgBottom<=geometry.captionTop+1 &&
+      geometry.captionBottom<=geometry.nextTop+1 && geometry.captionOverflow<=1,
+      'Single-image caption does not overlap artwork or adjacent text: '+JSON.stringify(geometry));
+    if (process.env.SAGE_ARTICLE_SHOTS && height===560) {
+      await mkdir(process.env.SAGE_ARTICLE_SHOTS,{recursive:true});
+      await single.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.screenshot({path:resolve(process.env.SAGE_ARTICLE_SHOTS,`single-${viewport.width}-${palette}-${name}.png`),animations:'disabled'});
+    }
+  }
+  try {
+    await inspect(viewport.height, 'actual');
+    await inspect(560, 'actual');
+    // The existing published single frame is landscape. Exercise the same
+    // single-figure component with a portrait and long wrapping caption as a
+    // temporary geometry-only fixture; no article content is changed.
+    const caption = single.locator('figcaption');
+    const originalCaption = await caption.innerHTML();
+    await image.evaluate(el => {
+      el.setAttribute('src','/assets/portfolio/sage-daily-check-in.jpg');
+      el.setAttribute('width','512'); el.setAttribute('height','936');
+      el.setAttribute('alt','Portrait sample-data UI layout test fixture');
+    });
+    await caption.evaluate(el => { el.textContent = 'Portrait component test fixture. A longer credit line wraps vertically under the image without overlapping either the artwork or the following paragraph on a short phone viewport.'; });
+    try {
+      await inspect(560, 'portrait-fixture');
+    } finally {
+      await image.evaluate((el, attrs) => { for (const [name,value] of Object.entries(attrs)) value===null ? el.removeAttribute(name) : el.setAttribute(name,value); }, original);
+      await caption.evaluate((el,html) => { el.innerHTML=html; }, originalCaption);
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
 async function checkSageDraft(page, palette) {
   if (!expectSageDraft) return;
   await checkReadingPage(page, '/blog/sage/');
@@ -128,8 +187,40 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
   assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
-  assert.equal(await page.locator('article [data-blog-gallery]').count(), 7);
-  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 9);
+  assert.equal(await page.locator('article [data-blog-gallery]').count(), 4);
+  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 10);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 4);
+  assert.equal(await page.locator('article .journal-social-link svg[aria-hidden="true"]').count(), 1);
+  assert.equal(await page.locator('article .journal-social-link a').getAttribute('href'), 'https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf');
+  assert.equal(await page.getByRole('heading', {name:'What is Sage?',exact:true}).count(), 1);
+  const expectedProductLinks = ['https://chatgpt.com/', 'https://lovable.dev/',
+    'https://supercell.com/en/games/clashroyale/', 'https://www.duolingo.com/',
+    'https://www.linkedin.com/games/', 'https://www.todoist.com/ramble',
+    'https://playvalorant.com/', 'https://www.counter-strike.net/cs2', 'https://gritapp.net/'];
+  for (const href of expectedProductLinks) assert.ok(await page.locator(`article > p a[href="${href}"]`).count(), href);
+  const layout = await page.locator('article').evaluate(article => {
+    const sections = [...article.querySelectorAll(':scope > :is(h1,h2,p,.case-gallery)')].map(el => {
+      const r = el.getBoundingClientRect();
+      return {name:el.tagName,top:r.top,bottom:r.bottom,width:r.width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth};
+    });
+    return sections;
+  });
+  for (let i=0;i<layout.length;i++) {
+    const item = layout[i];
+    assert.ok(item.scrollWidth <= item.clientWidth+1, 'Sage block wraps: '+JSON.stringify(item));
+    if (i) assert.ok(layout[i-1].bottom <= item.top+1, 'Adjacent Sage blocks do not overlap: '+JSON.stringify([layout[i-1],item]));
+  }
+  const shotDir = process.env.SAGE_ARTICLE_SHOTS;
+  const width = page.viewportSize().width;
+  const snap = async name => {
+    if (shotDir && width <= 430) {
+      await mkdir(shotDir,{recursive:true});
+      // Viewport screenshots, never full-page: exact theme and phone width.
+      await page.screenshot({path:resolve(shotDir,`sage-${width}-${palette}-${name}.png`),animations:'disabled'});
+    }
+  };
+  await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+  await snap('intro');
   const credits = [
     'https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/',
     'https://blog.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals/',
@@ -149,14 +240,39 @@ async function checkSageDraft(page, palette) {
       return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
     }, src);
   }
-  const firstGallery = page.locator('[data-blog-gallery]').first();
-  await firstGallery.locator('.screen-strip').evaluate(el => el.scrollTo({left:0, behavior:'instant'}));
-  const gallery = firstGallery.locator('.screen-controls');
-  await page.waitForFunction(() => /^1 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
-  await gallery.locator('[data-screen-step="1"]').click();
-  await page.waitForFunction(() => /^2 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
-  await gallery.locator('[data-screen-step="-1"]').click();
-  await page.waitForFunction(() => /^1 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
+  const galleries = await page.locator('article [data-blog-gallery]').all();
+  for (let i=0;i<galleries.length;i++) {
+    const comparison = galleries[i], strip = comparison.locator('.screen-strip[data-coverflow]');
+    const controls = comparison.locator('.screen-controls'), caption = comparison.locator('.coverflow-caption');
+    const slides = comparison.locator('figure[data-screen-slide]');
+    const count = await slides.count();
+    assert.ok(count >= 2, 'Each Sage inspiration has a comparison carousel');
+    await strip.waitFor();
+    await controls.locator('[data-screen-step="1"]').waitFor();
+    assert.match(await controls.locator('output').innerText(), /^1 \/ /);
+    for (let index=1;index<count;index++) {
+      await controls.locator('[data-screen-step="1"]').click();
+      assert.match(await controls.locator('output').innerText(), new RegExp('^'+(index+1)+' / '));
+    }
+    assert.equal(await comparison.locator('[data-coverflow-current="true"]').getAttribute('data-blog-figure'), 'sage');
+    assert.ok(await caption.locator('.sage-figure-label').isVisible(), 'The Sage comparison is labeled');
+    const geometry = await comparison.evaluate(el => {
+      const strip = el.querySelector('.screen-strip'), caption = el.querySelector('.coverflow-caption'), controls = el.querySelector('.screen-controls');
+      const a=strip.getBoundingClientRect(), b=caption.getBoundingClientRect(), c=controls.getBoundingClientRect();
+      const current=el.querySelector('[data-coverflow-current="true"] .screen-view img');
+      return {stageBottom:a.bottom,captionTop:b.top,captionBottom:b.bottom,controlTop:c.top,
+        captionOverflow:caption.scrollWidth-caption.clientWidth,fit:getComputedStyle(current).objectFit,
+        frame:getComputedStyle(current.closest('.screen-view')).outlineStyle};
+    });
+    assert.ok(geometry.stageBottom<=geometry.captionTop+1 && geometry.captionBottom<=geometry.controlTop+1 && geometry.captionOverflow<=1,
+      'Sage caption stays below image and before navigation: '+JSON.stringify(geometry));
+    assert.equal(geometry.fit,'contain','Sage screenshots must not crop in the comparison');
+    assert.equal(geometry.frame,'solid','Sage image frame visibly distinguishes the prototype');
+    await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await snap('comparison-'+(i+1));
+    await controls.locator('[data-screen-step="-1"]').click();
+    assert.match(await controls.locator('output').innerText(), new RegExp('^'+(count-1)+' / '));
+  }
 }
 
 async function checkHomePolish(page, width) {
@@ -585,6 +701,7 @@ try {
       }
       if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
+      await checkSingleImageCaption(page, 'day');
       await checkSageDraft(page, 'day');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {
@@ -620,6 +737,7 @@ try {
       await checkReadingPage(page, '/blog/');
       await checkSageDraft(page, 'night');
       await checkReadingPage(page, '/blog/rim-rush/');
+      await checkSingleImageCaption(page, 'night');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
       const gallery = page.locator('.case-gallery .screen-controls').first();
       await gallery.locator('[data-screen-step="1"]').click();
