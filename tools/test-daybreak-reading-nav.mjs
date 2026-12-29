@@ -230,16 +230,6 @@ async function checkSageDraft(page, palette) {
     'https://gritapp.net/',
   ];
   assert.deepEqual(await page.locator('article figcaption a').evaluateAll(links => links.map(a => a.getAttribute('href'))), credits);
-  for (const image of await page.locator('article figure img').all()) {
-    const src = await image.getAttribute('src');
-    await image.scrollIntoViewIfNeeded();
-    // Lazy loading may replace a pending decode request as WebKit scrolls the
-    // coverflow. Assert the actual rendered image finishes loading instead.
-    await page.waitForFunction(src => {
-      const image = [...document.querySelectorAll('article figure img')].find(el => el.getAttribute('src') === src);
-      return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
-    }, src);
-  }
   const galleries = await page.locator('article [data-blog-gallery]').all();
   for (let i=0;i<galleries.length;i++) {
     const comparison = galleries[i], strip = comparison.locator('.screen-strip[data-coverflow]');
@@ -249,10 +239,17 @@ async function checkSageDraft(page, palette) {
     assert.ok(count >= 2, 'Each Sage inspiration has a comparison carousel');
     await strip.waitFor();
     await controls.locator('[data-screen-step="1"]').waitFor();
-    assert.match(await controls.locator('output').innerText(), /^1 \/ /);
-    for (let index=1;index<count;index++) {
-      await controls.locator('[data-screen-step="1"]').click();
+    await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    for (let index=0;index<count;index++) {
+      if (index) await controls.locator('[data-screen-step="1"]').click();
       assert.match(await controls.locator('output').innerText(), new RegExp('^'+(index+1)+' / '));
+      // Non-active slides may be outside the clipped stage or inert. Check
+      // every real image after selecting its slide as a reader would.
+      const src = await slides.nth(index).locator('img').getAttribute('src');
+      await page.waitForFunction(({i,src}) => {
+        const image = document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('[data-coverflow-current="true"] img');
+        return image?.getAttribute('src')===src && image.complete && image.naturalWidth>0 && image.naturalHeight>0;
+      }, {i,src});
     }
     assert.equal(await comparison.locator('[data-coverflow-current="true"]').getAttribute('data-blog-figure'), 'sage');
     assert.ok(await caption.locator('.sage-figure-label').isVisible(), 'The Sage comparison is labeled');
