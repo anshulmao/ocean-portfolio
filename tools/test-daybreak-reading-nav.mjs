@@ -11,6 +11,12 @@ const requestedWidth = widthArg ? Number(widthArg.slice('--width='.length)) : nu
 if (widthArg && !widths.includes(requestedWidth)) throw Error('Unknown reading test width: ' + widthArg);
 const bookshelfOnly = process.argv.includes('--bookshelf');
 const tapNavigation = process.argv.includes('--tap-navigation');
+// The WebKit job consumes a deliberately draft-enabled build, unlike production.
+const expectSageDraft = process.argv.includes('--expect-sage-draft') || process.env.EXPECT_SAGE_DRAFT === '1';
+const blogCards = [
+  ['/blog/rim-rush/', '/assets/portfolio/rim-rush-home.jpg'],
+  ...(expectSageDraft ? [['/blog/sage/', '/assets/portfolio/sage-daily-check-in.jpg']] : []),
+];
 if (tapNavigation && !bookshelfOnly) throw Error('--tap-navigation requires --bookshelf');
 const root = resolve('dist');
 const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
@@ -72,33 +78,76 @@ async function checkReadingPage(page, route) {
       assert.ok(Math.abs(gutters[0] - layout.gutters[0]) <= 1, route);
       assert.ok(Math.abs(gutters[1] - layout.gutters[1]) <= 1, route);
     }
-    assert.equal(await page.getByText("Review draft", {exact:false}).count(), 0, route);
+    const isDraftPage = expectSageDraft && (route === '/blog/' || route === '/blog/sage/');
+    assert.equal(await page.getByText("Review draft", {exact:false}).count(), Number(isDraftPage), route);
+    assert.equal(await page.locator('meta[name="robots"][content="noindex"]').count(), Number(isDraftPage), route);
     if (route === "/blog/") {
-      const thumbnail = page.locator('.journal-thumbnail');
-      await thumbnail.waitFor();
-      assert.equal(await thumbnail.getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
-      await thumbnail.scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => document.querySelector('.journal-thumbnail').naturalWidth > 0);
-      const geometry = await thumbnail.evaluate(el => {
-        const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
-        const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
-        return {width:box.width, height:box.height, top:box.top, textTop:text.top, textHeight:text.height,
-          radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
-      });
-      assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail');
-      assert.ok(geometry.radius > 0, 'rounded blog thumbnail');
-      if (await page.evaluate(() => innerWidth <= 600)) {
-        assert.ok(Math.abs(geometry.height - geometry.textHeight) <= 1, 'mobile thumbnail and text same height');
-        assert.ok(Math.abs(geometry.top - geometry.textTop) <= 1, 'mobile thumbnail and text aligned');
+      assert.equal(await page.locator('a.journal-post-link--thumbnail').count(), blogCards.length);
+      assert.equal(await page.locator('a.journal-post-link[href="/blog/sage/"]').count(), Number(expectSageDraft));
+      for (const [href, src] of blogCards) {
+        const card = page.locator(`a.journal-post-link--thumbnail[href="${href}"]`);
+        const thumbnail = card.locator('.journal-thumbnail');
+        await thumbnail.waitFor();
+        assert.equal(await thumbnail.getAttribute('src'), src);
+        if (href === '/blog/sage/') {
+          assert.match(await card.locator('h2').innerText(), /^Sage: Building a home for my health$/);
+          assert.match(await card.locator('small').innerText(), /Review draft/);
+        }
+        await thumbnail.scrollIntoViewIfNeeded();
+        await thumbnail.evaluate(el => el.decode());
+        const geometry = await thumbnail.evaluate(el => {
+          const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
+          const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
+          return {width:box.width, height:box.height, top:box.top, textTop:text.top, textHeight:text.height,
+            radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
+        });
+        assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail: ' + href);
+        assert.ok(geometry.radius > 0, 'rounded blog thumbnail: ' + href);
+        if (await page.evaluate(() => innerWidth <= 600)) {
+          assert.ok(Math.abs(geometry.height - geometry.textHeight) <= 1, 'mobile thumbnail and text same height: ' + href);
+          assert.ok(Math.abs(geometry.top - geometry.textTop) <= 1, 'mobile thumbnail and text aligned: ' + href);
+        }
+        assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
+        assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
       }
-      assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
-      assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
     }
     if (route === "/blog/rim-rush/") {
       assert.equal(await page.locator("meta[name=robots][content=noindex]").count(), 0);
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
     }
   }
+}
+
+async function checkSageDraft(page, palette) {
+  if (!expectSageDraft) return;
+  await checkReadingPage(page, '/blog/sage/');
+  assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), palette);
+  assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
+  assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
+  assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
+  assert.equal(await page.locator('article [data-blog-gallery]').count(), 4);
+  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 9);
+  const credits = [
+    'https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/',
+    'https://blog.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals/',
+    'https://www.linkedin.com/help/linkedin/answer/a6296670',
+    'https://www.linkedin.com/posts/amix3k_todoist-ramble-is-coming-to-mobile-im-highly-activity-7357034378671054850--OEt',
+    'https://esports.gg/news/valorant/valorant-6-10-patch-notes-the-new-spray-wheel-takes-center-stage/',
+    'https://gritapp.net/',
+  ];
+  assert.deepEqual(await page.locator('article figcaption a').evaluateAll(links => links.map(a => a.getAttribute('href'))), credits);
+  for (const image of await page.locator('article figure img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    assert.ok(await image.evaluate(async el => { await el.decode(); return el.naturalWidth > 0 && el.naturalHeight > 0; }));
+  }
+  const firstGallery = page.locator('[data-blog-gallery]').first();
+  await firstGallery.locator('.screen-strip').evaluate(el => el.scrollTo({left:0, behavior:'instant'}));
+  const gallery = firstGallery.locator('.screen-controls');
+  await page.waitForFunction(() => /^1 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
+  await gallery.locator('[data-screen-step="1"]').click();
+  await page.waitForFunction(() => /^2 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
+  await gallery.locator('[data-screen-step="-1"]').click();
+  await page.waitForFunction(() => /^1 \/ /.test(document.querySelector('[data-blog-gallery] .screen-controls output')?.textContent));
 }
 
 async function checkHomePolish(page, width) {
@@ -451,46 +500,54 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
   await page.goto(origin + '/blog/');
   await page.evaluate(size => { document.documentElement.style.fontSize = size; }, rootSize);
   await page.evaluate(() => document.fonts.ready);
-  const reading = await page.locator('.journal-post-link--thumbnail').evaluate(link => {
-    const copy = link.querySelector('.journal-post-copy');
-    const title = copy.querySelector('h2');
-    const date = copy.querySelector('small');
-    const thumbnail = link.querySelector('.journal-thumbnail');
-    const headline = document.createRange();
-    headline.selectNodeContents(title);
-    const bounds = element => {
-      const rect = element.getBoundingClientRect();
-      return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
-    };
-    return {
-      title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
-      ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
-      copyOverflow: getComputedStyle(copy).overflow,
-      headline: title.textContent.trim(), dateText: date.textContent.trim(),
-    };
-  });
-  assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
-  assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
-  // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
-  assert.equal(reading.titleOverflow, 'visible');
-  assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
-    `blog headline fully rendered at root ${rootSize}`);
-  assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
-  assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
-    `date fits copy at root ${rootSize}`);
-  assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
-  if (rootSize === '200%') {
-    assert.equal(reading.thumb.width, 0);
-    assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
-  } else {
-    assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
-      'thumbnail remains square during reflow');
+  for (const [href] of blogCards) {
+    const reading = await page.locator(`a.journal-post-link--thumbnail[href="${href}"]`).evaluate(link => {
+      const copy = link.querySelector('.journal-post-copy');
+      const title = copy.querySelector('h2');
+      const date = copy.querySelector('small');
+      const thumbnail = link.querySelector('.journal-thumbnail');
+      const headline = document.createRange();
+      headline.selectNodeContents(title);
+      const bounds = element => {
+        const rect = element.getBoundingClientRect();
+        return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
+      };
+      return {
+        title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
+        ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
+        copyOverflow: getComputedStyle(copy).overflow,
+        headline: title.textContent.trim(), dateText: date.textContent.trim(),
+      };
+    });
+    assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
+    assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
+    // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
+    assert.equal(reading.titleOverflow, 'visible');
+    assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
+      `blog headline fully rendered at root ${rootSize}`);
+    assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
+    assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
+      `date fits copy at root ${rootSize}`);
+    assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
+    if (rootSize === '200%') {
+      assert.equal(reading.thumb.width, 0);
+      assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
+    } else {
+      assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
+        'thumbnail remains square during reflow');
+    }
   }
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
 }
 
 let browser, closing = false;
 try {
+  const sageRoute = await fetch(origin + '/blog/sage/');
+  assert.equal(sageRoute.status, expectSageDraft ? 200 : 404, 'Sage draft route matches the selected build mode');
+  const sageCase = await (await fetch(origin + '/projects/sage/')).text();
+  const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
+  assert.equal(sageCase.includes('href="/blog/sage/"'), expectSageDraft, 'Only the draft-enabled case page links to Sage writing');
+  assert.ok(!sitemap.includes('/blog/sage/'), 'Review article must never appear in the sitemap');
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
   browser.on('disconnected', () => {
     if (!closing) console.error('Reading browser disconnected unexpectedly');
@@ -519,6 +576,7 @@ try {
       }
       if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
+      await checkSageDraft(page, 'day');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {
         await checkBlogIndexHeadlineReflow(page, '125%');
@@ -551,6 +609,7 @@ try {
       await theme.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
       await checkReadingPage(page, '/blog/');
+      await checkSageDraft(page, 'night');
       await checkReadingPage(page, '/blog/rim-rush/');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
       const gallery = page.locator('.case-gallery .screen-controls').first();

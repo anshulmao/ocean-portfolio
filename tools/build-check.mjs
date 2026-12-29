@@ -18,6 +18,16 @@ const run=file=>{const result=spawnSync(process.execPath,[path.join(root,file)],
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
 await fs.writeFile(path.join(root,'dist/retired-test-model.glb'),'stale');run('tools/build.mjs');
 await assert.rejects(fs.access(path.join(root,'dist/retired-test-model.glb')));
+// This job owns a production build; a private review article cannot leak into it.
+const sageDraft = JSON.parse(await fs.readFile(path.join(root,'writing/sage.json'),'utf8'));
+if (sageDraft.draft && process.env.BLOG_DRAFTS !== '1' && process.env.VERCEL_ENV !== 'preview') {
+  await assert.rejects(fs.access(path.join(root,'dist/blog/sage/index.html')), {code:'ENOENT'});
+  for (const file of ['blog/index.html','projects/sage/index.html','sitemap.xml']) {
+    const html = await fs.readFile(path.join(root,'dist',file),'utf8');
+    assert.ok(!html.includes('/blog/sage/'), 'Sage review must not leak into production: ' + file);
+  }
+  assert.ok(!(await fs.readFile(path.join(root,'dist/blog/index.html'),'utf8')).includes('Review draft'), 'No review markers in production Writing');
+}
 await assert.rejects(fs.access(path.join(root,'dist/creature-pack.js')));
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/creatures')));
 const unsafePrebuild=spawnSync(process.execPath,[path.join(root,'tools/prepare-output.mjs')],{cwd:root,encoding:'utf8'});

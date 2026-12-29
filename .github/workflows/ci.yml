@@ -186,6 +186,8 @@ jobs:
   webkit-reading:
     name: WebKit reading navigation
     needs: webkit-build
+    env:
+      EXPECT_SAGE_DRAFT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -233,6 +235,8 @@ jobs:
   webkit-bookshelf:
     name: WebKit Bookshelf navigation
     needs: webkit-build
+    env:
+      EXPECT_SAGE_DRAFT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
