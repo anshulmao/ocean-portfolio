@@ -257,46 +257,40 @@ jobs:
         run: node tools/test-daybreak-reading-nav.mjs --bookshelf --width=390 --tap-navigation
 
   webkit-bookshelf-experiment:
-    name: Bookshelf rendering trial (${{ matrix.variant }}, ${{ matrix.runner }})
+    name: Bookshelf renderer trial (${{ matrix.variant }})
     needs: webkit-build
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, wash, spine, flat, combined]
-        runner: [ubuntu-26.04]
-        include:
-          # Keep the unmodified browser assertions and pinned package version.
-          - variant: baseline
-            runner: ubuntu-24.04
+        variant: [baseline, llvmpipe]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/webkit-ci
-      - name: Repeat the original Bookshelf assertions
+      - name: Repeat original Bookshelf assertions with controlled Mesa driver
         env:
           DEBUG: pw:api,pw:browser
-          BOOKSHELF_RENDER_TRIAL: ${{ matrix.variant }}
+          RENDER_TRIAL: ${{ matrix.variant }}
         run: |
+          if [ "$RENDER_TRIAL" = llvmpipe ]; then
+            export LIBGL_ALWAYS_SOFTWARE=true
+            export GALLIUM_DRIVER=llvmpipe
+          fi
           status=0
           for attempt in 1 2 3 4 5 6; do
             echo "::group::1440px attempt ${attempt}"
             node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
             echo "::endgroup::"
           done
-          for width in 320 390 430; do
-            node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
-          done
-          # Baseline builds get repeated mobile checks too, with real touch input.
-          if [ "$BOOKSHELF_RENDER_TRIAL" = baseline ]; then
-            for attempt in 2 3; do
-              for width in 320 430; do
-                echo "::group::${width}px attempt ${attempt}"
-                node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
-                echo "::endgroup::"
-              done
+          for attempt in 1 2 3; do
+            for width in 320 430; do
+              echo "::group::${width}px attempt ${attempt}"
+              node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
+              echo "::endgroup::"
             done
-          fi
+          done
+          node tools/test-daybreak-reading-nav.mjs --bookshelf --width=390 --tap-navigation || status=1
           exit "$status"
 
   webkit-media:
