@@ -217,11 +217,19 @@
           }
         },
         {
-          "src": "/assets/portfolio/sage-home.png",
-          "width": 512,
-          "height": 936,
-          "alt": "Original Sage home screen with daily check-in and closed circular plus button at the bottom.",
-          "caption": "The original Sage home screen, before opening the quick actions menu. Sample data.",
+          "src": "sage-phone-radial-check-in.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage mobile omni plus menu expanded by a long press, with Check-In selected.",
+          "caption": "Sage omni plus: long-press to open the radial menu, with Check-In selected. Sample UI.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-radial-ramble.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "The same Sage long-press radial menu with Ramble as the highlighted action.",
+          "caption": "Sage omni plus: move the selection to Ramble. Sample UI.",
           "kind": "sage"
         }
       ]

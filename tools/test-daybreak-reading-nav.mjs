@@ -188,9 +188,9 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
   assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
   assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
-  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 15);
-  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 9);
-  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 6, 'Six genuine portrait phone screenshots');
+  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 16);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 10);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 8, 'Eight genuine portrait phone screenshots');
   assert.equal(await page.locator('article .journal-social-link svg[aria-hidden="true"]').count(), 1);
   assert.equal(await page.locator('article .journal-social-link a').getAttribute('href'), 'https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf');
   assert.equal(await page.getByRole('heading', {name:'What is Sage?',exact:true}).count(), 1);
@@ -231,6 +231,10 @@ async function checkSageDraft(page, palette) {
     'https://gritapp.net/',
   ];
   assert.deepEqual(await page.locator('article figcaption a').evaluateAll(links => links.map(a => a.getAttribute('href'))), credits);
+  const radial = page.locator('article [data-blog-gallery]').filter({has:page.locator('img[src="/blog/media/sage-inspiration-valorant.webp"]')});
+  assert.deepEqual(await radial.locator('figure img').evaluateAll(images=>images.map(image=>image.getAttribute('src'))),
+    ['/blog/media/sage-inspiration-valorant.webp','/blog/media/sage-phone-radial-check-in.jpg','/blog/media/sage-phone-radial-ramble.jpg'],
+    'Real expanded Check-In and Ramble states share the original inspiration carousel');
   const galleries = await page.locator('article [data-blog-gallery]').all();
   for (let i=0;i<galleries.length;i++) {
     const comparison = galleries[i], strip = comparison.locator('.screen-strip[data-coverflow]');
