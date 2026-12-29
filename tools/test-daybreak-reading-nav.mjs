@@ -187,9 +187,10 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
   assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
-  assert.equal(await page.locator('article [data-blog-gallery]').count(), 4);
-  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 10);
-  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 4);
+  assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
+  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 15);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 9);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 6, 'Six genuine portrait phone screenshots');
   assert.equal(await page.locator('article .journal-social-link svg[aria-hidden="true"]').count(), 1);
   assert.equal(await page.locator('article .journal-social-link a').getAttribute('href'), 'https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf');
   assert.equal(await page.getByRole('heading', {name:'What is Sage?',exact:true}).count(), 1);
@@ -236,6 +237,45 @@ async function checkSageDraft(page, palette) {
     const controls = comparison.locator('.screen-controls'), caption = comparison.locator('.coverflow-caption');
     const slides = comparison.locator('figure[data-screen-slide]');
     const count = await slides.count();
+    if (count===1) {
+      // New standalone Sage phone visuals: prove their intrinsic geometry and
+      // keyboard-focused glow remain independent of caption and prose layout.
+      assert.equal(await comparison.getAttribute('data-blog-single'),'');
+      assert.equal(await slides.first().getAttribute('data-blog-figure'),'sage');
+      const view=slides.first().locator('.screen-view'), img=view.locator('img');
+      await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await img.scrollIntoViewIfNeeded();
+      await page.waitForFunction(i=>{
+        const image=document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('img');
+        return image?.complete && image.naturalWidth===710 && image.naturalHeight===1536;
+      },i);
+      const inspect=()=>comparison.evaluate(el=>{
+        const view=el.querySelector('.screen-view'), img=view.querySelector('img'), cap=el.querySelector('figcaption');
+        const a=view.getBoundingClientRect(), b=img.getBoundingClientRect(), c=cap.getBoundingClientRect(), g=el.getBoundingClientRect(),
+          next=el.nextElementSibling?.getBoundingClientRect();
+        const halo=getComputedStyle(view,'::after');
+        return {stage:[a.width,a.height,b.width,b.height,c.height,g.height],imageBottom:b.bottom-g.top,captionTop:c.top-g.top,
+          captionBottom:c.bottom-g.top,nextTop:(next?.top??Infinity)-g.top,overflow:cap.scrollWidth-cap.clientWidth,
+          fit:getComputedStyle(img).objectFit,haloOpacity:Number(halo.opacity),haloAnimation:halo.animationName};
+      });
+      const before=await inspect();
+      assert.ok(before.imageBottom<=before.captionTop+1 && before.captionBottom<=before.nextTop+1 && before.overflow<=1);
+      assert.equal(before.fit,'contain');
+      await view.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await page.waitForFunction(i=>{
+        const view=document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('.screen-view');
+        return view===document.activeElement && Number(getComputedStyle(view,'::after').opacity)>.99;
+      },i);
+      const focused=await inspect();
+      assert.deepEqual(focused.stage,before.stage,'Standalone keyboard glow preserves geometry');
+      assert.ok(focused.haloOpacity>.99);
+      await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await snap('standalone-'+(i+1));
+      await view.evaluate(el=>el.blur());
+      continue;
+    }
     assert.ok(count >= 2, 'Each Sage inspiration has a comparison carousel');
     await strip.waitFor();
     await controls.locator('[data-screen-step="1"]').waitFor();
@@ -291,6 +331,7 @@ async function checkSageDraft(page, palette) {
         assert.deepEqual(geometry.dimensions,reference.dimensions,'Glow and navigation preserve individual image dimensions');
       } else reference=geometry;
       if (index===0) await snap('comparison-'+(i+1)+'-inspiration');
+      else if (geometry.sage) await snap('comparison-'+(i+1)+'-sage-'+(index+1));
     }
     assert.equal(await comparison.locator('[data-coverflow-current="true"]').getAttribute('data-blog-figure'), 'sage');
     await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));

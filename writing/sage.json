@@ -156,11 +156,27 @@
           }
         },
         {
-          "src": "/assets/portfolio/sage.jpg",
-          "alt": "The original Sage Ramble screen with a microphone button, a sample prompt and a confirmation area.",
-          "caption": "The original Sage Ramble prototype. The screen invites you to speak and shows where you would confirm what Sage heard.",
-          "width": 1280,
-          "height": 720,
+          "src": "sage-phone-ramble-start.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile Ramble screen invites the user to start speaking.",
+          "caption": "Sage Ramble: start by speaking naturally. Sample demo interface.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-ramble-processing.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage Ramble mobile interface processing a spoken example transcript.",
+          "caption": "Sage Ramble: processing a spoken sample transcript.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-ramble-review.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage Ramble mobile review showing extracted visit, condition and medication actions.",
+          "caption": "Sage Ramble: review and select proposed actions. Sample data, not medical advice.",
           "kind": "sage"
         }
       ]
@@ -245,6 +261,14 @@
           "width": 512,
           "height": 936,
           "kind": "sage"
+        },
+        {
+          "src": "sage-phone-history.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage mobile history shows a calendar heatmap for the last 12 weeks and activity filters.",
+          "caption": "Sage history: a 12-week activity heatmap and sample records.",
+          "kind": "sage"
         }
       ]
     },
@@ -258,7 +282,31 @@
       "p": "I was interested in the way AI scribes were being used to help doctors with documentation during appointments. I started wondering what the same kind of experience could look like for the patient. I wanted patients to have a way to bring Sage along to their appointments, with the appropriate consent, and record and organize what was discussed so they could refer back to it later."
     },
     {
+      "images": [
+        {
+          "src": "sage-phone-visit-scribe.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile patient scribe in listening mode, with an empty transcript field.",
+          "caption": "Sage visit scribe: listening mode with sample clinician and appointment details.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
       "p": "The same idea applied to medical documents. If you've recently had blood work done or received another medical report, why should that information be sitting somewhere separate? I designed a way for users to upload their documents and bring them into the same health record, with AI helping make information easier to understand."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-phone-documents.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile My Documents form with a document category, upload and analyze button, and no uploaded records.",
+          "caption": "Sage documents: the prototype upload form, shown empty.",
+          "kind": "sage"
+        }
+      ]
     },
     {
       "p": "All of these things feed the same idea. The daily check-ins, your conditions, notes about how you're feeling, the visits and the documents aren't separate products. They're ways of enriching a personal data model. The more context you have, the more useful the agent that sits on top of it can become."
