@@ -257,26 +257,24 @@ jobs:
         run: node tools/test-daybreak-reading-nav.mjs --bookshelf --width=390 --tap-navigation
 
   webkit-bookshelf-experiment:
-    name: Bookshelf renderer trial (${{ matrix.variant }})
+    name: Bookshelf WebKit 1.65.1 trial
     needs: webkit-build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [baseline, llvmpipe]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/webkit-ci
-      - name: Repeat original Bookshelf assertions with controlled Mesa driver
+      - name: Install the exact newer Playwright release
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact playwright@1.65.1
+          git diff -- package.json package-lock.json
+          npm ci
+          npx playwright install --with-deps webkit
+          npx playwright --version
+      - name: Repeat the original Bookshelf assertions
         env:
           DEBUG: pw:api,pw:browser
-          RENDER_TRIAL: ${{ matrix.variant }}
         run: |
-          if [ "$RENDER_TRIAL" = llvmpipe ]; then
-            export LIBGL_ALWAYS_SOFTWARE=true
-            export GALLIUM_DRIVER=llvmpipe
-          fi
           status=0
           for attempt in 1 2 3 4 5 6; do
             echo "::group::1440px attempt ${attempt}"
