@@ -8,6 +8,7 @@ import {renderPortfolio} from './render-portfolio.mjs';
 import {renderDaybreakSite} from './render-daybreak-site.mjs';
 import {daybreakUtilityPage} from './daybreak-chrome.mjs';
 import {preparePortfolioImages,SURFACE_MEDIA} from './portfolio-images.mjs';
+import {REEF_GALLERY_MEDIA} from './reef-portfolio-gallery.mjs';
 import {SITE_URL} from './site-identity.mjs';
 import {copyAnalyticsSDK} from './sync-services.mjs';
 import {bundleOcean} from './bundle-ocean.mjs';
@@ -109,7 +110,7 @@ const SINGLE=['services-config.js','dive-scroll.js','coverflow.js'];
  if(broken.length)throw Error('Published scripts failed to parse:\n'+broken.map(([name,run])=>`${name}\n${run.stderr.trim()}`).join('\n\n'));}
 
 const {PORTFOLIO_CONTENT,PORTFOLIO_MEDIA}=await import(pathToFileURL(path.join(source,'portfolio-content.js')));
-const renderedMedia=await preparePortfolioImages({source,out,media:{...PORTFOLIO_MEDIA,...SURFACE_MEDIA}});
+const renderedMedia=await preparePortfolioImages({source,out,media:{...PORTFOLIO_MEDIA,...SURFACE_MEDIA,...REEF_GALLERY_MEDIA}});
 const siteURL=SITE_URL;
 const {routes: daybreakRoutes, relatedWriting}=await renderDaybreakSite({out, content:PORTFOLIO_CONTENT, media:renderedMedia, siteURL});
 const reading=await renderPortfolio({out,content:PORTFOLIO_CONTENT,media:renderedMedia,siteURL,relatedWriting});

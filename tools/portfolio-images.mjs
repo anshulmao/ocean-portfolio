@@ -17,7 +17,7 @@ export async function preparePortfolioImages({source, out, media}) {
   // Bounded and deduplicated: WattMana uses the same file as a cover and a screenshot.
   for (const asset of Object.values(media)) {
     if (variants.has(asset.src)) continue;
-    if (!/^\.\/assets\/portfolio\/[\w./-]+\.(png|jpe?g)$/i.test(asset.src) || asset.src.includes('..')) throw Error('Invalid portfolio image: ' + asset.src);
+    if (!/^\.\/assets\/portfolio\/[\w./-]+\.(png|jpe?g|webp)$/i.test(asset.src) || asset.src.includes('..')) throw Error('Invalid portfolio image: ' + asset.src);
     const original = await fs.readFile(path.join(source, asset.src));
     const image = sharp(original, {failOn: 'error'});
     const {width} = await image.metadata();

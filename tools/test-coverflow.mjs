@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 let browser;
-const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['sage','portrait',8],['ocean-world','wide',2],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
+const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['sage','portrait',8],['ocean-world','wide',8],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
 async function screenshot(page,label){
   const buffer=await page.locator('.case-gallery').screenshot({scale:'css',animations:'allow'});
   if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),buffer);}
@@ -190,7 +190,7 @@ try{
    const desktop=await newContext({viewport:{width,height:900},reducedMotion:'reduce'});
    try{
      const page=await desktop.newPage();
-     for(const id of ['rae','sage','wattmana']){
+     for(const id of ['rae','sage','wattmana','ocean-world']){
        assert.equal((await page.goto(origin+'/projects/'+id+'/')).status(),200);
        const track=page.locator('.screen-strip[data-coverflow]');
        await track.waitFor();await track.scrollIntoViewIfNeeded();

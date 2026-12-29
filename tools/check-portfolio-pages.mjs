@@ -1,4 +1,5 @@
 import {PORTFOLIO_MEDIA, projectSections} from '../ocean-refined/portfolio-content.js';
+import {REEF_GALLERY_MEDIA, extraReefScreens} from './reef-portfolio-gallery.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -124,7 +125,7 @@ export async function checkPortfolioPages({out,content,siteURL}){
       const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
       const expected = projectSections(entry).flatMap(section => section.paragraphs.map(({text})=>escapeHTML(text)));
       assert.deepEqual([...notes.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(match=>match[1]),expected,file+' must render the shared case-study paragraphs in order');
-      const screens=new Set([entry.readingCover,entry.id,...(entry.gallery??[]),...(entry.readingGalleryExtras??[])].map(id=>PORTFOLIO_MEDIA[id]?.src).filter(Boolean));
+      const screens=new Set([entry.readingCover,entry.id,...(entry.gallery??[]),...(entry.readingGalleryExtras??[]),...extraReefScreens(entry.id)].map(id=>(PORTFOLIO_MEDIA[id]??REEF_GALLERY_MEDIA[id])?.src).filter(Boolean));
       assert.equal([...html.matchAll(/<figure data-screen-slide\b/g)].length,screens.size,file+' gallery mismatch');
     }
   }

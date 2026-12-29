@@ -10,6 +10,7 @@ import {flush, galleryControls} from './daybreak-chrome.mjs';
 import {projectSections} from '../ocean-refined/portfolio-content.js';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 import {PROJECT_BRIEFS} from './project-briefs.mjs';
+import {extraReefScreens} from './reef-portfolio-gallery.mjs';
 
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -162,7 +163,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const lines = (section, anchor = false) => section.paragraphs.map(({text, outcome}, i) =>
       `<p${anchor && i === 0 ? ' id="story-outcome"' : ''}${outcome ? ' class="case-outcome"' : ''}>${escape(text)}</p>`).join('');
     const rimRush = entry.id === 'rim-rush';
-    const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? [])].filter((id, i, all) =>
+    const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? []), ...extraReefScreens(entry.id)].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
     const captionFor = (id) => media[id].caption || media[id].alt;
     const hasPortraits = screens.some(id => media[id].height > media[id].width);
