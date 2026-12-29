@@ -1,0 +1,143 @@
+{
+  "title": "Sage: Building a home for my health",
+  "summary": "How I took inspiration from the products I use every day to design a personal health agent",
+  "draft": true,
+  "project": "sage",
+  "thumbnail": {
+    "src": "/assets/portfolio/sage-daily-check-in.jpg",
+    "width": 512,
+    "height": 936,
+    "alt": "Original Sage daily check-in with mood and pain controls, a medication checklist and symptom choices."
+  },
+  "blocks": [
+    {
+      "p": "The idea for Sage stemmed from wanting to get a better hold of my own health. I wanted to keep track of how I was feeling, understand what was going on with my body, and try to be healthier and fitter."
+    },
+    {
+      "p": "I also had a couple of friends recovering from ACL surgery. Seeing them go through that made me realize how difficult it can be to keep track of your own progress. You go to physio, you get a set of exercises to do, and then you're back home trying to figure out if things are getting better. A lot of your recovery happens in the time between those appointments."
+    },
+    {
+      "p": "I'd already been using ChatGPT and other apps to ask about symptoms or conditions I was experiencing. What if I could have a home for all of those conversations, with an interface built specifically around my health? Somewhere I could keep track of how I was doing, and where the AI could use that information instead of starting from scratch every time?"
+    },
+    {
+      "p": "That became Sage, a personal health agent I prototyped for the Lovable Vibeathon."
+    },
+    {
+      "h2": "The first problem: getting to know you"
+    },
+    {
+      "p": "For Sage to be a really good personal health agent, it needs to know you. Not just what conditions you have or what medication you're taking, but what's happening with your health from day to day. So one of the first product questions I asked myself was: how do we get that information from the user, consistently?"
+    },
+    {
+      "p": "One inspiration came from a game I've been playing for the last ten years, Clash Royale. A lot of games have daily tasks where you complete a couple of simple things, get a reward, and come back the next day. I liked the simplicity of that loop. Duolingo and LinkedIn's games have a similar idea with streaks: every small interaction contributes to something you can build on over time."
+    },
+    {
+      "p": "I wanted to bring that into Sage through a daily check-in. Every day, Sage could ask you how you're feeling, whether you've taken your medication, and a couple of questions relevant to your health. The check-ins would build up a streak, but more importantly, they'd build up a record of how you're actually doing."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/sage-daily-check-in.jpg",
+          "alt": "Original Sage daily check-in with mood and pain controls, a medication checklist and symptom choices.",
+          "caption": "The original Sage prototype’s daily check-in. The screenshot uses sample data.",
+          "width": 512,
+          "height": 936
+        }
+      ]
+    },
+    {
+      "h2": "Making the check-in as easy as possible"
+    },
+    {
+      "p": "The other important thing was to make the whole process easy. A daily check-in shouldn't suddenly become a daunting task. I wanted users to get the benefit of tracking their health without spending too much time or mental energy filling in forms. That's what inspired me to make the experience voice-first."
+    },
+    {
+      "p": "One of my favourite features in Todoist is Ramble. You can just speak your tasks. If you say something like, “Do XYZ on Monday, priority one, remind me in 30 minutes, and the deadline is Friday,” Todoist can pick up details from what you've said and structure the task for you."
+    },
+    {
+      "p": "I thought, why not do something similar for health? I called the feature Ramble in Sage as well."
+    },
+    {
+      "p": "Imagine waking up in the morning and saying, “I had a little soreness under my heel when I woke up, but it went away after I was moving around for a bit. I took my medicine, and I'm feeling about two out of ten.”"
+    },
+    {
+      "p": "Instead of having to go through each field, the idea was that Sage could pick up the relevant information from what you've said, pre-fill the check-in and medication log, and let you review it. You can speak the way you normally would, rather than having to adapt to the way a health app wants you to log things."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/sage.jpg",
+          "alt": "The original Sage Ramble screen with a microphone button, a sample prompt and a confirmation area.",
+          "caption": "The original Sage Ramble prototype. The screen invites you to speak and shows where you would confirm what Sage heard.",
+          "width": 1280,
+          "height": 720
+        }
+      ]
+    },
+    {
+      "h2": "A small interaction borrowed from games"
+    },
+    {
+      "p": "Another fun feature in Sage was the omni plus button. Rather than having to navigate to a different screen for every action, I wanted a single way to access the things you'd do most often within the app."
+    },
+    {
+      "p": "The inspiration came from games like Valorant and Counter-Strike, where you have a radial selector for things like sprays or emotes. I found those menus really cool. You can see multiple options at once, choose one quickly, and the animation adds a little bit of flair to the experience."
+    },
+    {
+      "p": "I wanted to bring that same feeling to the plus button in Sage: a quick, playful way to access different functions without making the interface feel cluttered."
+    },
+    {
+      "h2": "Making progress visible"
+    },
+    {
+      "p": "I got really into habit tracking this year. One of the things I've found particularly reinforcing is checking off my habits each day and being able to see my progress over time. A heatmap of days where I've completed my habits gives me a reason to stay on track."
+    },
+    {
+      "p": "I wanted to bring some of that same feeling into Sage. The health and conditions screens were designed to let you look back at your check-ins, mood, symptoms and medication logs over time. Instead of each check-in feeling like an isolated interaction, you could build up a picture of your health. The heatmap makes your consistency visible, while the trends make it easier to see what's been changing."
+    },
+    {
+      "images": [
+        {
+          "src": "/assets/portfolio/sage-health-trends.jpg",
+          "alt": "The original Sage My Health screen showing a summary and a sample pain and mood chart.",
+          "caption": "The original Sage prototype’s My Health screen shows trends over time using sample data.",
+          "width": 512,
+          "height": 936
+        }
+      ]
+    },
+    {
+      "h2": "Being there for the things that happen outside the app"
+    },
+    {
+      "p": "Daily check-ins are only one piece of your health information. There's also what happens when you go to the doctor, get a check-up, or have an appointment with your physiotherapist."
+    },
+    {
+      "p": "I was interested in the way AI scribes were being used to help doctors with documentation during appointments. I started wondering what the same kind of experience could look like for the patient. I wanted patients to have a way to bring Sage along to their appointments, with the appropriate consent, and record and organize what was discussed so they could refer back to it later."
+    },
+    {
+      "p": "The same idea applied to medical documents. If you've recently had blood work done or received another medical report, why should that information be sitting somewhere separate? I designed a way for users to upload their documents and bring them into the same health record, with AI helping make information easier to understand."
+    },
+    {
+      "p": "All of these things feed the same idea. The daily check-ins, your conditions, notes about how you're feeling, the visits and the documents aren't separate products. They're ways of enriching a personal data model. The more context you have, the more useful the agent that sits on top of it can become."
+    },
+    {
+      "h2": "Where I'd like to take Sage"
+    },
+    {
+      "p": "One direction I'd like to explore is a portable personal medical card. Imagine having a record of your health history, your check-ins, medications and relevant medical updates, available for you to share with a doctor when you need it. If you travel or switch hospitals, you wouldn't have to reconstruct your entire medical history each time. You could choose what to share and with whom."
+    },
+    {
+      "p": "Another direction is to bring the clinician into the picture. I think physiotherapy could be a particularly interesting place to start. I'd like to speak to some physiotherapists to understand their workflow and what they need from their patients between sessions."
+    },
+    {
+      "p": "Could a clinic give its patients access to Sage, with a clinician view where they can recommend exercises, see the progress a patient chooses to share, and check in on how they're doing? The goal would be to support that relationship between appointments, rather than replace it."
+    },
+    {
+      "p": "Ultimately, I would like Sage to work entirely locally. Your health information is incredibly personal, and I want to explore a version where your medical data stays on your device and the intelligence that works with it runs on-device too. Any information you share with a clinician should be something you actively choose to share."
+    },
+    {
+      "p": "Sage is still a prototype, and there are things to validate about the experience, the reliability of health information, and whether this is something people actually want to use over time. But that is the idea I keep coming back to: a personal health agent that gets to know you and helps you make use of your own health information, rather than giving you another place to log it and forget about it."
+    }
+  ]
+}
