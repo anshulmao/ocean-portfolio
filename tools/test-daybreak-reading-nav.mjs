@@ -125,7 +125,7 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
   assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
-  assert.equal(await page.locator('article [data-blog-gallery]').count(), 4);
+  assert.equal(await page.locator('article [data-blog-gallery]').count(), 7);
   assert.equal(await page.locator('article figure[data-screen-slide]').count(), 9);
   const credits = [
     'https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/',
