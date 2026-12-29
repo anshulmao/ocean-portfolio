@@ -94,7 +94,10 @@ async function checkReadingPage(page, route) {
           assert.match(await card.locator('small').innerText(), /Review draft/);
         }
         await thumbnail.scrollIntoViewIfNeeded();
-        await thumbnail.evaluate(el => el.decode());
+        await page.waitForFunction(href => {
+          const image = document.querySelector(`a.journal-post-link--thumbnail[href="${href}"] .journal-thumbnail`);
+          return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+        }, href);
         const geometry = await thumbnail.evaluate(el => {
           const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
           const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
@@ -137,8 +140,14 @@ async function checkSageDraft(page, palette) {
   ];
   assert.deepEqual(await page.locator('article figcaption a').evaluateAll(links => links.map(a => a.getAttribute('href'))), credits);
   for (const image of await page.locator('article figure img').all()) {
+    const src = await image.getAttribute('src');
     await image.scrollIntoViewIfNeeded();
-    assert.ok(await image.evaluate(async el => { await el.decode(); return el.naturalWidth > 0 && el.naturalHeight > 0; }));
+    // Lazy loading may replace a pending decode request as WebKit scrolls the
+    // coverflow. Assert the actual rendered image finishes loading instead.
+    await page.waitForFunction(src => {
+      const image = [...document.querySelectorAll('article figure img')].find(el => el.getAttribute('src') === src);
+      return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+    }, src);
   }
   const firstGallery = page.locator('[data-blog-gallery]').first();
   await firstGallery.locator('.screen-strip').evaluate(el => el.scrollTo({left:0, behavior:'instant'}));
