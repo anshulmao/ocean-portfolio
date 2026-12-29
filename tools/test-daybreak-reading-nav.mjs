@@ -240,6 +240,11 @@ async function checkSageDraft(page, palette) {
     await strip.waitFor();
     await controls.locator('[data-screen-step="1"]').waitFor();
     await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const reducedMotion = await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    assert.equal(await caption.locator('[data-caption-size][aria-hidden="true"][inert]').count(), count);
+    assert.equal(await caption.locator('[data-caption-active]').count(), 1);
+    assert.equal(await comparison.locator('.sage-figure-label').count(), 0, 'No Sage prototype pill');
+    let reference;
     for (let index=0;index<count;index++) {
       if (index) await controls.locator('[data-screen-step="1"]').click();
       assert.match(await controls.locator('output').innerText(), new RegExp('^'+(index+1)+' / '));
@@ -250,21 +255,44 @@ async function checkSageDraft(page, palette) {
         const image = document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('[data-coverflow-current="true"] img');
         return image?.getAttribute('src')===src && image.complete && image.naturalWidth>0 && image.naturalHeight>0;
       }, {i,src});
+      await page.waitForFunction(i => {
+        const gallery=document.querySelectorAll('article [data-blog-gallery]')[i];
+        return [...gallery.querySelectorAll('[data-blog-figure="sage"]')].every(slide => {
+          const alpha=Number(getComputedStyle(slide.querySelector('.screen-view'),'::after').opacity);
+          return slide.dataset.coverflowCurrent==='true' ? alpha>.99 : alpha<.01;
+        });
+      },i);
+      const geometry = await comparison.evaluate(el => {
+        const strip=el.querySelector('.screen-strip'), caption=el.querySelector('.coverflow-caption'), controls=el.querySelector('.screen-controls'),
+          active=caption.querySelector('[data-caption-active]'), following=el.nextElementSibling;
+        const gallery=el.getBoundingClientRect(), a=strip.getBoundingClientRect(), b=caption.getBoundingClientRect(), c=controls.getBoundingClientRect(),
+          d=active.getBoundingClientRect(), e=following?.getBoundingClientRect();
+        const current=el.querySelector('[data-coverflow-current="true"] .screen-view img'), view=current.closest('.screen-view');
+        const halo=getComputedStyle(view,'::after');
+        return {stageBottom:a.bottom-gallery.top,captionTop:b.top-gallery.top,captionBottom:b.bottom-gallery.top,controlTop:c.top-gallery.top,
+          captionOverflow:caption.scrollWidth-caption.clientWidth,activeBottom:d.bottom-gallery.top,
+          fit:getComputedStyle(current).objectFit, sage:view.closest('figure').dataset.blogFigure==='sage',
+          haloContent:halo.content,haloOpacity:Number(halo.opacity),haloAnimation:halo.animationName,haloTransition:halo.transitionDuration,
+          stable:[gallery.width,gallery.height,a.height,b.height,c.width,c.height,c.top-gallery.top,e ? e.top-gallery.top : 0],
+          dimensions:[...el.querySelectorAll('figure[data-screen-slide] .screen-view')].map(view=>[view.offsetWidth,view.offsetHeight])};
+      });
+      assert.ok(geometry.stageBottom<=geometry.captionTop+1 && geometry.activeBottom<=geometry.captionBottom+1 &&
+        geometry.captionBottom<=geometry.controlTop+1 && geometry.captionOverflow<=1,
+        'Sage caption stays below image and before navigation: '+JSON.stringify(geometry));
+      assert.equal(geometry.fit,'contain','Sage screenshots must not crop in the comparison');
+      if (geometry.sage) {
+        assert.equal(geometry.haloOpacity,1,'Focused Sage image is glowing');
+        assert.equal(geometry.haloAnimation,reducedMotion?'none':'sage-figure-breathe');
+        if (reducedMotion) assert.equal(geometry.haloTransition,'0s');
+      } else assert.equal(geometry.haloContent,'none','External inspiration images must not glow');
+      if (reference) {
+        assert.ok(geometry.stable.every((value,j)=>Math.abs(value-reference.stable[j])<=1),
+          'Stage, reserved caption, controls and following prose stay put: '+JSON.stringify([reference.stable,geometry.stable]));
+        assert.deepEqual(geometry.dimensions,reference.dimensions,'Glow and navigation preserve individual image dimensions');
+      } else reference=geometry;
+      if (index===0) await snap('comparison-'+(i+1)+'-inspiration');
     }
     assert.equal(await comparison.locator('[data-coverflow-current="true"]').getAttribute('data-blog-figure'), 'sage');
-    assert.ok(await caption.locator('.sage-figure-label').isVisible(), 'The Sage comparison is labeled');
-    const geometry = await comparison.evaluate(el => {
-      const strip = el.querySelector('.screen-strip'), caption = el.querySelector('.coverflow-caption'), controls = el.querySelector('.screen-controls');
-      const a=strip.getBoundingClientRect(), b=caption.getBoundingClientRect(), c=controls.getBoundingClientRect();
-      const current=el.querySelector('[data-coverflow-current="true"] .screen-view img');
-      return {stageBottom:a.bottom,captionTop:b.top,captionBottom:b.bottom,controlTop:c.top,
-        captionOverflow:caption.scrollWidth-caption.clientWidth,fit:getComputedStyle(current).objectFit,
-        frame:getComputedStyle(current.closest('.screen-view')).outlineStyle};
-    });
-    assert.ok(geometry.stageBottom<=geometry.captionTop+1 && geometry.captionBottom<=geometry.controlTop+1 && geometry.captionOverflow<=1,
-      'Sage caption stays below image and before navigation: '+JSON.stringify(geometry));
-    assert.equal(geometry.fit,'contain','Sage screenshots must not crop in the comparison');
-    assert.equal(geometry.frame,'solid','Sage image frame visibly distinguishes the prototype');
     await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await snap('comparison-'+(i+1));
     await controls.locator('[data-screen-step="-1"]').click();

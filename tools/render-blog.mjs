@@ -37,7 +37,7 @@ function renderImages(images, {esc, file, media, position}) {
     const {url} = resolveImage({src, width, height, alt}, {esc, file, media});
     return `<figure data-screen-slide${kind === 'sage' ? ' data-blog-figure="sage"' : ''}>
 <a class="screen-view" href="${url}"><img src="${url}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${esc(alt)}"></a>
-<figcaption><strong>${esc(caption)}</strong>${kind === 'sage' ? '<span class="sage-figure-label">Sage prototype</span>' : ''}${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
+<figcaption><strong>${esc(caption)}</strong>${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
 </figure>`;
   }).join('');
   const controls = galleryControls(images.length);

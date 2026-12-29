@@ -177,15 +177,15 @@
 
 /* Sage comparison captions stay in document flow, even with long credits or narrow phones. */
 .journal article[data-blog-project="sage"] {
-  --sage-figure-ink: #245b4a;
-  --sage-figure-tint: #dbeee3;
-  --sage-figure-edge: #397f67;
+  --sage-figure-edge: #489c70;
+  --sage-figure-glow: #48a97488;
+  --sage-figure-glow-soft: #48a97430;
   min-inline-size: 0;
 }
 [data-daybreak-sky="night"] .journal article[data-blog-project="sage"] {
-  --sage-figure-ink: #c5f0d8;
-  --sage-figure-tint: #183e36;
-  --sage-figure-edge: #84cba7;
+  --sage-figure-edge: #91e3b1;
+  --sage-figure-glow: #74dba585;
+  --sage-figure-glow-soft: #74dba530;
 }
 .journal article[data-blog-project="sage"] :is(.case-gallery,.coverflow-caption,figcaption) {
   min-inline-size: 0;
@@ -205,24 +205,63 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view {
-  background: var(--sage-figure-tint);
-  outline: 2px solid var(--sage-figure-edge);
-  outline-offset: -2px;
-  border-radius: 10px;
-  box-sizing: border-box;
+/* All candidate captions share one grid cell, keeping navigation and prose
+   stationary without a fixed height or JS-driven resizing. */
+.journal article[data-blog-project="sage"] .coverflow-caption[data-caption-reserved] {
+  grid-template-areas: "caption";
+  align-content: start;
 }
-.journal article[data-blog-project="sage"] .sage-figure-label {
-  order: -1;
-  justify-self: center;
-  display: inline-block;
-  width: fit-content;
-  background: var(--sage-figure-tint);
-  color: var(--sage-figure-ink);
-  border: 1px solid var(--sage-figure-edge);
-  border-radius: 99px;
-  padding: .22rem .6rem;
-  font: 650 .75rem/1.4 var(--ui-font);
+.journal article[data-blog-project="sage"] .coverflow-caption[data-caption-reserved] > :is([data-caption-size],[data-caption-active]) {
+  grid-area: caption;
+  display: grid;
+  inline-size: 100%;
+  align-self: start;
+  gap: .4rem;
+  justify-items: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal article[data-blog-project="sage"] .coverflow-caption [data-caption-size] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.journal article[data-blog-project="sage"] .coverflow-caption :is([data-caption-size],[data-caption-active]) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* The semantic focused slide (not its neighbours) gets a softly breathing
+   green glow. An absolutely positioned layer never changes image geometry. */
+.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view {
+  position: relative;
+  overflow: visible !important;
+}
+.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  box-shadow: inset 0 0 0 2px var(--sage-figure-edge), 0 0 9px 2px var(--sage-figure-glow);
+  transition: opacity 420ms ease;
+}
+.journal article[data-blog-project="sage"] :is([data-blog-figure="sage"][data-coverflow-current="true"] .screen-view, [data-blog-single] [data-blog-figure="sage"] .screen-view:focus-visible)::after {
+  opacity: 1;
+  animation: sage-figure-breathe 3s ease-in-out infinite;
+}
+@keyframes sage-figure-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--sage-figure-edge), 0 0 9px 2px var(--sage-figure-glow); }
+  50% { box-shadow: inset 0 0 0 2px var(--sage-figure-edge), 0 0 16px 4px var(--sage-figure-glow-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 .journal .journal-social-link a {
   display: inline-flex;
