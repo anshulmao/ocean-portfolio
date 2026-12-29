@@ -252,19 +252,18 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
-      - name: Compare desktop locator and rendered center click
+      - name: Compare settled Writing and cover transitions
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
           DEBUG: pw:api,pw:browser
         run: |
           status=0
-          for attempt in 1 2 3; do
-            echo "::group::Desktop locator attempt ${attempt}"
-            node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
-            echo "::endgroup::"
-            echo "::group::Desktop center attempt ${attempt}"
-            BOOKSHELF_CENTER_CLICK=1 node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
-            echo "::endgroup::"
+          for attempt in 1 2 3 4 5; do
+            for settling in writing cover both; do
+              echo "::group::Desktop ${settling} attempt ${attempt}"
+              BOOKSHELF_SETTLE="$settling" node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
+              echo "::endgroup::"
+            done
           done
           exit "$status"
       - name: Bookshelf real-tap round trip (390px)

@@ -313,7 +313,7 @@ async function checkBookshelfFirstPaint(page) {
 async function checkBookshelfTheme(page, mobile) {
   const theme = page.getByRole('switch', {name:'Night sky'});
   const switchSky = async () => {
-    if (!mobile && !process.env.BOOKSHELF_CENTER_CLICK) return theme.click();
+    if (!mobile) return theme.click();
     // This fixed control is already visible after scrolling. Tap the rendered target
     // instead of letting the locator's WebKit helper scroll the page a second time.
     const target = await theme.evaluate(button => {
@@ -322,13 +322,17 @@ async function checkBookshelfTheme(page, mobile) {
       return {x, y, hittable:!button.matches(':disabled,[aria-disabled=true]') && button.contains(document.elementFromPoint(x, y))};
     });
     assert.ok(target.hittable, 'the fixed theme switch remains touchable while reading');
-    await (mobile ? page.touchscreen.tap(target.x, target.y) : page.mouse.click(target.x, target.y));
+    await page.touchscreen.tap(target.x, target.y);
   };
   assert.equal(await theme.getAttribute('aria-checked'), 'true');
   await page.locator('[data-book-sound]').uncheck();
   const book = page.locator('[data-book="game-frame"]');
   await (mobile ? book.tap() : book.click());
   await page.evaluate(() => window.scrollTo({top:120, behavior:'instant'}));
+  if (['cover', 'both'].includes(process.env.BOOKSHELF_SETTLE)) {
+    await page.waitForFunction(() => document.querySelector('[data-bookshelf]').getAnimations({subtree:true})
+      .every(animation => animation.playState !== 'running' && !animation.pending));
+  }
   const shelfState = () => page.evaluate(() => {
     const shelf = document.querySelector('.daybreak-bookshelf');
     const ledge = shelf.querySelector('.daybreak-shelf');
@@ -511,6 +515,9 @@ try {
         await checkReadingPage(page, '/blog/');
         await page.getByRole('switch', {name:'Night sky'}).click();
         await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
+        if (['writing', 'both'].includes(process.env.BOOKSHELF_SETTLE)) {
+          await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme-spill'));
+        }
         if (width === 390) await checkBookshelfFirstPaint(page);
         else await checkReadingPage(page, '/bookshelf/');
         await checkBookshelfTheme(page, mobile);
