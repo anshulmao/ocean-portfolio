@@ -312,6 +312,26 @@ async function checkBookshelfFirstPaint(page) {
 
 async function checkBookshelfTheme(page, mobile) {
   const theme = page.getByRole('switch', {name:'Night sky'});
+  const renderTrial = process.env.BOOKSHELF_RENDER_TRIAL;
+  const wash = `
+    @property --shelf-wash-size { syntax: '<length>'; inherits: false; initial-value: 0px; }
+    .bookshelf-page .daybreak-theme-wash {
+      background: radial-gradient(circle at var(--spill-origin), transparent 0px,
+        color-mix(in srgb,var(--ui-accent),transparent 82%) calc(var(--shelf-wash-size) * .6),
+        transparent var(--shelf-wash-size));
+      animation-name: daybreak-shelf-wash;
+    }
+    @keyframes daybreak-shelf-wash {
+      0% { --shelf-wash-size: 0px; opacity: .88; }
+      72% { opacity: .58; }
+      100% { --shelf-wash-size: var(--spill-radius); opacity: 0; }
+    }`;
+  const spine = '.bookshelf-page .daybreak-book[aria-pressed="true"] { filter: none; }';
+  const flat = '.bookshelf-page .daybreak-book-display { perspective: none; }';
+  const trials = {wash, spine, flat, combined: wash + spine + flat};
+  if (trials[renderTrial]) {
+    await page.addStyleTag({content: trials[renderTrial]});
+  }
   const switchSky = async () => {
     if (!mobile) return theme.click();
     // This fixed control is already visible after scrolling. Tap the rendered target
@@ -329,10 +349,6 @@ async function checkBookshelfTheme(page, mobile) {
   const book = page.locator('[data-book="game-frame"]');
   await (mobile ? book.tap() : book.click());
   await page.evaluate(() => window.scrollTo({top:120, behavior:'instant'}));
-  if (['cover', 'both'].includes(process.env.BOOKSHELF_SETTLE)) {
-    await page.waitForFunction(() => document.querySelector('[data-bookshelf]').getAnimations({subtree:true})
-      .every(animation => animation.playState !== 'running' && !animation.pending));
-  }
   const shelfState = () => page.evaluate(() => {
     const shelf = document.querySelector('.daybreak-bookshelf');
     const ledge = shelf.querySelector('.daybreak-shelf');
@@ -515,9 +531,6 @@ try {
         await checkReadingPage(page, '/blog/');
         await page.getByRole('switch', {name:'Night sky'}).click();
         await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
-        if (['writing', 'both'].includes(process.env.BOOKSHELF_SETTLE)) {
-          await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme-spill'));
-        }
         if (width === 390) await checkBookshelfFirstPaint(page);
         else await checkReadingPage(page, '/bookshelf/');
         await checkBookshelfTheme(page, mobile);

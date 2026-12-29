@@ -252,23 +252,37 @@ jobs:
             echo "::endgroup::"
           done
           exit "$status"
-      - name: Compare settled Writing and cover transitions
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        env:
-          DEBUG: pw:api,pw:browser
-        run: |
-          status=0
-          for attempt in 1 2 3 4 5; do
-            for settling in writing cover both; do
-              echo "::group::Desktop ${settling} attempt ${attempt}"
-              BOOKSHELF_SETTLE="$settling" node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
-              echo "::endgroup::"
-            done
-          done
-          exit "$status"
       - name: Bookshelf real-tap round trip (390px)
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: node tools/test-daybreak-reading-nav.mjs --bookshelf --width=390 --tap-navigation
+
+  webkit-bookshelf-experiment:
+    name: Bookshelf rendering trial (${{ matrix.variant }})
+    needs: webkit-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, wash, spine, flat, combined]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/webkit-ci
+      - name: Repeat the original Bookshelf assertions
+        env:
+          DEBUG: pw:api,pw:browser
+          BOOKSHELF_RENDER_TRIAL: ${{ matrix.variant }}
+        run: |
+          status=0
+          for attempt in 1 2 3 4 5 6; do
+            echo "::group::1440px attempt ${attempt}"
+            node tools/test-daybreak-reading-nav.mjs --bookshelf --width=1440 || status=1
+            echo "::endgroup::"
+          done
+          for width in 320 390 430; do
+            node tools/test-daybreak-reading-nav.mjs --bookshelf --width="$width" || status=1
+          done
+          exit "$status"
 
   webkit-media:
     name: WebKit FAQ, hero and coverflow
