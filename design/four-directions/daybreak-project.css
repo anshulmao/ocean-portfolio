@@ -48,7 +48,87 @@
 .daybreak-project .dv-case > header { margin: clamp(10px,2vw,26px) 0 clamp(26px,4vw,42px); }
 .dv-case h1 { font-size: clamp(42px,6vw,74px); line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
 .daybreak-project .dv-case > header p { font-size: clamp(18px,2vw,24px); margin-top: 8px; font-weight: 580; color: var(--soft); }
-.case-notes { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px var(--lane); border-top:1px solid var(--line); padding-top:clamp(20px,3vw,32px); }
+.case-brief {
+  display: grid;
+  gap: 14px clamp(20px, 4vw, 56px);
+  padding: clamp(16px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-block-start: 3px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-radius: clamp(12px, 2vw, 20px);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  color: var(--ink);
+}
+.daybreak-project .case-brief h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .06em;
+}
+.case-brief-intro { min-width: 0; }
+.case-brief-intro p {
+  max-width: 42ch;
+  font-size: clamp(18px, 2.1vw, 24px);
+  line-height: 1.38;
+  font-weight: 620;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.case-brief-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 680;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.case-brief-jump svg { flex: none; }
+.case-brief-jump:focus-visible,
+.case-deep-dive > h2:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 4px;
+}
+.case-brief-facts { min-width: 0; margin: 0; }
+.case-brief-facts > div {
+  display: grid;
+  gap: 3px;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+.case-brief-facts dt { color: var(--soft); font-size: 13px; font-weight: 690; }
+.case-brief-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.case-brief-facts > div:last-child { padding-bottom: 0; }
+@media (min-width: 701px) {
+  .case-brief--facts { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .case-brief-facts > div:first-child { border-top: 0; padding-top: 0; }
+}
+.case-deep-dive { margin-top: clamp(32px, 5vw, 58px); }
+.daybreak-project .case-deep-dive > h2 {
+  margin-bottom: clamp(14px, 2.4vw, 22px);
+  font-size: clamp(27px, 3.5vw, 39px);
+  scroll-margin-block-start: calc(90px + env(safe-area-inset-top, 0px));
+}
+.case-notes {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px var(--lane); border-top: 1px solid var(--line);
+  padding-top: clamp(16px, 2.5vw, 28px);
+}
+.daybreak-project .case-notes h3 {
+  margin: 0 0 10px;
+  font-size: clamp(19px, 2vw, 23px);
+  line-height: 1.2;
+  letter-spacing: -.022em;
+  text-align: left;
+}
 .dv-case h2 { font-size: clamp(21px,2.25vw,25px); line-height: 1.18; letter-spacing: -.025em; margin: 0 0 10px; }
 .case-notes p { font-size: 16px; line-height: 1.68; letter-spacing: -.012em; color:var(--soft); max-width:56ch; }
 .case-notes .case-outcome { color:var(--ink); margin-top:10px; }
@@ -166,7 +246,6 @@
 :is(.daybreak-project, .daybreak-blog) .case-gallery:not([data-gallery-ready]) figcaption { text-align:center; margin:14px auto 0; padding:0 16px; }
 .daybreak-project .screen-zoom { display:none !important; }
 .daybreak-project .dv-case > header { text-align:center; }
-.daybreak-project .case-notes h2 { text-align:left; }
 .daybreak-project .dv-case > header p { max-width:65ch; margin-inline:auto; }
 .daybreak-project .case-notes p { text-align:left; }
 .daybreak-project .dv-project-links .dv-pills { display:flex; flex-wrap:nowrap; justify-content:center; align-items:stretch; gap:clamp(7px,2vw,12px); }

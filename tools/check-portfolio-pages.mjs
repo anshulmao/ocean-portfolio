@@ -107,8 +107,15 @@ export async function checkPortfolioPages({out,content,siteURL}){
         if(expected)assert.equal(match?.[1],`/projects/${expected.id}/`,file+' adjacent '+rel);
         else assert.ok(!match && html.includes(`aria-label="No ${rel==='prev'?'previous':'next'} project"`),file+' boundary arrow disabled');
       }
-      assert.ok(html.indexOf('class="dv-project-links"') < html.indexOf('class="case-notes"'),file+' all CTAs precede case notes');
-      assert.ok(html.includes('The product</h2>') && html.includes('My contribution</h2>'),file+' missing project notes');
+      const brief = html.indexOf('aria-labelledby="case-brief-title"');
+      const deepDive = html.indexOf('<section class="case-deep-dive" aria-labelledby="deep-dive">');
+      const caseNotes = html.indexOf('class="case-notes"');
+      const ctas = html.indexOf('class="dv-project-links"');
+      assert.ok(ctas >= 0 && ctas < brief && brief < deepDive && deepDive < caseNotes,file+' expected CTAs, TL;DR, then deep dive');
+      assert.ok(html.slice(brief,deepDive).includes('<h2 id="case-brief-title">TL;DR</h2>'),file+' missing project brief heading');
+      assert.ok(html.slice(brief,deepDive).includes('href="#deep-dive"'),file+' project brief must link to the deep dive');
+      assert.ok(html.slice(deepDive,caseNotes).includes('<h2 id="deep-dive" tabindex="-1">Deep dive</h2>'),file+' missing focusable deep dive target');
+      assert.ok(html.includes('The product</h3>') && html.includes('My contribution</h3>'),file+' missing project notes');
       const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
       const expected = projectSections(entry).flatMap(section => section.paragraphs.map(({text})=>escapeHTML(text)));
       assert.deepEqual([...notes.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(match=>match[1]),expected,file+' must render the shared case-study paragraphs in order');
