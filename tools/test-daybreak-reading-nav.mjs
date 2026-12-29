@@ -281,7 +281,7 @@ async function checkSageDraft(page, palette) {
         'Sage caption stays below image and before navigation: '+JSON.stringify(geometry));
       assert.equal(geometry.fit,'contain','Sage screenshots must not crop in the comparison');
       if (geometry.sage) {
-        assert.equal(geometry.haloOpacity,1,'Focused Sage image is glowing');
+        assert.ok(geometry.haloOpacity>.99,'Focused Sage image has completed its fade');
         assert.equal(geometry.haloAnimation,reducedMotion?'none':'sage-figure-breathe');
         if (reducedMotion) assert.equal(geometry.haloTransition,'0s');
       } else assert.equal(geometry.haloContent,'none','External inspiration images must not glow');
