@@ -49,69 +49,101 @@
 .dv-case h1 { font-size: clamp(42px,6vw,74px); line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
 .daybreak-project .dv-case > header p { font-size: clamp(18px,2vw,24px); margin-top: 8px; font-weight: 580; color: var(--soft); }
 .case-brief {
-  display: grid;
-  gap: 14px clamp(20px, 4vw, 56px);
-  padding: clamp(16px, 3vw, 34px);
+  --brief-gutter: clamp(14px, 3vw, 30px);
+  --brief-divider: color-mix(in srgb, var(--ink) 16%, transparent);
+  padding: 4px var(--brief-gutter) clamp(4px, 1.2vw, 12px);
   border: 1px solid var(--line);
-  border-block-start: 3px solid color-mix(in srgb, var(--accent) 55%, var(--line));
-  border-radius: clamp(12px, 2vw, 20px);
-  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  border-block-start: 3px solid color-mix(in srgb, var(--accent) 63%, var(--line));
+  border-radius: clamp(15px, 2.4vw, 25px);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 69%);
   color: var(--ink);
 }
-.daybreak-project .case-brief h2 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 750;
-  letter-spacing: .06em;
+.case-brief-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  min-height: clamp(54px, 8vw, 72px);
 }
-.case-brief-intro { min-width: 0; }
-.case-brief-intro p {
-  max-width: 42ch;
-  font-size: clamp(18px, 2.1vw, 24px);
-  line-height: 1.38;
-  font-weight: 620;
-  letter-spacing: -.02em;
-  overflow-wrap: anywhere;
+.daybreak-project .case-brief-header h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.25vw, 26px);
+  font-weight: 760;
 }
 .case-brief-jump {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-height: 44px;
-  margin-top: 4px;
   color: var(--ink);
   font-size: 14px;
   font-weight: 680;
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.case-brief-jump svg { flex: none; }
+.case-brief-jump svg { flex: none; rotate: 90deg; }
 .case-brief-jump:focus-visible,
 .case-deep-dive > h2:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 4px;
 }
-.case-brief-facts { min-width: 0; margin: 0; }
-.case-brief-facts > div {
-  display: grid;
-  gap: 3px;
-  padding-block: 8px;
-  border-top: 1px solid var(--line);
+.case-brief-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
 }
-.case-brief-facts dt { color: var(--soft); font-size: 13px; font-weight: 690; }
-.case-brief-facts dd {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 620;
-  line-height: 1.4;
+.case-brief-table :is(th, td) {
+  border-top: 1px solid var(--brief-divider);
+  padding: clamp(7px, 1.4vw, 12px) 0;
+  text-align: start;
+  vertical-align: middle;
+}
+.case-brief-table th { width: clamp(104px, 27%, 175px); padding-inline-end: 9px; }
+.case-brief-key {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(6px, 1.4vw, 12px);
+  font-size: clamp(13px, 1.6vw, 15px);
+  font-weight: 740;
+  line-height: 1.25;
+}
+.case-brief-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: clamp(25px, 4vw, 35px);
+  aspect-ratio: 1;
+  border-radius: 33%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+.case-brief-icon .reading-icon { width: clamp(15px, 2.2vw, 19px); height: auto; }
+.case-brief-value {
+  display: block;
+  max-width: 62ch;
+  color: var(--soft);
+  font-size: clamp(15px, 1.8vw, 17px);
+  line-height: 1.42;
   overflow-wrap: anywhere;
 }
-.case-brief-facts > div:last-child { padding-bottom: 0; }
-@media (min-width: 701px) {
-  .case-brief--facts { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .case-brief-facts > div:first-child { border-top: 0; padding-top: 0; }
+.case-brief-table .case-brief-what .case-brief-value {
+  color: var(--ink);
+  font-weight: 640;
 }
-.case-deep-dive { margin-top: clamp(32px, 5vw, 58px); }
+@media (prefers-reduced-motion: no-preference) {
+  .daybreak-project :is(.case-brief-key, .case-brief-value) {
+    animation: case-brief-arrive 440ms var(--daybreak-settle) backwards;
+    animation-delay: calc(35ms + 42ms * var(--brief-row));
+  }
+  @keyframes case-brief-arrive {
+    from { opacity: .72; translate: 0 6px; }
+    to { opacity: 1; translate: 0; }
+  }
+  .case-brief-jump svg { transition: translate 180ms var(--daybreak-settle); }
+  .case-brief-jump:is(:hover, :focus-visible) svg { translate: 0 3px; }
+}
+.case-deep-dive { margin-top: clamp(34px, 6vw, 68px); }
 .daybreak-project .case-deep-dive > h2 {
   margin-bottom: clamp(14px, 2.4vw, 22px);
   font-size: clamp(27px, 3.5vw, 39px);

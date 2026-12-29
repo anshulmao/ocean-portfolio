@@ -113,7 +113,11 @@ export async function checkPortfolioPages({out,content,siteURL}){
       const ctas = html.indexOf('class="dv-project-links"');
       assert.ok(ctas >= 0 && ctas < brief && brief < deepDive && deepDive < caseNotes,file+' expected CTAs, TL;DR, then deep dive');
       assert.ok(html.slice(brief,deepDive).includes('<h2 id="case-brief-title">TL;DR</h2>'),file+' missing project brief heading');
-      assert.ok(html.slice(brief,deepDive).includes('href="#deep-dive"'),file+' project brief must link to the deep dive');
+      const excerpt = html.slice(brief,html.indexOf('</table>',brief));
+      assert.ok(excerpt.includes('href="#deep-dive"'),file+' project brief must link to the deep dive');
+      assert.ok(excerpt.includes('<th scope="row">') && excerpt.includes('case-brief-icon'),file+' brief must have labeled, icon-led table rows');
+      const gallery = html.indexOf('class="case-gallery"');
+      if(gallery >= 0) assert.ok(brief < gallery && gallery < deepDive,file+' gallery must precede deep dive');
       assert.ok(html.slice(deepDive,caseNotes).includes('<h2 id="deep-dive" tabindex="-1">Deep dive</h2>'),file+' missing focusable deep dive target');
       assert.ok(html.includes('The product</h3>') && html.includes('My contribution</h3>'),file+' missing project notes');
       const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';

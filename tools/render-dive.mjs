@@ -12,6 +12,7 @@ import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 import {PROJECT_BRIEFS} from './project-briefs.mjs';
 
 
+const BRIEF_ICONS = {'Context': 'users', 'My role': 'briefcase', 'Approach': 'iterate', 'Outcome': 'check', 'Stage': 'compass'};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthIndex = value => { const [year, month] = value.split('-').map(Number); return year * 12 + month - 1; };
 const monthLabel = value => { const [year, month] = value.split('-').map(Number); return `${MONTHS[month - 1]} ${year}`; };
@@ -193,30 +194,41 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
         : `<span class="case-page-arrow" role="link" aria-disabled="true" aria-label="No ${direction.toLowerCase()} project">${chevron}</span>`;
     };
     const brief = Object.hasOwn(PROJECT_BRIEFS, entry.id) ? PROJECT_BRIEFS[entry.id] : null;
-    const facts = (brief?.facts ?? []).filter(([label, value]) => label?.trim() && value?.trim());
-    const briefMarkup = brief?.overview?.trim() ? `<section class="case-brief${facts.length ? ' case-brief--facts' : ''}" aria-labelledby="case-brief-title">
-      <div class="case-brief-intro">
+    const rows = brief?.overview?.trim()
+      ? [
+        ['Context', entry.tag, BRIEF_ICONS.Context],
+        ['What', brief.overview, PROJECT_ICONS[entry.id]],
+        ...(brief.facts ?? []).map(([label, value]) => [label, value, BRIEF_ICONS[label]]),
+      ].filter(([label, value]) => label?.trim() && value?.trim())
+      : [];
+    const briefMarkup = rows.length ? `<section class="case-brief" aria-labelledby="case-brief-title">
+      <header class="case-brief-header">
         <h2 id="case-brief-title">TL;DR</h2>
-        <p>${escape(brief.overview)}</p>
-        <a class="case-brief-jump" href="#deep-dive">Read the deep dive <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-5-5 5 5 5-5"/></svg></a>
-      </div>
-      ${facts.length ? `<dl class="case-brief-facts">${facts.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>` : ''}
+        <a class="case-brief-jump" href="#deep-dive">Read the deep dive ${icon('arrow')}</a>
+      </header>
+      <table class="case-brief-table">
+        <caption class="sr-only">Project at a glance</caption>
+        <tbody>${rows.map(([label, value, glyph], i) => `<tr${label === 'What' ? ' class="case-brief-what"' : ''} style="--brief-row:${i}">
+          <th scope="row"><span class="case-brief-key"><span class="case-brief-icon">${icon(glyph)}</span>${escape(label)}</span></th>
+          <td><span class="case-brief-value">${escape(value)}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>
     </section>` : '';
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb" aria-label="Project navigation"><a href="/#projects">&larr; All projects</a><div class="case-page-navigation" role="group" aria-label="Adjacent projects">${adjacent("Previous", projects[index-1])}${adjacent("Next", projects[index+1])}</div></nav>
       <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p><section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', true, true)}</section>${related}</header>
       ${briefMarkup}
+      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
+        <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
+        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
       <section class="case-deep-dive" aria-labelledby="deep-dive">
         <h2 id="deep-dive" tabindex="-1">Deep dive</h2>
         <div class="case-notes">
           <section id="story-what"><h3>${escape(product.label)}</h3>${lines(product)}</section>
           <section id="case-evidence"><h3 id="story-role">${escape(contribution.label)}</h3>${lines(contribution, true)}</section>
         </div>
-      ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
-        <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
-        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
-      ${entry.id === 'ocean-world' ? '<aside class="case-credits"><a href="/assets/models/CREDITS.md">Model credits</a></aside>' : ''}
       </section>
+      ${entry.id === 'ocean-world' ? '<aside class="case-credits"><a href="/assets/models/CREDITS.md">Model credits</a></aside>' : ''}
     </article>`;
   };
 
