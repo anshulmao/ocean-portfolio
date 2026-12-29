@@ -220,7 +220,7 @@ export const PORTFOLIO_CONTENT = {
       },
       {
         "id": "ocean-world",
-        "title": "A world to explore",
+        "title": "Reef Portfolio",
         "tag": "Creative web · This portfolio",
         "summary": "An ocean world that you can dive into and explore!",
         "gallery": [

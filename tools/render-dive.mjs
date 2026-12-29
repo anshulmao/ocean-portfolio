@@ -12,7 +12,6 @@ import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 import {PROJECT_BRIEFS} from './project-briefs.mjs';
 
 
-const BRIEF_ICONS = {'Context': 'users', 'My role': 'briefcase', 'Approach': 'iterate', 'Outcome': 'check', 'Stage': 'compass'};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthIndex = value => { const [year, month] = value.split('-').map(Number); return year * 12 + month - 1; };
 const monthLabel = value => { const [year, month] = value.split('-').map(Number); return `${MONTHS[month - 1]} ${year}`; };
@@ -196,24 +195,20 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
     const brief = Object.hasOwn(PROJECT_BRIEFS, entry.id) ? PROJECT_BRIEFS[entry.id] : null;
     const rows = brief?.overview?.trim()
       ? [
-        ['Context', entry.tag, BRIEF_ICONS.Context],
-        ['What', brief.overview, PROJECT_ICONS[entry.id]],
-        ...(brief.facts ?? []).map(([label, value]) => [label, value, BRIEF_ICONS[label]]),
+        ['What', brief.overview],
+        ['Context', entry.tag],
+        ...(brief.facts ?? []),
       ].filter(([label, value]) => label?.trim() && value?.trim())
       : [];
     const briefMarkup = rows.length ? `<section class="case-brief" aria-labelledby="case-brief-title">
-      <header class="case-brief-header">
-        <h2 id="case-brief-title">TL;DR</h2>
-        <a class="case-brief-jump" href="#deep-dive">Read the deep dive ${icon('arrow')}</a>
-      </header>
-      <table class="case-brief-table">
-        <caption class="sr-only">Project at a glance</caption>
-        <colgroup><col class="case-brief-label-column"><col></colgroup>
-        <tbody>${rows.map(([label, value, glyph], i) => `<tr${label === 'What' ? ' class="case-brief-what"' : ''} style="--brief-row:${i}">
-          <th scope="row"><span class="case-brief-key"><span class="case-brief-icon">${icon(glyph)}</span>${escape(label)}</span></th>
-          <td><span class="case-brief-value">${escape(value)}</span></td>
-        </tr>`).join('')}</tbody>
-      </table>
+      <h2 id="case-brief-title">TL;DR</h2>
+      <dl class="case-brief-grid">
+        ${rows.map(([label, value], i) => `<div class="case-brief-item${label === 'What' ? ' case-brief-what' : ''}" style="--brief-order:${i}">
+          <dt>${escape(label)}</dt>
+          <dd>${escape(value)}</dd>
+        </div>`).join('')}
+      </dl>
+      <a class="case-brief-jump" href="#deep-dive">Read the deep dive <span aria-hidden="true">↓</span></a>
     </section>` : '';
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb" aria-label="Project navigation"><a href="/#projects">&larr; All projects</a><div class="case-page-navigation" role="group" aria-label="Adjacent projects">${adjacent("Previous", projects[index-1])}${adjacent("Next", projects[index+1])}</div></nav>

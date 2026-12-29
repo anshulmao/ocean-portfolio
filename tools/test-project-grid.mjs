@@ -75,25 +75,29 @@ try {
         assert.equal((await page.goto(origin+'/projects/rae/')).status(),200);
         await page.evaluate(()=>document.fonts.ready);
         assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
-        const brief=page.getByRole('table',{name:'Project at a glance'});
-        assert.equal(await brief.locator('th[scope="row"]').count(),5);
-        const layout=await brief.evaluate(table=>{
+        const brief=page.locator('.case-brief');
+        assert.equal(await brief.locator('dt').count(),5);
+        assert.equal(await brief.locator('dd').count(),5);
+        const layout=await brief.evaluate(section=>{
           function fits(text, cell) {
             const range=document.createRange();
             range.selectNodeContents(text);
             const box=cell.getBoundingClientRect();
             return [...range.getClientRects()].every(rect=>rect.left>=box.left-1&&rect.right<=box.right+1);
           }
-          const bounds=table.getBoundingClientRect(), head=table.querySelector('th').getBoundingClientRect();
+          const bounds=section.getBoundingClientRect(), items=[...section.querySelectorAll('.case-brief-item')];
+          const values=items.map(row=>({family:getComputedStyle(row.querySelector('dd')).fontFamily, size:getComputedStyle(row.querySelector('dd')).fontSize}));
+          const columns=new Set(items.slice(1).map(row=>Math.round(row.getBoundingClientRect().left))).size;
           const gallery=document.querySelector('.case-gallery').getBoundingClientRect();
           const deep=document.querySelector('#deep-dive').getBoundingClientRect();
-          return {fraction:head.width/bounds.width, tableFits:bounds.left>=0&&bounds.right<=innerWidth,
+          return {columns, fontConsistent:values.every(v=>v.family===values[0].family&&v.size===values[0].size), briefFits:bounds.left>=0&&bounds.right<=innerWidth,
             width:innerWidth, documentWidth:document.documentElement.scrollWidth, ordered:bounds.bottom<=gallery.top&&gallery.top<deep.top,
-            allTextFits:[...table.rows].every(row=>fits(row.querySelector('.case-brief-key'),row.cells[0])&&fits(row.querySelector('.case-brief-value'),row.cells[1]))};
+            allTextFits:items.every(row=>fits(row.querySelector('dt'),row)&&fits(row.querySelector('dd'),row))};
         });
         const label=engine+' '+width+'px '+sky+' brief '+JSON.stringify(layout);
-        assert.ok(layout.fraction>=.19&&layout.fraction<=.42,label+' : label column width');
-        assert.ok(layout.tableFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
+        assert.equal(layout.columns,width<=700?1:2,label+' : responsive columns');
+        assert.ok(layout.fontConsistent,label+' : consistent body typography');
+        assert.ok(layout.briefFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
         assert.ok(layout.ordered,label+' : TL;DR then gallery then deep dive');
         if(width===390||width===1440) {
           await page.locator('.case-brief').screenshot({path:'.taste-skill/ui-review/project-brief-'+engine+'-'+width+'-'+sky+'.png',animations:'disabled'});
