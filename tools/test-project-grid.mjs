@@ -70,6 +70,36 @@ try {
         }
         console.log('All seven project cards passed: '+engine+' '+width+'px '+sky);
       }
+      for(const sky of ['night','day']) {
+        if(sky==='day') await page.evaluate(()=>sessionStorage.setItem('daybreak:sky','day'));
+        assert.equal((await page.goto(origin+'/projects/rae/')).status(),200);
+        await page.evaluate(()=>document.fonts.ready);
+        assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
+        const brief=page.getByRole('table',{name:'Project at a glance'});
+        assert.equal(await brief.locator('th[scope="row"]').count(),5);
+        const layout=await brief.evaluate(table=>{
+          function fits(text, cell) {
+            const range=document.createRange();
+            range.selectNodeContents(text);
+            const box=cell.getBoundingClientRect();
+            return [...range.getClientRects()].every(rect=>rect.left>=box.left-1&&rect.right<=box.right+1);
+          }
+          const bounds=table.getBoundingClientRect(), head=table.querySelector('th').getBoundingClientRect();
+          const gallery=document.querySelector('.case-gallery').getBoundingClientRect();
+          const deep=document.querySelector('#deep-dive').getBoundingClientRect();
+          return {fraction:head.width/bounds.width, tableFits:bounds.left>=0&&bounds.right<=innerWidth,
+            width:innerWidth, documentWidth:document.documentElement.scrollWidth, ordered:bounds.bottom<=gallery.top&&gallery.top<deep.top,
+            allTextFits:[...table.rows].every(row=>fits(row.querySelector('.case-brief-key'),row.cells[0])&&fits(row.querySelector('.case-brief-value'),row.cells[1]))};
+        });
+        const label=engine+' '+width+'px '+sky+' brief '+JSON.stringify(layout);
+        assert.ok(layout.fraction>=.19&&layout.fraction<=.42,label+' : label column width');
+        assert.ok(layout.tableFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
+        assert.ok(layout.ordered,label+' : TL;DR then gallery then deep dive');
+        if(width===390||width===1440) {
+          await page.locator('.case-brief').screenshot({path:'.taste-skill/ui-review/project-brief-'+engine+'-'+width+'-'+sky+'.png',animations:'disabled'});
+        }
+        console.log('Rae summary passed: '+label);
+      }
     } finally {await context.close();}
   }
 } finally {

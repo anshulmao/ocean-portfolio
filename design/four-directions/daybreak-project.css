@@ -99,7 +99,10 @@
   text-align: start;
   vertical-align: middle;
 }
-.case-brief-table th { width: clamp(104px, 27%, 175px); padding-inline-end: 9px; }
+.case-brief-label-column { width: 22%; }
+.case-brief-table th { padding-inline-end: 9px; }
+@media (max-width: 700px) { .case-brief-label-column { width: 36%; } }
+@media (max-width: 360px) { .case-brief-label-column { width: 40%; } }
 .case-brief-key {
   display: inline-flex;
   align-items: center;

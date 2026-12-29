@@ -208,6 +208,7 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
       </header>
       <table class="case-brief-table">
         <caption class="sr-only">Project at a glance</caption>
+        <colgroup><col class="case-brief-label-column"><col></colgroup>
         <tbody>${rows.map(([label, value, glyph], i) => `<tr${label === 'What' ? ' class="case-brief-what"' : ''} style="--brief-row:${i}">
           <th scope="row"><span class="case-brief-key"><span class="case-brief-icon">${icon(glyph)}</span>${escape(label)}</span></th>
           <td><span class="case-brief-value">${escape(value)}</span></td>
