@@ -37,6 +37,43 @@
     {
       "images": [
         {
+          "src": "sage-inspiration-clash-royale.webp",
+          "alt": "Clash Royale daily task and streak reward interface.",
+          "caption": "Daily tasks and streak rewards in Clash Royale.",
+          "width": 686,
+          "height": 944,
+          "source": {
+            "label": "Supercell, October update",
+            "url": "https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/"
+          }
+        },
+        {
+          "src": "sage-inspiration-duolingo.webp",
+          "alt": "Duolingo displays a three-day learning streak.",
+          "caption": "A streak milestone in Duolingo.",
+          "width": 619,
+          "height": 1100,
+          "source": {
+            "label": "Duolingo, how streaks keep learners committed",
+            "url": "https://blog.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals/"
+          }
+        },
+        {
+          "src": "sage-inspiration-linkedin.webp",
+          "alt": "LinkedIn Queens streak card, 50-day streak and milestone badges.",
+          "caption": "A streak and milestones in LinkedIn Queens.",
+          "width": 291,
+          "height": 378,
+          "source": {
+            "label": "LinkedIn Help, streaks in games",
+            "url": "https://www.linkedin.com/help/linkedin/answer/a6296670"
+          }
+        }
+      ]
+    },
+    {
+      "images": [
+        {
           "src": "/assets/portfolio/sage-daily-check-in.jpg",
           "alt": "Original Sage daily check-in with mood and pain controls, a medication checklist and symptom choices.",
           "caption": "The original Sage prototype’s daily check-in. The screenshot uses sample data.",
@@ -66,6 +103,21 @@
     {
       "images": [
         {
+          "src": "sage-inspiration-todoist.webp",
+          "alt": "Todoist Ramble listening interface and automatically structured tasks on a mobile phone.",
+          "caption": "Todoist Ramble captures tasks from natural speech.",
+          "width": 327,
+          "height": 584,
+          "source": {
+            "label": "Doist / Amir Salihefendić, Ramble demonstration",
+            "url": "https://www.linkedin.com/posts/amix3k_todoist-ramble-is-coming-to-mobile-im-highly-activity-7357034378671054850--OEt"
+          }
+        }
+      ]
+    },
+    {
+      "images": [
+        {
           "src": "/assets/portfolio/sage.jpg",
           "alt": "The original Sage Ramble screen with a microphone button, a sample prompt and a confirmation area.",
           "caption": "The original Sage Ramble prototype. The screen invites you to speak and shows where you would confirm what Sage heard.",
@@ -87,6 +139,21 @@
       "p": "I wanted to bring that same feeling to the plus button in Sage: a quick, playful way to access different functions without making the interface feel cluttered."
     },
     {
+      "images": [
+        {
+          "src": "sage-inspiration-valorant.webp",
+          "alt": "VALORANT circular spray selector with multiple choices around its centre.",
+          "caption": "A radial spray wheel in VALORANT.",
+          "width": 880,
+          "height": 495,
+          "source": {
+            "label": "Riot Games UI, screenshot via Esports.gg",
+            "url": "https://esports.gg/news/valorant/valorant-6-10-patch-notes-the-new-spray-wheel-takes-center-stage/"
+          }
+        }
+      ]
+    },
+    {
       "h2": "Making progress visible"
     },
     {
@@ -94,6 +161,21 @@
     },
     {
       "p": "I wanted to bring some of that same feeling into Sage. The health and conditions screens were designed to let you look back at your check-ins, mood, symptoms and medication logs over time. Instead of each check-in feeling like an isolated interaction, you could build up a picture of your health. The heatmap makes your consistency visible, while the trends make it easier to see what's been changing."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-inspiration-grit.webp",
+          "alt": "Grit habit tracker calendar and completion statistics.",
+          "caption": "Grit makes consistency visible through a calendar and statistics.",
+          "width": 543,
+          "height": 1100,
+          "source": {
+            "label": "Grit, Useful Statistics",
+            "url": "https://gritapp.net/"
+          }
+        }
+      ]
     },
     {
       "images": [
