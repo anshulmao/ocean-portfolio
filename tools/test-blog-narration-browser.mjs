@@ -157,6 +157,16 @@ try {
     assert.ok(otherRequests>0);
     assert.equal(await page.locator('audio').evaluate(audio=>audio.duration),6);
     assert.equal(await page.locator('audio').evaluate(audio=>audio.playbackRate),1.5);
+    // Linux WebKit can resume a range seek without another playing event.
+    // Exercise that event order while the native audio fixture is playing.
+    const resumed = await page.locator('audio').evaluate(audio=>{
+      const player=audio.closest('[data-narration]');
+      audio.dispatchEvent(new Event('waiting'));
+      const loading=player.dataset.state;
+      audio.dispatchEvent(new Event('timeupdate'));
+      return {loading,recovered:player.dataset.state,paused:audio.paused};
+    });
+    assert.deepEqual(resumed,{loading:'loading',recovered:'playing',paused:false},'Buffered audio restores Pause from timeupdate without an additional playing event');
     await page.getByRole('button',{name:'Pause article narration'}).click();
     assert.ok(await page.locator('audio').evaluate(audio=>audio.paused));
     const slider = page.getByRole('slider',{name:'Seek in article narration'});

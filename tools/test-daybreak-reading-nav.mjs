@@ -242,6 +242,15 @@ async function checkSageNarration(page, palette) {
   const position = Math.floor(jane.duration/2);
   await player.locator('[data-narration-seek]').evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));},position);
   await page.waitForFunction(value=>{const m=document.querySelector('[data-narration-media]');return !m.seeking && Math.abs(m.currentTime-value)<2;},position,{timeout:15000});
+  // Verify genuine continued playback and restored pause affordance after seeking,
+  // including WebKit's waiting → seeked/timeupdate sequence.
+  try {
+    await page.waitForFunction(value=>{const m=document.querySelector('[data-narration-media]');return !m.paused && !m.seeking && m.currentTime>value+0.1;},position,{timeout:15000});
+    await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});
+  } catch(error) {
+    console.error('Sage post-seek playback state:',await media.evaluate(m=>({paused:m.paused,seeking:m.seeking,currentTime:m.currentTime,readyState:m.readyState,error:m.error?.message,playerState:m.closest('[data-narration]').dataset.state})));
+    throw error;
+  }
   await player.getByRole('button',{name:'Pause article narration'}).click();
   assert.ok(await media.evaluate(el=>el.paused),'Playback pauses after seeking');
   const bounds=await player.evaluate(el=> {
