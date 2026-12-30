@@ -200,8 +200,21 @@ for (const player of document.querySelectorAll('[data-narration]')) {
     if (started && state !== 'error' && state !== 'idle' && !wantedPlayback) showState('paused');
   });
   media.addEventListener('ended', () => { if (started && media.ended) { wantedPlayback = false; showState('paused'); updateProgress(); } });
-  media.addEventListener('timeupdate', () => { if (started && !media.seeking) updateProgress(); });
-  media.addEventListener('seeked', () => { if (started) updateProgress(); });
+  function recoverBufferedPlayback() {
+    // Some WebKit seeks emit waiting, seeked/timeupdate and resume the media
+    // without another playing event. Do not strand the visible control in
+    // Stop/loading when the requested track has resumed and has usable data.
+    if (started && wantedPlayback && state === 'loading' && !media.paused && !media.seeking && media.readyState >= 2) {
+      showState('playing');
+    }
+  }
+  media.addEventListener('canplay',recoverBufferedPlayback);
+  media.addEventListener('timeupdate', () => {
+    if (started && !media.seeking) { recoverBufferedPlayback(); updateProgress(); }
+  });
+  media.addEventListener('seeked', () => {
+    if (started) { recoverBufferedPlayback(); updateProgress(); }
+  });
   media.addEventListener('waiting', () => { if (wantedPlayback && state === 'playing') showState('loading', 'Buffering narration…'); });
   media.addEventListener('error', () => { if (started) fail(); });
   seek.addEventListener('input', () => {

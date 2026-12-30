@@ -186,6 +186,8 @@ jobs:
   webkit-reading:
     name: WebKit reading navigation
     needs: webkit-build
+    env:
+      EXPECT_SAGE_DRAFT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -209,14 +211,23 @@ jobs:
         env:
           WRITING_ANALYTICS_BROWSER: webkit
       - name: Daybreak reading navigation and gutters (isolated widths)
+        env:
+          SAGE_ARTICLE_SHOTS: .taste-skill/sage-article-review
         run: |
           status=0
-          for width in 320 390 430 1440; do
+          for width in 320 375 390 430 1440; do
             echo "::group::Reading ${width}px"
             node tools/test-daybreak-reading-nav.mjs --width="$width" || status=1
             echo "::endgroup::"
           done
           exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sage-article-mobile-webkit
+          path: .taste-skill/sage-article-review
+          include-hidden-files: true
+          retention-days: 3
       - name: Dive log timeline scroll and anchored zoom (WebKit)
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: node tools/test-dive-log-timeline.mjs
@@ -233,6 +244,8 @@ jobs:
   webkit-bookshelf:
     name: WebKit Bookshelf navigation
     needs: webkit-build
+    env:
+      EXPECT_SAGE_DRAFT: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

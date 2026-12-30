@@ -1,0 +1,345 @@
+{
+  "title": "Sage: Building a home for my health",
+  "summary": "How I took inspiration from the products I use every day to design a personal health agent",
+  "date": "2026-12-30",
+  "draft": false,
+  "project": "sage",
+  "thumbnail": {
+    "src": "/assets/portfolio/sage-daily-check-in.jpg",
+    "width": 512,
+    "height": 936,
+    "alt": "Original Sage daily check-in with mood and pain controls, a medication checklist and symptom choices."
+  },
+  "blocks": [
+    {
+      "h2": "What is Sage?"
+    },
+    {
+      "p": "Sage is a voice-first personal health agent I prototyped for the Lovable Vibeathon, where it was a finalist. The prototype explored bringing daily check-ins, symptoms, medication, conditions, visits and documents into one personal health record, with an AI that could work with that context.",
+      "inlineLinks": [
+        {
+          "label": "Lovable",
+          "url": "https://lovable.dev/",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "link": {
+        "label": "My original LinkedIn post about Sage",
+        "url": "https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf",
+        "icon": "linkedin"
+      }
+    },
+    {
+      "p": "The idea stemmed from wanting to get a better hold of my own health. I wanted to understand what was going on with my body, keep track of how I was feeling and try to be healthier and fitter."
+    },
+    {
+      "p": "I also had a couple of friends recovering from ACL surgery. Seeing them go through that made me realize how difficult it can be to track your progress. You go to physio, get some exercises, then you're back home trying to figure out if things are getting better. A lot of recovery happens between those appointments."
+    },
+    {
+      "p": "I'd already been using ChatGPT and other apps to ask about symptoms I was experiencing. What if I could have a home for those conversations, with an interface built around my health and an AI that didn't have to start from scratch each time?",
+      "inlineLinks": [
+        {
+          "label": "ChatGPT",
+          "url": "https://chatgpt.com/",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "h2": "The first problem: getting to know you"
+    },
+    {
+      "p": "For Sage to be a really good personal health agent, it needs to know what's happening with your health from day to day. One of the first product questions I asked myself was: how do we get that information consistently?"
+    },
+    {
+      "p": "One inspiration came from a game I've been playing for the last ten years, Clash Royale. You complete a few daily tasks, get a reward and come back the next day. I liked the simplicity of that loop. Duolingo and LinkedIn's games have a similar idea with streaks.",
+      "inlineLinks": [
+        {
+          "label": "Clash Royale",
+          "url": "https://supercell.com/en/games/clashroyale/",
+          "strong": true
+        },
+        {
+          "label": "Duolingo",
+          "url": "https://www.duolingo.com/",
+          "strong": true
+        },
+        {
+          "label": "LinkedIn's games",
+          "url": "https://www.linkedin.com/games/",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "p": "I wanted to bring that into Sage through a daily check-in: how are you feeling, have you taken your medication, and so on. The check-ins build up a streak, but more importantly, a record of how you're actually doing."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-inspiration-clash-royale.webp",
+          "alt": "Clash Royale daily task and streak reward interface.",
+          "caption": "Daily tasks and streak rewards in Clash Royale.",
+          "width": 686,
+          "height": 944,
+          "source": {
+            "label": "Supercell, October update",
+            "url": "https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/"
+          }
+        },
+        {
+          "src": "sage-inspiration-duolingo.webp",
+          "alt": "Duolingo displays a three-day learning streak.",
+          "caption": "A streak milestone in Duolingo.",
+          "width": 619,
+          "height": 1100,
+          "source": {
+            "label": "Duolingo, how streaks keep learners committed",
+            "url": "https://blog.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals/"
+          }
+        },
+        {
+          "src": "sage-inspiration-linkedin.webp",
+          "alt": "LinkedIn Queens streak card, 50-day streak and milestone badges.",
+          "caption": "A streak and milestones in LinkedIn Queens.",
+          "width": 291,
+          "height": 378,
+          "source": {
+            "label": "LinkedIn Help, streaks in games",
+            "url": "https://www.linkedin.com/help/linkedin/answer/a6296670"
+          }
+        },
+        {
+          "src": "/assets/portfolio/sage-daily-check-in.jpg",
+          "alt": "Original Sage daily check-in with mood and pain controls, a medication checklist and symptom choices.",
+          "caption": "The original Sage prototype’s daily check-in. The screenshot uses sample data.",
+          "width": 512,
+          "height": 936,
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "h2": "Making the check-in as easy as possible"
+    },
+    {
+      "p": "The other important thing was making the check-in as seamless as possible. It shouldn't become a daunting task. I wanted people to get the benefit of tracking their health without spending too much time or mental energy filling in forms. That's what inspired me to make Sage voice-first."
+    },
+    {
+      "p": "One of my favourite features in Todoist is Ramble. You can just speak your tasks: “Do XYZ on Monday, priority one, remind me in 30 minutes, and the deadline is Friday.” It picks up those details and structures the task for you.",
+      "inlineLinks": [
+        {
+          "label": "Todoist",
+          "url": "https://www.todoist.com/ramble",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "p": "I thought, why not do something similar for health? I called it Ramble in Sage as well."
+    },
+    {
+      "p": "Imagine saying, “I had a little soreness under my heel when I woke up, but it went away after moving around for a bit. I took my medicine, and I'm feeling about two out of ten.”"
+    },
+    {
+      "p": "The idea was that Sage could pick up the relevant details, pre-fill your check-in and medication log, and let you review it. You could speak the way you normally would, rather than adapt to the way an app wants you to log things."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-inspiration-todoist.webp",
+          "alt": "Todoist Ramble listening interface and automatically structured tasks on a mobile phone.",
+          "caption": "Todoist Ramble captures tasks from natural speech.",
+          "width": 327,
+          "height": 584,
+          "source": {
+            "label": "Doist / Amir Salihefendić, Ramble demonstration",
+            "url": "https://www.linkedin.com/posts/amix3k_todoist-ramble-is-coming-to-mobile-im-highly-activity-7357034378671054850--OEt"
+          }
+        },
+        {
+          "src": "sage-phone-ramble-start.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile Ramble screen invites the user to start speaking.",
+          "caption": "Sage Ramble: start by speaking naturally. Sample demo interface.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-ramble-processing.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage Ramble mobile interface processing a spoken example transcript.",
+          "caption": "Sage Ramble: processing a spoken sample transcript.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-ramble-review.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage Ramble mobile review showing extracted visit, condition and medication actions.",
+          "caption": "Sage Ramble: review and select proposed actions. Sample data, not medical advice.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "h2": "A small interaction borrowed from games"
+    },
+    {
+      "p": "Another fun feature in Sage was the omni plus button, a single way to access the things you'd do most often."
+    },
+    {
+      "p": "The inspiration came from Valorant and Counter-Strike, where you have a radial selector for sprays or emotes. I found those menus really cool. You can see multiple options, choose one quickly, and the animation adds a little flair.",
+      "inlineLinks": [
+        {
+          "label": "Valorant",
+          "url": "https://playvalorant.com/",
+          "strong": true
+        },
+        {
+          "label": "Counter-Strike",
+          "url": "https://www.counter-strike.net/cs2",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "p": "I wanted to bring that same feeling to Sage without making the interface feel cluttered."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-inspiration-valorant.webp",
+          "alt": "VALORANT circular spray selector with multiple choices around its centre.",
+          "caption": "A radial spray wheel in VALORANT.",
+          "width": 880,
+          "height": 495,
+          "source": {
+            "label": "Riot Games UI, screenshot via Esports.gg",
+            "url": "https://esports.gg/news/valorant/valorant-6-10-patch-notes-the-new-spray-wheel-takes-center-stage/"
+          }
+        },
+        {
+          "src": "sage-phone-radial-check-in.jpg",
+          "width": 704,
+          "height": 396,
+          "alt": "Sage mobile omni plus menu expanded by a long press, with Check-In selected.",
+          "caption": "Sage omni plus: long-press to open the radial menu, with Check-In selected. Sample UI.",
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-radial-ramble.jpg",
+          "width": 704,
+          "height": 396,
+          "alt": "The same Sage long-press radial menu with Ramble as the highlighted action.",
+          "caption": "Sage omni plus: move the selection to Ramble. Sample UI.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "h2": "Making progress visible"
+    },
+    {
+      "p": "I got really into habit tracking this year using Grit. Checking off my habits and seeing that heatmap of completed days was really reinforcing. It made me want to stay on track.",
+      "inlineLinks": [
+        {
+          "label": "Grit",
+          "url": "https://gritapp.net/",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "p": "I wanted to bring some of that feeling into Sage. The health and conditions screens were designed to let you look back at check-ins, mood, symptoms and medication logs. The heatmap makes your consistency visible, while the trends help you see what's been changing."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-inspiration-grit.webp",
+          "alt": "Grit habit tracker calendar and completion statistics.",
+          "caption": "Grit makes consistency visible through a calendar and statistics.",
+          "width": 543,
+          "height": 1100,
+          "source": {
+            "label": "Grit, Useful Statistics",
+            "url": "https://gritapp.net/"
+          }
+        },
+        {
+          "src": "/assets/portfolio/sage-health-trends.jpg",
+          "alt": "The original Sage My Health screen showing a summary and a sample pain and mood chart.",
+          "caption": "The original Sage prototype’s My Health screen shows trends over time using sample data.",
+          "width": 512,
+          "height": 936,
+          "kind": "sage"
+        },
+        {
+          "src": "sage-phone-history.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Sage mobile history shows a calendar heatmap for the last 12 weeks and activity filters.",
+          "caption": "Sage history: a 12-week activity heatmap and sample records.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "h2": "Being there for the things that happen outside the app"
+    },
+    {
+      "p": "I was interested in how AI scribes help doctors with documentation. Why not give patients something similar? With the appropriate consent, I wanted them to bring Sage along to appointments, capture what was discussed, and refer back to it later."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-phone-visit-scribe.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile patient scribe in listening mode, with an empty transcript field.",
+          "caption": "Sage visit scribe: listening mode with sample clinician and appointment details.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "p": "The same idea applied to medical documents. If you've had blood work done, why should that information sit somewhere separate? I designed a way to upload medical documents into the same record, with AI helping make them easier to understand."
+    },
+    {
+      "images": [
+        {
+          "src": "sage-phone-documents.jpg",
+          "width": 710,
+          "height": 1536,
+          "alt": "Original Sage mobile My Documents form with a document category, upload and analyze button, and no uploaded records.",
+          "caption": "Sage documents: the prototype upload form, shown empty.",
+          "kind": "sage"
+        }
+      ]
+    },
+    {
+      "p": "All of these things feed the same idea: building a personal data model and using that context to enrich the agent that's personal to you."
+    },
+    {
+      "h2": "Where I'd like to take Sage"
+    },
+    {
+      "p": "I'd like to explore a portable personal medical card with your history, medications and relevant updates. If you travel or switch hospitals, you wouldn't have to reconstruct your entire medical history. You could choose what to share and with whom."
+    },
+    {
+      "p": "I'd also like to bring the clinician into the picture, starting with conversations with physiotherapists to understand their workflow and what they need from patients between sessions."
+    },
+    {
+      "p": "Could a clinic give patients access to Sage, with a clinician view to recommend exercises, see the progress patients choose to share, and check in on how they're doing? I'd want it to support that relationship, rather than replace it."
+    },
+    {
+      "p": "Ultimately, I'd like Sage to work entirely locally. Health information is incredibly personal. I want to explore a version where your data stays on your device, the intelligence runs on-device too, and you actively choose what to share."
+    },
+    {
+      "p": "Sage is still a prototype. There's a lot to validate, from the reliability of the health information to whether people actually want to use it over time. But the idea I keep coming back to is a personal health agent that gets to know you and helps you make use of your own health information, rather than giving you another place to log it and forget about it."
+    }
+  ]
+}
