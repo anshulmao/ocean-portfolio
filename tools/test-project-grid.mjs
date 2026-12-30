@@ -70,47 +70,32 @@ try {
         }
         console.log('All seven project cards passed: '+engine+' '+width+'px '+sky);
       }
-      for(const id of ['rae','ocean-world']){
+      for(const id of ids){
         for(const sky of ['night','day']) {
           await page.evaluate(sky=>sessionStorage.setItem('daybreak:sky',sky),sky);
           assert.equal((await page.goto(origin+'/projects/'+id+'/')).status(),200);
           await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
           assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
-          const brief=page.locator('.case-brief'), table=brief.getByRole('table',{name:'TL;DR',exact:true});
-          const expected=id==='rae'?5:4;
-          assert.equal(await table.locator('th[scope="row"]').count(),expected);
-          assert.equal(await table.locator('td').count(),expected);
+          const brief=page.locator('.case-brief');
+          assert.equal(await brief.getByRole('table').count(),0);
           const layout=await brief.evaluate(section=>{
-            function fits(cell) {
-              const range=document.createRange();
-              range.selectNodeContents(cell);
-              const box=cell.getBoundingClientRect();
-              return [...range.getClientRects()].every(rect=>rect.left>=box.left-1&&rect.right<=box.right+1);
-            }
-            const bounds=section.getBoundingClientRect(), table=section.querySelector('table'), rows=[...table.rows];
-            const first=table.querySelector('th').getBoundingClientRect(), tableBounds=table.getBoundingClientRect();
+            const [lead,body]=section.querySelectorAll('p');
             const title=section.querySelector('h2').getBoundingClientRect();
-            const gallery=document.querySelector('.case-gallery').getBoundingClientRect(),deep=document.querySelector('#deep-dive').getBoundingClientRect();
-            const styles=rows.flatMap(row=>[...row.cells].map(cell=>({family:getComputedStyle(cell).fontFamily,size:getComputedStyle(cell).fontSize,visibility:getComputedStyle(cell).visibility,opacity:getComputedStyle(cell).opacity})));
-            const panel=getComputedStyle(section);
+            const gallery=document.querySelector('.case-gallery, .case-flow').getBoundingClientRect();
+            const deep=document.querySelector('#deep-dive').getBoundingClientRect();
+            const a=getComputedStyle(lead),b=getComputedStyle(body);
             return {
-              fraction:first.width/tableBounds.width,
-              consistent:styles.every(s=>s.family===styles[0].family&&s.size===styles[0].size&&s.visibility==='visible'&&Number(s.opacity)===1),
-              titleVisible:scrollY<=1&&title.top>=0&&title.bottom<=innerHeight,
-              panelBackground:panel.backgroundColor, panelVisible:panel.visibility==='visible'&&Number(panel.opacity)===1&&panel.display!=='none',
-              width:innerWidth,documentWidth:document.documentElement.scrollWidth,
-              briefFits:bounds.left>=0&&bounds.right<=innerWidth+1,
-              ordered:bounds.bottom<=gallery.top&&gallery.top<deep.top,
-              allTextFits:rows.every(row=>[...row.cells].every(fits)),
+              hierarchy:a.fontFamily===b.fontFamily && parseFloat(a.fontSize)>parseFloat(b.fontSize),
+              titleVisible:title.top>=0 && title.bottom<=innerHeight,
+              fits:[lead,body,...document.querySelectorAll('.case-notes p')].every(el=>{
+                const r=el.getBoundingClientRect();
+                return r.width>0 && r.left>=0 && r.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+              }) && document.documentElement.scrollWidth<=innerWidth+1,
+              ordered:section.getBoundingClientRect().bottom<=gallery.top && gallery.top<deep.top,
             };
           });
           const label=engine+' '+width+'px '+sky+' '+id+' '+JSON.stringify(layout);
-          assert.ok(layout.fraction>=.23&&layout.fraction<=.41,label+' : label column width');
-          assert.ok(layout.consistent,label+' : equal font family/size and fully visible text');
-          assert.ok(layout.panelVisible&&layout.titleVisible,label+' : TL;DR visibly present on initial viewport');
-          assert.notEqual(layout.panelBackground,'rgba(0, 0, 0, 0)',label+' : visibly grouped panel');
-          assert.ok(layout.briefFits&&layout.allTextFits&&layout.documentWidth<=layout.width+1,label+' : no overflow');
-          assert.ok(layout.ordered,label+' : TL;DR then gallery then deep dive');
+          assert.ok(Object.values(layout).every(Boolean),label);
           if(width<=430||width===1440) {
             const folder='.taste-skill/ui-review';
             await mkdir(folder,{recursive:true});

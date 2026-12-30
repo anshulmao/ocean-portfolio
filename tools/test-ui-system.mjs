@@ -166,7 +166,7 @@ try {
       // The editorial case now has a real H2 Deep dive section. Its H3
       // subsections are still native, readable headings with JavaScript off.
       await page.getByRole('heading',{level:2,name:'TL;DR',exact:true}).waitFor({state:'visible'});
-      assert.equal(await page.getByRole('table',{name:'TL;DR',exact:true}).locator('th[scope="row"]').count(),5,'all brief labels available without scripts');
+      assert.equal(await page.locator('.case-brief p').count(),2,'lead and overview without scripts');
       const gallery=page.getByRole('region',{name:'Project images',exact:true});
       assert.equal(await gallery.locator('.screen-strip[data-coverflow]').count(),0,'no enhanced carousel without scripts');
       const images=gallery.locator('[data-screen-slide] a.screen-view');
@@ -178,8 +178,7 @@ try {
       const deep=page.getByRole('region',{name:'Deep dive',exact:true});
       const heading=deep.getByRole('heading',{level:2,name:'Deep dive',exact:true});
       await heading.waitFor({state:'visible'});
-      await deep.getByRole('heading',{level:3,name:'The product',exact:true}).waitFor({state:'visible'});
-      await deep.getByRole('heading',{level:3,name:'My contribution',exact:true}).waitFor({state:'visible'});
+      assert.equal(await deep.getByRole('heading',{level:3}).count(),4);
       assert.ok(await deep.locator('#case-evidence p').first().isVisible(),'contribution text available without scripts');
       assert.ok(await page.evaluate(()=>{
         const brief=document.querySelector('.case-brief'), gallery=document.querySelector('.case-gallery'), deep=document.querySelector('.case-deep-dive');

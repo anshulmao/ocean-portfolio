@@ -111,7 +111,7 @@ export const PORTFOLIO_CONTENT = {
             "I own product strategy, discovery, PRDs, prioritization, and cross-functional delivery, translating enterprise user needs and AI constraints into launch-ready features and adoption plans.",
             "I built a 104-case evaluation suite from about 4,000 real conversations across English, Malay and Chinese. I also used conversation data to improve prompts, retrieval and automatic routing so users no longer had to choose a mode."
           ],
-          "outcome": "Rae was directly responsible for RM 80M in TCV growth. I analyzed usage and paired feature launches with targeted demos and enablement, recovering active users from 15 to 175 in two months."
+          "outcome": "I paired feature launches with demos and training, helping the team recover monthly active usage from 15 to 175."
         },
         "gallery": [
           "rae-chat",
@@ -149,7 +149,7 @@ export const PORTFOLIO_CONTENT = {
             "I owned Rae Engage from discovery and journey mapping through prototyping, UAT, launch, A/B testing and weekly iteration. I aligned sales, CX, privacy and engineering on the qualification journey, data handling, human handoff and Salesforce integration.",
             "I led weekly experiments informed by funnel data and sales feedback. One shortened the form from seven fields to three, and completion rose from 25% to 46% in the pilot."
           ],
-          "outcome": "I delivered RM 300K+ in TCV and 120 qualified leads per month. Rae Engage captured 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%."
+          "outcome": "Rae Engage captured 400+ leads in under four months. In the earlier pilot, the share of engaged visitors who became leads rose from 7% to 18.1%."
         },
         "gallery": [
           "reengage-welcome",

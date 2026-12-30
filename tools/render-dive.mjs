@@ -7,7 +7,6 @@
 // disclosures work without JavaScript.
 import {readingIcon as icon} from './reading-icons.mjs';
 import {flush, galleryControls} from './daybreak-chrome.mjs';
-import {projectSections} from '../ocean-refined/portfolio-content.js';
 import {FEATURED_EVIDENCE} from './editorial-evidence.mjs';
 import {PROJECT_BRIEFS} from './project-briefs.mjs';
 import {extraReefScreens} from './reef-portfolio-gallery.mjs';
@@ -159,9 +158,6 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
   // --- A project: what it is, my part, the screens, then the story in blocks ----------------------------------------
   const project = (index, stories = []) => {
     const entry = projects[index], prefix = '../../';
-    const [product, contribution] = projectSections(entry);
-    const lines = (section, anchor = false) => section.paragraphs.map(({text, outcome}, i) =>
-      `<p${anchor && i === 0 ? ' id="story-outcome"' : ''}${outcome ? ' class="case-outcome"' : ''}>${escape(text)}</p>`).join('');
     const rimRush = entry.id === 'rim-rush';
     const screens = [entry.readingCover, entry.id, ...(entry.gallery ?? []), ...(entry.readingGalleryExtras ?? []), ...extraReefScreens(entry.id)].filter((id, i, all) =>
       media[id] && all.findIndex(key => media[key]?.src === media[id].src) === i);
@@ -193,35 +189,35 @@ export function diveRenderer({escape, localURL, media, content, now = new Date()
         ? `<a class="case-page-arrow" href="/projects/${escape(item.id)}/" rel="${previous ? 'prev' : 'next'}" aria-label="${direction} project: ${escape(item.title)}" title="${direction}: ${escape(item.title)}">${chevron}</a>`
         : `<span class="case-page-arrow" role="link" aria-disabled="true" aria-label="No ${direction.toLowerCase()} project">${chevron}</span>`;
     };
-    const brief = Object.hasOwn(PROJECT_BRIEFS, entry.id) ? PROJECT_BRIEFS[entry.id] : null;
-    const rows = brief?.overview?.trim()
-      ? [
-        ['What', brief.overview],
-        ['Context', entry.tag],
-        ...(brief.facts ?? []),
-      ].filter(([label, value]) => label?.trim() && value?.trim())
-      : [];
-    const briefMarkup = rows.length ? `<section class="case-brief" aria-labelledby="case-brief-title">
+    const brief = PROJECT_BRIEFS[entry.id];
+    const briefMarkup = `<section class="case-brief" aria-labelledby="case-brief-title">
       <h2 id="case-brief-title">TL;DR</h2>
-      <table class="case-brief-table" aria-labelledby="case-brief-title">
-        <colgroup><col class="case-brief-label-column"><col></colgroup>
-        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${escape(label)}</th><td>${escape(value)}</td></tr>`).join('')}</tbody>
-      </table>
-      <a class="case-brief-jump" href="#deep-dive">Read the deep dive <span aria-hidden="true">↓</span></a>
-    </section>` : '';
+      <p class="case-lead">${escape(brief.lead)}</p>
+      <div><p>${escape(brief.overview)}</p><a class="case-brief-jump" href="#deep-dive">Read the deep dive</a></div>
+    </section>`;
+    const chapters = brief.chapters.map(({title, paragraphs, image, caption, takeaway}, i) => {
+      const figure = image ? `<figure${media[image].height > media[image].width ? ' class="case-phone"' : ''}>
+        ${picture(image, prefix, {sizes: '(max-width: 700px) 90vw, 860px'})}
+        <figcaption>${escape(caption)}</figcaption></figure>` : '';
+      return `<section${i === 0 ? ' id="story-what"' : i === 1 ? ' id="case-evidence"' : ''}>
+        <h3${i === 1 ? ' id="story-role"' : ''}>${escape(title)}</h3>
+        <div class="case-prose">${paragraphs.map(text => `<p>${escape(text)}</p>`).join('')}
+        ${takeaway ? `<p id="story-outcome" class="case-outcome">${escape(takeaway)}</p>` : ''}</div>
+        ${figure}</section>`;
+    }).join('');
     return `<article class="dv-case bound" style="${accentStyle(entry.id)}">
       <nav class="dv-crumb" aria-label="Project navigation"><a href="/#projects">&larr; All projects</a><div class="case-page-navigation" role="group" aria-label="Adjacent projects">${adjacent("Previous", projects[index-1])}${adjacent("Next", projects[index+1])}</div></nav>
       <header data-reading-section="project-intro"><h1${flush(entry.title)}>${escape(entry.title)}</h1><p>${escape(entry.summary)}</p><section class="dv-project-links" data-reading-section="project-links" aria-label="Project links">${pills(links, prefix, entry.title + ' links', true, true)}</section>${related}</header>
       ${briefMarkup}
       ${slides ? `<section class="case-gallery" data-reading-section="project-screens" aria-labelledby="case-gallery-title" ${hasPortraits ? 'data-portrait-gallery' : `style="--shot:${first.width}/${first.height}"`}>
         <div class="screen-heading sr-only"><h2 id="case-gallery-title">${entry.id === 'ocean-world' ? 'Inside the world' : 'Project images'}</h2></div>
-        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : ''}
+        <div class="screen-strip"${screens.length > 1 ? ' tabindex="0" role="group" aria-label="Image strip"' : ''}>${slides}</div>${controls}${lightbox}</section>` : entry.diagram ? `<figure class="case-flow">
+        <ol>${entry.diagram.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
+        <figcaption>${escape(entry.diagram.caption)}</figcaption>
+      </figure>` : ''}
       <section class="case-deep-dive" aria-labelledby="deep-dive">
         <h2 id="deep-dive" tabindex="-1">Deep dive</h2>
-        <div class="case-notes">
-          <section id="story-what"><h3>${escape(product.label)}</h3>${lines(product)}</section>
-          <section id="case-evidence"><h3 id="story-role">${escape(contribution.label)}</h3>${lines(contribution, true)}</section>
-        </div>
+        <div class="case-notes">${chapters}</div>
       </section>
       ${entry.id === 'ocean-world' ? '<aside class="case-credits"><a href="/assets/models/CREDITS.md">Model credits</a></aside>' : ''}
     </article>`;

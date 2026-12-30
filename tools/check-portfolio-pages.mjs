@@ -1,4 +1,5 @@
-import {PORTFOLIO_MEDIA, projectSections} from '../ocean-refined/portfolio-content.js';
+import {PORTFOLIO_MEDIA} from '../ocean-refined/portfolio-content.js';
+import {PROJECT_BRIEFS} from './project-briefs.mjs';
 import {REEF_GALLERY_MEDIA, extraReefScreens} from './reef-portfolio-gallery.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -117,14 +118,22 @@ export async function checkPortfolioPages({out,content,siteURL}){
       assert.ok(html.slice(brief,deepDive).includes('<h2 id="case-brief-title">TL;DR</h2>'),file+' missing project brief heading');
       const excerpt = html.slice(brief,html.indexOf('</section>',brief));
       assert.ok(excerpt.includes('href="#deep-dive"'),file+' project brief must link to the deep dive');
-      assert.ok(excerpt.includes('<table class="case-brief-table" aria-labelledby="case-brief-title">') && excerpt.includes('<th scope="row">What</th>'),file+' brief must have native table rows and header association');
+      const {lead,overview,chapters}=PROJECT_BRIEFS[entry.id];
+      assert.ok(!excerpt.includes('<table') && excerpt.includes(escapeHTML(lead)) && excerpt.includes(escapeHTML(overview)),file+' editorial overview');
+      const words=(lead+' '+overview).split(/\s+/).length;
+      assert.ok(words>=45 && words<=90,file+' overview length '+words);
       const gallery = html.indexOf('class="case-gallery"');
       if(gallery >= 0) assert.ok(brief < gallery && gallery < deepDive,file+' gallery must precede deep dive');
       assert.ok(html.slice(deepDive,caseNotes).includes('<h2 id="deep-dive" tabindex="-1">Deep dive</h2>'),file+' missing focusable deep dive target');
-      assert.ok(html.includes('The product</h3>') && html.includes('My contribution</h3>'),file+' missing project notes');
-      const notes = html.match(/<div class="case-notes">([\s\S]*?)<\/div>/)?.[1] ?? '';
-      const expected = projectSections(entry).flatMap(section => section.paragraphs.map(({text})=>escapeHTML(text)));
-      assert.deepEqual([...notes.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(match=>match[1]),expected,file+' must render the shared case-study paragraphs in order');
+      const notes=html.slice(caseNotes);
+      assert.ok(chapters.length>=3 && notes.includes('id="story-outcome"'),file+' missing chapters or outcome');
+      let cursor=0;
+      for(const {title,paragraphs,caption,takeaway} of chapters){
+        for(const text of [title,...paragraphs,takeaway,caption].filter(Boolean)){
+          cursor=notes.indexOf(escapeHTML(text),cursor);
+          assert.ok(cursor>=0,file+' missing or out of order: '+text);
+        }
+      }
       const screens=new Set([entry.readingCover,entry.id,...(entry.gallery??[]),...(entry.readingGalleryExtras??[]),...extraReefScreens(entry.id)].map(id=>(PORTFOLIO_MEDIA[id]??REEF_GALLERY_MEDIA[id])?.src).filter(Boolean));
       assert.equal([...html.matchAll(/<figure data-screen-slide\b/g)].length,screens.size,file+' gallery mismatch');
     }
