@@ -70,6 +70,41 @@ try {
         }
         console.log('All seven project cards passed: '+engine+' '+width+'px '+sky);
       }
+      for(const id of ids){
+        for(const sky of ['night','day']) {
+          await page.evaluate(sky=>sessionStorage.setItem('daybreak:sky',sky),sky);
+          assert.equal((await page.goto(origin+'/projects/'+id+'/')).status(),200);
+          await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
+          assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'),sky);
+          const brief=page.locator('.case-brief');
+          assert.equal(await brief.getByRole('table').count(),0);
+          const layout=await brief.evaluate(section=>{
+            const [lead,body]=section.querySelectorAll('p');
+            const title=section.querySelector('h2').getBoundingClientRect();
+            const gallery=document.querySelector('.case-gallery, .case-flow').getBoundingClientRect();
+            const deep=document.querySelector('#deep-dive').getBoundingClientRect();
+            const a=getComputedStyle(lead),b=getComputedStyle(body);
+            return {
+              hierarchy:a.fontFamily===b.fontFamily && parseFloat(a.fontSize)>parseFloat(b.fontSize),
+              titleVisible:title.top>=0 && title.bottom<=innerHeight,
+              fits:[lead,body,...document.querySelectorAll('.case-notes p')].every(el=>{
+                const r=el.getBoundingClientRect();
+                return r.width>0 && r.left>=0 && r.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+              }) && document.documentElement.scrollWidth<=innerWidth+1,
+              ordered:section.getBoundingClientRect().bottom<=gallery.top && gallery.top<deep.top,
+            };
+          });
+          const label=engine+' '+width+'px '+sky+' '+id+' '+JSON.stringify(layout);
+          assert.ok(Object.values(layout).every(Boolean),label);
+          if(width<=430||width===1440) {
+            const folder='.taste-skill/ui-review';
+            await mkdir(folder,{recursive:true});
+            await page.screenshot({path:folder+'/project-brief-viewport-'+engine+'-'+id+'-'+width+'-'+sky+'.png',animations:'disabled'});
+            await brief.screenshot({path:folder+'/project-brief-'+engine+'-'+id+'-'+width+'-'+sky+'.png',animations:'disabled'});
+          }
+          console.log('Project summary passed: '+label);
+        }
+      }
     } finally {await context.close();}
   }
 } finally {

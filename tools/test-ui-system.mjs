@@ -163,7 +163,34 @@ try {
       await page.locator('a[href="/projects/rae/"]').first().click();
       assert.equal(new URL(page.url()).pathname, '/projects/rae/');
       await page.getByRole('heading', {level:1,name:'Rae',exact:true}).waitFor();
-      await page.getByRole('heading', {level:2,name:'My contribution',exact:true}).waitFor();
+      // The editorial case now has a real H2 Deep dive section. Its H3
+      // subsections are still native, readable headings with JavaScript off.
+      await page.getByRole('heading',{level:2,name:'TL;DR',exact:true}).waitFor({state:'visible'});
+      assert.equal(await page.locator('.case-brief p').count(),2,'lead and overview without scripts');
+      const gallery=page.getByRole('region',{name:'Project images',exact:true});
+      assert.equal(await gallery.locator('.screen-strip[data-coverflow]').count(),0,'no enhanced carousel without scripts');
+      const images=gallery.locator('[data-screen-slide] a.screen-view');
+      assert.equal(await images.count(),5,'all five Rae images have native links');
+      for(const image of await images.all()){
+        assert.ok(await image.isVisible(),'the native gallery must show every image');
+        assert.ok(/^\.\.\/\.\.\/assets\/portfolio\//.test(await image.getAttribute('href')),'image link should open the original file');
+      }
+      const deep=page.getByRole('region',{name:'Deep dive',exact:true});
+      const heading=deep.getByRole('heading',{level:2,name:'Deep dive',exact:true});
+      await heading.waitFor({state:'visible'});
+      assert.equal(await deep.getByRole('heading',{level:3}).count(),4);
+      assert.ok(await deep.locator('#case-evidence p').first().isVisible(),'contribution text available without scripts');
+      assert.ok(await page.evaluate(()=>{
+        const brief=document.querySelector('.case-brief'), gallery=document.querySelector('.case-gallery'), deep=document.querySelector('.case-deep-dive');
+        return brief.compareDocumentPosition(gallery)&Node.DOCUMENT_POSITION_FOLLOWING &&
+          gallery.compareDocumentPosition(deep)&Node.DOCUMENT_POSITION_FOLLOWING;
+      }),'native reading order: TL;DR, images, deep dive');
+      await fit(page);
+      const jump=page.getByRole('link',{name:'Read the deep dive',exact:true});
+      assert.equal(await jump.getAttribute('href'),'#deep-dive');
+      await jump.press('Enter');
+      assert.equal(new URL(page.url()).hash,'#deep-dive','native keyboard jump works without JavaScript');
+      assert.ok(await heading.evaluate(el=>document.activeElement===el),'native jump focuses the deep-dive heading');
       await fit(page);
     } finally { await context.close(); }
   });

@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 let browser;
-const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['sage','portrait',8],['ocean-world','wide',2],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
+const cases=[['rae','wide',5],['reengage','mixed',5],['wattmana','portrait',4],['sage','portrait',8],['ocean-world','wide',8],['rim-rush','wide',6]].filter(([id])=>!process.env.COVERFLOW_CASES||process.env.COVERFLOW_CASES.split(',').includes(id));
 async function screenshot(page,label){
   const buffer=await page.locator('.case-gallery').screenshot({scale:'css',animations:'allow'});
   if(shots){await fs.mkdir(shots,{recursive:true});await fs.writeFile(path.join(shots,label+'.png'),buffer);}
@@ -182,6 +182,42 @@ try{
    await page.goto(origin+'/projects/rae/');await page.locator('[data-coverflow]').waitFor();await page.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await page.locator('[data-coverflow-current="true"]').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
    assert.deepEqual(errors,[]);await context.close();
+ }
+ // Desktop project cases may paint at most the central face and one adjacent
+ // face on each side. This exercises both engines even when the interaction
+ // run is scoped to mobile widths (Chromium's native-touch CI lane).
+ for(const width of [1024,1440,1920]){
+   const desktop=await newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+   try{
+     const page=await desktop.newPage();
+     for(const id of ['rae','sage','wattmana','ocean-world']){
+       assert.equal((await page.goto(origin+'/projects/'+id+'/')).status(),200);
+       const track=page.locator('.screen-strip[data-coverflow]');
+       await track.waitFor();await track.scrollIntoViewIfNeeded();
+       const checkVisible=async()=>{
+         const view=await track.evaluate(track=>{
+           const r=track.getBoundingClientRect(),slides=[...track.querySelectorAll('[data-coverflow-offset]')];
+           const visible=slides.filter(slide=>{
+             const style=getComputedStyle(slide),box=slide.getBoundingClientRect();
+             return style.visibility!=='hidden'&&Number(style.opacity)>0.01&&
+               Math.min(box.right,r.right)-Math.max(box.left,r.left)>0&&
+               Math.min(box.bottom,r.bottom)-Math.max(box.top,r.top)>0;
+           }).map(slide=>Number(slide.dataset.coverflowOffset)).sort((a,b)=>a-b);
+           return {visible, count:slides.length, desktop:matchMedia('(min-width:701px) and (hover:hover) and (pointer:fine)').matches,
+             outerHidden:slides.filter(slide=>Math.abs(Number(slide.dataset.coverflowOffset))>1).every(slide=>getComputedStyle(slide).visibility==='hidden')};
+         });
+         const detail=width+'px '+id+' '+JSON.stringify(view);
+         assert.ok(view.desktop,detail);
+         assert.deepEqual(view.visible,[-1,0,1],detail+' exactly three painted faces');
+         assert.ok(view.outerHidden,detail+' no clipped outer-card slivers');
+         return view.count;
+       };
+       const count=await checkVisible();
+       await track.press('ArrowLeft');await waitIndex(page,count-1,count);await checkVisible();
+       await track.press('ArrowRight');await waitIndex(page,0,count);await checkVisible();
+       if(shots)await screenshot(page,width+'-'+id+'-three-desktop');
+     }
+   }finally{await desktop.close();}
  }
  const plain=await newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const page=await plain.newPage();await page.goto(origin+'/projects/rae/');

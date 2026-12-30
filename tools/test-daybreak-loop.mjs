@@ -282,17 +282,17 @@ try {
       assert.equal((await page.goto(link)).status(), 200);
       const caseMode = page.getByRole('switch', {name: 'Night sky'});
       if (link.endsWith('/rae/')) {
-        assert.match(await page.locator('#story-what').textContent(), /350\+ enterprise users/);
-        assert.match(await page.locator('.case-outcome').textContent(), /Rae was directly responsible for RM 80M in TCV growth/);
-        assert.match(await page.locator('.case-outcome').textContent(), /15 to 175 in two months/);
+        assert.match(await page.locator('#story-what').textContent(), /350\+ registered users/);
+        assert.match(await page.locator('.case-brief').textContent(), /15 to 175/);
+        assert.match(await page.locator('.case-notes').textContent(), /104 evaluation cases/);
       }
       if (link.endsWith('/reengage/')) {
-        assert.match(await page.locator('.case-outcome').textContent(), /delivered RM 300K\+ in TCV and 120 qualified leads per month/);
+        assert.match(await page.locator('.case-brief').textContent(), /25% to 46%/);
         assert.match(await page.locator('.case-outcome').textContent(), /400\+ leads in under four months/);
         assert.match(await page.locator('.case-outcome').textContent(), /earlier pilot/);
       }
       if (link.endsWith('/sage/')) {
-        assert.match(await page.locator('#case-evidence').textContent(), /Lovable, Supabase, and Claude API/);
+        assert.match(await page.locator('.case-notes').textContent(), /Web Speech API.*Claude API/);
         assert.equal(await page.locator('[data-screen-slide][data-screen-portrait]').count(),8);
         assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'),/sage-home\.png$/);
       }
