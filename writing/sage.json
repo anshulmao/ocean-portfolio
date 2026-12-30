@@ -1,7 +1,8 @@
 {
   "title": "Sage: Building a home for my health",
   "summary": "How I took inspiration from the products I use every day to design a personal health agent",
-  "draft": true,
+  "date": "2026-12-30",
+  "draft": false,
   "project": "sage",
   "thumbnail": {
     "src": "/assets/portfolio/sage-daily-check-in.jpg",

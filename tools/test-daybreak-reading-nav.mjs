@@ -11,11 +11,16 @@ const requestedWidth = widthArg ? Number(widthArg.slice('--width='.length)) : nu
 if (widthArg && !widths.includes(requestedWidth)) throw Error('Unknown reading test width: ' + widthArg);
 const bookshelfOnly = process.argv.includes('--bookshelf');
 const tapNavigation = process.argv.includes('--tap-navigation');
-// The WebKit job consumes a deliberately draft-enabled build, unlike production.
-const expectSageDraft = process.argv.includes('--expect-sage-draft') || process.env.EXPECT_SAGE_DRAFT === '1';
+// The WebKit job consumes a deliberately draft-enabled build; published
+// articles must still appear in a normal production build.
+const sageArticle = JSON.parse(await readFile(resolve('writing/sage.json'),'utf8'));
+const includeDrafts = process.argv.includes('--expect-sage-draft') || process.env.EXPECT_SAGE_DRAFT === '1';
+const expectSageDraft = sageArticle.draft === true && includeDrafts;
+const sagePublished = sageArticle.draft !== true;
+const expectSageArticle = sagePublished || expectSageDraft;
 const blogCards = [
   ['/blog/rim-rush/', '/assets/portfolio/rim-rush-home.jpg'],
-  ...(expectSageDraft ? [['/blog/sage/', '/assets/portfolio/sage-daily-check-in.jpg']] : []),
+  ...(expectSageArticle ? [['/blog/sage/', '/assets/portfolio/sage-daily-check-in.jpg']] : []),
 ];
 if (tapNavigation && !bookshelfOnly) throw Error('--tap-navigation requires --bookshelf');
 const root = resolve('dist');
@@ -99,7 +104,7 @@ async function checkReadingPage(page, route) {
     assert.equal(await page.locator('meta[name="robots"][content="noindex"]').count(), Number(isDraftPage), route);
     if (route === "/blog/") {
       assert.equal(await page.locator('a.journal-post-link--thumbnail').count(), blogCards.length);
-      assert.equal(await page.locator('a.journal-post-link[href="/blog/sage/"]').count(), Number(expectSageDraft));
+      assert.equal(await page.locator('a.journal-post-link[href="/blog/sage/"]').count(), Number(expectSageArticle));
       for (const [href, src] of blogCards) {
         const card = page.locator(`a.journal-post-link--thumbnail[href="${href}"]`);
         const thumbnail = card.locator('.journal-thumbnail');
@@ -107,7 +112,8 @@ async function checkReadingPage(page, route) {
         assert.equal(await thumbnail.getAttribute('src'), src);
         if (href === '/blog/sage/') {
           assert.match(await card.locator('h2').innerText(), /^Sage: Building a home for my health$/);
-          assert.match(await card.locator('small').innerText(), /Review draft/);
+          if (expectSageDraft) assert.match(await card.locator('small').innerText(), /Review draft/);
+          else assert.equal(await card.locator('time').getAttribute('datetime'), sageArticle.date, 'Published Sage Writing index date');
         }
         await thumbnail.scrollIntoViewIfNeeded();
         await page.waitForFunction(href => {
@@ -261,13 +267,14 @@ async function checkSageNarration(page, palette) {
   console.log(`Sage real MP3 narration: both voices, lazy loading, ranges, switch, seek and pause at ${width}px`);
 }
 
-async function checkSageDraft(page, palette) {
-  if (!expectSageDraft) return;
+async function checkSageArticle(page, palette) {
+  if (!expectSageArticle) return;
   await checkReadingPage(page, '/blog/sage/');
   assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), palette);
   assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
-  assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
+  assert.equal(await page.locator('article time').count(), Number(sagePublished), 'Only published articles have a publication date');
+  if (sagePublished) assert.equal(await page.locator('article time').getAttribute('datetime'),sageArticle.date);
   await checkSageNarration(page, palette);
   assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
   assert.equal(await page.locator('article figure[data-screen-slide]').count(), 16);
@@ -845,11 +852,11 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
 let browser, closing = false;
 try {
   const sageRoute = await fetch(origin + '/blog/sage/');
-  assert.equal(sageRoute.status, expectSageDraft ? 200 : 404, 'Sage draft route matches the selected build mode');
+  assert.equal(sageRoute.status, expectSageArticle ? 200 : 404, 'Sage route matches publication and build mode');
   const sageCase = await (await fetch(origin + '/projects/sage/')).text();
   const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
-  assert.equal(sageCase.includes('href="/blog/sage/"'), expectSageDraft, 'Only the draft-enabled case page links to Sage writing');
-  assert.ok(!sitemap.includes('/blog/sage/'), 'Review article must never appear in the sitemap');
+  assert.equal(sageCase.includes('href="/blog/sage/"'), expectSageArticle, 'Case page links only to a visible Sage article');
+  assert.equal(sitemap.includes('/blog/sage/'),sagePublished,'Only published Sage articles appear in sitemap');
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
   browser.on('disconnected', () => {
     if (!closing) console.error('Reading browser disconnected unexpectedly');
@@ -879,7 +886,7 @@ try {
       if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkSingleImageCaption(page, 'day');
-      await checkSageDraft(page, 'day');
+      await checkSageArticle(page, 'day');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {
         await checkBlogIndexHeadlineReflow(page, '125%');
@@ -912,7 +919,7 @@ try {
       await theme.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
       await checkReadingPage(page, '/blog/');
-      await checkSageDraft(page, 'night');
+      await checkSageArticle(page, 'night');
       await checkReadingPage(page, '/blog/rim-rush/');
       await checkSingleImageCaption(page, 'night');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
