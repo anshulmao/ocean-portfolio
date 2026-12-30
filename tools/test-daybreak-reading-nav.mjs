@@ -190,7 +190,8 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
   assert.equal(await page.locator('article figure[data-screen-slide]').count(), 16);
   assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 10);
-  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 8, 'Eight genuine portrait phone screenshots');
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 6, 'Six genuine portrait phone screenshots');
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="704"][height="396"]').count(), 2, 'Both genuine radial screenshots cropped around the selector');
   assert.equal(await page.locator('article .journal-social-link svg[aria-hidden="true"]').count(), 1);
   assert.equal(await page.locator('article .journal-social-link a').getAttribute('href'), 'https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf');
   assert.equal(await page.getByRole('heading', {name:'What is Sage?',exact:true}).count(), 1);
@@ -198,7 +199,12 @@ async function checkSageDraft(page, palette) {
     'https://supercell.com/en/games/clashroyale/', 'https://www.duolingo.com/',
     'https://www.linkedin.com/games/', 'https://www.todoist.com/ramble',
     'https://playvalorant.com/', 'https://www.counter-strike.net/cs2', 'https://gritapp.net/'];
-  for (const href of expectedProductLinks) assert.ok(await page.locator(`article > p a[href="${href}"]`).count(), href);
+  for (const href of expectedProductLinks) {
+    const link = page.locator(`article > p a[href="${href}"]`);
+    assert.equal(await link.count(), 1, href);
+    assert.equal(await link.locator('strong').count(), 1, 'Product mention is bold and remains linked: '+href);
+    assert.ok(await link.locator('strong').evaluate(el=>Number(getComputedStyle(el).fontWeight)>=600), 'Product mention visibly bold: '+href);
+  }
   const layout = await page.locator('article').evaluate(article => {
     const sections = [...article.querySelectorAll(':scope > :is(h1,h2,p,.case-gallery)')].map(el => {
       const r = el.getBoundingClientRect();
@@ -235,6 +241,25 @@ async function checkSageDraft(page, palette) {
   assert.deepEqual(await radial.locator('figure img').evaluateAll(images=>images.map(image=>image.getAttribute('src'))),
     ['/blog/media/sage-inspiration-valorant.webp','/blog/media/sage-phone-radial-check-in.jpg','/blog/media/sage-phone-radial-ramble.jpg'],
     'Real expanded Check-In and Ramble states share the original inspiration carousel');
+  await radial.scrollIntoViewIfNeeded();
+  await radial.locator('figure img').evaluateAll(images => images.forEach(image => image.loading='eager'));
+  await page.waitForFunction(() => {
+    const reference = document.querySelector('img[src="/blog/media/sage-inspiration-valorant.webp"]');
+    const images = [...(reference?.closest('[data-blog-gallery]')?.querySelectorAll('figure img') ?? [])];
+    return images.length === 3 && images.every(image => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
+  });
+  const radialGeometry = await radial.locator('figure img').evaluateAll(images => images.map(image => ({
+    intrinsic: image.naturalWidth / image.naturalHeight,
+    frame: image.closest('.screen-view').offsetWidth / image.closest('.screen-view').offsetHeight,
+    frameSize: [image.closest('.screen-view').offsetWidth, image.closest('.screen-view').offsetHeight],
+    dimensions: [image.naturalWidth, image.naturalHeight]
+  })));
+  assert.deepEqual(radialGeometry.map(item=>item.dimensions), [[880,495],[704,396],[704,396]]);
+  for (const item of radialGeometry) {
+    assert.ok(Math.abs(item.intrinsic - 16/9) < .002, 'Matched 16:9 reference and crops');
+    assert.ok(Math.abs(item.frame - item.intrinsic) < .02, 'Radial slide fits the landscape frame');
+    assert.deepEqual(item.frameSize, radialGeometry[0].frameSize, 'All three radial frames have the same dimensions');
+  }
   const galleries = await page.locator('article [data-blog-gallery]').all();
   for (let i=0;i<galleries.length;i++) {
     const comparison = galleries[i], strip = comparison.locator('.screen-strip[data-coverflow]');

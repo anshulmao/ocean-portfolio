@@ -58,15 +58,16 @@ function renderBlock(block, options) {
   if (keys.length === 2 && hasText(block.p) && (block.inlineLink || block.inlineLinks)) {
     const links = block.inlineLink ? [block.inlineLink] : block.inlineLinks;
     if (!Array.isArray(links) || !links.length) throw new Error('Invalid inline links: ' + file);
-    const positions = links.map(({label, url}) => {
+    const positions = links.map(({label, url, strong}) => {
       const at = hasText(label) ? block.p.indexOf(label) : -1;
-      if (at < 0 || !httpsURL(url)) throw new Error('Invalid inline link: ' + file);
-      return {at, label, url};
+      if (at < 0 || !httpsURL(url) || (strong !== undefined && typeof strong !== 'boolean')) throw new Error('Invalid inline link: ' + file);
+      return {at, label, url, strong};
     }).sort((a, b) => a.at - b.at);
     let end = 0, html = '';
-    for (const {at, label, url} of positions) {
+    for (const {at, label, url, strong} of positions) {
       if (at < end) throw new Error('Overlapping inline links: ' + file);
-      html += esc(block.p.slice(end, at)) + `<a href="${esc(url)}">${esc(label)}</a>`;
+      const linkText = strong ? `<strong>${esc(label)}</strong>` : esc(label);
+      html += esc(block.p.slice(end, at)) + `<a href="${esc(url)}">${linkText}</a>`;
       end = at + label.length;
     }
     return `<p>${html}${esc(block.p.slice(end))}</p>`;
