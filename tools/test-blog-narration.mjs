@@ -25,6 +25,12 @@ test('Narrates actual title, body and headings, not links or image captions', ()
   assert.throws(() => contentRevision(post, 'alba'));
 });
 
+test('Speech-only normalization handles quoted sentences and Sage acronyms without mutating visible prose', () => {
+  const article = {title:'Sage', blocks:[{p:'With ChatGPT, I discussed ACL recovery. “Do XYZ on Monday.” Then review it. Vibeathon, Todoist, pre-fill and emotes.'}]};
+  assert.equal(narrationText(article)[1],article.blocks[0].p);
+  assert.equal(spokenText(article)[1],'With Chat G P T, I discussed A C L recovery. Do X Y Z on Monday. Then review it. Vibe-a-thon, To-do-ist, pre fill and ee-motes.');
+});
+
 test('Rejects malformed, stale, untrusted and traversal manifests', () => {
   assert.equal(validateManifest(manifest, slug, post).local, true);
   for (const invalid of [

@@ -46,7 +46,16 @@ export function narrationText(post) {
 
 export function spokenText(post) {
   return narrationText(post).map((line, index) => {
-    const pronounced = line.replace(/\bNBA\b/g, 'N B A')
+    const pronounced = line.replace(/[“”"]/gu, '')
+      // Spell initials in the approved spoken script; quotes are punctuation, not words.
+      .replace(/\bChatGPT\b/g, 'Chat G P T')
+      .replace(/\bACL\b/g, 'A C L')
+      .replace(/\bXYZ\b/g, 'X Y Z')
+      .replace(/\bVibeathon\b/g, 'Vibe-a-thon')
+      .replace(/\bTodoist\b/g, 'To-do-ist')
+      .replace(/\bpre-fill\b/g, 'pre fill')
+      .replace(/\bemotes\b/g, 'ee-motes')
+      .replace(/\bNBA\b/g, 'N B A')
       .replace(/\bAI\b/g, 'A I')
       .replace(/\b([23])D\b/g, '$1 D')
       .replace(/\b2v2\b/gi, 'two versus two')

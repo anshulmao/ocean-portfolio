@@ -22,6 +22,11 @@ await assert.rejects(fs.access(path.join(root,'dist/retired-test-model.glb')));
 const sageDraft = JSON.parse(await fs.readFile(path.join(root,'writing/sage.json'),'utf8'));
 if (sageDraft.draft && process.env.BLOG_DRAFTS !== '1' && process.env.VERCEL_ENV !== 'preview') {
   await assert.rejects(fs.access(path.join(root,'dist/blog/sage/index.html')), {code:'ENOENT'});
+  const sageNarration = JSON.parse(await fs.readFile(path.join(root,'writing/audio/sage.json'),'utf8'));
+  for (const track of sageNarration.tracks) {
+    assert.match(track.src,/^\/blog\/audio\/sage-[a-f0-9]{64}\.mp3$/);
+    await assert.rejects(fs.access(path.join(root,'dist',track.src.slice(1))), {code:'ENOENT'});
+  }
   for (const file of ['blog/index.html','projects/sage/index.html','sitemap.xml']) {
     const html = await fs.readFile(path.join(root,'dist',file),'utf8');
     assert.ok(!html.includes('/blog/sage/'), 'Sage review must not leak into production: ' + file);

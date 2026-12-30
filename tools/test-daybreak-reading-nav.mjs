@@ -20,13 +20,29 @@ const blogCards = [
 if (tapNavigation && !bookshelfOnly) throw Error('--tap-navigation requires --bookshelf');
 const root = resolve('dist');
 const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
-  '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml'};
+  '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml', '.mp3':'audio/mpeg'};
 const server = createServer(async (request, response) => {
   try {
     const file = resolve(root, '.' + new URL(request.url, 'http://local.test').pathname);
     if (!file.startsWith(root + sep) && file !== root) return response.writeHead(403).end();
     const target = (await stat(file)).isDirectory() ? resolve(file, 'index.html') : file;
-    response.writeHead(200, {'Content-Type':mime[extname(target)] ?? 'application/octet-stream'}).end(await readFile(target));
+    const bytes = await readFile(target);
+    const headers = {'Content-Type':mime[extname(target)] ?? 'application/octet-stream', 'Content-Length':bytes.length};
+    if (extname(target) === '.mp3') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+      if (range) {
+        const [, first, last] = range;
+        const start = first ? Number(first) : Math.max(0, bytes.length - Number(last));
+        const end = first && last ? Math.min(bytes.length - 1, Number(last)) : bytes.length - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= bytes.length) {
+          return response.writeHead(416, {'Content-Range':'bytes */'+bytes.length}).end();
+        }
+        const part = bytes.subarray(start,end+1);
+        return response.writeHead(206,{...headers,'Content-Length':part.length,'Content-Range':`bytes ${start}-${end}/${bytes.length}`}).end(part);
+      }
+    }
+    response.writeHead(200, headers).end(bytes);
   } catch {
     response.writeHead(404).end();
   }
@@ -180,6 +196,62 @@ async function checkSingleImageCaption(page, palette) {
   }
 }
 
+async function checkSageNarration(page, palette) {
+  const player = page.locator('article [data-narration]');
+  const media = player.locator('[data-narration-media]');
+  assert.equal(await player.count(),1,'Sage player is rendered for the approved draft');
+  await player.getByRole('button',{name:'Listen to this article'}).waitFor();
+  assert.equal(await media.getAttribute('src'),null,'No audio fetched before a user gesture');
+  assert.equal(await player.getAttribute('data-expanded'),'false');
+  const choices = await player.locator('[data-narration-voice] [role="option"]').evaluateAll(els=>els.map(el=>({
+    voice:el.dataset.value,src:el.dataset.src,duration:Number(el.dataset.duration),selected:el.getAttribute('aria-selected')
+  })));
+  assert.deepEqual(choices.map(v=>v.voice).sort(),['jane','paul']);
+  const paul = choices.find(v=>v.voice==='paul'), jane=choices.find(v=>v.voice==='jane');
+  assert.equal(paul.selected,'true','Same male default as the published Rim Rush narration');
+  for(const choice of choices) {
+    assert.match(choice.src,/^\/blog\/audio\/sage-[a-f0-9]{64}\.mp3$/);
+    assert.ok(choice.duration>240 && choice.duration<720,'Complete narration duration is plausible');
+  }
+  // Real, content-hashed MP3 playback/seek/switch at one iPhone width and desktop;
+  // no remote audio or synthetic test fixture. Other widths/themes check collapsed UI.
+  const width = page.viewportSize().width;
+  if(palette !== 'day' || ![390,1440].includes(width)) return;
+  for(const choice of choices) {
+    const response = await fetch(origin+choice.src,{headers:{Range:'bytes=0-127'}});
+    assert.equal(response.status,206,'Audio serves byte ranges');
+    assert.match(response.headers.get('content-range'),/^bytes 0-127\/\d+$/);
+    assert.equal((await response.arrayBuffer()).byteLength,128);
+  }
+  await player.getByRole('button',{name:'Listen to this article'}).click();
+  await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
+  await page.waitForFunction(()=>{const m=document.querySelector('[data-narration-media]'); return m.currentTime>0.1&&!m.paused;});
+  assert.ok(Math.abs(await media.evaluate(el=>el.duration)-paul.duration)<1.5,'Actual Paul MP3 duration matches manifest');
+  await player.getByRole('button',{name:'Pause article narration'}).click();
+  await player.getByRole('button',{name:'Playback speed: 1×'}).click();
+  await player.getByRole('option',{name:'1.25×'}).click();
+  await player.getByRole('button',{name:'Narration voice: Male'}).click();
+  await player.getByRole('option',{name:'Female'}).click();
+  assert.equal(await media.getAttribute('src'),null,'Voice switch leaves the new source unloaded');
+  assert.equal(await player.locator('[data-narration-time]').innerText(),'0:00');
+  await player.getByRole('button',{name:'Play article narration'}).click();
+  await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
+  await page.waitForFunction(()=>{const m=document.querySelector('[data-narration-media]');return m.currentTime>0.1&&!m.paused;});
+  assert.ok(Math.abs(await media.evaluate(el=>el.duration)-jane.duration)<1.5,'Actual Jane MP3 duration matches manifest');
+  assert.equal(await media.evaluate(el=>el.playbackRate),1.25,'Speed preference survives voice switch');
+  const position = Math.floor(jane.duration/2);
+  await player.locator('[data-narration-seek]').evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));},position);
+  await page.waitForFunction(value=>{const m=document.querySelector('[data-narration-media]');return !m.seeking && Math.abs(m.currentTime-value)<2;},position,{timeout:15000});
+  await player.getByRole('button',{name:'Pause article narration'}).click();
+  assert.ok(await media.evaluate(el=>el.paused),'Playback pauses after seeking');
+  const bounds=await player.evaluate(el=> {
+    const r=el.getBoundingClientRect(), parent=el.parentElement.getBoundingClientRect();
+    return {left:r.left,right:r.right,parentLeft:parent.left,parentRight:parent.right,overflow:el.scrollWidth-el.clientWidth};
+  });
+  assert.ok(bounds.left>=bounds.parentLeft-1 && bounds.right<=bounds.parentRight+1 && bounds.overflow<=1,'Expanded narration fits the article width');
+  console.log(`Sage real MP3 narration: both voices, lazy loading, ranges, switch, seek and pause at ${width}px`);
+}
+
 async function checkSageDraft(page, palette) {
   if (!expectSageDraft) return;
   await checkReadingPage(page, '/blog/sage/');
@@ -187,6 +259,7 @@ async function checkSageDraft(page, palette) {
   assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
   assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
   assert.equal(await page.locator('article time').count(), 0, 'review has no publication date');
+  await checkSageNarration(page, palette);
   assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
   assert.equal(await page.locator('article figure[data-screen-slide]').count(), 16);
   assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 10);
