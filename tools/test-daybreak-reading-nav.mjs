@@ -1,26 +1,53 @@
 import assert from 'node:assert/strict';
-import {readFile, stat} from 'node:fs/promises';
+import {mkdir, readFile, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {extname, resolve, sep} from 'node:path';
 import {devices, webkit} from 'playwright';
 import {launchBrowser} from './browser.mjs';
 
-const widths = [320, 390, 430, 1440];
+const widths = [320, 375, 390, 430, 1440];
 const widthArg = process.argv.find(arg => arg.startsWith('--width='));
 const requestedWidth = widthArg ? Number(widthArg.slice('--width='.length)) : null;
 if (widthArg && !widths.includes(requestedWidth)) throw Error('Unknown reading test width: ' + widthArg);
 const bookshelfOnly = process.argv.includes('--bookshelf');
 const tapNavigation = process.argv.includes('--tap-navigation');
+// The WebKit job consumes a deliberately draft-enabled build; published
+// articles must still appear in a normal production build.
+const sageArticle = JSON.parse(await readFile(resolve('writing/sage.json'),'utf8'));
+const includeDrafts = process.argv.includes('--expect-sage-draft') || process.env.EXPECT_SAGE_DRAFT === '1';
+const expectSageDraft = sageArticle.draft === true && includeDrafts;
+const sagePublished = sageArticle.draft !== true;
+const expectSageArticle = sagePublished || expectSageDraft;
+const blogCards = [
+  ['/blog/rim-rush/', '/assets/portfolio/rim-rush-home.jpg'],
+  ...(expectSageArticle ? [['/blog/sage/', '/assets/portfolio/sage-daily-check-in.jpg']] : []),
+];
 if (tapNavigation && !bookshelfOnly) throw Error('--tap-navigation requires --bookshelf');
 const root = resolve('dist');
 const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
-  '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml'};
+  '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml', '.mp3':'audio/mpeg'};
 const server = createServer(async (request, response) => {
   try {
     const file = resolve(root, '.' + new URL(request.url, 'http://local.test').pathname);
     if (!file.startsWith(root + sep) && file !== root) return response.writeHead(403).end();
     const target = (await stat(file)).isDirectory() ? resolve(file, 'index.html') : file;
-    response.writeHead(200, {'Content-Type':mime[extname(target)] ?? 'application/octet-stream'}).end(await readFile(target));
+    const bytes = await readFile(target);
+    const headers = {'Content-Type':mime[extname(target)] ?? 'application/octet-stream', 'Content-Length':bytes.length};
+    if (extname(target) === '.mp3') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+      if (range) {
+        const [, first, last] = range;
+        const start = first ? Number(first) : Math.max(0, bytes.length - Number(last));
+        const end = first && last ? Math.min(bytes.length - 1, Number(last)) : bytes.length - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= bytes.length) {
+          return response.writeHead(416, {'Content-Range':'bytes */'+bytes.length}).end();
+        }
+        const part = bytes.subarray(start,end+1);
+        return response.writeHead(206,{...headers,'Content-Length':part.length,'Content-Range':`bytes ${start}-${end}/${bytes.length}`}).end(part);
+      }
+    }
+    response.writeHead(200, headers).end(bytes);
   } catch {
     response.writeHead(404).end();
   }
@@ -72,32 +99,363 @@ async function checkReadingPage(page, route) {
       assert.ok(Math.abs(gutters[0] - layout.gutters[0]) <= 1, route);
       assert.ok(Math.abs(gutters[1] - layout.gutters[1]) <= 1, route);
     }
-    assert.equal(await page.getByText("Review draft", {exact:false}).count(), 0, route);
+    const isDraftPage = expectSageDraft && (route === '/blog/' || route === '/blog/sage/');
+    assert.equal(await page.getByText("Review draft", {exact:false}).count(), Number(isDraftPage), route);
+    assert.equal(await page.locator('meta[name="robots"][content="noindex"]').count(), Number(isDraftPage), route);
     if (route === "/blog/") {
-      const thumbnail = page.locator('.journal-thumbnail');
-      await thumbnail.waitFor();
-      assert.equal(await thumbnail.getAttribute('src'), '/assets/portfolio/rim-rush-home.jpg');
-      await thumbnail.scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => document.querySelector('.journal-thumbnail').naturalWidth > 0);
-      const geometry = await thumbnail.evaluate(el => {
-        const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
-        const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
-        return {width:box.width, height:box.height, top:box.top, textTop:text.top, textHeight:text.height,
-          radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
-      });
-      assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail');
-      assert.ok(geometry.radius > 0, 'rounded blog thumbnail');
-      if (await page.evaluate(() => innerWidth <= 600)) {
-        assert.ok(Math.abs(geometry.height - geometry.textHeight) <= 1, 'mobile thumbnail and text same height');
-        assert.ok(Math.abs(geometry.top - geometry.textTop) <= 1, 'mobile thumbnail and text aligned');
+      assert.equal(await page.locator('a.journal-post-link--thumbnail').count(), blogCards.length);
+      assert.equal(await page.locator('a.journal-post-link[href="/blog/sage/"]').count(), Number(expectSageArticle));
+      for (const [href, src] of blogCards) {
+        const card = page.locator(`a.journal-post-link--thumbnail[href="${href}"]`);
+        const thumbnail = card.locator('.journal-thumbnail');
+        await thumbnail.waitFor();
+        assert.equal(await thumbnail.getAttribute('src'), src);
+        if (href === '/blog/sage/') {
+          assert.match(await card.locator('h2').innerText(), /^Sage: Building a home for my health$/);
+          if (expectSageDraft) assert.match(await card.locator('small').innerText(), /Review draft/);
+          else assert.equal(await card.locator('time').getAttribute('datetime'), sageArticle.date, 'Published Sage Writing index date');
+        }
+        await thumbnail.scrollIntoViewIfNeeded();
+        await page.waitForFunction(href => {
+          const image = document.querySelector(`a.journal-post-link--thumbnail[href="${href}"] .journal-thumbnail`);
+          return image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+        }, href);
+        const geometry = await thumbnail.evaluate(el => {
+          const box = el.getBoundingClientRect(), row = el.closest('a').getBoundingClientRect();
+          const text = el.closest('a').querySelector('.journal-post-copy').getBoundingClientRect();
+          return {width:box.width, height:box.height, top:box.top, textTop:text.top, textHeight:text.height,
+            radius:parseFloat(getComputedStyle(el).borderTopLeftRadius), left:row.left, right:row.right};
+        });
+        assert.ok(Math.abs(geometry.width - geometry.height) <= 1, 'square blog thumbnail: ' + href);
+        assert.ok(geometry.radius > 0, 'rounded blog thumbnail: ' + href);
+        if (await page.evaluate(() => innerWidth <= 600)) {
+          assert.ok(Math.abs(geometry.height - geometry.textHeight) <= 1, 'mobile thumbnail and text same height: ' + href);
+          assert.ok(Math.abs(geometry.top - geometry.textTop) <= 1, 'mobile thumbnail and text aligned: ' + href);
+        }
+        assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
+        assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
       }
-      assert.ok(Math.abs(geometry.left - layout.gutters[0]) <= 1, route);
-      assert.ok(Math.abs((await page.evaluate(() => document.documentElement.clientWidth)) - geometry.right - layout.gutters[1]) <= 1, route);
     }
     if (route === "/blog/rim-rush/") {
       assert.equal(await page.locator("meta[name=robots][content=noindex]").count(), 0);
       assert.equal(await page.locator("article time").getAttribute("datetime"), "2026-12-26");
     }
+  }
+}
+
+// A single image's link must contain its img even when mobile browser chrome
+// leaves a short visual layout. Keep the caption/credit out of the image.
+async function checkSingleImageCaption(page, palette) {
+  const viewport = page.viewportSize();
+  if (viewport.width > 430) return;
+  await checkReadingPage(page, '/blog/rim-rush/');
+  const single = page.locator('article [data-blog-single]').first();
+  assert.ok(await single.count(), 'Published article has a single-image fixture');
+  const image = single.locator('img');
+  const original = await image.evaluate(el => Object.fromEntries(['src','width','height','alt'].map(name => [name,el.getAttribute(name)])));
+  async function inspect(height, name) {
+    await page.setViewportSize({width:viewport.width,height});
+    const src = await image.getAttribute('src');
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(src => {
+      const image = document.querySelector('article [data-blog-single] img');
+      return image?.getAttribute('src')===src && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+    },src);
+    const geometry = await single.evaluate(el => {
+      const view=el.querySelector('.screen-view'), img=el.querySelector('img'), cap=el.querySelector('figcaption');
+      const a=view.getBoundingClientRect(), b=img.getBoundingClientRect(), c=cap.getBoundingClientRect(),
+        next=el.nextElementSibling?.getBoundingClientRect();
+      return {viewBottom:a.bottom,imgBottom:b.bottom,captionTop:c.top,captionBottom:c.bottom,
+        nextTop:next?.top ?? Infinity,captionOverflow:cap.scrollWidth-cap.clientWidth};
+    });
+    assert.ok(geometry.imgBottom<=geometry.viewBottom+1 && geometry.imgBottom<=geometry.captionTop+1 &&
+      geometry.captionBottom<=geometry.nextTop+1 && geometry.captionOverflow<=1,
+      'Single-image caption does not overlap artwork or adjacent text: '+JSON.stringify(geometry));
+    if (process.env.SAGE_ARTICLE_SHOTS && height===560) {
+      await mkdir(process.env.SAGE_ARTICLE_SHOTS,{recursive:true});
+      await single.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.screenshot({path:resolve(process.env.SAGE_ARTICLE_SHOTS,`single-${viewport.width}-${palette}-${name}.png`),animations:'disabled'});
+    }
+  }
+  try {
+    await inspect(viewport.height, 'actual');
+    await inspect(560, 'actual');
+    // The existing published single frame is landscape. Exercise the same
+    // single-figure component with a portrait and long wrapping caption as a
+    // temporary geometry-only fixture; no article content is changed.
+    const caption = single.locator('figcaption');
+    const originalCaption = await caption.innerHTML();
+    await image.evaluate(el => {
+      el.setAttribute('src','/assets/portfolio/sage-daily-check-in.jpg');
+      el.setAttribute('width','512'); el.setAttribute('height','936');
+      el.setAttribute('alt','Portrait sample-data UI layout test fixture');
+    });
+    await caption.evaluate(el => { el.textContent = 'Portrait component test fixture. A longer credit line wraps vertically under the image without overlapping either the artwork or the following paragraph on a short phone viewport.'; });
+    try {
+      await inspect(560, 'portrait-fixture');
+    } finally {
+      await image.evaluate((el, attrs) => { for (const [name,value] of Object.entries(attrs)) value===null ? el.removeAttribute(name) : el.setAttribute(name,value); }, original);
+      await caption.evaluate((el,html) => { el.innerHTML=html; }, originalCaption);
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
+async function checkSageNarration(page, palette) {
+  const player = page.locator('article [data-narration]');
+  const media = player.locator('[data-narration-media]');
+  assert.equal(await player.count(),1,'Sage player is rendered for the approved draft');
+  await player.getByRole('button',{name:'Listen to this article'}).waitFor();
+  assert.equal(await media.getAttribute('src'),null,'No audio fetched before a user gesture');
+  assert.equal(await player.getAttribute('data-expanded'),'false');
+  const choices = await player.locator('[data-narration-voice] [role="option"]').evaluateAll(els=>els.map(el=>({
+    voice:el.dataset.value,src:el.dataset.src,duration:Number(el.dataset.duration),selected:el.getAttribute('aria-selected')
+  })));
+  assert.deepEqual(choices.map(v=>v.voice).sort(),['jane','paul']);
+  const paul = choices.find(v=>v.voice==='paul'), jane=choices.find(v=>v.voice==='jane');
+  assert.equal(paul.selected,'true','Same male default as the published Rim Rush narration');
+  for(const choice of choices) {
+    assert.match(choice.src,/^\/blog\/audio\/sage-[a-f0-9]{64}\.mp3$/);
+    assert.ok(choice.duration>240 && choice.duration<720,'Complete narration duration is plausible');
+  }
+  // Real, content-hashed MP3 playback/seek/switch at one iPhone width and desktop;
+  // no remote audio or synthetic test fixture. Other widths/themes check collapsed UI.
+  const width = page.viewportSize().width;
+  if(palette !== 'day' || ![390,1440].includes(width)) return;
+  for(const choice of choices) {
+    const response = await fetch(origin+choice.src,{headers:{Range:'bytes=0-127'}});
+    assert.equal(response.status,206,'Audio serves byte ranges');
+    assert.match(response.headers.get('content-range'),/^bytes 0-127\/\d+$/);
+    assert.equal((await response.arrayBuffer()).byteLength,128);
+  }
+  await player.getByRole('button',{name:'Listen to this article'}).click();
+  await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
+  await page.waitForFunction(()=>{const m=document.querySelector('[data-narration-media]'); return m.currentTime>0.1&&!m.paused;});
+  assert.ok(Math.abs(await media.evaluate(el=>el.duration)-paul.duration)<1.5,'Actual Paul MP3 duration matches manifest');
+  await player.getByRole('button',{name:'Pause article narration'}).click();
+  await player.getByRole('button',{name:'Playback speed: 1×'}).click();
+  await player.getByRole('option',{name:'1.25×'}).click();
+  await player.getByRole('button',{name:'Narration voice: Male'}).click();
+  await player.getByRole('option',{name:'Female'}).click();
+  assert.equal(await media.getAttribute('src'),null,'Voice switch leaves the new source unloaded');
+  assert.equal(await player.locator('[data-narration-time]').innerText(),'0:00');
+  await player.getByRole('button',{name:'Play article narration'}).click();
+  await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:25000});
+  await page.waitForFunction(()=>{const m=document.querySelector('[data-narration-media]');return m.currentTime>0.1&&!m.paused;});
+  assert.ok(Math.abs(await media.evaluate(el=>el.duration)-jane.duration)<1.5,'Actual Jane MP3 duration matches manifest');
+  assert.equal(await media.evaluate(el=>el.playbackRate),1.25,'Speed preference survives voice switch');
+  const position = Math.floor(jane.duration/2);
+  await player.locator('[data-narration-seek]').evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));},position);
+  await page.waitForFunction(value=>{const m=document.querySelector('[data-narration-media]');return !m.seeking && Math.abs(m.currentTime-value)<2;},position,{timeout:15000});
+  // Verify genuine continued playback and restored pause affordance after seeking,
+  // including WebKit's waiting → seeked/timeupdate sequence.
+  try {
+    await page.waitForFunction(value=>{const m=document.querySelector('[data-narration-media]');return !m.paused && !m.seeking && m.currentTime>value+0.1;},position,{timeout:15000});
+    await player.getByRole('button',{name:'Pause article narration'}).waitFor({timeout:15000});
+  } catch(error) {
+    console.error('Sage post-seek playback state:',await media.evaluate(m=>({paused:m.paused,seeking:m.seeking,currentTime:m.currentTime,readyState:m.readyState,error:m.error?.message,playerState:m.closest('[data-narration]').dataset.state})));
+    throw error;
+  }
+  await player.getByRole('button',{name:'Pause article narration'}).click();
+  assert.ok(await media.evaluate(el=>el.paused),'Playback pauses after seeking');
+  const bounds=await player.evaluate(el=> {
+    const r=el.getBoundingClientRect(), parent=el.parentElement.getBoundingClientRect();
+    return {left:r.left,right:r.right,parentLeft:parent.left,parentRight:parent.right,overflow:el.scrollWidth-el.clientWidth};
+  });
+  assert.ok(bounds.left>=bounds.parentLeft-1 && bounds.right<=bounds.parentRight+1 && bounds.overflow<=1,'Expanded narration fits the article width');
+  console.log(`Sage real MP3 narration: both voices, lazy loading, ranges, switch, seek and pause at ${width}px`);
+}
+
+async function checkSageArticle(page, palette) {
+  if (!expectSageArticle) return;
+  await checkReadingPage(page, '/blog/sage/');
+  assert.equal(await page.locator('body').getAttribute('data-daybreak-sky'), palette);
+  assert.equal(await page.locator('body').getAttribute('data-writing-page'), 'article');
+  assert.equal(await page.locator('article h1').innerText(), 'Sage: Building a home for my health');
+  assert.equal(await page.locator('article time').count(), Number(sagePublished), 'Only published articles have a publication date');
+  if (sagePublished) assert.equal(await page.locator('article time').getAttribute('datetime'),sageArticle.date);
+  await checkSageNarration(page, palette);
+  assert.equal(await page.locator('article [data-blog-gallery]').count(), 6);
+  assert.equal(await page.locator('article figure[data-screen-slide]').count(), 16);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"]').count(), 10);
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="710"][height="1536"]').count(), 6, 'Six genuine portrait phone screenshots');
+  assert.equal(await page.locator('article figure[data-blog-figure="sage"] img[width="704"][height="396"]').count(), 2, 'Both genuine radial screenshots cropped around the selector');
+  assert.equal(await page.locator('article .journal-social-link svg[aria-hidden="true"]').count(), 1);
+  assert.equal(await page.locator('article .journal-social-link a').getAttribute('href'), 'https://www.linkedin.com/posts/anshulramprasad_vibeathon-lovable-openclaw-activity-7465675358755864576-SeCf');
+  assert.equal(await page.getByRole('heading', {name:'What is Sage?',exact:true}).count(), 1);
+  const expectedProductLinks = ['https://chatgpt.com/', 'https://lovable.dev/',
+    'https://supercell.com/en/games/clashroyale/', 'https://www.duolingo.com/',
+    'https://www.linkedin.com/games/', 'https://www.todoist.com/ramble',
+    'https://playvalorant.com/', 'https://www.counter-strike.net/cs2', 'https://gritapp.net/'];
+  for (const href of expectedProductLinks) {
+    const link = page.locator(`article > p a[href="${href}"]`);
+    assert.equal(await link.count(), 1, href);
+    assert.equal(await link.locator('strong').count(), 1, 'Product mention is bold and remains linked: '+href);
+    assert.ok(await link.locator('strong').evaluate(el=>Number(getComputedStyle(el).fontWeight)>=600), 'Product mention visibly bold: '+href);
+  }
+  const layout = await page.locator('article').evaluate(article => {
+    const sections = [...article.querySelectorAll(':scope > :is(h1,h2,p,.case-gallery)')].map(el => {
+      const r = el.getBoundingClientRect();
+      return {name:el.tagName,top:r.top,bottom:r.bottom,width:r.width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth};
+    });
+    return sections;
+  });
+  for (let i=0;i<layout.length;i++) {
+    const item = layout[i];
+    assert.ok(item.scrollWidth <= item.clientWidth+1, 'Sage block wraps: '+JSON.stringify(item));
+    if (i) assert.ok(layout[i-1].bottom <= item.top+1, 'Adjacent Sage blocks do not overlap: '+JSON.stringify([layout[i-1],item]));
+  }
+  const shotDir = process.env.SAGE_ARTICLE_SHOTS;
+  const width = page.viewportSize().width;
+  const snap = async name => {
+    if (shotDir && width <= 430) {
+      await mkdir(shotDir,{recursive:true});
+      // Viewport screenshots, never full-page: exact theme and phone width.
+      await page.screenshot({path:resolve(shotDir,`sage-${width}-${palette}-${name}.png`),animations:'disabled'});
+    }
+  };
+  await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
+  await snap('intro');
+  const credits = [
+    'https://supercell.com/en/games/clashroyale/blog/release-notes/october-update/',
+    'https://blog.duolingo.com/how-streaks-keep-duolingo-learners-committed-to-their-language-goals/',
+    'https://www.linkedin.com/help/linkedin/answer/a6296670',
+    'https://www.linkedin.com/posts/amix3k_todoist-ramble-is-coming-to-mobile-im-highly-activity-7357034378671054850--OEt',
+    'https://esports.gg/news/valorant/valorant-6-10-patch-notes-the-new-spray-wheel-takes-center-stage/',
+    'https://gritapp.net/',
+  ];
+  assert.deepEqual(await page.locator('article figcaption a').evaluateAll(links => links.map(a => a.getAttribute('href'))), credits);
+  const radial = page.locator('article [data-blog-gallery]').filter({has:page.locator('img[src="/blog/media/sage-inspiration-valorant.webp"]')});
+  assert.deepEqual(await radial.locator('figure img').evaluateAll(images=>images.map(image=>image.getAttribute('src'))),
+    ['/blog/media/sage-inspiration-valorant.webp','/blog/media/sage-phone-radial-check-in.jpg','/blog/media/sage-phone-radial-ramble.jpg'],
+    'Real expanded Check-In and Ramble states share the original inspiration carousel');
+  await radial.scrollIntoViewIfNeeded();
+  await radial.locator('figure img').evaluateAll(images => images.forEach(image => image.loading='eager'));
+  await page.waitForFunction(() => {
+    const reference = document.querySelector('img[src="/blog/media/sage-inspiration-valorant.webp"]');
+    const images = [...(reference?.closest('[data-blog-gallery]')?.querySelectorAll('figure img') ?? [])];
+    return images.length === 3 && images.every(image => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
+  });
+  const radialGeometry = await radial.locator('figure img').evaluateAll(images => images.map(image => ({
+    intrinsic: image.naturalWidth / image.naturalHeight,
+    frame: image.closest('.screen-view').offsetWidth / image.closest('.screen-view').offsetHeight,
+    frameSize: [image.closest('.screen-view').offsetWidth, image.closest('.screen-view').offsetHeight],
+    dimensions: [image.naturalWidth, image.naturalHeight]
+  })));
+  assert.deepEqual(radialGeometry.map(item=>item.dimensions), [[880,495],[704,396],[704,396]]);
+  for (const item of radialGeometry) {
+    assert.ok(Math.abs(item.intrinsic - 16/9) < .002, 'Matched 16:9 reference and crops');
+    assert.ok(Math.abs(item.frame - item.intrinsic) < .02, 'Radial slide fits the landscape frame');
+    assert.deepEqual(item.frameSize, radialGeometry[0].frameSize, 'All three radial frames have the same dimensions');
+  }
+  const galleries = await page.locator('article [data-blog-gallery]').all();
+  for (let i=0;i<galleries.length;i++) {
+    const comparison = galleries[i], strip = comparison.locator('.screen-strip[data-coverflow]');
+    const controls = comparison.locator('.screen-controls'), caption = comparison.locator('.coverflow-caption');
+    const slides = comparison.locator('figure[data-screen-slide]');
+    const count = await slides.count();
+    if (count===1) {
+      // New standalone Sage phone visuals: prove their intrinsic geometry and
+      // keyboard-focused glow remain independent of caption and prose layout.
+      assert.equal(await comparison.getAttribute('data-blog-single'),'');
+      assert.equal(await slides.first().getAttribute('data-blog-figure'),'sage');
+      const view=slides.first().locator('.screen-view'), img=view.locator('img');
+      await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await img.scrollIntoViewIfNeeded();
+      await page.waitForFunction(i=>{
+        const image=document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('img');
+        return image?.complete && image.naturalWidth===710 && image.naturalHeight===1536;
+      },i);
+      const inspect=()=>comparison.evaluate(el=>{
+        const view=el.querySelector('.screen-view'), img=view.querySelector('img'), cap=el.querySelector('figcaption');
+        const a=view.getBoundingClientRect(), b=img.getBoundingClientRect(), c=cap.getBoundingClientRect(), g=el.getBoundingClientRect(),
+          next=el.nextElementSibling?.getBoundingClientRect();
+        const halo=getComputedStyle(view,'::after');
+        return {stage:[a.width,a.height,b.width,b.height,c.height,g.height],imageBottom:b.bottom-g.top,captionTop:c.top-g.top,
+          captionBottom:c.bottom-g.top,nextTop:(next?.top??Infinity)-g.top,overflow:cap.scrollWidth-cap.clientWidth,
+          fit:getComputedStyle(img).objectFit,haloOpacity:Number(halo.opacity),haloAnimation:halo.animationName};
+      });
+      const before=await inspect();
+      assert.ok(before.imageBottom<=before.captionTop+1 && before.captionBottom<=before.nextTop+1 && before.overflow<=1);
+      assert.equal(before.fit,'contain');
+      await view.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await page.waitForFunction(i=>{
+        const view=document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('.screen-view');
+        return view===document.activeElement && Number(getComputedStyle(view,'::after').opacity)>.99;
+      },i);
+      const focused=await inspect();
+      assert.deepEqual(focused.stage,before.stage,'Standalone keyboard glow preserves geometry');
+      assert.ok(focused.haloOpacity>.99);
+      await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await snap('standalone-'+(i+1));
+      await view.evaluate(el=>el.blur());
+      continue;
+    }
+    assert.ok(count >= 2, 'Each Sage inspiration has a comparison carousel');
+    await strip.waitFor();
+    await controls.locator('[data-screen-step="1"]').waitFor();
+    await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const reducedMotion = await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    assert.equal(await caption.locator('[data-caption-size][aria-hidden="true"][inert]').count(), count);
+    assert.equal(await caption.locator('[data-caption-active]').count(), 1);
+    assert.equal(await comparison.locator('.sage-figure-label').count(), 0, 'No Sage prototype pill');
+    let reference;
+    for (let index=0;index<count;index++) {
+      if (index) await controls.locator('[data-screen-step="1"]').click();
+      assert.match(await controls.locator('output').innerText(), new RegExp('^'+(index+1)+' / '));
+      // Non-active slides may be outside the clipped stage or inert. Check
+      // every real image after selecting its slide as a reader would.
+      const src = await slides.nth(index).locator('img').getAttribute('src');
+      await page.waitForFunction(({i,src}) => {
+        const image = document.querySelectorAll('article [data-blog-gallery]')[i]?.querySelector('[data-coverflow-current="true"] img');
+        return image?.getAttribute('src')===src && image.complete && image.naturalWidth>0 && image.naturalHeight>0;
+      }, {i,src});
+      await page.waitForFunction(i => {
+        const gallery=document.querySelectorAll('article [data-blog-gallery]')[i];
+        return [...gallery.querySelectorAll('[data-blog-figure="sage"]')].every(slide => {
+          const alpha=Number(getComputedStyle(slide.querySelector('.screen-view'),'::after').opacity);
+          return slide.dataset.coverflowCurrent==='true' ? alpha>.99 : alpha<.01;
+        });
+      },i);
+      const geometry = await comparison.evaluate(el => {
+        const strip=el.querySelector('.screen-strip'), caption=el.querySelector('.coverflow-caption'), controls=el.querySelector('.screen-controls'),
+          active=caption.querySelector('[data-caption-active]'), following=el.nextElementSibling;
+        const gallery=el.getBoundingClientRect(), a=strip.getBoundingClientRect(), b=caption.getBoundingClientRect(), c=controls.getBoundingClientRect(),
+          d=active.getBoundingClientRect(), e=following?.getBoundingClientRect();
+        const current=el.querySelector('[data-coverflow-current="true"] .screen-view img'), view=current.closest('.screen-view');
+        const halo=getComputedStyle(view,'::after');
+        return {stageBottom:a.bottom-gallery.top,captionTop:b.top-gallery.top,captionBottom:b.bottom-gallery.top,controlTop:c.top-gallery.top,
+          captionOverflow:caption.scrollWidth-caption.clientWidth,activeBottom:d.bottom-gallery.top,
+          fit:getComputedStyle(current).objectFit, sage:view.closest('figure').dataset.blogFigure==='sage',
+          haloContent:halo.content,haloOpacity:Number(halo.opacity),haloAnimation:halo.animationName,haloTransition:halo.transitionDuration,
+          stable:[gallery.width,gallery.height,a.height,b.height,c.width,c.height,c.top-gallery.top,e ? e.top-gallery.top : 0],
+          dimensions:[...el.querySelectorAll('figure[data-screen-slide] .screen-view')].map(view=>[view.offsetWidth,view.offsetHeight])};
+      });
+      assert.ok(geometry.stageBottom<=geometry.captionTop+1 && geometry.activeBottom<=geometry.captionBottom+1 &&
+        geometry.captionBottom<=geometry.controlTop+1 && geometry.captionOverflow<=1,
+        'Sage caption stays below image and before navigation: '+JSON.stringify(geometry));
+      assert.equal(geometry.fit,'contain','Sage screenshots must not crop in the comparison');
+      if (geometry.sage) {
+        assert.ok(geometry.haloOpacity>.99,'Focused Sage image has completed its fade');
+        assert.equal(geometry.haloAnimation,reducedMotion?'none':'sage-figure-breathe');
+        if (reducedMotion) assert.equal(geometry.haloTransition,'0s');
+      } else assert.equal(geometry.haloContent,'none','External inspiration images must not glow');
+      if (reference) {
+        assert.ok(geometry.stable.every((value,j)=>Math.abs(value-reference.stable[j])<=1),
+          'Stage, reserved caption, controls and following prose stay put: '+JSON.stringify([reference.stable,geometry.stable]));
+        assert.deepEqual(geometry.dimensions,reference.dimensions,'Glow and navigation preserve individual image dimensions');
+      } else reference=geometry;
+      if (index===0) await snap('comparison-'+(i+1)+'-inspiration');
+      else if (geometry.sage) await snap('comparison-'+(i+1)+'-sage-'+(index+1));
+    }
+    assert.equal(await comparison.locator('[data-coverflow-current="true"]').getAttribute('data-blog-figure'), 'sage');
+    await comparison.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await snap('comparison-'+(i+1));
+    await controls.locator('[data-screen-step="-1"]').click();
+    assert.match(await controls.locator('output').innerText(), new RegExp('^'+(count-1)+' / '));
   }
 }
 
@@ -319,7 +677,7 @@ async function checkBookshelfTheme(page, mobile) {
     const target = await theme.evaluate(button => {
       const box = button.getBoundingClientRect();
       const x = box.left + box.width / 2, y = box.top + box.height / 2;
-      return {x, y, hittable:button.contains(document.elementFromPoint(x, y))};
+      return {x, y, hittable:!button.matches(':disabled,[aria-disabled=true]') && button.contains(document.elementFromPoint(x, y))};
     });
     assert.ok(target.hittable, 'the fixed theme switch remains touchable while reading');
     await page.touchscreen.tap(target.x, target.y);
@@ -451,46 +809,54 @@ async function checkBlogIndexHeadlineReflow(page, rootSize) {
   await page.goto(origin + '/blog/');
   await page.evaluate(size => { document.documentElement.style.fontSize = size; }, rootSize);
   await page.evaluate(() => document.fonts.ready);
-  const reading = await page.locator('.journal-post-link--thumbnail').evaluate(link => {
-    const copy = link.querySelector('.journal-post-copy');
-    const title = copy.querySelector('h2');
-    const date = copy.querySelector('small');
-    const thumbnail = link.querySelector('.journal-thumbnail');
-    const headline = document.createRange();
-    headline.selectNodeContents(title);
-    const bounds = element => {
-      const rect = element.getBoundingClientRect();
-      return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
-    };
-    return {
-      title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
-      ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
-      copyOverflow: getComputedStyle(copy).overflow,
-      headline: title.textContent.trim(), dateText: date.textContent.trim(),
-    };
-  });
-  assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
-  assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
-  // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
-  assert.equal(reading.titleOverflow, 'visible');
-  assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
-    `blog headline fully rendered at root ${rootSize}`);
-  assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
-  assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
-    `date fits copy at root ${rootSize}`);
-  assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
-  if (rootSize === '200%') {
-    assert.equal(reading.thumb.width, 0);
-    assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
-  } else {
-    assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
-      'thumbnail remains square during reflow');
+  for (const [href] of blogCards) {
+    const reading = await page.locator(`a.journal-post-link--thumbnail[href="${href}"]`).evaluate(link => {
+      const copy = link.querySelector('.journal-post-copy');
+      const title = copy.querySelector('h2');
+      const date = copy.querySelector('small');
+      const thumbnail = link.querySelector('.journal-thumbnail');
+      const headline = document.createRange();
+      headline.selectNodeContents(title);
+      const bounds = element => {
+        const rect = element.getBoundingClientRect();
+        return {top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height};
+      };
+      return {
+        title: bounds(title), date: bounds(date), copy: bounds(copy), thumb: bounds(thumbnail),
+        ink: bounds(headline), titleOverflow: getComputedStyle(title).overflow, row: bounds(link),
+        copyOverflow: getComputedStyle(copy).overflow,
+        headline: title.textContent.trim(), dateText: date.textContent.trim(),
+      };
+    });
+    assert.ok(reading.headline.length > 10, `blog headline present at root ${rootSize}`);
+    assert.ok(reading.dateText.length > 0, `blog date present at root ${rootSize}`);
+    // Font ascenders and descenders can extend beyond a line box. Check the actual text inside the card.
+    assert.equal(reading.titleOverflow, 'visible');
+    assert.ok(reading.ink.top >= reading.date.bottom && reading.ink.bottom <= reading.copy.bottom + 1,
+      `blog headline fully rendered at root ${rootSize}`);
+    assert.ok(reading.title.bottom <= reading.copy.bottom + 1, `headline fits copy at root ${rootSize}`);
+    assert.ok(reading.date.top >= reading.copy.top - 1 && reading.date.bottom <= reading.copy.bottom + 1,
+      `date fits copy at root ${rootSize}`);
+    assert.equal(reading.copyOverflow, 'visible', `copy can grow at root ${rootSize}`);
+    if (rootSize === '200%') {
+      assert.equal(reading.thumb.width, 0);
+      assert.equal(reading.copy.width, reading.row.width, 'enlarged headline takes the full card width');
+    } else {
+      assert.ok(reading.thumb.width > 0 && Math.abs(reading.thumb.width - reading.thumb.height) <= 1,
+        'thumbnail remains square during reflow');
+    }
   }
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
 }
 
 let browser, closing = false;
 try {
+  const sageRoute = await fetch(origin + '/blog/sage/');
+  assert.equal(sageRoute.status, expectSageArticle ? 200 : 404, 'Sage route matches publication and build mode');
+  const sageCase = await (await fetch(origin + '/projects/sage/')).text();
+  const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
+  assert.equal(sageCase.includes('href="/blog/sage/"'), expectSageArticle, 'Case page links only to a visible Sage article');
+  assert.equal(sitemap.includes('/blog/sage/'),sagePublished,'Only published Sage articles appear in sitemap');
   browser = process.env.HERO_BROWSER === 'chromium' ? await launchBrowser() : await webkit.launch();
   browser.on('disconnected', () => {
     if (!closing) console.error('Reading browser disconnected unexpectedly');
@@ -519,6 +885,8 @@ try {
       }
       if (width === 390 || width === 1440) { await checkHomePolish(page,width); await checkProjectAdjacency(page,mobile); await checkThemeSpill(page); }
       await checkReadingPage(page, '/blog/rim-rush/');
+      await checkSingleImageCaption(page, 'day');
+      await checkSageArticle(page, 'day');
       await checkReadingPage(page, '/blog/');
       if (width === 320) {
         await checkBlogIndexHeadlineReflow(page, '125%');
@@ -551,7 +919,9 @@ try {
       await theme.click();
       await page.waitForFunction(() => document.body.dataset.daybreakSky === 'night');
       await checkReadingPage(page, '/blog/');
+      await checkSageArticle(page, 'night');
       await checkReadingPage(page, '/blog/rim-rush/');
+      await checkSingleImageCaption(page, 'night');
       assert.equal(await theme.getAttribute('aria-checked'), 'true');
       const gallery = page.locator('.case-gallery .screen-controls').first();
       await gallery.locator('[data-screen-step="1"]').click();

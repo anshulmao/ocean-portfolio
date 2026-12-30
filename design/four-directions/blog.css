@@ -174,3 +174,143 @@
 }
 
 .journal p.narration-credit { color: var(--soft); font-size: .8rem; margin-block-start: 2rem; }
+
+/* Sage comparison captions stay in document flow, even with long credits or narrow phones. */
+.journal article[data-blog-project="sage"] {
+  --sage-figure-edge: #33b66c;
+  --sage-figure-glow: #32c977b3;
+  --sage-figure-glow-soft: #32c97755;
+  min-inline-size: 0;
+}
+[data-daybreak-sky="night"] .journal article[data-blog-project="sage"] {
+  --sage-figure-edge: #a0ffd0;
+  --sage-figure-glow: #75f3a9b5;
+  --sage-figure-glow-soft: #75f3a966;
+}
+.journal article[data-blog-project="sage"] :is(.case-gallery,.coverflow-caption,figcaption) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.journal article[data-blog-project="sage"] :is(.coverflow-caption,figcaption) {
+  white-space: normal;
+  grid-auto-rows: auto;
+  line-height: 1.5;
+  gap: .4rem;
+}
+.journal article[data-blog-project="sage"] :is(.coverflow-caption,figcaption) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* All candidate captions share one grid cell, keeping navigation and prose
+   stationary without a fixed height or JS-driven resizing. */
+.journal article[data-blog-project="sage"] .coverflow-caption[data-caption-reserved] {
+  grid-template-areas: "caption";
+  align-content: start;
+}
+.journal article[data-blog-project="sage"] .coverflow-caption[data-caption-reserved] > :is([data-caption-size],[data-caption-active]) {
+  grid-area: caption;
+  display: grid;
+  inline-size: 100%;
+  align-self: start;
+  gap: .4rem;
+  justify-items: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal article[data-blog-project="sage"] .coverflow-caption [data-caption-size] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.journal article[data-blog-project="sage"] .coverflow-caption :is([data-caption-size],[data-caption-active]) > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* The semantic focused slide (not its neighbours) gets a softly breathing
+   green glow. An absolutely positioned layer never changes image geometry. */
+.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view {
+  position: relative;
+  overflow: visible !important;
+}
+.journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  box-shadow: inset 0 0 0 4px var(--sage-figure-edge), 0 0 13px 3px var(--sage-figure-glow);
+  transition: opacity 420ms ease;
+}
+.journal article[data-blog-project="sage"] :is([data-blog-figure="sage"][data-coverflow-current="true"] .screen-view, [data-blog-single] [data-blog-figure="sage"] .screen-view:focus-visible)::after {
+  opacity: 1;
+  animation: sage-figure-breathe 3s ease-in-out infinite;
+}
+@keyframes sage-figure-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 4px var(--sage-figure-edge), 0 0 13px 3px var(--sage-figure-glow); }
+  50% { box-shadow: inset 0 0 0 4px var(--sage-figure-edge), 0 0 18px 4px var(--sage-figure-glow-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal article[data-blog-project="sage"] [data-blog-figure="sage"] .screen-view::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.journal .journal-social-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  max-inline-size: 100%;
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.journal .journal-social-link a span { min-inline-size: 0; overflow-wrap: anywhere; }
+.journal .journal-linkedin-icon { width: 1em; height: 1em; flex: none; }
+@media (max-width: 480px) {
+  .journal article[data-blog-project="sage"] .coverflow-caption { padding-inline: 0; }
+}
+
+/* A single image is not a coverflow. Constrain the image itself rather than
+   clipping its link's box; otherwise a tall image can spill over the caption
+   when Safari's viewport is short. Captions and credits always follow it. */
+.journal .case-gallery[data-blog-single] .screen-view {
+  display: grid;
+  inline-size: fit-content;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: none;
+  aspect-ratio: auto;
+}
+.journal .case-gallery[data-blog-single] .screen-view img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: min(76svh, 540px);
+  object-fit: contain;
+}
+.journal .case-gallery[data-blog-single] figcaption {
+  position: static;
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  grid-auto-rows: auto;
+  gap: .35rem;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.journal .case-gallery[data-blog-single] figcaption > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

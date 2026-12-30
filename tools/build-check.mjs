@@ -18,6 +18,36 @@ const run=file=>{const result=spawnSync(process.execPath,[path.join(root,file)],
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
 await fs.writeFile(path.join(root,'dist/retired-test-model.glb'),'stale');run('tools/build.mjs');
 await assert.rejects(fs.access(path.join(root,'dist/retired-test-model.glb')));
+// This job owns a production build; a private review article cannot leak into it.
+const sageDraft = JSON.parse(await fs.readFile(path.join(root,'writing/sage.json'),'utf8'));
+const sageNarration = JSON.parse(await fs.readFile(path.join(root,'writing/audio/sage.json'),'utf8'));
+if (sageDraft.draft && process.env.BLOG_DRAFTS !== '1' && process.env.VERCEL_ENV !== 'preview') {
+  await assert.rejects(fs.access(path.join(root,'dist/blog/sage/index.html')), {code:'ENOENT'});
+  for (const track of sageNarration.tracks) {
+    assert.match(track.src,/^\/blog\/audio\/sage-[a-f0-9]{64}\.mp3$/);
+    await assert.rejects(fs.access(path.join(root,'dist',track.src.slice(1))), {code:'ENOENT'});
+  }
+  for (const file of ['blog/index.html','projects/sage/index.html','sitemap.xml']) {
+    const html = await fs.readFile(path.join(root,'dist',file),'utf8');
+    assert.ok(!html.includes('/blog/sage/'), 'Sage review must not leak into production: ' + file);
+  }
+  assert.ok(!(await fs.readFile(path.join(root,'dist/blog/index.html'),'utf8')).includes('Review draft'), 'No review markers in production Writing');
+} else if (!sageDraft.draft) {
+  const html = await fs.readFile(path.join(root,'dist/blog/sage/index.html'),'utf8');
+  assert.ok(!html.includes('Review draft') && !html.includes('content="noindex"'),'Published Sage is indexable');
+  assert.ok(html.includes(`datetime="${sageDraft.date}"`),'Published date in article');
+  assert.ok(html.includes('data-narration') && html.includes('preload="none"'),'Both approved narration voices remain lazy-loaded');
+  for (const file of ['blog/index.html','projects/sage/index.html','sitemap.xml']) {
+    assert.ok((await fs.readFile(path.join(root,'dist',file),'utf8')).includes('/blog/sage/'),'Published Sage linked in '+file);
+  }
+  assert.deepEqual(sageNarration.tracks.map(track=>track.voice).sort(),['jane','paul']);
+  for (const track of sageNarration.tracks) {
+    assert.match(track.src,/^\/blog\/audio\/sage-[a-f0-9]{64}\.mp3$/);
+    const media = await fs.readFile(path.join(root,'dist',track.src.slice(1)));
+    assert.equal(createHash('sha256').update(media).digest('hex'),track.sha256,'Published media bytes match approved '+track.voice);
+    assert.ok(html.includes(track.src),'Published player includes '+track.voice);
+  }
+}
 await assert.rejects(fs.access(path.join(root,'dist/creature-pack.js')));
 await assert.rejects(fs.access(path.join(root,'dist/assets/models/creatures')));
 const unsafePrebuild=spawnSync(process.execPath,[path.join(root,'tools/prepare-output.mjs')],{cwd:root,encoding:'utf8'});

@@ -30,18 +30,18 @@ function renderThumbnail(thumbnail, options) {
 
 function renderImages(images, {esc, file, media, position}) {
   const id = 'blog-image-caption-' + position;
-  const figures = images.map(({src, width, height, alt, caption, source}) => {
-    if (!hasText(caption) || (source && (!httpsURL(source.url) || !hasText(source.label)))) {
+  const figures = images.map(({src, width, height, alt, caption, source, kind}) => {
+    if (!hasText(caption) || (source && (!httpsURL(source.url) || !hasText(source.label))) || (kind !== undefined && kind !== 'sage')) {
       throw new Error('Invalid image: ' + file);
     }
     const {url} = resolveImage({src, width, height, alt}, {esc, file, media});
-    return `<figure data-screen-slide>
+    return `<figure data-screen-slide${kind === 'sage' ? ' data-blog-figure="sage"' : ''}>
 <a class="screen-view" href="${url}"><img src="${url}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${esc(alt)}"></a>
 <figcaption><strong>${esc(caption)}</strong>${source ? `<span><a href="${esc(source.url)}">${esc(source.label)}</a></span>` : ''}</figcaption>
 </figure>`;
   }).join('');
   const controls = galleryControls(images.length);
-  return `<div class="case-gallery" data-blog-gallery>
+  return `<div class="case-gallery" data-blog-gallery${images.length === 1 ? ' data-blog-single' : ''}>
 <div class="screen-strip"${images.length > 1 ? ' tabindex="0" role="group" aria-label="Article screenshots"' : ''}>${figures}</div>${controls}
 <dialog class="screen-lightbox" aria-labelledby="${id}">
 <div class="screen-lightbox-bar"><a class="screen-original" target="_blank" rel="noopener noreferrer">Open original</a>
@@ -55,16 +55,31 @@ function renderBlock(block, options) {
   const keys = Object.keys(block);
   const [key] = keys;
   const value = block[key];
-  if (keys.length === 2 && hasText(block.p) && block.inlineLink) {
-    const {label, url} = block.inlineLink;
-    const at = hasText(label) ? block.p.indexOf(label) : -1;
-    if (at < 0 || !httpsURL(url)) throw new Error('Invalid inline link: ' + file);
-    return `<p>${esc(block.p.slice(0, at))}<a href="${esc(url)}">${esc(label)}</a>${esc(block.p.slice(at + label.length))}</p>`;
+  if (keys.length === 2 && hasText(block.p) && (block.inlineLink || block.inlineLinks)) {
+    const links = block.inlineLink ? [block.inlineLink] : block.inlineLinks;
+    if (!Array.isArray(links) || !links.length) throw new Error('Invalid inline links: ' + file);
+    const positions = links.map(({label, url, strong}) => {
+      const at = hasText(label) ? block.p.indexOf(label) : -1;
+      if (at < 0 || !httpsURL(url) || (strong !== undefined && typeof strong !== 'boolean')) throw new Error('Invalid inline link: ' + file);
+      return {at, label, url, strong};
+    }).sort((a, b) => a.at - b.at);
+    let end = 0, html = '';
+    for (const {at, label, url, strong} of positions) {
+      if (at < end) throw new Error('Overlapping inline links: ' + file);
+      const linkText = strong ? `<strong>${esc(label)}</strong>` : esc(label);
+      html += esc(block.p.slice(end, at)) + `<a href="${esc(url)}">${linkText}</a>`;
+      end = at + label.length;
+    }
+    return `<p>${html}${esc(block.p.slice(end))}</p>`;
   }
   if (keys.length === 1) {
     if (tags.has(key) && hasText(value)) return `<${tags.get(key)}>${esc(value)}</${tags.get(key)}>`;
     if (key === 'link' && hasText(value?.label) && httpsURL(value?.url)) {
-      return `<p><a href="${esc(value.url)}">${esc(value.label)}</a></p>`;
+      if (value.icon !== undefined && value.icon !== 'linkedin') throw new Error('Invalid link icon: ' + file);
+      const icon = value.icon === 'linkedin' ? '<svg class="journal-linkedin-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 2h-17A1.5 1.5 0 0 0 2 3.5v17A1.5 1.5 0 0 0 3.5 22h17a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 20.5 2ZM8 19H5V9h3v10ZM6.5 7.8a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4ZM19 19h-3v-5c0-1.3-.5-2-1.6-2-1.2 0-1.8.8-1.8 2v5h-3V9h2.9v1.3A3.4 3.4 0 0 1 15.4 9c2.3 0 3.6 1.4 3.6 4.2V19Z"/></svg>' : '';
+      return icon
+        ? `<p class="journal-social-link"><a href="${esc(value.url)}">${icon}<span>${esc(value.label)}</span></a></p>`
+        : `<p><a href="${esc(value.url)}">${esc(value.label)}</a></p>`;
     }
     if (key === 'images' && Array.isArray(value) && value.length) return renderImages(value, options);
   }
@@ -137,7 +152,7 @@ ${daybreakFooter()}</body></html>`);
   await page({route: '/blog/', title: 'Writing', summary: 'Essays and notes by Anshul Ramprasad.', draft: posts.some(post => post.draft)},
     `<small>Anshul Ramprasad</small><h1>Writing</h1>${list ? '<ul>' + list + '</ul>' : '<p>No essays published yet.</p>'}`);
   for (const post of posts) {
-    await page(post, `<a href="/blog/">← Writing</a><article data-reading-section="article"><small>${post.label}</small>
+    await page(post, `<a href="/blog/">← Writing</a><article data-reading-section="article"${post.project ? ` data-blog-project="${esc(post.project)}"` : ''}><small>${post.label}</small>
       <h1>${post.title}</h1>${renderNarration(post.narration, esc)}${post.action}${post.body}${post.narration ? '<p class="narration-credit"><a href="/blog/narration-credits/">Narration credits</a></p>' : ''}</article>`);
   }
   if (posts.some(post => post.narration)) {

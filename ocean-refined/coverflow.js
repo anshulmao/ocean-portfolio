@@ -23,6 +23,30 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
   stageCaption.className = 'coverflow-caption';
   stageCaption.setAttribute('aria-live', 'polite');
   if (!caption) track.after(stageCaption);
+  // The Sage story compares captions with different credit lengths. Stack
+  // hidden, inert copies of the real captions in the same grid cell, so
+  // CSS reserves the tallest one at every font size and viewport width.
+  // The live caption alone remains readable, focusable and announced.
+  const reserveCaptions = track.closest('article[data-blog-project="sage"]');
+  let activeCaption = stageCaption;
+  if (reserveCaptions) {
+    stageCaption.setAttribute('data-caption-reserved', '');
+    const copyCaption = slide => {
+      const source = slide.querySelector('figcaption');
+      return source ? [...source.childNodes].map(node => node.cloneNode(true)) : [];
+    };
+    const sizing = slides.map(slide => {
+      const item = document.createElement('div');
+      item.setAttribute('data-caption-size', '');
+      item.setAttribute('aria-hidden', 'true');
+      item.setAttribute('inert', '');
+      item.replaceChildren(...copyCaption(slide));
+      return item;
+    });
+    activeCaption = document.createElement('div');
+    activeCaption.setAttribute('data-caption-active', '');
+    stageCaption.replaceChildren(...sizing, activeCaption);
+  }
 
   function slot(i) {
     let offset = wrap(i - at);
@@ -86,7 +110,7 @@ export function mountCoverflow({track, slides, caption, pickers = [], steppers =
     const figcaption = slides[at].querySelector('figcaption');
     // Clone only text/caption markup; the actual image and its original link
     // stay in precisely one place. No extra image cards at the loop seam.
-    stageCaption.replaceChildren(...(figcaption ? [...figcaption.childNodes].map(node => node.cloneNode(true)) : []));
+    activeCaption.replaceChildren(...(figcaption ? [...figcaption.childNodes].map(node => node.cloneNode(true)) : []));
     if (counter) counter.textContent = `${at + 1} / ${count}`;
     pickers.forEach((picker,i) => {
       if (i === at) picker.setAttribute('aria-current','true');

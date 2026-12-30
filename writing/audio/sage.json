@@ -1,0 +1,26 @@
+{
+  "schema": 2,
+  "defaultVoice": "paul",
+  "tracks": [
+    {
+      "schema": 1,
+      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
+      "voice": "paul",
+      "lang": "en",
+      "revision": "4cbd98bc34a8f9502c664f9baa40f7abdcfb48ced5e50b463eeb54d6a4c2dd45",
+      "src": "/blog/audio/sage-4cbd98bc34a8f9502c664f9baa40f7abdcfb48ced5e50b463eeb54d6a4c2dd45.mp3",
+      "duration": 341.304,
+      "sha256": "695579b108aab7218d8e19a0856d80dae51496010976d6abac0e7b85e23c1829"
+    },
+    {
+      "schema": 1,
+      "engine": "pocket-tts-v4.0.1-rust3.3.0/english_2026-10-a7056f50/mono-mp3-48k/script-v1",
+      "voice": "jane",
+      "lang": "en",
+      "revision": "78c5c8043c7bd3f0cfc878b497dde4071907c2541e0bb090c57d5f2bd8229790",
+      "src": "/blog/audio/sage-78c5c8043c7bd3f0cfc878b497dde4071907c2541e0bb090c57d5f2bd8229790.mp3",
+      "duration": 336.168,
+      "sha256": "61b0de8f640bf3a6273b37cacec21364b77b6d438c50c5120623bf3eb7fa645f"
+    }
+  ]
+}
