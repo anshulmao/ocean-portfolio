@@ -129,7 +129,7 @@ async function run(profileName) {
     if (problems.length > 12) console.log(`       … ${problems.length - 12} more`);
     if (problems.length) failures.push(`${profileName}/${label}`);
   };
-  const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.log(`FAIL ${profileName}/${label}: could not reach this state (${error.message.split('\n')[0]})`); } };
+  const step = async (label, fn) => { try { await fn(); } catch (error) { failures.push(`${profileName}/${label}`); console.error(`FAIL ${profileName}/${label}: could not reach this state`, error); } };
   await page.goto(target ? base : new URL('ocean.html', base).href, {waitUntil: 'domcontentloaded', timeout: 120000});
   await page.waitForFunction(() => window.oceanDiagnostics?.ready && window.oceanArchive, null, {timeout: 180000});
   // A real phone switches the page to touch input on the first touch (touch-controls.js); emulation sends none.
@@ -137,7 +137,16 @@ async function run(profileName) {
   await page.waitForTimeout(2500);
   await state('surface');
   // On a phone the summary is tapped: a click is a mouse event, and the page would rightly switch back to mouse input.
-  const press = locator => phone ? locator.tap({timeout: 5000}) : locator.click({timeout: 5000});
+  // The tablet profiles render a larger ocean with SwiftShader. Even after
+  // actionability succeeds, the browser can take over five seconds to acknowledge a tap.
+  const actionTimeout = profileName === 'tablet' || profileName === 'tablet-landscape' ? 20000 : 5000;
+  const press = async locator => {
+    try {
+      await (phone ? locator.tap({timeout: actionTimeout}) : locator.click({timeout: actionTimeout}));
+    } catch (error) {
+      throw Error(`Could not press ${locator}`, {cause: error});
+    }
+  };
   // The diver's profile card (diver-profile.js), opened the way a visitor does: a tap or a click on the diver.
   await step('surface-profile', async () => {
     const [x, y] = await page.evaluate(() => oceanProfile.screenPoint());
@@ -186,15 +195,24 @@ async function run(profileName) {
       if (spot === 'find') near(finds[0], 2.3, 3.6); if (spot === 'shelf') near(clearing, 5, 3.3); if (spot === 'fire') near(fire, 2.8, 3.3);
       if (spot === 'boat') window.oceanShore.place(boat.x - 6.4, boat.z + .35, 1.4, -.1); if (spot === 'sea') window.oceanShore.place(-60, 12, 2.6, -.05);
     }, spot);
-    const offered = verb => page.waitForFunction(verb => window.oceanShore.state.offer === verb, verb, {timeout: 20000}), act = () => phone ? press(page.locator('#shore-act')) : page.keyboard.press('f');
+    const offered = verb => page.waitForFunction(verb => window.oceanShore.state.offer === verb, verb, {timeout: 20000});
+    // The simulation's offer can change before the next HUD paint. Tap the
+    // button for the intended action so a stale label cannot satisfy the test.
+    const act = verb => phone
+      ? press(page.locator('#shore-act').and(page.getByRole('button', {name: verb, exact: true})))
+      : page.keyboard.press('f');
     await press(page.locator('#visit-shore')); await state('island-picker'); await press(page.locator('[data-visit="0"]'));
     await page.waitForFunction(() => window.oceanShore.state.land, null, {timeout: 20000}); await state('island-arrival');
-    await stand('find'); await offered('Pick up Sun shell'); await state('island-find'); await act(); await state('island-found');
+    await stand('find'); await offered('Pick up Sun shell'); await state('island-find'); await act('Pick up Sun shell'); await state('island-found');
     await press(page.locator('#shore-more')); await state('island-menu'); await press(page.locator('[data-row]', {hasText: 'Journal'})); await state('island-journal'); await press(page.locator('#shore-journal-close'));
     await stand('shelf'); await press(page.locator('#shore-more')); await press(page.locator('[data-row]', {hasText: 'Set up camp'})); await offered('Place the camp'); await state('island-placing');
-    await act(); await stand('fire'); await offered('Light the fire'); await act(); await state('island-camp');
+    await act('Place the camp');
+    await page.waitForFunction(() => window.oceanShore.state.pitched && !window.oceanShore.state.placing, null, {timeout: 20000});
+    await stand('fire'); await offered('Light the fire'); await act('Light the fire');
+    await page.waitForFunction(() => window.oceanShore.state.lit, null, {timeout: 20000});
+    await state('island-camp');
     await press(page.locator('#shore-more')); await press(page.locator('[data-row]', {hasText: 'Controls'})); await state('island-controls'); await page.keyboard.press('Escape');
-    await stand('boat'); await offered('Board the sailboat'); await state('island-boat'); await act(); await offered('Step ashore'); await state('island-helm'); await press(page.locator('#leave-shore'));
+    await stand('boat'); await offered('Board the sailboat'); await state('island-boat'); await act('Board the sailboat'); await offered('Step ashore'); await state('island-helm'); await press(page.locator('#leave-shore'));
     await stand('sea'); await offered('Dive'); await state('island-water');
     await press(page.locator('#leave-shore')); await page.waitForFunction(() => !window.oceanShore.active, null, {timeout: 10000});
   } finally {

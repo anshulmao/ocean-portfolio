@@ -677,7 +677,7 @@ async function checkBookshelfTheme(page, mobile) {
     const target = await theme.evaluate(button => {
       const box = button.getBoundingClientRect();
       const x = box.left + box.width / 2, y = box.top + box.height / 2;
-      return {x, y, hittable:button.contains(document.elementFromPoint(x, y))};
+      return {x, y, hittable:!button.matches(':disabled,[aria-disabled=true]') && button.contains(document.elementFromPoint(x, y))};
     });
     assert.ok(target.hittable, 'the fixed theme switch remains touchable while reading');
     await page.touchscreen.tap(target.x, target.y);
